@@ -3766,6 +3766,40 @@ describe('the resolution priced from one artifact', () => {
     expect(reading.correctResolved).toBe(0);
     expect(reading.resolved).toBe(0);
   });
+
+  it('prices the certainty guard on a decided engine, so the table cannot ship a rename the loop refuses', () => {
+    // The loop passes the engine opinion to applyResolver (the `attribute()` closure). The gate table must price
+    // the SAME rule, or it measures a resolver nobody runs — the defect iteration 322 paid a dispatch to learn.
+    // Here the engine led by four and its pick IS the truth, while the entry prior would rename that pick away.
+    // The shipped guard holds the engine's name, so `correctResolved` must read the engine's pick, not the rename.
+    const reading = summariseGatePolicies([
+      row({
+        engineWinner: 'leaf',
+        engineMargin: 4,
+        answer: 'leaf',
+        rawAnswer: 'leaf',
+        truth: ['leaf'],
+      }),
+    ]).find((one) => one.policy === 'none')!;
+    // Unguarded, the entry prior renames leaf -> front and this reads 0; the shipped rule keeps leaf and reads 1.
+    expect(reading.correctResolved).toBe(1);
+    expect(reading.resolved).toBe(1);
+  });
+
+  it('refuses the guard on an unmeasured margin, matching the shipped refusal', () => {
+    // A null margin is an unmeasured boundary, not a decided engine (iteration 329's clause). The rename stands.
+    const reading = summariseGatePolicies([
+      row({
+        engineWinner: 'leaf',
+        engineMargin: null,
+        answer: 'leaf',
+        rawAnswer: 'leaf',
+        truth: ['front'],
+      }),
+    ]).find((one) => one.policy === 'none')!;
+    expect(reading.correctResolved).toBe(1);
+    expect(reading.resolved).toBe(1);
+  });
 });
 
 describe('the fall, as a series reads it', () => {

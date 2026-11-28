@@ -3058,6 +3058,12 @@ export function summariseGatePolicies(
           novelRise: row.novelRise,
         },
         resolution,
+        // The engine opinion is rebuilt from the row's OWN columns, not assumed absent. The loop passes this same
+        // opinion to `applyResolver` (the `attribute()` closure above); a pricing that omitted it ran a resolver the
+        // product never ships — the defect iteration 322 paid a dispatch to learn. The row already carries the guard's
+        // measured margin (`engineMargin`), so rebuilding is lossless and keeps the unmeasured-boundary semantics
+        // (a null or NaN margin refuses) identical to the loop's verdict.
+        { top1: row.engineWinner, margin: row.engineMargin },
       );
       const settledAnswer = resolvedHere.answer;
       if (resolvedHere.by !== null) resolved += 1;

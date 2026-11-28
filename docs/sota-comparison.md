@@ -4376,3 +4376,42 @@ we have no number. It is blocked by bandwidth (13.4 GB at 25–95 KB/s = 1.6–6
 newly public `AgentiX-E/rcabench-data` shards host only the 1 430 FSE'26 cases and do not remove the block. No paid
 dispatch, no API call, no ranking change. Full record: `micro-kinetic-ts-docs:GATE_MONOTONICITY_AND_OPEN_AXES.md`
 and `PROGRESS_2026-11-28j.md`.
+
+## 2026-11-29 (35) — iteration 392: the gate table priced a resolver the product never shipped (certainty guard rewired)
+
+The standing instruction requires that a plateau trigger a re-audit for a design or implementation error. This
+iteration found one in `summariseGatePolicies` (`benchmarks/src/query-agent.ts:3044`): the pricing path called
+`applyResolver` without the engine opinion, while the shipping loop passes it (`query-agent.ts:1665`). The guard
+inside `applyResolver` (`engineCertainty`, `query-agent.ts:2820`) therefore fired on every case in pricing and on
+only the decided cases in production — two different rules over one artifact, the exact defect iteration 322 paid a
+dispatch to learn. `QueryArmRow` already carries `engineMargin` and `engineWinner`, so the rebuild is lossless.
+
+A RED test first (`query-agent.test.ts`, an engine-decided case whose entry prior would rename the pick) read
+`correctResolved = 0` under the broken pricing and `1` under the shipped rule. The six-line fix rebuilt the opinion
+from the row's own columns. This is not a latent bug: all 1 422 rows of the real `query-agent.ndjson` (run
+`45939793686`, sha256 `f40feabb042d09…`) carry a measured margin and 357 are decided. Re-scoring the same artifact
+before/after (stash readback) gives the resolved ladder:
+
+| policy | resolved (pre-fix) | resolved (post-fix) | delta | engine in play? |
+| --- | ---: | ---: | ---: | --- |
+| none | 388 | 388 | 0 | no fallback — guard cannot fire |
+| cited | 766 | 772 | +6 | yes |
+| cone | 998 | 1004 | +6 | yes |
+| contrast | 1210 | 1216 | +6 | yes |
+| lag | 1238 | 1244 | +6 | yes |
+
+`none` is the control: no fallback means no engine opinion reaches the resolver, so a zero delta there is the
+correctness proof of the fix's precision. The `correct` column is unchanged at every policy (375/756/951/1153/1181)
+— only the resolver's second read was corrected. The ladder stays MONOTONE (admitted non-increasing, refusals
+non-decreasing by the same count, resolved non-decreasing). This reconciles the §6 "gate column below engine"
+anomaly: gate-only settled answers were priced on an unguarded resolver, and 6 decisions now leave it correctly.
+
+| | §34 | now (this section) |
+| --- | --- | --- |
+| gate→loop resolver parity | asserted in prose, not wired in pricing | `engineMargin` rebuilt into `applyResolver`; RED→GREEN |
+| resolved Top@1 (1 422 rows) | 388→766→998→1210→1238 | 388→**772→1004→1216→1244**, monotone |
+| published board / gated arm / RCAEval | 1 192 / 93.32 % / 90.61 % | unchanged |
+
+No ranking number moved (the resolver column is a second read of an already-settled answer, not the board's Top@1),
+no paid dispatch, no API call. Full record: `micro-kinetic-ts-docs:GATE_RESOLVER_PARITY_AUDIT.md` and
+`PROGRESS_2026-11-29k.md`.
