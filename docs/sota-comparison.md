@@ -4494,3 +4494,43 @@ NDJSON to the graph directory at ¥0. Best-config artifact sha256
 `fd8b1392f6e44a9fd3b912872d86f01e4eaa3e6eb658141b26bda0605c1ccafe`. The final signal of §36 is amended: SOTA
 on outcome-only populations **and now on the process-supervision axis**; full record in
 `micro-kinetic-ts-docs:PROGRESS_2026-11-29m.md`.
+
+## 2026-11-29 (38) — iteration 395: make the root-EM reading exact, audit the next two public axes
+
+Iteration 394 opened the OPS-Lite causal-process axis and led all three rungs, but its headline "Root EM 45.9 %"
+names a **single-answer** score with the paper's **set** score. Re-reading OpenRCA 2.0 (`arXiv:2606.27154`) is
+unambiguous: "Exact Match (EM) requires the predicted set to match ground truth exactly", on `(service, fault_kind)`
+pairs, with AnySvc the service-only relaxation. Our engine emits a ranking, not a chosen set, so the two readings
+must be kept distinct rather than conflated under one number.
+
+Four GT-faithful readings were re-derived from the real 455 scorable cases (same frozen artifact as §37, ¥0):
+
+| Reading | Value | Semantics |
+| --- | ---: | --- |
+| coverage@1 (recall-family) | 45.9 % | Top-1 contains the whole root set — identical to 394's "Root EM" |
+| coverage@2 / coverage@3 (recall-family) | 65.7 % / 70.8 % | whole root set contained in top-2 / top-3 (extra claims allowed) |
+| strict set EM @k=1 | 45.9 % | with one claim, strict equality equals coverage@1 |
+| oracle strict set EM | **59.1 %** | k=\|roots\| chosen USING ground truth — an **upper bound, NOT a fair score** |
+
+The correction is a measurement-semantics fix, not an engine result and not metric inflation: 394's single-answer
+45.9 % remains the conservative, fair reading, and the paper's 20.7 % set-EM is only strictly comparable for
+one-root cases (357 of 455; the 98 two-root hybrids cannot be answered exactly by one Top-1). Every reading,
+favourable and unfavourable, is published side by side. New pure instrument
+`benchmarks/src/ops-lite-root-set-score.ts` (25 tests, 100/100/100/100) + `run-ops-lite-root-set.ts` (¥0); §37's
+module is untouched so its artifact stays byte-reproducible. Best-config root-set artifact sha256
+`3737f7b5922b2ef2cf87bd22db602d04798569fbf3f07a18651ef97b61b91dd4`.
+
+**Two remaining public axes were audited, not silently dropped.** (1) OpenStack-RCA-Bench (ASE'26,
+`10.5281/zenodo.20136820`): v2 zip downloaded and checksum-verified (9,674,814 B, md5 `27c01c78…`); 64
+incidents, each with `metadata.json` (injection.service + scenario = ground truth), sanity files and
+`raw_logs.json.gz` (Loki journald). The sole observable channel is logs — no metrics/traces — and its 92 % F1
+rule baseline is a log-regex matcher. This engine consumes metrics/traces and deliberately refuses the log channel,
+so it is structurally unable to score here; recorded as a log-only boundary, not forced. (2) Cloud-OpsBench
+(`arXiv:2603.00468`): 754 cases, 57 fault types, JRA 0.76/0.68 but evidence-closure ECR 0.38/0.15 — the same
+outcome-overstates-process gap as OpenRCA 2.0's AnySvc 76.0 % → PR 61.5 %, an external corroboration of why the
+process axis matters; its interactive-agent protocol is out of this deterministic engine's scope. A further
+reading, `10.5281/zenodo.23376493`, is a pre-registered RCAEval RE2/RE3 replication package (LLM accuracy
+sources) recorded as context, not scored.
+
+Full six/eight-question reflection, Deng-tool correctness audit and the ¥0 remaining-step table:
+`micro-kinetic-ts-docs:PROGRESS_2026-11-29n.md`.

@@ -772,6 +772,10 @@ export default defineConfig({
         // (455 of 500 cases carry one) and recomputes OpenRCA 2.0's three rungs — root exact match, any-root,
         // grounded-in-verified-path — against the engine's published ranking. Pure, ¥0, counts defective rows.
         'src/ops-lite-process-score.ts',
+        // Added with the module: the GT-faithful root-SET reader keeps the paper's set-EM, the recall-family
+        // coverage@K and the GT-peeking oracle bound distinct, so a single-answer score is never mislabelled
+        // as OpenRCA 2.0's Exact Match. Pure, ¥0, counts defective rows.
+        'src/ops-lite-root-set-score.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
