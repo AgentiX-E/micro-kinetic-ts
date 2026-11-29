@@ -780,6 +780,13 @@ export default defineConfig({
         // identity (the flat scorer drops 9 549 intra-service edges on the real corpus) and adds
         // recollision-cycle cancellation plus admissible fragmentation — a strict diagnostic lens.
         'src/ops-lite-molecule-score.ts',
+        // Iteration 400: the deterministic OpenStack log causal ranker and its corpus evaluator.
+        // Both are imported by their tests directly, so leaving them out would be a coverage hole,
+        // not a scope choice. The ranker turns journald audit events into a service ranking without
+        // an LLM; the evaluator mirrors the benchmark's own `_check_correct` so the reported number
+        // is the published one.
+        'src/openstack-log-causal.ts',
+        'src/run-openstack-log-causal.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

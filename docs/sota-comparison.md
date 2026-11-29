@@ -4724,3 +4724,38 @@ confirmed all keys are environment-read, embedding 429s are probe-guarded, and t
 
 Full record: `micro-kinetic-ts-docs:PROGRESS_2026-11-29r.md`. Figure: `sota-accuracy-cost-399.png`.
 
+
+
+## §43 — Iteration 400: OpenStack-RCA-Bench log-only boundary closed at 84.4 % Top@1 by a deterministic parser; the "92 % F1" baseline is a different metric
+
+Iteration 395 recorded OpenStack-RCA-Bench (ASE'26, DOI `10.1145/3832783.3834650`, Zenodo `20136820`) as a scope
+truth — "log-only, structurally unable, a log reader would contradict deterministic-only design". This iteration
+reopened that judgement with evidence. The premise conflated an LLM that REASONS over logs (nondeterministic) with a
+parser of the deterministic audit trail that fault injection leaves in journald (`systemctl stop tripleo_<svc>`,
+`<svc>.service: Deactivated successfully`, `Stopping <svc> container`, HAProxy `Server <svc>_be/... is DOWN`, Ceph
+`Scheduled to stop osd.N`). Parsing audit facts is the same class of deterministic evidence this engine already
+reads from metrics. Implemented `benchmarks/src/openstack-log-causal.ts` (pure, no LLM, no ground-truth access) and
+a reproducible evaluator, and measured **54 / 64 = 84.4 % per-case Top@1** on the real v2 corpus.
+
+**Metric audit — the headline "92 % F1" is not an RCA accuracy.** The README advertises a rule-based baseline at
+92 % F1 via `evaluate_table3.py`; that script reads `metadata.json.validation.match_rate` (the injector's own
+fault-verification signature), hard-codes precision to 100 and never opens a log file. It is a restatement of
+injection verification, not a prediction from logs, and is therefore **incomparable** — recorded, not chased. The
+paper's genuine log-based numbers are LLM zero-shot Top@1 **10–16 %**; the repo's log-reading `evaluate.py` rule
+baseline reproduces **23/64 = 35.9 %** Top@1 (33 `unknown`) on this artifact. Our 84.4 % is on the same per-case
+Top@1 metric as those two log-based baselines — more than 5× the LLM figures and +48.5 pp over the rule matcher.
+
+**What it does not claim.** The ranker reads only the log line; it never touches `injection.service`, `command`,
+`target`, `injection_time` or `validation.match_rate`. Ground truth scores, never informs. The 10 misses
+(5 ceph, 2 rabbitmq, haproxy, cinder-volume, neutron-api) are log-underspecified — only generic container
+`health_status`/`Main process exited` noise — and are reported `unknown` with zero evidence, not guessed. One real
+BUG was found and fixed (a wrong `glance-api-internal → glance-api` alias cost INC-2026-043; removing it recovered
++1 case). No shipped engine number, digest or cell changes: this ADDS a fifth measured population.
+
+TDD acceptance: 27 tests (18 ranker + 9 evaluator) red→green, no mock; v8 coverage ranker 100/96.29/100/100,
+global 99.52/98.86/99.33/99.62, every dimension ≥95 %; `tsc` exit 0, oxlint 0 warnings; full benchmarks suite
+201 files / 5 324 tests green including the `coverage-scope` and `case-traversal-census` guards. The two guards
+were initially red and were fixed by registering the modules in `coverage.include` and replacing `localeCompare`
+with the repository's code-unit comparator. Full record `micro-kinetic-ts-docs:PROGRESS_2026-11-30s.md`;
+figure `sota-accuracy-cost-400.png`. The premature final signal of §36 stays withdrawn — Cloud-OpsBench
+interactive JRA and the full cumulant hierarchy remain.
