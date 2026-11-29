@@ -4752,7 +4752,7 @@ Top@1 metric as those two log-based baselines — more than 5× the LLM figures 
 BUG was found and fixed (a wrong `glance-api-internal → glance-api` alias cost INC-2026-043; removing it recovered
 +1 case). No shipped engine number, digest or cell changes: this ADDS a fifth measured population.
 
-TDD acceptance: 27 tests (18 ranker + 9 evaluator) red→green, no mock; v8 coverage ranker 100/96.29/100/100,
+TDD acceptance: 28 tests (18 ranker + 10 evaluator) red→green, no mock; v8 coverage ranker 100/96.29/100/100,
 global 99.52/98.86/99.33/99.62, every dimension ≥95 %; `tsc` exit 0, oxlint 0 warnings; full benchmarks suite
 201 files / 5 324 tests green including the `coverage-scope` and `case-traversal-census` guards. The two guards
 were initially red and were fixed by registering the modules in `coverage.include` and replacing `localeCompare`

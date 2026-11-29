@@ -102,7 +102,7 @@ describe('rankRootCause', () => {
     const result = rankRootCause(lines);
     expect(result.service).toBe('grafana');
     expect(result.evidence.kind_counts['deactivated']).toBeGreaterThanOrEqual(1);
-    expect(result.ranked[0].service).toBe('grafana');
+    expect(result.ranked[0]?.service).toBe('grafana');
   });
 
   it('uses a HAProxy backend DOWN when no audit trail exists (port-block case)', () => {
@@ -158,7 +158,7 @@ describe('rankRootCause', () => {
       'tripleo_keystone.service: Deactivated successfully.',
     ];
     const result = rankRootCause(lines);
-    expect(result.ranked[0].count).toBe(result.ranked[1].count);
+    expect(result.ranked[0]?.count).toBe(result.ranked[1]?.count);
     expect(result.service).toBe('keystone');
   });
 
