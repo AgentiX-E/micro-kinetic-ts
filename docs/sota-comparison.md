@@ -4534,3 +4534,51 @@ sources) recorded as context, not scored.
 
 Full six/eight-question reflection, Deng-tool correctness audit and the ¥0 remaining-step table:
 `micro-kinetic-ts-docs:PROGRESS_2026-11-29n.md`.
+
+---
+
+## §39 — Iteration 396: ground the collision-history molecule on 𝒢*, and report the flat-reading gap
+
+Iteration 395 left one un-ablated Deng-Yu idea (its step 6): "collision-history fragmentation on 𝒢\*". This
+iteration measures it without inventing a gain. Deng, Hani and Ma's Fields-medal work (Annals of Mathematics,
+2024/2025; verified against 科学月刊 683 期, 科技日报 2026-07-23, 腾讯新闻 2026-08-17, 中科院上海技物所
+2026-08-14) keeps each particle's **collision-history molecule** identity, fragments long histories with a
+**cutting algorithm** ("将长时间分解为若干个短时间区间, 再对这些区间进行归纳"), and shows **recollision
+cycles** cancel in the Boltzmann–Grad limit. Our 394/395 grounding scorer does none of this: it projects every
+PAVE component onto a service id and **drops 9 549 intra-service component edges** on the real 455-case
+corpus, crediting "grounded" when a *sibling* component of the root service emits a verified edge.
+
+A new pure instrument `benchmarks/src/ops-lite-molecule-score.ts` (43 tests, 100/100/100/100) keeps component
+identity, detects recollision back edges (DFS three-colour), cancels them before BFS reachability, and cuts the
+propagation into single-hop verified segments. On the same frozen 455-case artifact (inputs byte-identical to
+§37/§38):
+
+| Reading (455 cases) | Value | Semantics |
+| --- | ---: | --- |
+| Flat grounded (§37, service-projected) | 73.8 % | sibling component may carry the credit |
+| **Molecule grounded** (identity-kept, strict) | **54.7 %** | the root component itself must emit |
+| Molecule reachability | 54.7 % | that component reaches an alarm along component edges |
+| Acyclic reachability (cycles cancelled) | 54.7 % | unchanged — see negative result below |
+| Grounding-semantics gap (flat − molecule) | **19.1 pp** | 95 of 437 scorable cases were flat-only over-credit |
+
+Census: 75 component-level recollision cycles (service projection collapses almost all), 106 fragmented
+cases, 143 single-hop, 206 unreachable. **Negative result, reported honestly:** cutting and cycle cancellation
+did **not** lift grounding (acyclic reach stays 54.7 %); only 25.4 % of cases are multi-hop and none of the
+cycles lies on a root→alarm path in a way cancellation would change. Deng's tool is a bounded analogy here, not
+a proven gain; no number is inflated. This is a measurement-granularity finding — the engine's ranking is
+unchanged, and the paper's service-level 61.5 % remains the fair comparator to our flat 73.8 %. Artifact sha256
+`89740413d3db435cee1f4aed123c8a0c46b21753cbb2e65071d9c88fca627f5e` (reproduced twice); §37/§38 modules
+untouched so their artifacts stay byte-reproducible. Full benchmarks suite 199 files / 5 296 tests, coverage
+99.56/98.88/99.37/99.65.
+
+**New competitor audited — EvoCause (arXiv:2607.27290, submitted 2026-07-29).** It refines a causal alarm
+graph with LLM-proposed edge edits validated by deterministic code (node identity + acyclicity), selecting the
+best graph on a labelled alignment set; at test time the graph alone predicts zero-in-degree roots with no LLM
+call. Synthetic (PC → EvoCause-PC): Node F1 52.03→63.62 %, Case EM 17.80→27.20 %, Graph F1 64.80→69.39 %,
+nSHD 0.7859→0.5480. TeleRCA: 485,681 alarm events / 194 alarm types / 5,621 resources, 10,922 annotated
+incidents; Node F1 92.58 %, Case EM 89.61 % (Qwen3-32B). It uses **no** collision-history molecules and **no**
+multi-scale cutting — our molecule reader is a differentiated, ¥0 axis. Its transferable *pattern* (LLM
+proposes, deterministic validates) is recorded; its exact graph-edit loop is not replicated from the abstract.
+
+Full six/eight-question reflection, Deng-tool correctness audit and the ¥0 remaining-step table:
+`micro-kinetic-ts-docs:PROGRESS_2026-11-29o.md`. Figure: `sota-accuracy-cost-396.png`.

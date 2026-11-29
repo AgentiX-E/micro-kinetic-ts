@@ -776,6 +776,10 @@ export default defineConfig({
         // coverage@K and the GT-peeking oracle bound distinct, so a single-answer score is never mislabelled
         // as OpenRCA 2.0's Exact Match. Pure, ¥0, counts defective rows.
         'src/ops-lite-root-set-score.ts',
+        // Added with the module: the collision-history-molecule reader keeps each PAVE component's
+        // identity (the flat scorer drops 9 549 intra-service edges on the real corpus) and adds
+        // recollision-cycle cancellation plus admissible fragmentation — a strict diagnostic lens.
+        'src/ops-lite-molecule-score.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
