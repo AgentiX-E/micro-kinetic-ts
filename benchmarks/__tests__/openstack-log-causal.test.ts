@@ -59,7 +59,8 @@ describe('isOpenStackService', () => {
 
 describe('causalEvents', () => {
   it('extracts the systemctl stop audit event', () => {
-    const line = 'tripleo-admin : TTY=pts/0 ; PWD=/home/tripleo-admin ; USER=root ; COMMAND=/bin/systemctl stop tripleo_grafana.service';
+    const line =
+      'tripleo-admin : TTY=pts/0 ; PWD=/home/tripleo-admin ; USER=root ; COMMAND=/bin/systemctl stop tripleo_grafana.service';
     expect(causalEvents(line)).toEqual([{ service: 'grafana', kind: 'systemctl-stop' }]);
   });
 
@@ -74,7 +75,8 @@ describe('causalEvents', () => {
   });
 
   it('extracts a HAProxy backend DOWN event and strips the be/fe suffix', () => {
-    const line = 'Server keystone_admin_be/eng-101-astd-ceph-16-control1.internalapi.novalocal is DOWN, reason: Layer4 timeout, check duration: 2000ms.';
+    const line =
+      'Server keystone_admin_be/eng-101-astd-ceph-16-control1.internalapi.novalocal is DOWN, reason: Layer4 timeout, check duration: 2000ms.';
     expect(causalEvents(line)).toEqual([{ service: 'keystone', kind: 'backend-down' }]);
   });
 

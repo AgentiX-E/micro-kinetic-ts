@@ -27,7 +27,11 @@ export interface Incident {
 
 /** Mirror of the benchmark's own `_check_correct`, so our score is the published score. */
 export function isCorrect(predicted: string, truth: string): boolean {
-  const norm = (s: string) => s.toLowerCase().replace(/_/g, '-').replace(/\.service/g, '');
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/_/g, '-')
+      .replace(/\.service/g, '');
   const p = norm(predicted);
   const t = norm(truth);
   if (p === t) return true;

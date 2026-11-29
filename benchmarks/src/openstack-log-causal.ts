@@ -34,7 +34,8 @@
  */
 
 /** The kind of causal event a log line can carry, in descending evidential strength. */
-export type CausalEventKind = 'systemctl-stop' | 'deactivated' | 'container-stop' | 'backend-down' | 'ceph-stop';
+export type CausalEventKind =
+  'systemctl-stop' | 'deactivated' | 'container-stop' | 'backend-down' | 'ceph-stop';
 
 /** One deterministic causal event extracted from a single log line. */
 export interface CausalEvent {
@@ -100,9 +101,29 @@ export function aliasNormalise(normalised: string): string {
  * shape of an OpenStack unit (a known product prefix), not an enumerated answer list.
  */
 const OPENSTACK_PREFIXES = [
-  'nova-', 'neutron-', 'keystone', 'glance-', 'cinder-', 'swift-', 'heat-', 'horizon',
-  'rabbitmq', 'mysql', 'mariadb', 'redis', 'memcached', 'iscsid', 'haproxy', 'grafana',
-  'prometheus', 'ovn-', 'ceph-', 'skyline-', 'placement-', 'ironic-', 'octavia-',
+  'nova-',
+  'neutron-',
+  'keystone',
+  'glance-',
+  'cinder-',
+  'swift-',
+  'heat-',
+  'horizon',
+  'rabbitmq',
+  'mysql',
+  'mariadb',
+  'redis',
+  'memcached',
+  'iscsid',
+  'haproxy',
+  'grafana',
+  'prometheus',
+  'ovn-',
+  'ceph-',
+  'skyline-',
+  'placement-',
+  'ironic-',
+  'octavia-',
 ];
 
 export function isOpenStackService(normalised: string): boolean {

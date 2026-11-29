@@ -3,14 +3,25 @@
  * deterministic ranker and the benchmark's ground truth, so its normalisation must match the
  * published `_check_correct` exactly — otherwise the number we report is not the benchmark's.
  */
-import { describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 
-import { evaluateCorpus, formatReport, isCorrect, runCorpus, type Incident } from '../src/run-openstack-log-causal.js';
+import {
+  evaluateCorpus,
+  formatReport,
+  isCorrect,
+  runCorpus,
+  type Incident,
+} from '../src/run-openstack-log-causal.js';
 
-const incident = (id: string, truth: string, logs: string, scenario = 'service-stop'): Incident => ({
+const incident = (
+  id: string,
+  truth: string,
+  logs: string,
+  scenario = 'service-stop',
+): Incident => ({
   id,
   true: truth,
   scenario,
@@ -42,7 +53,12 @@ describe('evaluateCorpus', () => {
   it('scores a mixed corpus and groups by scenario', () => {
     const corpus = [
       incident('A', 'grafana', 'tripleo_grafana.service: Deactivated successfully.'),
-      incident('B', 'keystone', 'Server keystone_admin_be/host is DOWN, reason: Layer4 timeout', 'port-block'),
+      incident(
+        'B',
+        'keystone',
+        'Server keystone_admin_be/host is DOWN, reason: Layer4 timeout',
+        'port-block',
+      ),
       incident('C', 'redis', 'container health_status abc', 'service-stop'),
     ];
     const r = evaluateCorpus(corpus);
@@ -73,11 +89,17 @@ describe('runCorpus', () => {
       const file = join(dir, 'corpus.json');
       writeFileSync(
         file,
-        JSON.stringify([incident('A', 'grafana', 'tripleo_grafana.service: Deactivated successfully.')]),
+        JSON.stringify([
+          incident('A', 'grafana', 'tripleo_grafana.service: Deactivated successfully.'),
+        ]),
       );
-      expect(runCorpus(file)).toEqual(formatReport(evaluateCorpus([
-        incident('A', 'grafana', 'tripleo_grafana.service: Deactivated successfully.'),
-      ])));
+      expect(runCorpus(file)).toEqual(
+        formatReport(
+          evaluateCorpus([
+            incident('A', 'grafana', 'tripleo_grafana.service: Deactivated successfully.'),
+          ]),
+        ),
+      );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
