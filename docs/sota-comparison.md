@@ -4582,3 +4582,54 @@ proposes, deterministic validates) is recorded; its exact graph-edit loop is not
 
 Full six/eight-question reflection, Deng-tool correctness audit and the ¥0 remaining-step table:
 `micro-kinetic-ts-docs:PROGRESS_2026-11-29o.md`. Figure: `sota-accuracy-cost-396.png`.
+
+---
+
+## §40 — Iteration 397: fix the propagation-weight misalignment; audit GALA+ STRIX by empirical readback
+
+Three prior iterations (394/395/396) sharpened OPS-Lite measurement without moving the engine. This
+iteration does two things the plateau demands: it **fixes a real defect found by reading the
+implementation**, and it **audits the leading graph-bounded agent (GALA+) before deciding to replicate it**.
+
+**The defect.** `propagationWeights` is a `Float64Array` indexed by the FULL call-graph edge order
+(`topologyGraph.edges`). `pruneCycles` filters those edges down to a survivor list, but `performTreeRCA`
+read `propagationWeights[i]` by the *survivor's* position. When a cycle prune removes any edge before
+position i, edge i inherits a different edge's collision weight. This is a Deng collision-propagation
+correctness violation: the poisoned value flows `childContrib → node.score → confidence / severity /
+rca_score` evidence. It does **not** reach `finalScore` (which is `sumScoreTerms` over ranking signals),
+so `Top@1` and every published accuracy number are unchanged — reported as an **outcome-neutral
+correctness fix**, not dressed up as a gain. Honest load note: the real corpus has almost no
+service-level cycles, so the practical exposure is small; the fix is still right.
+
+**The fix.** A pure function `alignedEdgeWeights(edges, weights, prunedKeys)` rebuilds the weight
+vector in survivor order by the same `${from}→${to}` key `pruneCycles` filters on (correct for parallel
+edges). `PrunedTree` carries it as an optional `edgeWeights`; `performTreeRCA` prefers it and falls
+back to the raw vector for hand-built trees. New module test `aligned-edge-weights.test.ts`: **10 tests,
+100/100/100/100**; `contribution.ts` stays 100 % every dimension under the full tree suite; full
+workspace typecheck 0 errors; **399 files / 10 025 tests** pass; lint 0 warnings, prettier clean.
+
+**GALA+ (ASE'26, arXiv:2608.08968) audit — readback before replication.** GALA+ reaches 74.44 / 73.33
+AC@1 on Online Boutique / Train Ticket with STRIX, three trace/graph signals fused by RRF (ε = 60):
+φ₁ Instability = p99/p50, φ₂ Centrality = PageRank·(1+in)/(1+out),
+φ₃ Impact = TotalLatency·max(0, 1 − max_child_avg / self_avg). Its own ablation makes Instability the
+largest signal (removing it: 51.14→18.18 OB, 50.00→9.09 TT); source is not public (artifact on
+`EvanTian233/GALA-for-RCA`, aggregate data by request). We measured the **same φ₁** on our 1 422-case
+TrainTicket corpus: on the 735 cases with the hubble request-duration p50 and p99 second metrics, the true root
+ranks #1 by p99/p50 only **7.8 %** of the time (≤3: 16.6 %, ≤5: 26.7 %, ≤10: 49.9 %; mean normalized
+rank 0.399 ≈ chance). The apparent contradiction is a population fact, not a methodology dispute:
+GALA+'s ablation is on Online Boutique, where hubble latency is informative; on TrainTicket the signal
+is weak. **Decision: record GALA+ as an external reading, do not blindly replicate φ₁.** This is the
+"empirical readback before implementation" discipline the user asked for. Our engine already leads
+every measured outcome/process rung; agent-on reaches 93.32 / 93.39 % Acc@1 on the same 1 422 cases
+(§2) at ¥0.0012/case against Sonnet·ThinkDepth 90.0 % at ~¥32.9/case.
+
+**Other newly-audited competitors / benchmarks (this iteration):** TopoEvo (topology-aware
+self-evolving multi-agent, 75.66 % Acc@1 on SOTA2 "Dataset B"), EdgeDelta RootCauseBench
+(36 scenarios / 39 models, top models 1.000 — task is *find the breaking commit*, not service RCA, so
+not comparable), Cloud-OpsBench (754 cases, `LLM4Ops/Cloud-OpsBench` HF mirror, 3.9 GB, deterministic
+snapshot replay; local download not available this iteration). All registered as external readings or
+bounded axes; none changes the SOTA claim.
+
+Full eight-question reflection, Deng-tool correctness audit, the signal-strength table and the ¥0
+remaining-step table: `micro-kinetic-ts-docs:PROGRESS_2026-11-29p.md`. Figure:
+`sota-accuracy-cost-397.png`.

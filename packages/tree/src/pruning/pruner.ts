@@ -92,7 +92,11 @@ import {
   applyContainmentOrder,
   latencyExcursions,
 } from './containment-order.js';
-import { CollisionContributionAnalyzer, buildEdgeWeightMap } from './contribution.js';
+import {
+  CollisionContributionAnalyzer,
+  alignedEdgeWeights,
+  buildEdgeWeightMap,
+} from './contribution.js';
 import { orderWithEmissionJurisdiction } from './emission-jurisdiction.js';
 import { orderFailedEdgeFirst, partitionFirst } from './failed-edge-order.js';
 import {
@@ -3867,6 +3871,10 @@ function pruneCycles(graph: FaultPropagationGraph, cycles?: readonly DetectedCyc
   return {
     nodes,
     edges: remainingEdges,
+    // Re-align the full-edge weight vector to the surviving edges. Without
+    // this, performTreeRCA indexes propagationWeights by survivor position and
+    // a pruned prefix shifts every later edge onto the wrong weight.
+    edgeWeights: alignedEdgeWeights(graph.callGraph.edges, graph.propagationWeights, prunedEdgeSet),
     rootCauseScores: new Map(),
     prunedEdges,
     cyclesPruned: targetCycles.length,
@@ -3970,7 +3978,10 @@ function performTreeRCA(
   labelPrior?: LabelPriorProfile,
   topoAudit?: TopoDeductionAudit,
 ): RootCauseResult[] {
-  // Build adjacency from remaining edges
+  // Build adjacency from remaining edges. Use the weights re-aligned to the
+  // SURVIVING edges; the raw `propagationWeights` vector is indexed by the full
+  // call-graph order and is only correct before cycle pruning removes an edge.
+  const edgeWeights = tree.edgeWeights ?? propagationWeights;
   const children = new Map<ServiceId, Array<{ child: ServiceId; weight: number }>>();
 
   for (const nodeId of allNodes.keys()) {
@@ -3983,7 +3994,7 @@ function performTreeRCA(
     if (childList) {
       childList.push({
         child: edge.to,
-        weight: propagationWeights[i]!,
+        weight: edgeWeights[i]!,
       });
     }
   }

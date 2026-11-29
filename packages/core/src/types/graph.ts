@@ -721,6 +721,13 @@ export interface PrunedTree {
   readonly nodes: ReadonlyMap<ServiceId, TreeNodeScore>;
   /** Remaining (non-pruned) edges */
   readonly edges: readonly CallEdge[];
+  /**
+   * Propagation weights re-aligned to `edges` after cycle pruning.
+   * When absent, consumers fall back to the full-edge weight vector, which is
+   * only correct if no edge was pruned. Optional for source compatibility with
+   * hand-built trees in tests.
+   */
+  readonly edgeWeights?: Float64Array;
   /** Root cause scores, sorted descending */
   readonly rootCauseScores: ReadonlyMap<ServiceId, number>;
   /** Pruned edges with justification */

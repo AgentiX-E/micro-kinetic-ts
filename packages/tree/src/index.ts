@@ -183,7 +183,11 @@ export {
 } from './causal/topology-fault-graph.js';
 
 // Pruning
-export { CollisionContributionAnalyzer, buildEdgeWeightMap } from './pruning/contribution.js';
+export {
+  CollisionContributionAnalyzer,
+  alignedEdgeWeights,
+  buildEdgeWeightMap,
+} from './pruning/contribution.js';
 export type { DecayParams, EdgeWeightMap } from './pruning/contribution.js';
 
 export { orderWithEmissionJurisdiction } from './pruning/emission-jurisdiction.js';

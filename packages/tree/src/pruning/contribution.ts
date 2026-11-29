@@ -89,6 +89,47 @@ export function buildEdgeWeightMap(
 }
 
 /**
+ * Re-align propagation weights to a pruned edge set, by position.
+ *
+ * `propagationWeights` is indexed by the FULL call-graph edge order. Cycle
+ * pruning removes a subset of those edges; the survivors keep their identity
+ * but their positions shift. A consumer that indexes the full weight array by
+ * a survivor's position reads a DIFFERENT edge's weight — the "sibling-carry"
+ * misalignment. This function rebuilds the weight array in survivor order so
+ * `aligned[i]` is exactly the weight of `survivors[i]`.
+ *
+ * Filtering is by the same `${from}→${to}` key `pruneCycles` uses, so duplicate
+ * (parallel) edges that share a key are dropped together and the surviving
+ * duplicates keep their original relative order.
+ *
+ * The returned array is always fresh: it never aliases `weights`, so a caller
+ * cannot mutate the engine's weight vector through it.
+ *
+ * @param edges - Full ordered call-graph edges (the vector `weights` indexes).
+ * @param weights - Propagation weights indexed by `edges` position.
+ * @param prunedKeys - `${from}→${to}` keys of the edges cycle pruning removed.
+ * @returns A fresh weight array aligned to the surviving edges.
+ */
+export function alignedEdgeWeights(
+  edges: readonly CallEdge[],
+  weights: Float64Array,
+  prunedKeys: ReadonlySet<string>,
+): Float64Array {
+  invariant(edges.length > 0, 'edges must be non-empty');
+  invariant(
+    weights.length === edges.length,
+    `propagationWeights length (${weights.length}) must match edges length (${edges.length})`,
+  );
+
+  const aligned: number[] = [];
+  for (let i = 0; i < edges.length; i += 1) {
+    const e = edges[i]!;
+    if (!prunedKeys.has(`${e.from}→${e.to}`)) aligned.push(weights[i]!);
+  }
+  return Float64Array.from(aligned);
+}
+
+/**
  * Look up the propagation weight for an edge (u, v) in the weight map.
  * Returns 0 if not found (edge doesn't exist in propagation graph).
  *
