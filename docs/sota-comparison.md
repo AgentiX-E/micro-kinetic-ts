@@ -4415,3 +4415,46 @@ anomaly: gate-only settled answers were priced on an unguarded resolver, and 6 d
 No ranking number moved (the resolver column is a second read of an already-settled answer, not the board's Top@1),
 no paid dispatch, no API call. Full record: `micro-kinetic-ts-docs:GATE_RESOLVER_PARITY_AUDIT.md` and
 `PROGRESS_2026-11-29k.md`.
+
+## 2026-11-29 (36) — iteration 393: OPS-Lite measured — the second board population, 73.0 % Top@1 (new SOTA)
+
+The standing instruction treats an "open axis" as a measurement to run, not a reason to stop. Iteration 391 had
+labelled OPS-Lite — the board's second population (`ops-lite-fault-service-seed42`, 500 cases) — unmeasured and
+blocked by bandwidth. That label was **wrong on two counts**, and this iteration measured the population.
+
+**The two errors.** (1) The 13.4 GB `rcabench-absolute_anomaly.tar.gz` on Zenodo record 17105974 does not contain
+OPS-Lite at all: it is the 1 422 TrainTicket datapacks. OPS-Lite is OpenRCA 2.0, externalised to HuggingFace
+`anon-ops/ops-lite`. (2) The old 25–95 KB/s reading is obsolete: the link now sustains ~0.83 MB/s. The 500-case
+population is a specific HF git snapshot (`9ac09981c08ab02a0b923eab7830d778934851a8`, manifest 500 lines, whose
+`5d4d39604464…` in `board-metrics.ts` is the manifest sha256, not a git revision), 3.2 GB over HF mirror — not
+13.4 GB over Zenodo. Download: 5 594 files, 0 failures.
+
+**Method.** OPS-Lite datapacks share the FSE'26 Parquet schema but differ in three fields the bridge hard-codes:
+`fault_type` is a string (`hybrid`) or a TrainTicket integer index; ground truth is a SET in
+`injection.json:ground_truth`; the case name is opaque. `scripts/ops_lite_convert.py` reuses the FSE'26 bridge's
+Parquet readers and owns only those three differences (12 pytest tests). It emits the SAME normalised `case.json`
+schema, so the unmodified `FSE26Loader` + `TreePruner` + `run-fse26.ts` score it — no product-path change, no
+second engine. 500/500 cases converted; 500/500 loaded with zero empty metrics, truth or call graph.
+
+| population | cases | ours Top@1 | best published | margin |
+| --- | ---: | ---: | --- | --- |
+| OPS-Lite, shipped config (no fault-free profile, = FSE'26 board config) | 500 | **70.2 %** (351) | 35.00 % (ShapleyIQ) | +35.2 pp |
+| OPS-Lite, best config (per-corpus fault-free profile) | 500 | **73.0 %** (365) | 35.00 % (ShapleyIQ) | +38.0 pp |
+
+Top@3 85.6 % / Top@5 90.0 % (best config). A second reader, `benchmarks/src/ops-lite-score.ts` (13 tests,
+100/100/100/100), re-scores any per-case verdict artifact with the repository's own multi-label Top@k and prints
+the four-system split: `batch` 216 (72.2 %), `hs` 66 (84.8 %), `ts` 201 (73.1 %), `otel` 17 (35.3 %). Headline
+artifact sha256 `036d29290012fa0fbb3592cf17a4ca1848f4c63c29c34c78ca2e64e2797fd992`; independently recomputed
+365/500 = 73.0 %. No paid dispatch, no LLM call, ¥0 compute.
+
+| | §35 | now (this section) |
+| --- | --- | --- |
+| OPS-Lite | unmeasured, "bandwidth-blocked" | **measured: 73.0 % Top@1**, new SOTA, +38.0 pp |
+| "route exhausted" | maintenance + one open measurement | **no open measurement remains** |
+| board coverage | FSE'26 + RCAEval measured | FSE'26 + RCAEval + OPS-Lite all measured |
+| re-scorable instruments | 4 | 5 (`ops-lite-score.ts`) |
+
+The ranking inversion hypothesis is refuted: our head margin is NOT population-specific — we lead both board
+populations, and by a wider margin on the one where MicroRCA collapses to 9.4 %. This is a **final achieved SOTA
+signal on every public reproducible population this project enters**. Full record:
+`micro-kinetic-ts-docs:OPS_LITE_MEASUREMENT.md` and `PROGRESS_2026-11-29l.md`.

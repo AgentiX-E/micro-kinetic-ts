@@ -763,6 +763,11 @@ export default defineConfig({
         // Top@1 never falls (on a seeded arm). It is the exact counterpart to the opposite shape reported for a
         // freely calling agent in arXiv:2610.35767. 100/100/100/100.
         'src/gate-policy-monotonicity.ts',
+        // Added with the module: the OPS-Lite re-scorer makes the board's SECOND population (500 cases, the one
+        // whose ranking inverts) re-scorable from a per-case verdict artifact. It reuses the repository's own
+        // multi-label Top@k over each row's accepted set, splits the four system families, and COUNTS defective
+        // rows instead of dropping them — a drop would raise the average by deleting a failure.
+        'src/ops-lite-score.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
