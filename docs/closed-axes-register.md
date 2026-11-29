@@ -12016,3 +12016,32 @@ exit code), `benchmarks/vitest.config.ts` (allow-list), `benchmarks/__tests__/cl
 tests), `benchmarks/__tests__/cloudopsbench-cli.test.ts` (4 new, 20 total), `docs/cloud-opsbench-connection.md` §12,
 `docs/label-prior.md` §6. 9 467 tests in 383 files (was 9 425 in 382); benchmarks package coverage
 99.67 / 99.57 / 99.32 / 98.92; oxlint 0 warnings over 785 files; prettier clean; `tsc` clean.
+
+## §393 Iteration 393 — OPS-Lite measured: the second board population, 73.0 % Top@1
+
+Iteration 391 filed OPS-Lite — the board's second population (`ops-lite-fault-service-seed42`, 500 cases) — as
+unmeasured and bandwidth-blocked. Both halves of that label were wrong, and this iteration measured the population
+instead of carrying the label forward.
+
+**The blocker was a wrong artifact and a stale bandwidth reading.** The 13.4 GB `rcabench-absolute_anomaly.tar.gz`
+on Zenodo 17105974 holds the 1 422 TrainTicket datapacks, not OPS-Lite; OPS-Lite is OpenRCA 2.0, externalised to
+HuggingFace `anon-ops/ops-lite`. The old 25–95 KB/s figure is obsolete — the mirror now sustains ~0.83 MB/s. A
+specific git snapshot (`9ac09981c08ab02a0b923eab7830d778934851a8`; the `5d4d39604464…` in `board-metrics.ts` is a
+manifest sha256, not a revision) was fetched: 3.2 GB, 12 files per case, 5 594 files, 0 failures.
+
+**The measurement closes the axis.** `scripts/ops_lite_convert.py` reuses the FSE'26 Parquet bridge and owns only
+the three fields OPS-Lite differs on — a string or integer-index `fault_type`, a SET-valued `ground_truth`, and an
+opaque case name — then emits the same `case.json`, so the unmodified `FSE26Loader` + `TreePruner` + `run-fse26.ts`
+score it: no product-path change, no second engine. 500/500 converted, 500/500 loaded with no empty metrics, truth
+or call graph. Shipped config (no fault-free profile, = FSE'26 board config) 70.2 % Top@1 (351/500), best config
+with a per-corpus fault-free profile 73.0 % (365/500), against ShapleyIQ's published 35.00 % — +38.0 pp. Top@3
+85.6 %, Top@5 90.0 %. `benchmarks/src/ops-lite-score.ts` (13 tests, 100/100/100/100) re-scores any per-case verdict
+artifact; headline sha256 `036d29290012fa0fbb3592cf17a4ca1848f4c63c29c34c78ca2e64e2797fd992`, independently
+recomputed 365/500 = 73.0 %. Four-system split: batch 216 (72.2 %), hs 66 (84.8 %), ts 201 (73.1 %), otel 17
+(35.3 %). No paid dispatch, no LLM or embedding call, ¥0 compute.
+
+**What it rules out.** The ranking-inversion hypothesis is refuted: the head margin is not population-specific —
+this engine leads both board populations, and by a wider margin on the one where MicroRCA collapses to 9.4 %. No
+open measurement remains. The executable record, including the exact download / convert / score command chain and
+the manifest-versus-revision distinction, is `ops-lite-measurement.md`; the competitive table is `sota-comparison.md`
+§36.
