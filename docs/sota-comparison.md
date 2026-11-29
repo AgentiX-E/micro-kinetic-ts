@@ -4548,7 +4548,7 @@ cycles** cancel in the Boltzmann–Grad limit. Our 394/395 grounding scorer does
 PAVE component onto a service id and **drops 9 549 intra-service component edges** on the real 455-case
 corpus, crediting "grounded" when a *sibling* component of the root service emits a verified edge.
 
-A new pure instrument `benchmarks/src/ops-lite-molecule-score.ts` (43 tests, 100/100/100/100) keeps component
+A new pure instrument `benchmarks/src/ops-lite-molecule-score.ts` (45 tests, 100/100/100/100) keeps component
 identity, detects recollision back edges (DFS three-colour), cancels them before BFS reachability, and cuts the
 propagation into single-hop verified segments. On the same frozen 455-case artifact (inputs byte-identical to
 §37/§38):
