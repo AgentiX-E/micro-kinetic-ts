@@ -4688,3 +4688,39 @@ score exists — two distinct observations that must not be folded.
 
 Full eight-question reflection, Deng-tool audit and the ¥0 remaining-step table:
 `micro-kinetic-ts-docs:PROGRESS_2026-11-29q.md`. Figure: `sota-accuracy-cost-398.png`.
+
+## §42 — Iteration 399: item 12b re-dispatch on the elimination arm; the repair gate is ON but no reply needed repair
+
+Item 12b — the structured synthesis-repair loop built in iteration 387 and wired in 388 — had never been measured on
+a real endpoint. Iteration 398 identified the reason: its dispatch set `query_agent_sample=1500`, which selects the
+independent **free-investigation** arm; the workflow guard
+`inputs.query_agent_sample == '' && !inputs.query_channel_split` means a non-empty value **skips** the elimination
+propose arm, the one that owns `--synthesis-repair` and writes `claims.ndjson`. This iteration re-dispatched the
+correct arm: run `46275532424` (`benchmark-agentic.yml`, ref `5fddd0e7`, `model=deepseek-chat`,
+`query_agent_sample` **empty**, `BENCHMARK_SYNTHESIS_REPAIR=on`, `BENCHMARK_REPAIR_ATTEMPTS=3`), completed `success`
+(measure + study).
+
+**Verdict, read from the `agentic-headroom` artifact.** The gate is confirmed **on** — the eliminator summary reads
+verbatim `Repair: on · recovered 0 · calls 0 · faults []`. Across all 1 422 cases the proposal step answered 1 422,
+declined 0 and read **0 unreadable** replies; `claims.ndjson` carries 1 422 records, none with a `malformed` field
+and none with a `repair` provenance. Thus `deepseek-chat` parsed every reply on the first attempt and the repair
+loop never fired. This **validates the wiring** (gate opens, runs the full propose arm, no crash, zero wasted repair
+tokens) but does **not** demonstrate a repair, because this endpoint run produced no malformed reply to repair.
+Malformed replies are endpoint-stochastic, not structural: an earlier dispatch (`43548386087`) carried exactly one
+(`the reply is not JSON`). The honest ceiling from `COST_ESTIMATE_ITEM12B.md` stays +1 case = +0.070 pp on FSE'26
+Top@1 (1 192 -> 1 193 of 1 422), and only if a repair parses, a verifier accepts and the claim names the truth.
+
+**No ranking movement.** `ceiling.txt` and `eliminator.txt` both read engine Top@1 **83.8 % (1 192)** — bit-identical
+to the licensed published board, no regression. The recorded-claim arm reads 44.7 % (−557 vs control), the known
+weak claim arm and not the repair gate; the repair gate's own contribution is zero because it never fired. Tokens
+3 371 054 prompt + 340 177 completion over 366 s. Repo variables restored to unset after the read so the published
+arm stays byte-identical. No shipped number changes; the premature final signal of §36 stays withdrawn.
+
+The completeness sweep (EdgeDelta RootCauseBench updated 2026-11-14, `arXiv:2610.05009` L3 82.8 % < L0 85.4 %,
+RCAtlas simple harnesses, Traversal/Fireworks ORCA, GreptimeDB's −46 % interface cost, `arXiv:2611.02416`, PRIM,
+Cloud-OpsBench v3 JRA) found every item already registered with a quantitative disposition — no new replicable
+SOTA lever. A code-level LLM/Embedding cost-and-security audit (`micro-kinetic-ts-docs:COST_AUDIT_2026-11-29.md`)
+confirmed all keys are environment-read, embedding 429s are probe-guarded, and the four LLM cost levers are intact.
+
+Full record: `micro-kinetic-ts-docs:PROGRESS_2026-11-29r.md`. Figure: `sota-accuracy-cost-399.png`.
+
