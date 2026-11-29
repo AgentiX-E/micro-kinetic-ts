@@ -768,6 +768,10 @@ export default defineConfig({
         // multi-label Top@k over each row's accepted set, splits the four system families, and COUNTS defective
         // rows instead of dropping them — a drop would raise the average by deleting a failure.
         'src/ops-lite-score.ts',
+        // Added with the module: the causal-process re-scorer reads OPS-Lite's PAVE-verified causal graphs
+        // (455 of 500 cases carry one) and recomputes OpenRCA 2.0's three rungs — root exact match, any-root,
+        // grounded-in-verified-path — against the engine's published ranking. Pure, ¥0, counts defective rows.
+        'src/ops-lite-process-score.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

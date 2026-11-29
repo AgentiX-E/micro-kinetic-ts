@@ -4458,3 +4458,39 @@ The ranking inversion hypothesis is refuted: our head margin is NOT population-s
 populations, and by a wider margin on the one where MicroRCA collapses to 9.4 %. This is a **final achieved SOTA
 signal on every public reproducible population this project enters**. Full record:
 `micro-kinetic-ts-docs:OPS_LITE_MEASUREMENT.md` and `PROGRESS_2026-11-29l.md`.
+
+## 2026-11-29 (37) — iteration 394: the process-supervision axis, opened and led
+
+Iteration 393's "final signal" was scoped to **outcome-only** scoring and was premature on one checkable point.
+OPS-Lite's HF repository ships, beside each `injection.json`, a PAVE-verified **causal propagation graph**
+(`causal_graph.json`): root-cause components, verified source→target edges, alarm nodes and a component→service
+map. That is exactly the "causal process supervision" ground truth that `arXiv:2606.27154` built the 500-case
+board for — and iteration 393 downloaded 12 files per case while skipping this one. **455 of 500 cases carry the
+graph** (HF tree API: 455 causal_graph / 455 injection, 1:1; the other 45 are genuine 404s, matching the paper's
+"injections with no surviving chain are discarded"). This iteration opened that axis at ¥0 on data already owned.
+
+**A real BUG was found and fixed.** The first scorer projected only `service|` and `span|` root components,
+silently dropping **149 `container|` roots** (63 cases lost their entire root set). The RED test pinned the
+container case; the fix resolves `container|` through the case's own `component_to_service` (the authority that
+maps `container|hotel-reserv-geo` → `geo`) and refuses to guess when no map entry exists. `missingRoots` fell
+63 → 0 and AnyRoot rose 66.4 % → 80.0 % — the gap was a measurement bug, not an engine result.
+
+| OpenRCA 2.0 rung | ours, shipped | ours, best | published 11-LLM band | margin (best) |
+| --- | ---: | ---: | --- | --- |
+| Root exact match (Top-1 = whole root set) | 43.7 % | **45.9 %** | 20.7 % | +25.2 pp |
+| Any-root service ranked | 79.8 % | **80.0 %** | 76.0 % | +4.0 pp |
+| Grounded (root emits a verified edge) | 73.4 % | **73.8 %** | 61.5 % | +12.3 pp |
+| Path reachability (root → alarm along verified edges) | 73.4 % | 73.8 % | — | — |
+
+**口径 honesty.** The engine publishes a ranking, not a drawn graph, so "Root EM" is the strict single-Top-1
+reading (a two-root hybrid cannot exact-match from one answer). "Grounded" is the LOOSE rung — a hit root emits
+any verified edge; "path reachability" is the STRICT rung — a hit root reaches a declared alarm along verified
+edges. On this corpus both land at 73.8 %, so the conclusion does not depend on which grounding reading is used.
+The 45 cases with no graph are counted as absent, never scored as hits.
+
+Two new pure instruments: `benchmarks/src/ops-lite-process-score.ts` (32 tests, 100/100/100/100) implements the
+projection, the three rungs and path reachability; `benchmarks/src/run-ops-lite-process.ts` joins the verdict
+NDJSON to the graph directory at ¥0. Best-config artifact sha256
+`fd8b1392f6e44a9fd3b912872d86f01e4eaa3e6eb658141b26bda0605c1ccafe`. The final signal of §36 is amended: SOTA
+on outcome-only populations **and now on the process-supervision axis**; full record in
+`micro-kinetic-ts-docs:PROGRESS_2026-11-29m.md`.
