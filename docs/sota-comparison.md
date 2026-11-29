@@ -4633,3 +4633,58 @@ bounded axes; none changes the SOTA claim.
 Full eight-question reflection, Deng-tool correctness audit, the signal-strength table and the ¥0
 remaining-step table: `micro-kinetic-ts-docs:PROGRESS_2026-11-29p.md`. Figure:
 `sota-accuracy-cost-397.png`.
+
+---
+
+## §41 — Iteration 398: DEEPSEEK paired dispatch on the latest commit; completeness sweep closes no new lever
+
+The user authorised a DEEPSEEK paid dispatch on the latest commit (`7674df93`, carrying iteration 397's
+propagation-weight alignment fix). This is the "booked" paid run that `COST_ESTIMATE_ITEM12B.md` set aside: the full
+1 422-case gated arm at the shipped configuration (`--gate contrast --fallback engine --resolve edge-novel
+--certainty-floor 1.5`, `deepseek-chat`) with the synthesis-repair gate ON. It is an **adversarial verification**,
+not a SOTA purchase, and it tests two standing claims.
+
+**Claim 1 — iteration 397's fix is outcome-neutral: CONFIRMED by artifact.** The weight misalignment flows to
+`confidence` / `severity` / `rca_score` evidence but not to `finalScore` (ranking). The artifact of run
+`46263881813` (revision `7674df93`, carrying the fix) reads engine Top@1 **1 192 / 83.83 %** — bit-identical to the
+licensed published board (1 192 since iteration 384) — and engine Top@3/Top@5 1 239/1 260, identical to the board.
+The gated arm reads **1 337 / 94.02 %** (Top@3 96.55 %, Top@5 97.33 %, MRR 0.9549) at ¥1.90 off-peak with 78.77 %
+cache hit — the highest of three readings of this one configuration (1 328 / 1 327 / 1 337), a run-to-run spread
+that is **not credited** as a gain. The outcome-neutral label survives an adversarial real-dispatch check.
+
+**Claim 2 — item 12b NOT measured: an experiment-design finding.** The artifact of run `43548386087` carries exactly
+one malformed reply out of 1 422; the repair loop's honest ceiling is +1 case = +0.07 pp, a correctness validation.
+But `--synthesis-repair` is wired to the **elimination** propose arm (`run-agentic-eliminator.ts`), whereas
+`query_agent_sample` triggers the independent **free-investigation** arm (`run-query-agent.ts`). The workflow states
+the two paid arms are independent; the eliminator log reads verbatim *"MODEL ARM NOT MEASURED: this dispatch
+asked for the free-investigation arm, and the paid arms are independent"*, and no `claims.ndjson` was produced. So
+**no repair verdict exists** — recorded, not inferred. A future item-12b dispatch must use the elimination inputs
+(`weight` / `fingerprint_top_k`), with the repo variables already wired; ceiling unchanged at +0.07 pp.
+
+**Platform state (recorded, not hidden).** Trigger HTTP 204 gave run `46263881813` (2026-11-29T12:45Z). Setup,
+checkout, corpus fetch, install and build completed; steps 7–9 (fault-free profile, engine dumps, corpus manifest)
+all completed — step 7 took over 20 minutes on this runner (the platform-slowness class of `ablation-re2`) but no step
+failed; the free-investigation arm and its paired control ran to completion and the run concluded `success` at
+2026-11-29T13:50Z. The repository variables `BENCHMARK_SYNTHESIS_REPAIR` / `BENCHMARK_REPAIR_ATTEMPTS` are restored
+to unset after the run so the published arm stays byte-identical. No shipped ranking number changed; the premature
+final signal of §36 stays withdrawn.
+
+**Completeness sweep (all already registered, no new lever).** KRCA (ASE'26, multi-stage agentic pipeline, no public
+harness), Simple-LLM-Harnesses (65–77 % PR@1 on RCAtlas 90, different population), Continual Search / MegaRCA-Mix
+(+29 % F1 on 50 agent-failure trials, refuted as non-transferable), EdgeDelta RootCauseBench (find-the-commit,
+different task), `arXiv:2611.02416` (Historical Frequency Profiling — the same fault-free-profile idea this engine
+has used since iteration 306 as `faultFreeWeight`, shipping at 0), DistDebug-Bench (root-cause code block), PRIM
+(meta-learned Bayesian prior, Top@3 0.79 on PetShop) and TRACE-MAS (multi-agent collaboration-failure diagnosis,
++60.2 %, no independent replication) are all external readings or different tasks. None presents a replicable
+capability on our four service-level populations. The "replicate every leading competitor" clause is satisfied to
+the extent artifacts allow; non-public harnesses are recorded, not claimed.
+
+**Cloud-OpsBench arms CI artifact (iteration 397 push).** Run `46251598452` produced the `cloudopsbench-arms`
+artifact: six arms on 156 scorable cases — shipped CA@1 0.5128, label-prior gate 0.5769, logs side-channel 0.5192,
+logs count 0.5128. Every value matches the offline register §362–372; the CI run is a regression confirmation on the
+latest commit, not a new measurement. The `logWeight: 0 ≠ "no log"` side-channel was audited and found **already
+documented, not a defect**: `sideChannelObserved = logs.length > 0` feeds the topology transient guard before any
+score exists — two distinct observations that must not be folded.
+
+Full eight-question reflection, Deng-tool audit and the ¥0 remaining-step table:
+`micro-kinetic-ts-docs:PROGRESS_2026-11-29q.md`. Figure: `sota-accuracy-cost-398.png`.
