@@ -28,6 +28,32 @@ const incident = (
   logs,
 });
 
+/**
+ * Verbatim TypeScript translation of the benchmark's published `_check_correct`
+ * (`framework/baselines/evaluate.py`, evaluate.py:413-424). This is the oracle: our `isCorrect`
+ * must agree with it on every input, because the accuracy we publish has to be the benchmark's
+ * accuracy, not a friendlier variant of it.
+ *
+ * Note the third clause: after `replace("-", "_")` the string `ceph-osd` can never be present
+ * (its hyphen is gone), so that clause is dead code in the published evaluator. A faithful
+ * mirror must reproduce that behaviour, not "fix" it — otherwise we would report a higher score
+ * than the benchmark on a wrong-osd-id prediction.
+ */
+const publishedCheckCorrect = (predicted: string, truth: string): boolean => {
+  const p = predicted
+    .toLowerCase()
+    .replace(/-/g, '_')
+    .replace(/\.service/g, '');
+  const t = truth
+    .toLowerCase()
+    .replace(/-/g, '_')
+    .replace(/\.service/g, '');
+  if (p === t) return true;
+  if ((t.includes(p) || p.includes(t)) && Math.abs(p.length - t.length) <= 5) return true;
+  if (p.includes('ceph-osd') && t.includes('ceph-osd')) return true;
+  return false;
+};
+
 describe('isCorrect', () => {
   it('matches the benchmark normalisation for hyphen/underscore and .service', () => {
     expect(isCorrect('nova_compute', 'nova-compute')).toBe(true);
@@ -39,8 +65,38 @@ describe('isCorrect', () => {
     expect(isCorrect('heat-api', 'heat-api-cfn')).toBe(true);
   });
 
-  it('accepts any ceph-osd predicted against any ceph-osd truth', () => {
-    expect(isCorrect('ceph-osd-0', 'ceph-osd-2')).toBe(true);
+  // RED (iteration 402): the published evaluator does NOT fold two different ceph-osd ids —
+  // its "ceph-osd" clause is dead after `-`→`_`. Our live clause made this wrongly true.
+  it('mirrors the published dead ceph-osd clause: two distinct osd ids are NOT a match', () => {
+    expect(isCorrect('ceph-osd-0', 'ceph-osd-2')).toBe(
+      publishedCheckCorrect('ceph-osd-0', 'ceph-osd-2'),
+    );
+    expect(isCorrect('ceph-osd-0', 'ceph-osd-2')).toBe(false);
+  });
+
+  it('agrees with the published check across a grid of service-name pairs', () => {
+    const names = [
+      'nova-compute',
+      'nova_compute',
+      'nova-api',
+      'heat-api',
+      'heat-api-cfn',
+      'ceph-osd',
+      'ceph-osd-0',
+      'ceph-osd-2',
+      'ceph-mon',
+      'ceph-mgr',
+      'keystone',
+      'grafana.service',
+      'aos-billing-worker',
+      'worker',
+      'unknown',
+    ];
+    for (const p of names) {
+      for (const t of names) {
+        expect(isCorrect(p, t)).toBe(publishedCheckCorrect(p, t));
+      }
+    }
   });
 
   it('refuses a false partial match with a large length gap', () => {

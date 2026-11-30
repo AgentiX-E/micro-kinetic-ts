@@ -25,12 +25,22 @@ export interface Incident {
   readonly logs: string;
 }
 
-/** Mirror of the benchmark's own `_check_correct`, so our score is the published score. */
+/**
+ * Verbatim mirror of the benchmark's `_check_correct` (evaluate.py:413-424), so our score is the
+ * published score and not a friendlier variant. Iteration 402 fixed a latent divergence here:
+ * the published code normalises `-`→`_`, which makes its third "ceph-osd" clause unreachable
+ * (`"ceph-osd"` cannot occur once every hyphen is an underscore). Our previous version normalised
+ * the other way (`_`→`-`) and kept that clause live, so `ceph-osd-0` vs `ceph-osd-2` scored true
+ * here but false in the benchmark. No shipped case exercised the gap (verified: 59/64 unchanged),
+ * but a faithful oracle must reproduce the published behaviour exactly. The clause is retained
+ * with the published spelling purely to document that parity; it is dead for the same reason it
+ * is dead upstream and must NOT be "corrected" here.
+ */
 export function isCorrect(predicted: string, truth: string): boolean {
   const norm = (s: string) =>
     s
       .toLowerCase()
-      .replace(/_/g, '-')
+      .replace(/-/g, '_')
       .replace(/\.service/g, '');
   const p = norm(predicted);
   const t = norm(truth);

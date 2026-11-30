@@ -4826,3 +4826,51 @@ corrects the fifth population's measurement, it does not re-score the four servi
 `micro-kinetic-ts-docs:PROGRESS_2026-11-30t.md`; figure `sota-accuracy-cost-401.png`. The premature final signal of
 §36 stays withdrawn — Cloud-OpsBench interactive JRA, the full cumulant hierarchy and the five genuinely
 underspecified Ceph cases remain.
+
+---
+
+## §45 — Iteration 402: the evaluator's `_check_correct` mirror had a latent divergence; an exact-oracle audit confirms 92.2 % Top@1 is unchanged
+
+**The BUG.** `run-openstack-log-causal.ts::isCorrect` declared in its own header that it "matches the published
+`_check_correct` exactly", but normalised `_`→`-` whereas `evaluate.py:413-424` normalises `-`→`_`, and kept a
+`ceph-osd` folding clause live. In the published code that clause is unreachable dead code: once every hyphen is an
+underscore the literal `ceph-osd` cannot occur, so `ceph-osd-0` vs `ceph-osd-2` scores **false** upstream but scored
+**true** here. A regression test had locked the wrong behaviour in while the file header claimed parity — the test
+and its object were both wrong.
+
+**Why it matters and what it did not change.** This is the measurement seam: any future ranker that predicted a
+wrong osd id would be credited by our evaluator and rejected by the benchmark. Translating the published function
+verbatim and replaying all 64 scored predictions under both oracles gives **59/64 both ways, zero divergent cases**
+— our ranker emits `unknown` or a full service name, never a wrong osd id. The 92.2 % Top@1 of §44 therefore stands
+and is now provably benchmark-exact. This is a zero-score-inflation correctness repair, not a new claim.
+
+**Empirical closure of the five remaining OpenStack cases.** All five (025/026/027 ceph-osd-0/1/2, 029 ceph-mon,
+030 ceph-mgr) were re-read against the real `raw_logs.json.gz`: strict search for `osd.N`, `ceph-osd`, mon/quorum,
+mgr, `marked down`/`OSD_DOWN`/`HEALTH_*` returned **0 hits**; the only `ceph` literals are the cluster hostname
+`eng-101-astd-ceph-16-*`; the sudo audit holds only `pcs status` diagnostics and the injection ran as a generic
+cinder-volume tool-container `exec_died` with no target-service name. `get_true_cause` parity confirmed
+(`scenario=service-stop`, `injection.service` == truth). The "log-underspecified" verdict is **correct** — these
+five require a different observable channel, not another parser pattern. No parser change was made.
+
+| Method | Metric | Value | Reads logs? | Comparable? |
+| --- | --- | ---: | --- | --- |
+| Paper "rule-based" (`evaluate_table3.py`) | macro-F1 over injection `match_rate` | 92 % / 87 % | no | no — different quantity |
+| LLM zero-shot (paper, 4 models) | per-case Top@1 | 10–16 % | yes | yes |
+| iteration 400 ranker | per-case Top@1 | 84.4 % (54/64) | yes | yes |
+| iteration 401 ranker | per-case Top@1 | 92.2 % (59/64) | yes | yes |
+| **iteration 402 (exact-oracle audit)** | per-case Top@1 | **92.2 % (59/64), 0 oracle divergences** | yes | — |
+
+**Completeness sweep (2026-11-30).** EdgeDelta RootCauseBench, RCAtlas / "Simple LLM Harnesses" (PR@1 65–77 % vs
+published agents 16–53 %, non-LLM NSigma 38.9 %) and the 2026 agent-harness results were all found **already
+registered**; no new replicable service-level lever. Deng DHM understanding unchanged; full cumulant hierarchy
+stays unimplemented/unclaimed.
+
+**TDD acceptance.** RED (2 failed: the explicit osd-id case and a 15×15 oracle grid) → GREEN (11/11 evaluator tests,
+`isCorrect` normalises `-`→`_` like the benchmark, ceph-osd clause retained with published spelling and documented
+as dead). `tsc` exit 0; oxlint 0 warnings; prettier clean; full benchmarks suite 201 files / 5 337 tests green;
+global coverage 99.52/98.84/99.33/99.62 (every dimension ≥95 %), ranker module 100/97.14/100/100; doc-inventory
+guards 40/40. Evaluator CLI `main()` argv guard (lines 108-113) remains an untested I/O wrapper from iteration 400 —
+not touched this round, no coverage dimension regressed. Full record `micro-kinetic-ts-docs:PROGRESS_2026-11-30u.md`.
+Figure `sota-accuracy-cost-402.png` retains the 401 panels: no bar changed because no score changed; it documents
+that 92.2 % survived an exact-oracle audit. The premature final signal of §36 stays withdrawn — Cloud-OpsBench
+interactive JRA, the full cumulant hierarchy and the five genuinely underspecified Ceph cases remain.
