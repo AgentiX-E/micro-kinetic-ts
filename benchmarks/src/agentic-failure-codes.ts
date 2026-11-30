@@ -35,8 +35,12 @@ export const FAILURE_CODES = [
   'refused-fallback',
   'answered-upstream',
   'answered-downstream',
-  'answered-other-branch',
+  // The truth-queried wrong branch is the specific case and is checked first in `classifyMiss`
+  // (before the catch-all `answered-other-branch`). The ladder must mirror that order: it is
+  // documented as priority order and the census renders rows by it. Iteration 405 fixed a swap
+  // here that made the rendered ladder contradict its own classifier.
   'answered-elsewhere-truth-queried',
+  'answered-other-branch',
 ] as const;
 
 /** A miss's code. */

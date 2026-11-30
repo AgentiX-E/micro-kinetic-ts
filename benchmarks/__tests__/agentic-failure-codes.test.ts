@@ -86,6 +86,21 @@ describe('classifyMiss', () => {
   });
 });
 
+describe('the declared ladder', () => {
+  it('lists the two "elsewhere" codes in the classifier’s own priority order', () => {
+    // FAILURE_CODES is documented as "priority order: the first code that applies is the one reported",
+    // and renderFailureCodeCensus orders rows by it "because the order is the priority". classifyMiss
+    // therefore fixes the ladder: a code it checks earlier MUST appear earlier in FAILURE_CODES.
+    // It checks 'answered-elsewhere-truth-queried' (line 93) before its general sibling
+    // 'answered-other-branch' (line 94) — a truth-queried wrong branch is the specific case that must be
+    // named before the catch-all. The array had them swapped, so the rendered ladder contradicted the
+    // classifier it claims to summarise.
+    expect(FAILURE_CODES.indexOf('answered-elsewhere-truth-queried')).toBeLessThan(
+      FAILURE_CODES.indexOf('answered-other-branch'),
+    );
+  });
+});
+
 describe('the census', () => {
   it('starts at zero for every code, so a code that never occurred is a zero and not a hole', () => {
     const census = createFailureCodeCensus();

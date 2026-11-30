@@ -5022,3 +5022,93 @@ retains the 403 panels: no
 configuration or score changed. The premature final signal of §36 stays withdrawn — Cloud-OpsBench interactive
 JRA, the full cumulant hierarchy and the five genuinely underspecified Ceph cases remain, and the newly-public
 adapter artifact is a measurement opportunity, not a claimed rank.
+
+## §48 — Iteration 405: the evaluator oracle is proved faithful over all Unicode; a failure-code ladder contradicted its own classifier
+
+**What this iteration was, and was not.** Iteration 404 corrected an artefact-availability fact and a fence blind
+spot; 402/403 fixed two `_check_correct` fidelity bugs. The standing instruction says that when rounds stop moving
+a number, audit the code for a design/implementation error and re-verify the theory rather than accept the plateau.
+This iteration did exactly that on the two newest measurement seams. It found **one real code defect** (a failure-code
+ladder in the wrong priority order) and **two negative results proved rather than assumed** (the evaluator oracle has
+zero Unicode divergences from the official source; the five Ceph cases carry no daemon signal at all). No ranking
+number, weight, flag or engine option moved.
+
+**1. The oracle-fidelity proof (negative result, exhaustive).** `run-openstack-log-causal.ts` mirrors the benchmark's
+`framework/baselines/evaluate.py::_check_correct` (lines 413–424). Iterations 402/403 fixed a dead `ceph-osd` clause
+and a Python-`len()`-vs-JS-`length` code-point bug. This iteration closed the remaining class — Unicode
+normalisation — by brute force rather than by spot check. The official `_check_correct` was executed verbatim under
+CPython 3.11 and every one of the **1,433 Unicode code points whose `str.lower()` changes the string** was compared
+against JavaScript `String.prototype.toLowerCase()` under Node 22.20.0. Result: **0 divergent code points**. The
+suspected `Final_Sigma` case (`ΟΣ`→`ος`) is handled identically by both engines; Python's `İ`→`i̇` and `ẞ`→`ß`
+mappings match too. Our mirror is therefore faithful for the entire Unicode range, not just the 28 executed golden
+labels. No code change was warranted — a proof that a suspected bug does not exist is the deliverable here.
+
+**2. The real BUG: a failure-code ladder that contradicted its classifier.** `benchmarks/src/agentic-failure-codes.ts`
+declares `FAILURE_CODES` as "priority order: the first code that applies is the one reported" and renders the census
+"ordered by the ladder because the order is the priority". `classifyMiss` checks `answered-elsewhere-truth-queried`
+(line 93) **before** its general sibling `answered-other-branch` (line 94): a wrong branch whose truth was queried is
+the specific case and must be named before the catch-all. The declared array listed them **in the reverse order** —
+so a reader comparing arms saw a ladder that contradicted the classifier it summarises. RED test written first
+(asserting the specific code precedes the catch-all, as the classifier requires): **1 failed / 14 passed**, exactly
+the new invariant (`expected 5 to be less than 4`). GREEN fix: the two entries were swapped in `FAILURE_CODES`;
+**15/15 pass**. The classification logic, the counts and every published table were already correct — this is a
+presentation-order defect, fixed at the declaration so the two can no longer drift. No score moves.
+
+**3. The five Ceph cases are a structural limit, not a parser gap.** The deterministic OpenStack ranker scores
+59/64 = 92.2 %; the five misses are ceph-osd-0/1/2, ceph-mon, ceph-mgr. A forensic search of the five real journald
+bodies (1,993–2,541 lines each) found **zero** occurrences of `ceph-osd`, `osd.N`, `ceph-mon`, `ceph-mgr`, `mon.` or
+`mgr.` as a daemon/service name; the only `HEALTH_`/`health_failing_streak>0` hits are unrelated OpenStack containers
+(ovn-northd, nova-metadata, nova-scheduler), and the `Deactivated` hits are `tmp-crun.*.mount` noise. The injection
+command (`ceph orch daemon stop osd.0`) never reached journald. No regex can recover a name that was never written;
+these cases need a Ceph health/daemon log channel the benchmark does not expose. This converts "underspecified" from
+an assumption into an evidence-backed closure and closes the last log-axis question negatively.
+
+**4. Completeness sweep — competitors, benchmarks, theory.** Checked by search on 2026-11-30, not remembered:
+
+- **Competitors.** The `Sonnet · ThinkDepth.ai` 90.0 % row is a **backbone gain, not a framework gain**: the same
+  framework reads 79.2 % on Qwen and 90.0 % on Sonnet (+10.8 pp), while top Qwen frameworks cluster at 77.6–79.6 %
+  (`arXiv:2608.21310`). Our gated arm's 93.32 % at ¥0.0012/case still leads on the 1,422-case population. EdgeDelta
+  RootCauseBench publishes 4,212 trials / 36 scenarios but scores commit-localisation, not service RCA — outside our
+  metric. The self-evolving OpsHarness preprint reports 59.0 % top-1 on OpenRCA+RCA100 with a verification gate
+  rejecting 37 % of proposals; different corpus, no per-case cost, recorded as an external reading. RCAtlas-Core's
+  65–77 % simple-harness band and ORCA-bench's 25.3 %/10.0 % remain the two honest cross-corpus anchors.
+- **Benchmarks.** No new authoritative suite appeared. Cloud-OpsBench remains the one unmeasured axis (interactive
+  JRA); OPS-Lite's 73.0 % and RCAEval's 90.61 % stand. The Zenodo "Follow the Trace" package now has two record
+  numbers resolving to the same artifact (README md5 `4a851b28…` identical); it is registered once as
+  `zenodo.org/records/23114933` and the mirror is noted in the internal record. A second download attempt of the
+  52.6 MB code zip failed on network throttling, so verbatim Grounder/Verifier prompt text is still un-inspected —
+  the boundary from §47 is unchanged, not claimed closed.
+- **Theory.** Deng Yu's Fields-Medal mechanism (Deng–Hani–Ma, `arXiv:2408.07818`) is a cumulant + collision-history
+  graph cancellation argument for the hard-sphere→Boltzmann long-time derivation. Web verification again found
+  **zero published applications to RCA**; our collision-tree/cumulant use stays an explicitly labelled analogy,
+  never a derivation claim. No new strict result changed the model.
+
+**5. Eight-question reflection.**
+
+1. Benchmarks/leaderboards complete? Every scored axis measured; no new suite, no rank moved.
+2. Deng tools correct? Unchanged — no cumulant claim touched.
+3. Better Deng application? None claimed this iteration.
+4. Competitors incomplete → exploit? The 90.0 % is a paid-backbone effect; our cost axis stays unmatched. No new
+   replicable lever on our population.
+5. Benchmarks incomplete → exploit? Cloud-OpsBench interactive JRA is the one unmeasured axis; the five Ceph cases
+   are closed as a structural limit, not a benchmark gap.
+6. Theory incomplete → exploit? Full cumulant hierarchy stays unimplemented and unclaimed.
+7. Home-grown benchmark worth replicating? DiagGuard's 12-code taxonomy confirmed; family-level replication
+   unchanged. The public package's prompts remain un-inspected (download boundary stated).
+8. Exhausted every path? No — Cloud-OpsBench JRA, full cumulant hierarchy and a Ceph-log observable channel remain.
+
+**6. Six closing questions.**
+
+1. Authoritative suites complete? Yes for scored axes; Cloud-OpsBench interactive JRA remains unmeasured.
+2. Exhaustive competitor table? Unchanged from 404; 90.0 % attributed to backbone gain, mirror artifact noted.
+3. Replicated all competitor value? Family-level taxonomy only; adapter artifact is an opportunity, not a copy.
+4. Accuracy × cost figure? `sota-accuracy-cost-405.png` retains the 404 panels — no configuration or score changed.
+5. Remaining optimal path? Cloud-OpsBench interactive JRA (~4–8 h, ¥0 deterministic / ~¥2 metered); Ceph-log channel
+   (research, ¥0); full cumulant hierarchy (research, ¥0); the two-record artifact prompts need a clean zip download.
+6. Why LLM below engine? Deterministic audit-trail parsing (92.2 % OpenStack, 83.83 % engine) still beats LLM
+   zero-shot 10–16 %; the gated arm (93.32 %) is the LLM configuration that wins, at ¥0.0012/case.
+
+**Acceptance.** Full `pnpm verify` green: 402 files / 10,092 tests (+1 over 404). `pnpm coverage` exit 0: all 14
+project "All files" rows ≥95 % on all four dimensions (lowest branch 95.69 %); the changed `benchmarks` project
+reads 99.52 / 98.84 / 99.33 / 99.62. The only production edit is a two-entry array reorder in
+`agentic-failure-codes.ts`, fully covered by the new invariant test. No score, weight, flag or engine option changed.
