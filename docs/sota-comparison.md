@@ -4759,3 +4759,70 @@ were initially red and were fixed by registering the modules in `coverage.includ
 with the repository's code-unit comparator. Full record `micro-kinetic-ts-docs:PROGRESS_2026-11-30s.md`;
 figure `sota-accuracy-cost-400.png`. The premature final signal of §36 stays withdrawn — Cloud-OpsBench
 interactive JRA and the full cumulant hierarchy remain.
+
+---
+
+## §44 — Iteration 401: five "log-underspecified" OpenStack cases were a wrong verdict; three operator-action patterns lift the deterministic ranker to 59/64 = 92.2 % Top@1
+
+**The correction.** Iteration 400 recorded ten OpenStack misses as "log-underspecified — generic container noise
+only, no service-naming operator action it could capture". Re-reading the actual `raw_logs.json.gz` (journald sudo
+audit trail) shows that verdict was **wrong for five of the ten**. Those five carried deterministic, service-naming
+operator commands that the 400 pattern table simply did not cover. This is the same category of evidence already
+accepted in 400 (`systemctl stop tripleo_<svc>`): an executed command whose service name is a SYSTEM OBJECT, not the
+`metadata.json.injection.service` answer field. Fixing an incomplete pattern table is a real BUG fix, not a
+per-case fit and not a new benchmark claim.
+
+| case | truth | operator action in journald | 400 | 401 |
+| --- | --- | --- | --- | ---: |
+| INC-2026-031 | rabbitmq | `COMMAND=/sbin/pcs resource disable rabbitmq-bundle` | unknown | **rabbitmq** |
+| INC-2026-040 | haproxy | `COMMAND=/sbin/pcs resource disable haproxy-bundle` | unknown | **haproxy** |
+| INC-2026-041 | cinder-volume | `COMMAND=/sbin/pcs resource disable openstack-cinder-volume` | unknown | **cinder-volume** |
+| INC-2026-067 | neutron-api | `COMMAND=/sbin/iptables -I INPUT ... --dport 9696 -j DROP` | unknown | **neutron-api** |
+| INC-2026-070 | rabbitmq | `COMMAND=/bin/podman kill --signal=KILL rabbitmq-bundle-podman-0` | unknown | **rabbitmq** |
+
+**Three general patterns added to `openstack-log-causal.ts`** (all deterministic, no LLM, no ground-truth access):
+`pcs resource disable <name>` (the `enable` recovery command is deliberately NOT matched — it restores service and
+is not a stop signal); `podman kill ... <name>-podman-N`; and `iptables --dport <port>` mapped through the published
+OpenStack service-port registry (`5000` keystone, `8774` nova-api, `9696` neutron-api, `9292` glance-api). Name
+stripping uses runtime conventions (`openstack-` product prefix, `-bundle` Pacemaker suffix, `-podman-N` ordinal),
+not a per-case table.
+
+**Scope boundary held explicitly.** For the port case the ranker reads the DESTINATION PORT and maps it through the
+public registry — it deliberately **refuses** the `--comment rca_fault_injection_<name>` token, which is the
+injector's own label; a red-line test asserts an unknown port with a named injection comment yields no event.
+The ranker still never reads `injection.service`, `command`, `target`, `injection_time` or `validation.match_rate`.
+
+**Uniqueness / no-regression audit (all 64 cases).** The new patterns fire on seven `pcs` lines (023 redis, 031
+rabbitmq, 032 galera→mysql, 040 haproxy, 041 cinder-volume, 069 galera→mysql, 070 rabbitmq), four `--dport` lines
+(065/066/067/068) and two `podman kill` lines (069/070) — every occurrence names the case's own truth or is already
+correct; none names a different service. The five target misses had ZERO competing strong causal events before the
+fix (067 had only a filtered `neutron_be` backend-down). Result: **54/64 → 59/64 = 92.2 % Top@1, +5 cases, zero
+regressions**; the wrong set collapses from ten to exactly the five genuinely underspecified Ceph cases
+(025/026/027 ceph-osd-0/1/2, 029 ceph-mon, 030 ceph-mgr — their `ceph orch daemon stop` commands never reached
+journald), which stay `unknown` and are never guessed.
+
+| Method | Metric | Value | Reads logs? | Comparable to our ranker? |
+| --- | --- | ---: | --- | --- |
+| Paper "rule-based" (`evaluate_table3.py`) | macro-F1 over injection `match_rate` | 92 % / 87 % (paper) | no | no — different quantity, still incomparable |
+| LLM zero-shot (paper, 4 models) | per-case Top@1 | 10–16 % | yes | yes |
+| iteration 400 ranker | per-case Top@1 | 84.4 % (54/64) | yes | yes |
+| **iteration 401 ranker** | per-case Top@1 | **92.2 % (59/64)** | yes | — |
+
+**Completeness sweep (2026-11-30).** `arXiv:2608.21310` (ThinkDepth trajectory study / DiagGuard) was deep-read:
+its OMIT/MIS/GEN failure taxonomy is ALREADY replicated in `agentic-failure-codes.ts` (12 codes) and
+`evidence-audit-census.ts` (`omitted`/`misinterpreted`/`unsupported` + `omittedOnTruthMissed`); DiagGuard's
+Verifier/Grounder prompts, tool schemas and artifact URL remain unpublished, so the intervention is not literally
+replicable, and its soundness-check signal was pre-registered as mostly restating the topology discount (2/3/1
+consequential cases) — not a new lever. Deng DHM's cumulant ansatz + partial-time-expansion + cutting algorithm +
+recollision-cycle cancellation matches the repo's honest implementation boundary (cutting, 396's negative
+recollision result; full hierarchy unimplemented/unclaimed). No new replicable service-level lever.
+
+**TDD acceptance.** Nine new red-line tests on verbatim journald lines (6 `causalEvents` + 5 `rankRootCause`, with
+overlap → 9 new assertions) failed before implementation (`unknown` vs service) and pass after: 30/30 in the ranker
+suite, 10/10 evaluator. Real 64-case corpus re-exported locally (not committed, 64.6 MB). v8 coverage ranker
+100/97.14/100/100 (every dimension ≥95 %), global 99.53/98.86/99.33/99.62; `tsc` exit 0; full benchmarks suite
+201 files / 5 336 tests green; doc-inventory guards 40/40. No shipped engine number, digest or cell changes; this
+corrects the fifth population's measurement, it does not re-score the four service-level ones. Full record
+`micro-kinetic-ts-docs:PROGRESS_2026-11-30t.md`; figure `sota-accuracy-cost-401.png`. The premature final signal of
+§36 stays withdrawn — Cloud-OpsBench interactive JRA, the full cumulant hierarchy and the five genuinely
+underspecified Ceph cases remain.

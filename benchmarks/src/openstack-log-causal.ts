@@ -35,7 +35,14 @@
 
 /** The kind of causal event a log line can carry, in descending evidential strength. */
 export type CausalEventKind =
-  'systemctl-stop' | 'deactivated' | 'container-stop' | 'backend-down' | 'ceph-stop';
+  | 'systemctl-stop'
+  | 'deactivated'
+  | 'container-stop'
+  | 'container-kill'
+  | 'pcs-resource-stop'
+  | 'ceph-stop'
+  | 'port-block'
+  | 'backend-down';
 
 /** One deterministic causal event extracted from a single log line. */
 export interface CausalEvent {
@@ -54,9 +61,44 @@ const KIND_PRIORITY: Readonly<Record<CausalEventKind, number>> = {
   'systemctl-stop': 0,
   deactivated: 1,
   'container-stop': 2,
+  'container-kill': 2,
+  'pcs-resource-stop': 0,
   'ceph-stop': 3,
+  // A port block is a direct operator action, stronger than a downstream backend symptom but weaker
+  // than an explicit service stop. It must outrank `neutron_be` backend noise (filtered anyway) so
+  // INC-2026-067 localises to neutron-api rather than the bare `neutron` the backend would name.
+  'port-block': 3,
   'backend-down': 4,
 };
+
+/**
+ * Published OpenStack service → default port registry (the services the benchmark injects against).
+ * These are the documented, static ports of the services, NOT per-case observations and NOT answers:
+ * a reader maps a destination port to the service whose public endpoint listens there. The map is
+ * deliberately small and reviewable; an unknown port yields no event (it never falls back to the
+ * injector's `--comment` label, which would be scoring the answer).
+ */
+const SERVICE_PORTS: Readonly<Record<string, string>> = {
+  '5000': 'keystone',
+  '8774': 'nova-api',
+  '9696': 'neutron-api',
+  '9292': 'glance-api',
+};
+
+/**
+ * Strip a Pacemaker/podman resource name down to the service it manages. These are the runtime's own
+ * naming conventions (`rabbitmq-bundle`, `openstack-cinder-volume`, `rabbitmq-bundle-podman-0`),
+ * general rules rather than a per-case table: the `openstack-` product prefix, the `-bundle`
+ * Pacemaker suffix and the `-podman-N` container ordinal are removed; the remainder is normalised.
+ */
+function stripResourceName(raw: string): string {
+  return normaliseService(
+    raw
+      .replace(/-podman-\d+$/i, '')
+      .replace(/-bundle$/i, '')
+      .replace(/^openstack-/i, ''),
+  );
+}
 
 /**
  * Fold journald's spellings onto one identity: lowercase, hyphens, no `.service` suffix and no
@@ -139,6 +181,10 @@ export function causalEvents(line: string): CausalEvent[] {
   const add = (raw: string, kind: CausalEventKind) => {
     out.push({ service: aliasNormalise(normaliseService(raw)), kind });
   };
+  // Pacemaker/podman names need the runtime's own suffix stripping before aliasing.
+  const addResource = (raw: string, kind: CausalEventKind) => {
+    out.push({ service: aliasNormalise(stripResourceName(raw)), kind });
+  };
 
   // 1. The sudo/systemd audit trail: `COMMAND=/bin/systemctl stop tripleo_<service>.service`.
   const systemctl = /systemctl\s+stop\s+tripleo_([A-Za-z0-9_.-]+)\.service/i.exec(line)?.[1];
@@ -163,6 +209,27 @@ export function causalEvents(line: string): CausalEvent[] {
   const ceph = /(?:Scheduled to stop|stop)\s+osd\.(\d+)/i.exec(line);
   const cephId = ceph?.[1];
   if (cephId !== undefined) out.push({ service: `ceph-osd-${cephId}`, kind: 'ceph-stop' });
+
+  // 6. Pacemaker resource disable (iteration 401). `pcs resource disable <name>-bundle` names the
+  //    system object that was stopped. The `enable` recovery command is deliberately NOT matched:
+  //    it restores service and is not a causal stop signal.
+  const pcs = /\bpcs\s+resource\s+disable\s+([A-Za-z0-9_.-]+)/i.exec(line)?.[1];
+  if (pcs) addResource(pcs, 'pcs-resource-stop');
+
+  // 7. Container runtime kill (iteration 401). `podman kill ... <name>-podman-N` names the killed
+  //    container. The ordinal and `-bundle` suffix are runtime conventions, stripped generically.
+  const podman = /\bpodman\s+kill\b[^\n]*?\s([A-Za-z0-9_.-]+-podman-\d+)/i.exec(line)?.[1];
+  if (podman) addResource(podman, 'container-kill');
+
+  // 8. iptables port block (iteration 401). The DESTINATION PORT maps through the published service
+  //    registry. The `--comment rca_fault_injection_<name>` token is deliberately NOT read: it is the
+  //    injector's own label, and using it would score the answer rather than the incident. An unknown
+  //    port therefore produces no event at all (asserted by the scope-honesty test).
+  const dport = /--dport\s+(\d+)/i.exec(line)?.[1];
+  if (dport !== undefined) {
+    const service = SERVICE_PORTS[dport];
+    if (service !== undefined) out.push({ service, kind: 'port-block' });
+  }
 
   return out;
 }

@@ -85,6 +85,48 @@ describe('causalEvents', () => {
     expect(causalEvents(line)).toEqual([{ service: 'ceph-osd-0', kind: 'ceph-stop' }]);
   });
 
+  // Iteration 401: three operator-action patterns the 400 pattern table missed. Every line below is
+  // a verbatim sudo audit line from the real corpus; the service name is the SYSTEM OBJECT the command
+  // acted on, not the metadata answer field.
+
+  it('extracts a pcs resource disable and strips the -bundle resource suffix', () => {
+    const line =
+      'tripleo-admin : PWD=/home/tripleo-admin ; USER=root ; COMMAND=/sbin/pcs resource disable rabbitmq-bundle';
+    expect(causalEvents(line)).toEqual([{ service: 'rabbitmq', kind: 'pcs-resource-stop' }]);
+  });
+
+  it('extracts a pcs resource disable with the openstack- product prefix', () => {
+    const line =
+      'tripleo-admin : PWD=/home/tripleo-admin ; USER=root ; COMMAND=/sbin/pcs resource disable openstack-cinder-volume';
+    expect(causalEvents(line)).toEqual([{ service: 'cinder-volume', kind: 'pcs-resource-stop' }]);
+  });
+
+  it('ignores the pcs resource enable recovery command (not a stop)', () => {
+    const line =
+      'tripleo-admin : PWD=/home/tripleo-admin ; USER=root ; COMMAND=/sbin/pcs resource enable haproxy-bundle';
+    expect(causalEvents(line)).toEqual([]);
+  });
+
+  it('extracts a podman kill and strips the container/pod suffixes', () => {
+    const line =
+      'tripleo-admin : PWD=/home/tripleo-admin ; USER=root ; COMMAND=/bin/podman kill --signal=KILL rabbitmq-bundle-podman-0';
+    expect(causalEvents(line)).toEqual([{ service: 'rabbitmq', kind: 'container-kill' }]);
+  });
+
+  it('extracts an iptables port block through the published service-port map', () => {
+    const line =
+      'tripleo-admin : PWD=/home/tripleo-admin ; USER=root ; COMMAND=/sbin/iptables -I INPUT 1 -p tcp --dport 9696 -j DROP -m comment --comment rca_fault_injection_neutron-api';
+    expect(causalEvents(line)).toEqual([{ service: 'neutron-api', kind: 'port-block' }]);
+  });
+
+  it('refuses to read the injector comment token as a service name', () => {
+    // Scope honesty: the --comment rca_fault_injection_<name> token is the injector's own LABEL.
+    // With an UNKNOWN port the ranker must not fall back to reading it — that would score the answer.
+    const line =
+      'tripleo-admin : USER=root ; COMMAND=/sbin/iptables -I INPUT -p tcp --dport 59999 -j DROP -m comment --comment rca_fault_injection_glance-api';
+    expect(causalEvents(line)).toEqual([]);
+  });
+
   it('returns nothing for routine health noise', () => {
     expect(causalEvents('container health_status 2a06c5fc image=eng-101-undercloud')).toEqual([]);
     expect(causalEvents('pam_unix(runuser:session): session opened for user rabbitmq')).toEqual([]);
@@ -169,5 +211,52 @@ describe('rankRootCause', () => {
     ];
     const result = rankRootCause(lines);
     expect(result.ranked.map((r) => r.service)).toEqual(['keystone', 'nova-api']);
+  });
+
+  // Iteration 401: the five cases the 400 pattern table wrote off as "underspecified" but whose
+  // journald actually carries a service-naming operator action.
+
+  it('recovers rabbitmq from a pcs resource disable (INC-2026-031)', () => {
+    const lines = [
+      'tripleo-admin : USER=root ; COMMAND=/sbin/pcs status resources',
+      'tripleo-admin : USER=root ; COMMAND=/sbin/pcs resource disable rabbitmq-bundle',
+    ];
+    expect(rankRootCause(lines).service).toBe('rabbitmq');
+  });
+
+  it('recovers haproxy from a pcs resource disable (INC-2026-040)', () => {
+    const lines = [
+      'tripleo-admin : USER=root ; COMMAND=/sbin/pcs resource disable haproxy-bundle',
+      'tripleo-admin : USER=root ; COMMAND=/sbin/pcs resource enable haproxy-bundle',
+    ];
+    expect(rankRootCause(lines).service).toBe('haproxy');
+  });
+
+  it('recovers cinder-volume from an openstack-prefixed pcs resource (INC-2026-041)', () => {
+    const lines = [
+      'tripleo-admin : USER=root ; COMMAND=/sbin/pcs resource disable openstack-cinder-volume',
+    ];
+    expect(rankRootCause(lines).service).toBe('cinder-volume');
+  });
+
+  it('recovers neutron-api from an iptables port block, beating the filtered neutron backend (INC-2026-067)', () => {
+    const lines = [
+      'Server neutron_be/host is DOWN, reason: Layer4 timeout',
+      'tripleo-admin : USER=root ; COMMAND=/sbin/iptables -I INPUT 1 -p tcp --dport 9696 -j DROP -m comment --comment rca_fault_injection_neutron-api',
+    ];
+    expect(rankRootCause(lines).service).toBe('neutron-api');
+  });
+
+  it('recovers rabbitmq from a podman kill (INC-2026-070)', () => {
+    const lines = [
+      'tripleo-admin : USER=root ; COMMAND=/bin/podman kill --signal=KILL rabbitmq-bundle-podman-0',
+    ];
+    expect(rankRootCause(lines).service).toBe('rabbitmq');
+  });
+
+  it('still returns unknown for the genuinely underspecified ceph cases', () => {
+    // ceph orch commands never reached journald; no operator action, no guess.
+    const lines = ['container health_status 2a06c5fc', 'pam_unix session opened for user ceph'];
+    expect(rankRootCause(lines).service).toBe('unknown');
   });
 });
