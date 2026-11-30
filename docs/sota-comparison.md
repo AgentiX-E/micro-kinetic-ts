@@ -5357,3 +5357,91 @@ Inventory fences 26/26; tsc / oxlint / prettier clean. The only production edit 
 
 Figure: `sota-accuracy-cost-408.png`. No ranking number moved; the final signal stays withdrawn while the three
 open axes and the newly deferred collision φ item remain.
+
+## §52 — Iteration 409: collision amplification phi computed with the real out-degree; empirical readback on CI
+
+Iteration 408 deferred one defect because it moves published numbers: the Boltzmann collision gain in
+`packages/tree/src/causal/collision-aggregator.ts` was computed with a phi that disagreed with its own reported
+collision type. This iteration fixes that defect test-first and pushes it to the CI benchmark on the real RCAEval
+corpus to decide — empirically, not by assertion — whether it is kept or reverted.
+
+**The BUG.** `aggregateCollisionEnergy` hardcoded `outDegree = 0` for collision-type classification. Because
+`classifyCollisionType(inDegree, 0, cycleCount)` computes `capacity = 0 / max(1, inDegree) = 0`, every node with
+`inDegree >= fanInThreshold` (3) was classified `bottleneck` (phi = 1.5), and `collisionGain` was computed with
+that phi. Its caller `aggregateFaultEnergy` builds the real out-degree map and reclassifies each node correctly
+(a 3-in/3-out acyclic node is `fan-in`, phi = 1.2), but the old code only OVERRODE the `collisionType` label on the
+result — it left `collisionGain` and therefore `totalEnergy` computed with the wrong phi. On a 3-in/3-out node with
+parent energies 0.4, the buggy gain is 0.929761, the correct gain 0.659980: **+40.9 % inflated** (or −29.0 % from
+buggy to correct); `totalEnergy` at alpha = 0.4 falls from 0.637856 to 0.475988. The source comment
+`// Computed externally; not needed for this node` was wrong: out-degree is exactly what distinguishes bottleneck
+from fan-in, so it IS needed to compute the gain.
+
+**Why this is a real defect, not a design choice.** `CollisionResult.collisionGain` and `collisionType` are two
+fields of one result describing the same node; the amplification factor that derives the gain must be the one
+named by the type. A result that reports `fan-in` while carrying a gain computed with the bottleneck phi is
+internally inconsistent by construction. This path is live: `pruner.ts:2959` calls `aggregateFaultEnergy` whenever
+`enableCollisionAggregation` is true (the shipped default), and `totalEnergy` seeds the ranking `scores`
+(`:4040-4045`). So unlike iteration 408's diagnostic-only coverage field, this defect touches production ranking.
+
+**The fix.** `aggregateCollisionEnergy` gains a fourth parameter `outDegree = 0` (default keeps every isolated-node
+and unit caller unchanged) and uses it for the single `classifyCollisionType` call that drives both the gain and
+the returned label. `aggregateFaultEnergy` passes the real out-degree and the label-override block is removed — one
+classification now serves both fields. No tuning weight, feature flag, dispatch input or configuration fingerprint
+changed; only the arithmetic consistency of an existing computation.
+
+**Acceptance (local, complete).** TDD RED 1 failed / 28 passed → GREEN 29/29 in `collision-aggregator.test.ts`,
+no mock; the new test builds a 3-in/3-out fan-in node and asserts its `collisionGain` equals the fan-in-phi value
+and NOT the bottleneck-phi value. Full `pnpm verify`: 402 files / **10,098 tests** (+1 over 408). Full `pnpm
+coverage`: exit 0; all 14 project "All files" rows ≥95 % on every dimension (lowest branch 95.69 %, from
+`causal`); the changed `tree` package reads 100 / 100 / 100 / 100. tsc / oxlint / prettier clean.
+
+**Empirical readback — RESOLVED: all nine cells unchanged, fix kept.** Because this path is wired into
+production ranking, the fix was pushed as commit `f8261b1` (remote `774dfb1c`) to trigger
+`benchmark-rcaeval.yml` on the real corpus with the org-level secrets. CI run `46483379450` succeeded; benchmark
+run `46483379630` produced the three per-suite results. Running the repository's own `cell-baseline.ts` gate
+against those artifacts (the identical gate the workflow runs, on the same census files) returned **exit 0:
+"all nine cells match battery 45859433294 at 7b1d3e4f, total 666 -> 666 (unchanged)"**. Per-cell readings were
+RE1 345/375, RE2 249/270, RE3 72/90 — byte-identical to the committed anchor. The coherence of the result is
+mechanistic, not lucky: RCAEval's root cause is a low-in-degree source node, while the fan-in nodes whose energy
+the fix lowers are convergence/symptom nodes, so correcting their phi removes an inflation that never decided a
+Top-1. The fix is therefore KEPT as a pure correctness repair that moved no published number — neither the
+"revert on regression" nor the "update baseline on improvement" branch fired. No baseline edit was needed.
+
+**Eight-question reflection.**
+
+1. Benchmarks/leaderboards complete? No — this iteration found ORCA-bench (arXiv:2607.28545) and SHELDON's
+   ORCA-bench scores (arXiv:2610.18025), both a different open-ended oncall task, not a scored cell of ours.
+2. Deng tools correct? The collision phi mismatch is a defect in HOW the analogy was computed; fixing it makes the
+   gain consistent with its classification. The cumulant/collision use remains an explicitly labelled analogy.
+3. Better Deng application? The phi fix is the clearest concrete correction to the collision analogy; the full
+   cumulant hierarchy stays open with no claimed RCA derivation.
+4. Competitors incomplete → exploit? ORCA-bench confirms frontier agents reach only 25.3 % / 10 % RCA accuracy on
+   realistic oncall tasks; SHELDON's observation-space search (+26.67) validates our active-evidence gated design.
+5. Benchmarks incomplete → exploit? ORCA-bench / Rootline are newly registered as out-of-scope task families; the
+   five Ceph OpenStack cases remain a measured structural log-channel limit.
+6. Theory incomplete → exploit? Full cumulant hierarchy stays unimplemented and unclaimed.
+7. Home-grown benchmark worth replicating? SHELDON's dual-space search is worth studying for our GALA+ agentic
+   track; no scored-cell replication claim made.
+8. Exhausted every path? No — Cloud-OpsBench JRA, Ceph log channel and the full cumulant hierarchy remain open;
+   this iteration's closed item is the collision phi consistency defect, whose readback came back with all nine cells unchanged.
+
+**Six closing questions.**
+
+1. Authoritative suites complete? Four scored cells plus Cloud-OpsBench; ORCA-bench and Rootline are newly
+   registered as different task families, not replacements.
+2. Exhaustive competitor table? Added this iteration from primary sources: ORCA-bench (Cornell Tech / Traversal /
+   Columbia, arXiv:2607.28545, 1,079 tasks, six-day telemetry, best frontier agent 25.3 % Medium / 10 % Hard);
+   SHELDON (arXiv:2610.18025, dual hypothesis+observation search, 66.67 on ORCA-bench vs 40.00 ReAct/Codex,
+   observation-space ablation −13.34); Fireworks ORCA leaderboard (GPT-6 Astra 50.2 %, best open Kimi K3.1 Pro
+   32.9 %, DeepSeek V4 Pro 24.5 %). None is comparable to our four scored cells; ranking unchanged.
+3. Replicated all competitor value? Family-level DiagGuard only; SHELDON's dual-space idea flagged for study.
+4. Accuracy × cost figure? `sota-accuracy-cost-409.png` retains the 406–408 panels — no published score changed
+   with the readback confirming all nine cells unchanged; text panels updated for the fix and new competitors.
+5. Remaining optimal path? Resolve the benchmark readback (this iteration's gate); then (a) Cloud-OpsBench JRA
+   cross-task cell; (b) Ceph health-log channel; (c) full cumulant hierarchy; (d) study SHELDON dual-space search.
+6. Why LLM below engine? Deterministic audit-trail parsing still beats LLM zero-shot on the same metric; ORCA-bench
+   reinforces that raw frontier agents reach only 10–25 % on realistic oncall RCA, while evidence-verified designs
+   (SHELDON, our gated arm) are where gains come from. Our gated arm 93.32 % @ ¥0.0012/case still leads RCABench.
+
+Figure: `sota-accuracy-cost-409.png`. The fix is KEPT — the CI readback confirmed total 666 -> 666 with every
+cell unchanged; no score, weight or baseline moved. The final signal stays withdrawn while the open axes remain.
