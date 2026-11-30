@@ -303,6 +303,49 @@ describe('aggregateFaultEnergy (end-to-end)', () => {
     expect(result.get('D')!.inDegree).toBe(3);
   });
 
+  it('computes collisionGain with the real out-degree phi when the node is fan-in', () => {
+    // D: inDegree=3, outDegree=3 -> capacity=3/3=1.0 > 0.5 -> fan-in (phi=1.2).
+    // The aggregator must compute collisionGain with phi=1.2, NOT with the
+    // bottleneck phi=1.5 implied by a hardcoded outDegree=0. The caller
+    // reclassifies the label to fan-in, so a mismatched gain is the defect.
+    const edges = [
+      makeEdge('A', 'D', 0.5),
+      makeEdge('B', 'D', 0.5),
+      makeEdge('C', 'D', 0.5),
+      makeEdge('D', 'E', 0.5),
+      makeEdge('D', 'F', 0.5),
+      makeEdge('D', 'G', 0.5),
+    ];
+    const localScores = new Map([
+      ['A', 1.0],
+      ['B', 1.0],
+      ['C', 1.0],
+      ['D', 0.2],
+      ['E', 0.1],
+      ['F', 0.1],
+      ['G', 0.1],
+    ]);
+    const result = aggregateFaultEnergy(edges, localScores);
+
+    const d = result.get('D')!;
+    expect(d.collisionType).toBe('fan-in');
+    expect(d.inDegree).toBe(3);
+
+    // Roots have no incoming edges, so their totalEnergy = alpha * local = 0.4.
+    const parentEnergies = new Map([
+      ['A', result.get('A')!.totalEnergy],
+      ['B', result.get('B')!.totalEnergy],
+      ['C', result.get('C')!.totalEnergy],
+    ]);
+    const incoming = [makeEdge('A', 'D', 0.5), makeEdge('B', 'D', 0.5), makeEdge('C', 'D', 0.5)];
+    const fanInGain = computeBoltzmannCollisionGain(incoming, parentEnergies, 'fan-in');
+    const bottleneckGain = computeBoltzmannCollisionGain(incoming, parentEnergies, 'bottleneck');
+    // Guard: the two amplification factors must actually diverge here.
+    expect(fanInGain).toBeLessThan(bottleneckGain);
+    expect(d.collisionGain).toBeCloseTo(fanInGain, 10);
+    expect(d.collisionGain).not.toBeCloseTo(bottleneckGain, 6);
+  });
+
   it('handles cycle membership classification', () => {
     const edges = [
       makeEdge('A', 'B', 0.9),

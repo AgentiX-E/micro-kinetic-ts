@@ -267,15 +267,19 @@ function getCollisionAmplification(type: CollisionType): number {
  * @param node - The collision node
  * @param parentEnergies - Known energies of parent nodes
  * @param config - Aggregator configuration
+ * @param outDegree - Number of outgoing edges, used for collision type classification.
+ *   Defaults to 0 for callers that score an isolated node. `aggregateFaultEnergy`
+ *   passes the real out-degree so that the phi driving `collisionGain` and the
+ *   phi implied by the reported `collisionType` are always the same value.
  * @returns Collision result with total energy
  */
 export function aggregateCollisionEnergy(
   node: CollisionNode,
   parentEnergies: ReadonlyMap<ServiceId, number>,
   config: CollisionAggregatorConfig = DEFAULT_CONFIG,
+  outDegree = 0,
 ): CollisionResult {
   const inDegree = node.incomingEdges.length;
-  const outDegree = 0; // Computed externally; not needed for this node
   const collisionType = classifyCollisionType(inDegree, outDegree, node.cycleCount, config);
 
   const collisionGain = computeBoltzmannCollisionGain(
@@ -400,9 +404,6 @@ export function aggregateFaultEnergy(
     const od = outDegree.get(serviceId) ?? 0;
     const cycleCount = cycleMembership.get(serviceId) ?? 0;
 
-    // Dynamically classify with actual out-degree
-    const collisionType = classifyCollisionType(incomingEdges.length, od, cycleCount, config);
-
     const node: CollisionNode = {
       serviceId,
       localScore,
@@ -411,12 +412,12 @@ export function aggregateFaultEnergy(
       processed: false,
     };
 
-    const result = aggregateCollisionEnergy(node, parentEnergies, config);
-    // Override collision type with the one that used out-degree
-    results.set(serviceId, {
-      ...result,
-      collisionType,
-    });
+    // Pass the real out-degree so the classification driving `collisionGain`
+    // and the one reported as `collisionType` are identical. Previously the
+    // gain used a hardcoded outDegree=0 (bottleneck) while only the label was
+    // overridden with the real type, leaving a ~41 % inflated fan-in gain.
+    const result = aggregateCollisionEnergy(node, parentEnergies, config, od);
+    results.set(serviceId, result);
 
     parentEnergies.set(serviceId, result.totalEnergy);
   }
