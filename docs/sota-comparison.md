@@ -5339,7 +5339,7 @@ Inventory fences 26/26; tsc / oxlint / prettier clean. The only production edit 
 2. Exhaustive competitor table? New 2026 RCAEval entries checked from primary sources: Prior-Guided Graph Fusion
    (IEEE UBMK 2026, DOI 10.1109/UBMK71847.2026.11745412) reports 74.67 % combined Top-1 on 375 RCAEval cases and
    honestly re-states its true margin as +8.6 pp over a stronger N-sigma baseline; VerifyRCA (IEEE,
-   DOI 10.1109/ICSE.2026.11633469) reports 0.72 Top-1 on RE2-OnlineBoutique (90 cases) at budget B=10 with a
+   DOI 10.1109/ICETIS70504.2026.11633469) reports 0.72 Top-1 on RE2-OnlineBoutique (90 cases) at budget B=10 with a
    non-LLM evidence verifier; a temporal-evidence-graph LLM agent (Journal of Computer Applications 2026) reports
    AC@1 +34.45 pp over BARO on RE2-OB. All three use LLM/agentic or graph-fusion signal and all sit below our
    90.61 % on RCAEval; none displaces the ranking. RCABench ThinkDepth/Sonnet 90.0 % @ ¥32.9/case still trails our
