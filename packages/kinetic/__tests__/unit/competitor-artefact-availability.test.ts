@@ -261,6 +261,28 @@ describe('the census reads the source it claims to read', () => {
     ]);
   });
 
+  it('sees a Zenodo record URL, the form Zenodo itself prints for a published artifact', () => {
+    // The defect this case was written for: the grammar saw a Zenodo DOI (`10.5281/zenodo.N`) but not the
+    // `zenodo.org/records/N` URL that Zenodo's own record page and README cite. The Follow the Trace
+    // replication package (record 23114933) — nine RCA framework adapters, a Bulwark/DiagGuard intervention
+    // and a 500-case propagation-path annotation — is cited by its record URL in the primary source, so a
+    // fence that cannot see that shape has a blind population: exactly the law-18 failure the github.io
+    // alternative was added for. The DOI form must keep working (both shapes name the same artifact), and a
+    // trailing slash or a bare number must not be swallowed.
+    expect(artefactTokens('the package is `zenodo.org/records/23114933`')).toEqual([
+      'zenodo.org/records/23114933',
+    ]);
+    expect(artefactTokens('see https://zenodo.org/records/23114933 for the adapters')).toEqual([
+      'zenodo.org/records/23114933',
+    ]);
+    // The DOI form already in the grammar must survive the new alternative.
+    expect(artefactTokens('`10.5281/zenodo.23114933`')).toEqual(['10.5281/zenodo.23114933']);
+    // A record URL with a file path after it names the record, not the file — the token stops at the digits.
+    expect(artefactTokens('`zenodo.org/records/23114933/files/part1-code.zip`')).toEqual([
+      'zenodo.org/records/23114933',
+    ]);
+  });
+
   it("keeps the own-path list two-sided, so a prefix cannot hide somebody else's artefact", () => {
     // Half one: every prefix names a directory that EXISTS at this repository's root. `assets/` was not one when
     // the merged record began naming `assets/accuracy-vs-cost-332.png` — the figure lived in the documentation

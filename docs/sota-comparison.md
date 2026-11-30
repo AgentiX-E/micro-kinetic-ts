@@ -2428,7 +2428,7 @@ was checked on 2026-11-07 against each competitor's own repository and full text
 
 | competitor                                    | headline                     | artefact state (verified)                                                                                                                                                                                                                                                       | usable on our 735?                                                                                                                                                             |
 | --------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Sonnet · ThinkDepth.ai`, RCABench **90.0 %** | `arXiv:2608.21310`           | ThinkDepth.ai **is** open source (`thinkdepthai/Deep_Research`, MIT, 190 ★, 24 commits) — but it is a **web-research writer**: `OPENAI_API_KEY` + `TAVILY_API_KEY`, no telemetry tool. The paper says "ThinkDepth.ai **adapted to** AIOps 2025"; **the adapter is unpublished** | **No** — different label space (service-to-code hierarchical, re-annotated propagation graph), 500-case sample with no published case IDs, paid backbone at `$0.01–$4.64`/case |
+| `Sonnet · ThinkDepth.ai`, RCABench **90.0 %** | `arXiv:2608.21310`           | ThinkDepth.ai **is** open source (`thinkdepthai/Deep_Research`, MIT, 190 ★, 24 commits) — but it is a **web-research writer**: `OPENAI_API_KEY` + `TAVILY_API_KEY`, no telemetry tool. The paper says "ThinkDepth.ai **adapted to** AIOps 2025"; **the adapter is unpublished**. ⚠️ **Corrected in §47 (iteration 404):** a public replication package (`zenodo.org/records/23114933`, 2026-10-03) carries "the nine framework adapters" including ThinkDepth.ai, so the blanket "adapter unpublished" claim is false as stated; the narrower facts (upstream repo carries no adapter, case IDs not itemised, paid backbone) still hold | **No** — different label space (service-to-code hierarchical, re-annotated propagation graph), 500-case sample with no published case IDs, paid backbone at `$0.01–$4.64`/case |
 | `RCLAgent V2`, RCAEval **56.67 %**            | `arXiv:2605.14866`           | **fully open** (`LLM4AIOps/RCLAgent-V2`): any OpenAI-compatible endpoint, `sample_data` self-check, and the paper evaluates on **RCAEval**                                                                                                                                      | **Yes** — and we lead it **+36.6 pp** on RE2-OnlineBoutique (93.3 % vs 56.67 %)                                                                                                |
 | `OpenRCA`, RCABench **46.6 %**                | ICLR'25, `microsoft/OpenRCA` | fully open (MIT)                                                                                                                                                                                                                                                                | No — OpenRCA's own corpus, 80 GB telemetry, no RCAEval                                                                                                                         |
 
@@ -2440,7 +2440,10 @@ Three conclusions, and only the third is comfortable:
    is paid; the label space is not ours; the sample's case IDs are unpublished. A partial reimplementation would
    produce a number that is not the number in that table, and publishing it beside theirs would be a comparison
    of two different things — which is the defect this document's §2d already records for the archive's second
-   reading path.
+   reading path. ⚠️ **First and fourth items narrowed by §47 (iteration 404):** a public artifact
+   (`zenodo.org/records/23114933`) does carry the nine framework adapters and the 500-case ground-truth
+   annotations, so "adapter unpublished" and "case IDs unpublished" are no longer absolute; the paid backbone and
+   the different label space remain, so a like-for-like comparison is still unavailable.
 2. **The competitor that IS copyable is the one we already beat.** RCLAgent is the only agentic system that is
    both open and evaluated on RCAEval, and it is 36.6 pp behind on the cell where both have numbers. The
    reproduction that would be worth doing is therefore a **confirmation of a lead**, not a route to one — and it
@@ -4945,3 +4948,77 @@ Coverage: global benchmarks 99.52/98.84/99.33/99.62 (every dimension ≥95 %); t
 changed, so no new bar is warranted; it documents that 92.2 % survived an executed-source oracle audit. The premature
 final signal of §36 stays withdrawn — Cloud-OpsBench interactive JRA, the full cumulant hierarchy and the five
 genuinely underspecified Ceph cases remain.
+
+---
+
+## §47 — Iteration 404: the primary-source completeness sweep found a PUBLIC framework-adapter artifact (Zenodo 23114933), and a fence grammar that could not see a Zenodo record URL
+
+**The completeness claim that changed.** §2c/§"What can actually be copied" (line ~2431) asserted, verified
+2026-11-07, that for the `Sonnet · ThinkDepth.ai` 90.0 % row "**the adapter is unpublished**" and that copying the
+90.0 % is "four independent impossibilities" (conclusion 1, line ~2439). Iterations 402/403 likewise recorded that
+the DiagGuard/Grounder/Verifier prompts and tool schemas were not publicly available and could not be literally
+replicated. A 2026-11-30 primary-source sweep found a **public replication package that changes this fact**:
+
+- `zenodo.org/records/23114933` — "Follow the Trace: An Empirical Study of LLM Agent Reasoning Trajectories for
+  Root Cause Analysis in Microservices (Replication Package)", published **2026-10-03**, files:
+  `part1-code.zip` (52.6 MB, md5 `c291280b…`), `part1-results.tar` (1.1 GB), `part1-docker-image.tar.gz` (5.1 GB),
+  `part2-rcabench-500.tar` (4.6 GB), plus `README.md` and `SHA256SUMS`. **Code MIT; annotations/cases CC-BY-4.0.**
+
+Its own README states the package contains "the repository: evaluation harness, **the nine framework adapters**,
+**Bulwark**, our ground-truth annotations (**500 RCABench cases, 57 RCA100 cases**), **failure-mode coding
+material**, analysis and reproduction scripts …" and names ThinkDepth.ai, AIQ, TaskWeaver, OpenRCA, mABC, GoS,
+OpsAgent and RCLAgent V2 among the frameworks. Those nine frameworks, the 5 000 trajectories, the ThinkDepth.ai
+backbone rerun and the 500-case RCABench sample match `arXiv:2608.21310`'s study shape exactly; the package's
+"Follow the Trace"/"Bulwark" naming is a different publication title/intervention name for that same study. The
+**blanket claim "the adapter is unpublished" is therefore false as stated** — at least one adapter-bearing,
+method-carrying artifact (`zenodo.org/records/23114933`) is public and runnable. This corrects the record's
+availability fact, not its ranking: different label space (re-annotated propagation graph), 500-case sample and a
+paid backbone still hold.
+
+**Honest boundary, stated rather than assumed.** The bullet "the adapter is unpublished" and the four-
+impossibility phrasing are withdrawn as absolute claims; the narrower facts that remain are: the framework's
+public upstream repo (`thinkdepthai/Deep_Research`) still carries no telemetry adapter, the 90.0 % sample's case
+IDs are not itemised in the paper, and the backbone is paid. The 52.6 MB `part1-code.zip` download did not
+complete in this environment (network throttling, hash mismatch on a resumed transfer), so **verbatim
+Grounder/Verifier prompt text was not inspected line by line** — what is verified is the publisher's own README
+file manifest, not the bytes of every prompt. The artifact is registered as `RESOLVES-WITH-METHOD` on that
+publisher-manifest evidence, with the method and date on the row. The twelve-code failure taxonomy
+(`OMIT1–6 / MIS1–3 / GEN1–3`) was confirmed verbatim from the paper's own HTML; this engine still replicates only
+the three families as deterministic predicates (`agentic-failure-codes.ts`, `evidence-audit.ts`), and that
+family-level boundary is unchanged.
+
+**The fence BUG this exposed, and the TDD repair.** The inventory fence
+(`competitor-artefact-availability.test.ts`) could not see a Zenodo **record URL** at all — only the
+Zenodo DOI (`10.…/zenodo.…`) form. The primary source cites record 23114933 by URL, so a fence whose population is its
+subject was blind to exactly the artifact this sweep found (the register's law 18). TDD: RED — a new test asserted
+`artefactTokens('…zenodo.org/records/23114933…')` and received `[]` (13 existing tests passed, precisely the new
+one failed); GREEN — `ARTEFACT_TOKEN` gained a `zenodo\.org\/records\/\d+` alternative that stops at the digits so
+a `/files/...` suffix is not swallowed, while the DOI form and all prior shapes still pass (14/14). The population
+fence (`sota-population-claims.test.ts`, 12/12) has no regression. This is a zero-score change that closes a real
+measurement blind spot: a future record URL citation can no longer silently escape inventory.
+
+**A completeness claim that survived the sweep.** The Continual Search paper (arXiv 2609.13463, already
+registered in the docs repository's landscape record) was also re-read against its primary HTML. Our record calls its result "negative, corroborating §11.6" — that wording is
+**confirmed**: the paper reports degradation on the short-trajectory benchmarks (AgentRx 0.310 → 0.241,
+Who&When 0.516 → 0.437 under GPT-5.5) and gains only where traces are long (TRAIL, TELBench, MegaRCA-Mix
+Opus-4.8 0.471 → 0.608). Our 1 422-case population is short-flow, so §11.6's depth-12 null result stands. No
+document change was warranted there; the check is recorded so the next pass does not re-open it.
+
+| Method | Metric | Value | Reads logs? | Comparable? |
+| --- | --- | ---: | --- | --- |
+| `Sonnet · ThinkDepth.ai` (paper, 500-case sample) | Acc@1 | 90.0 % | agent/telemetry | different label space |
+| RCAEval full 735 (engine) | Top-1 | 90.61 % | metrics/traces | — |
+| RCABench full 1 422 (engine) | Top@1 | 81.29 % | metrics/traces | — |
+| **iteration 404 (primary-source artifact sweep + fence repair)** | — | **no score changed; 1 availability fact corrected, 1 fence blind spot closed** | — | — |
+
+**TDD acceptance.** RED 1 failed / 13 passed → GREEN 14/14 in the availability fence; population fence 12/12
+(26/26 together after registration). `tsc` exit 0; oxlint 0 warnings; prettier clean (one multi-line assertion
+needed `--write`, caught and fixed — the iteration-400 failure mode). Full `pnpm verify` green under the declared
+minimum Node 22.20.0: **402 files / 10 091 tests** (403's 10 090 plus the one new grammar test). `pnpm coverage`
+exit 0: every "All files" row ≥95 % on all four dimensions (lowest branch 97.41 %); the changed `kinetic` project
+99.52/98.84/99.33/99.62. The only production-code edit is the artefact-token grammar regex, fully covered by the
+fence test. Full record in `micro-kinetic-ts-docs:PROGRESS_2026-11-30w.md`. Figure `sota-accuracy-cost-404.png`
+retains the 403 panels: no
+configuration or score changed. The premature final signal of §36 stays withdrawn — Cloud-OpsBench interactive
+JRA, the full cumulant hierarchy and the five genuinely underspecified Ceph cases remain, and the newly-public
+adapter artifact is a measurement opportunity, not a claimed rank.

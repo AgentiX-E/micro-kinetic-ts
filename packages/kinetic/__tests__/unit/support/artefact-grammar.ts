@@ -9,13 +9,17 @@
  * exactly that: *a fence between two copies holds them to each other and to nothing else*. The population
  * they share is derived HERE, once.
  *
- * ## The hosting shape that was outside the population
+ * ## The hosting shapes that were outside the population
  *
  * The grammar had four alternatives — an `arXiv:` id, a `github.com/OWNER/REPO` URL, a `10.…/zenodo.…` DOI
  * and a backticked `OWNER/REPO`. A **project page on `OWNER.github.io`** matched none of them, and that is
  * the one hosting shape a method-less artefact uses: `arXiv:2610.05009` prints
  * `luoyu100.github.io/projects/toolrca/project` in its own header, that page resolves, and it carries no
- * code, no weights, no dataset link and no per-case results. **An inventory cannot judge an artefact its
+ * code, no weights, no dataset link and no per-case results. A **Zenodo record URL** (`zenodo.org/records/N`)
+ * was a second blind shape: Zenodo prints that form on its own record page and in a package README, while
+ * the grammar saw only the `10.5281/zenodo.N` DOI — so the Follow the Trace replication package (record
+ * 23114933, nine RCA framework adapters plus a Bulwark/DiagGuard intervention) could be cited in the very
+ * form its publisher uses and remain invisible to the inventory. **An inventory cannot judge an artefact its
  * grammar cannot see** — the register's law 18, one hosting shape over: a fence's population is its subject,
  * and a subject written in a URL form the reader does not know is not a smaller population but a blind one.
  *
@@ -29,7 +33,7 @@
  * token when that alternative matched and `m[0]` otherwise.
  */
 export const ARTEFACT_TOKEN =
-  /arXiv:\d{4}\.\d{4,5}|github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+|[A-Za-z0-9][A-Za-z0-9-]*\.github\.io\/[A-Za-z0-9/._-]*[A-Za-z0-9._-]|10\.\d{4,}\/zenodo\.\d+|`([a-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]+)`/g;
+  /arXiv:\d{4}\.\d{4,5}|github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+|[A-Za-z0-9][A-Za-z0-9-]*\.github\.io\/[A-Za-z0-9/._-]*[A-Za-z0-9._-]|zenodo\.org\/records\/\d+|10\.\d{4,}\/zenodo\.\d+|`([a-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]+)`/g;
 
 /**
  * This repository's own top-level directories: a backticked path into one of these is not an artefact.

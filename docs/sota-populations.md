@@ -35,8 +35,8 @@ the same place from the population side, which is why the two are one law with t
 ## The inventory
 
 Every artefact token `sota-comparison.md` names — an `arXiv:` identifier, a `github.com/OWNER/REPO` URL, an
-`OWNER.github.io/…` project page, a `10.…/zenodo.…` DOI, or a backticked `OWNER/REPO` that is not a path into
-this repository — is the table below, one row each, and the fence in
+`OWNER.github.io/…` project page, a `zenodo.org/records/N` record URL, a `10.…/zenodo.…` DOI, or a backticked
+`OWNER/REPO` that is not a path into this repository — is the table below, one row each, and the fence in
 `packages/kinetic/__tests__/unit/sota-population-claims.test.ts` requires every one of them to have exactly one
 row here. (The prose in `competitor-artefact-availability.md` said 22 while the tree it described named 23; the
 one it was short of, and the project page added here, are both recorded rather than quietly counted again.)
@@ -96,6 +96,7 @@ one it was short of, and the project page added here, are both recorded rather t
 | `anon-ops/ops-lite` | **OURS** | the RCABench board's **second population** — OPS-Lite / OpenRCA 2.0 (`ops-lite-fault-service-seed42`), 500 cases on the same four systems, externalised to HuggingFace rather than inside Zenodo 17105974. Read from its own dataset card and git tree (`9ac09981…`), converted by `scripts/ops_lite_convert.py` into the FSE'26 `case.json` schema and scored by the shipped `TreePruner` — 73.0 % Top@1 (best config), 70.2 % (shipped config), against ShapleyIQ's published 35.00 %. This is a population this project enters and measures, not a shape match | 2026-11-29, HuggingFace dataset card (README) + git tree `9ac09981…` + full 500-case conversion |
 | `10.5281/zenodo.20136820` | **OTHER** | OpenStack-RCA-Bench (ASE'26): 64 IaaS chaos incidents over 37 services, log-only (Loki journald `raw_logs.json.gz`), rule-based 92 % F1 vs LLM zero-shot 10–16 %. Audited in full (v2 zip md5-verified) but **not entered**: the sole observable channel is logs, and this engine reads metrics/traces and refuses logs, so it is structurally unscorable here — recorded as a boundary, not a claim | 2026-11-29, DOI resolution (Zenodo API record 20136820) + v2 archive telemetry census |
 | `10.5281/zenodo.23376493` | **OTHER** | The LLM-RCA-accuracy replication package (Hussain & Farrukh, RCAEval RE2/RE3) — a population of model responses and rankings, not a telemetry population this engine enters; recorded as external context on the outcome-vs-grounding gap | 2026-11-29, DOI resolution (Zenodo API record 23376493) |
+| `zenodo.org/records/23114933` | **OTHER** | "Follow the Trace" replication package (2026-10-03): the same study shape as `arXiv:2608.21310` — nine RCA agent frameworks (ThinkDepth.ai among them), 5 000 reasoning trajectories, a Bulwark/DiagGuard intervention, 500 RCABench cases + 57 RCA100 cases with service-level ground truth (`gt.json`). Its population is a **500-case RCABench sample** (re-annotated propagation graph) plus AIOps-2025/RCA100 — **not** RCAEval's 735, so no cell of ours is differenced against it; recorded because the artifact carries the framework adapters our record had called unpublished (§47) | 2026-11-30, Zenodo record page + README.md manifest + arXiv:2608.21310 HTML cross-check |
 
 ## What the verdicts change, stated rather than implied
 
