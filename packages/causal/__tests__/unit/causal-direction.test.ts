@@ -1612,6 +1612,50 @@ describe('CausalDirectionFusion', () => {
       expect(result.coverage).toBeGreaterThanOrEqual(0.5);
     });
 
+    it('never reports coverage above 1 when tiers disagree on an edge direction', async () => {
+      // Two providers, each below the acceptance thresholds (so no tier is
+      // accepted and mergeTierResults runs), infer OPPOSITE directions for the
+      // same single edge. coverage is defined as resolved/total — a fraction —
+      // so one input edge can resolve at most once, no matter how many tiers
+      // disagree about its direction.
+      const opposing = (tier: ConfidenceTier, source: string, target: string): ITimingProvider => ({
+        meta: {
+          id: `opposing-${tier}`,
+          description: `Opposing-direction fixture for ${tier}`,
+          tier,
+          availability: 'conditional',
+        },
+        canInfer: async () => true,
+        inferDirection: async () => [
+          {
+            source,
+            target,
+            tier,
+            confidence: 0.1,
+            reasoning: 'test',
+            provider: `opposing-${tier}`,
+          },
+        ],
+        estimateConfidence: async () => 0.1,
+      });
+
+      fusion.register(opposing('trace', 'svc-a', 'svc-b'));
+      fusion.register(opposing('log', 'svc-b', 'svc-a'));
+
+      const edges = [makeEdge('svc-a', 'svc-b')];
+      const result = await fusion.inferDirections(edges, makeContext());
+
+      // The contract: coverage is a fraction in [0, 1], and the merged result
+      // carries exactly one direction for the single edge (highest tier wins).
+      expect(result.acceptedTier).toBe('none');
+      expect(result.edgesResolved).toBeLessThanOrEqual(result.edgesTotal);
+      expect(result.coverage).toBeLessThanOrEqual(1);
+      expect(result.edgesResolved).toBe(1);
+      expect(result.coverage).toBe(1);
+      expect(result.directions).toHaveLength(1);
+      expect(result.directions[0]!.tier).toBe('trace');
+    });
+
     it('should handle duplicate provider registration', () => {
       const p1 = new LogTimingProvider();
       const p2 = new LogTimingProvider(); // Same ID

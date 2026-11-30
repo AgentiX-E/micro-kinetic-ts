@@ -36,6 +36,15 @@ import { DEFAULT_CAUSAL_DIRECTION_CONFIG } from '@agentix-e/micro-kinetic-core';
 import type { FusionResult, ProviderTierResult } from '../types/index.js';
 
 /**
+ * Canonical key for an UNDIRECTED service pair. Two tiers can infer opposite
+ * directions for the same edge (A→B and B→A); sorting the endpoints maps both
+ * spellings onto one key, so a Set of these counts edges, not assertions. The
+ * NUL separator cannot occur in a service id, so pairs cannot collide.
+ */
+const endpointPairKey = (a: string, b: string): string =>
+  a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
+
+/**
  * CausalDirectionFusion — multi-tier direction inference orchestrator.
  *
  * Manages a chain of ITimingProvider instances in priority order and
@@ -154,7 +163,14 @@ export class CausalDirectionFusion implements ITimingProviderRegistry {
       // Keep acceptedTier = 'none' since no tier met the threshold
     }
 
-    const edgesResolved = new Set(finalDirections.map((d) => `${d.source}→${d.target}`)).size;
+    // Count resolved INPUT edges, not emitted direction assertions. A Set of
+    // directed pairs lets one edge contribute two entries when tiers disagree
+    // on its direction, which drove coverage above 1 (`resolved / total`); the
+    // undirected key collapses opposite spellings back to a single edge.
+    const resolvedPairs = new Set(finalDirections.map((d) => endpointPairKey(d.source, d.target)));
+    const edgesResolved = edges.filter((edge) =>
+      resolvedPairs.has(endpointPairKey(edge.from, edge.to)),
+    ).length;
 
     return {
       directions: finalDirections,
@@ -209,7 +225,10 @@ export class CausalDirectionFusion implements ITimingProviderRegistry {
 
     for (const result of sortedResults) {
       for (const direction of result.directions) {
-        const key = `${direction.source}→${direction.target}`;
+        // Key by the UNDIRECTED pair: when tiers disagree on direction, the
+        // same edge would otherwise occupy two keys (A→B and B→A), emitting
+        // conflicting directions and double-resolving one edge.
+        const key = endpointPairKey(direction.source, direction.target);
         // `sortedResults` is already ordered by tier priority, so the first
         // direction for a key always carries the highest-priority tier. The
         // previous `|| tierRank(direction.tier) < tierRank(existing.tier)`

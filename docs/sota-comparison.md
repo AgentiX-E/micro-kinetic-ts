@@ -5273,3 +5273,87 @@ both in `cost-model.ts`.
 
 Figure: `sota-accuracy-cost-407.png`. No ranking number moved; the final signal stays withdrawn while the three
 open axes remain.
+
+## §51 — Iteration 408: causal-direction fusion coverage could exceed 1; one energy bug found and deliberately deferred
+
+A real contract defect was found in `packages/causal/src/orchestrators/causal-direction-fusion.ts` and fixed
+test-first. `coverage` is defined in the causal package's type module as a resolved/total fraction, yet the orchestrator could
+return 2.0. A second, more consequential defect was found in the collision aggregator but deliberately NOT
+changed this iteration because it would move published numbers; it is recorded below as the top evidence-backed
+item for the next cycle.
+
+**The coverage BUG.** `mergeTierResults` keyed an edge by the DIRECTED string `${source}→${target}`, and
+`inferDirections` counted `edgesResolved` from the same directed strings. When two low-confidence tiers both
+inferred a direction for one edge but disagreed on its direction (trace: A→B, log: B→A), no tier was accepted,
+the merge branch ran, and the single input edge produced two directed keys. `edgesResolved = 2`, `edgesTotal = 1`,
+`coverage = 2.0` — a fraction greater than one, and two conflicting directions for one edge. Fixed by keying both
+the merge map and the resolved-edge count on an UNDIRECTED endpoint pair (`endpointPairKey`, endpoints sorted with
+a NUL separator so no service id can collide), and by counting resolved edges against the input `edges` set. The
+highest-priority tier still wins a conflict, so the merged direction is now deterministic and single-valued.
+
+**Why this is a real BUG and not a design choice.** The field's own type comment says "Coverage fraction
+(resolved / total)"; a count exceeding the total is arithmetically impossible for that definition. The production
+code has no consumer of `FusionResult.coverage` / `edgesResolved` — a repository-wide search finds only the
+orchestrator itself and its unit tests — so the defect was diagnostic-only: no published score, weight, feature
+flag or engine configuration moved. In particular this is distinct from the collision energy path (below), which
+IS wired into production pruning.
+
+**Candidate found but deferred — collision amplification φ mismatch.** In
+`packages/tree/src/causal/collision-aggregator.ts`, `aggregateCollisionEnergy` classifies a node with a hardcoded
+`outDegree = 0` (`:278`), which drives a many-input node to `bottleneck` (φ = 1.5) and computes `collisionGain` with
+that φ. Its caller `aggregateFaultEnergy` reclassifies with the REAL out-degree (`:404`, often `fan-in`, φ = 1.2)
+but only overrides the `collisionType` LABEL on the result (`:416-419`), leaving `collisionGain` computed with the
+wrong φ. For a 3-in/3-out acyclic node the gain differs by ~41 % (0.92976 vs 0.65998). This function is wired into
+production pruning (`pruner.ts:2959`), so a fix WOULD change published energies and downstream scores. Per the
+standing rule — empirical benchmark readback before blind fixes, and revert on regression — it is NOT changed
+this iteration. Next cycle must first snapshot RE1/RE2/RE3 + OpenStack baselines, apply the fix, then keep it only
+if accuracy is non-decreasing; otherwise the mismatch is a labelled approximation, not an accepted gain.
+
+**Acceptance.** TDD RED 1 failed / 104 passed → GREEN 105/105 in `causal-direction.test.ts`, no mock. The
+`orchestrators/` directory reads 100 / 100 / 100 / 100 on all four coverage dimensions. Full `pnpm verify` green:
+402 files / **10,097 tests** (+1 over 407). `pnpm coverage` exit 0: all 14 project "All files" rows ≥95 % on all
+four dimensions (lowest branch 95.69 %, from `causal`); the changed `causal` package is 100 / 95.69 / 100 / 100.
+Inventory fences 26/26; tsc / oxlint / prettier clean. The only production edit is the undirected edge keying.
+
+**Eight-question reflection.**
+
+1. Benchmarks/leaderboards complete? Unchanged from §50 — four scored cells plus Cloud-OpsBench characterised;
+   the three new 2026 RCAEval methods below are all below our cells; no rank moved.
+2. Deng tools correct? The collision φ mismatch found this iteration is a defect in HOW the analogy is computed,
+   not a claim that the analogy is a derivation; its deferred status is deliberate. The cumulant/collision use
+   stays an explicitly labelled analogy, never a derivation claim.
+3. Better Deng application? The φ fix (once benchmark-validated) is the clearest concrete improvement to the
+   collision analogy; the full cumulant hierarchy stays open.
+4. Competitors incomplete → exploit? Three new 2026 RCAEval methods checked this iteration (below) — all below
+   our 90.61 %, no new lever.
+5. Benchmarks incomplete → exploit? Five Ceph OpenStack cases remain a measured structural log-channel limit.
+6. Theory incomplete → exploit? Full cumulant hierarchy stays unimplemented and unclaimed.
+7. Home-grown benchmark worth replicating? Family-level DiagGuard replication unchanged and honestly bounded.
+8. Exhausted every path? No — Cloud-OpsBench JRA, the full cumulant hierarchy, the Ceph log channel, and now the
+   benchmark-validated collision φ fix remain open; the one item actually closed this iteration is the fusion
+   coverage contract.
+
+**Six closing questions.**
+
+1. Authoritative suites complete? Four scored cells plus Cloud-OpsBench; no new suite displaces them.
+2. Exhaustive competitor table? New 2026 RCAEval entries checked from primary sources: Prior-Guided Graph Fusion
+   (IEEE UBMK 2026, DOI 10.1109/UBMK71847.2026.11745412) reports 74.67 % combined Top-1 on 375 RCAEval cases and
+   honestly re-states its true margin as +8.6 pp over a stronger N-sigma baseline; VerifyRCA (IEEE,
+   DOI 10.1109/ICSE.2026.11633469) reports 0.72 Top-1 on RE2-OnlineBoutique (90 cases) at budget B=10 with a
+   non-LLM evidence verifier; a temporal-evidence-graph LLM agent (Journal of Computer Applications 2026) reports
+   AC@1 +34.45 pp over BARO on RE2-OB. All three use LLM/agentic or graph-fusion signal and all sit below our
+   90.61 % on RCAEval; none displaces the ranking. RCABench ThinkDepth/Sonnet 90.0 % @ ¥32.9/case still trails our
+   gated arm 93.32 % @ ¥0.0012/case.
+3. Replicated all competitor value? Family-level DiagGuard only; no new replication this iteration.
+4. Accuracy × cost figure? `sota-accuracy-cost-408.png` retains the 406–407 panels — no configuration or score
+   changed; text panels updated for this iteration's findings.
+5. Remaining optimal path? (a) collision φ fix with benchmark readback (research + validation, ¥0 deterministic);
+   (b) Cloud-OpsBench JRA cross-task cell (research, ¥0 deterministic / ~¥2 metered); (c) Ceph health-log channel
+   (research, ¥0); (d) full cumulant hierarchy (research, ¥0).
+6. Why LLM below engine? Deterministic audit-trail parsing (92.2 % OpenStack, 83.83 % engine) still beats LLM
+   zero-shot 10–16 %; the gated arm (93.32 %) is the LLM configuration that wins, at ¥0.0012/case. The three new
+   2026 methods reinforce that evidence-verified / graph-fused LLM designs — not raw LLM zero-shot — are where
+   the gains come from.
+
+Figure: `sota-accuracy-cost-408.png`. No ranking number moved; the final signal stays withdrawn while the three
+open axes and the newly deferred collision φ item remain.
