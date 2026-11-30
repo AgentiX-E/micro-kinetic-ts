@@ -883,6 +883,101 @@ describe('BenchmarkRunner', () => {
       expect(htmlReport).toContain('<!DOCTYPE html>');
     });
 
+    it('keeps Avg@K, LA and TA aligned when only one case errors', async () => {
+      // Iteration 410: a single case whose analyze() rejects must not shift the accepted-set
+      // labels of every case after it. Only `caseRankedPredictions` used to get an empty push on
+      // the error path while `predictions`/`acceptedPerCase`/`truthFaultTypes` did not, so:
+      //   - computeAvgAtKMultiLabel walked all 3 cases but read acceptedPerCase[i] ?? [],
+      //     pairing the third case's correct prediction with an empty accepted set (1/3, not 2/3);
+      //   - LA/TA walked only the 2 successful cases, reporting 2/2 = 1.0.
+      // The two aggregates disagreed about the denominator of the SAME suite. With the fix, all
+      // five per-case arrays stay aligned and every aggregate reads 2/3 over totalCases=3.
+      const container = new Container();
+      // The generator's faulty service is `SERVICE_NAMES[0]` = 'frontend', so an engine must
+      // rank 'frontend' top-1 for a case to count correct. faultType is the generated label
+      // (e.g. 'CPU'), which the engine echoes so type accuracy also matches.
+      const correctEngine: IRCAEngine = {
+        buildFaultGraph: (callGraph) => ({
+          callGraph,
+          propagationWeights: new Float64Array(callGraph.edges.map(() => 0.5)),
+          anomalyScores: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 0.9 : 0.1]),
+          ),
+          rawAnomalyScores: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 0.9 : 0.1]),
+          ),
+          anomalyNormalization: 'none' as const,
+          anomalyOnsetTimes: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 2 : 5]),
+          ),
+          detectedCycles: [],
+          totalCycleContribution: 0,
+          pruneThreshold: 0.001,
+        }),
+        analyze: async (_graph, topK = 5) =>
+          Array.from({ length: Math.min(topK, 5) }, (_, i) => ({
+            serviceId: i === 0 ? 'frontend' : `svc_${i}`,
+            faultType: { category: 'CPU' as const, subType: '', severity: 'major' as const },
+            confidence: 0.75 / (i + 1),
+            rank: i + 1,
+            timestamp: Date.now(),
+            evidenceMetrics: [],
+            propagationDepth: i,
+            propagationErrorBound: 0,
+            viaTreeSearch: true,
+          })),
+        getCycleContributionBound: () => 0,
+      };
+      const suite = generator.generateRCAEvalSuite('partial-fail-suite', 3);
+      // analyze() is called once per case in order; echo each case's own fault type so a
+      // successful case is correct on BOTH service and type axes.
+      const faultTypesByCall = suite.cases.map((c) => c.groundTruth.faultType);
+      let analyzeCalls = 0;
+      const oneCaseFailsEngine: IRCAEngine = {
+        ...correctEngine,
+        analyze: (graph, topK) => {
+          const callIndex = analyzeCalls;
+          analyzeCalls += 1;
+          // Case index 1 is the second analyze() call; cases 0 and 2 rank 'frontend' top-1,
+          // which is every generated case's ground truth, so they are correct.
+          if (callIndex === 1) return Promise.reject(new Error('single case crash'));
+          const truthType = faultTypesByCall[callIndex]!;
+          return Promise.resolve(
+            Array.from({ length: Math.min(topK ?? 5, 5) }, (_, i) => ({
+              serviceId: i === 0 ? 'frontend' : `svc_${i}`,
+              faultType: {
+                category: truthType as 'CPU' | 'MEM' | 'DISK' | 'DELAY' | 'LOSS' | 'SOCKET',
+                subType: '',
+                severity: 'major' as const,
+              },
+              confidence: 0.75 / (i + 1),
+              rank: i + 1,
+              timestamp: 0,
+              evidenceMetrics: [],
+              propagationDepth: i,
+              propagationErrorBound: 0,
+              viaTreeSearch: true,
+            })),
+          );
+        },
+      };
+      container.register(DI_TOKENS.RCA_ENGINE, () => oneCaseFailsEngine);
+      const result = await new BenchmarkRunner(container).runSuite(suite);
+
+      expect(result.totalCases).toBe(3);
+      // Exactly one case errored; the other two are correct against their own labels.
+      expect(result.failures).toHaveLength(1);
+      expect(result.casePredictions).toHaveLength(3);
+      // All three aggregates must read the same denominator: 2 correct out of 3 cases.
+      // An errored case is not exempt from the population it failed on (casePredictionRecords
+      // already records errored:true, correct:false), so it counts as an incorrect case.
+      expect(result.avgTop1).toBeCloseTo(2 / 3, 10);
+      expect(result.avgTop3).toBeCloseTo(2 / 3, 10);
+      expect(result.avgTop5).toBeCloseTo(2 / 3, 10);
+      expect(result.locationAccuracy).toBeCloseTo(2 / 3, 10);
+      expect(result.typeAccuracy).toBeCloseTo(2 / 3, 10);
+    });
+
     it('should handle engine returning empty predictions', async () => {
       const container = new Container();
       const emptyEngine: IRCAEngine = {

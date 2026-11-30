@@ -1304,8 +1304,28 @@ export class BenchmarkRunner {
           });
         }
       } catch (err) {
-        // Keep index alignment with `predictions` for this failed case.
+        // Iteration 410: keep ALL five per-case arrays aligned, not just caseRankedPredictions.
+        // The success path pushes predictions / acceptedPerCase / truthFaultTypes together; the
+        // error path used to push only caseRankedPredictions (and casePredictionRecords). That left
+        // computeAvgAtKMultiLabel walking the longer casePrediction list and reading acceptedPerCase[i]
+        // ?? [], so every case AFTER an error was paired with an empty accepted set, while LA/TA walked
+        // the shorter predictions list — two aggregates, two denominators, one suite. Push neutral
+        // placeholders here so a failed case is counted as incorrect (never matches an accepted set,
+        // never matches a fault type) and every later case keeps its own label.
         caseRankedPredictions.push([]);
+        predictions.push({
+          serviceId: '',
+          faultType: { category: 'UNKNOWN', subType: '', severity: 'info' },
+          confidence: 0,
+          rank: 0,
+          timestamp: 0,
+          evidenceMetrics: [],
+          propagationDepth: 0,
+          propagationErrorBound: 0,
+          viaTreeSearch: false,
+        });
+        acceptedPerCase.push([...acceptedTruthServiceIds(benchCase.groundTruth)]);
+        truthFaultTypes.push(benchCase.groundTruth.faultType);
         // Per-case top-1 record for fusion analysis (error path): analysis
         // threw before producing a ranking, so the prediction is undefined.
         casePredictionRecords.push({

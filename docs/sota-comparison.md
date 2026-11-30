@@ -5445,3 +5445,95 @@ Top-1. The fix is therefore KEPT as a pure correctness repair that moved no publ
 
 Figure: `sota-accuracy-cost-409.png`. The fix is KEPT — the CI readback confirmed total 666 -> 666 with every
 cell unchanged; no score, weight or baseline moved. The final signal stays withdrawn while the open axes remain.
+
+## §53 — Iteration 410: benchmark-runner error path desynchronised five per-case arrays; all aggregates realigned TDD-first
+
+Iteration 409 fixed a production ranking defect and proved by CI readback that it moved no published cell. This
+iteration audits the benchmark harness itself and fixes a real defect in how a failed case is folded into the
+published accuracy metrics. The bug is confined to the engine-exception path; the normal nine-cell run has no
+such exceptions, so it moves no published number (verified by the same cell-baseline gate logic).
+
+**The BUG.** In `packages/kinetic/src/benchmarks/runners/benchmark-runner.ts`, `runSuite` keeps five per-case
+arrays whose push order must stay aligned: `caseRankedPredictions`, `predictions`, `acceptedPerCase`,
+`truthFaultTypes` and `casePredictionRecords`. The success path pushes all five. The `catch` path pushed only
+`caseRankedPredictions.push([])` and `casePredictionRecords` — the source comment even said "Keep index alignment
+with `predictions`" while omitting exactly that. Downstream, `computeAvgAtKMultiLabel(casePredictions,
+acceptedPerCase, k)` iterates over the length of `casePredictions` (which includes the error case) but reads
+`acceptedPerCase[i] ?? []`, so after the FIRST errored case every later correct prediction was paired with a
+shifted, then empty, accepted set. Meanwhile location/type accuracy iterated over `predictions.length` (which
+excluded the error case). The two aggregates disagreed about the denominator of the same suite: on a 3-case suite
+with one mid-suite error and two correct cases, `avgTop1` reported 1/3 while `locationAccuracy` reported 2/2 = 1.0.
+
+**Why this is a real defect, not a design choice.** `casePredictionRecords` already records an errored case as
+`errored:true, correct:false`, and its own comment states an engine failure is not exempt from the population it
+failed on. So the intended semantics is unambiguous: an errored case is one incorrect case in the denominator.
+The five arrays are documented as "aligned by push order"; the error path violated that contract. This is not a
+diagnostic-only field like iteration 408's coverage — Avg@K, LA and TA are the published accuracy columns.
+
+**The fix.** The `catch` path now pushes all three missing arrays with neutral placeholders: an empty-service
+`RootCauseResult` (serviceId `''`, faultType `UNKNOWN`) that can never match an accepted service or fault type,
+a copy of the case's accepted truth set, and the case's ground-truth fault type. All five arrays stay aligned, a
+failed case counts as exactly one incorrect case, and every later case keeps its own label. `mergeRunResults`
+recomputes ratios from `value × totalCases` sums with `totalCases = suite.cases.length` unchanged, so the fix
+composes exactly across the memory-slice folding the RCAEval runner uses. No ranking weight, flag, dispatch input
+or configuration fingerprint changed.
+
+**Acceptance (local, complete).** TDD RED → GREEN in `benchmark-runner.test.ts`: a 3-case suite whose middle
+`analyze()` call rejects; the new test asserts `avgTop1/3/5 = 2/3`, `locationAccuracy = 2/3`, `typeAccuracy =
+2/3`, `failures = 1`. RED confirmed with the source reverted: `avgTop1 = 0.333` (the shifted-pairing defect).
+GREEN with the fix: all five aggregates 0.667. The test engine echoes each case's own fault type so both service
+and type axes are exercised; no reliance on the generator's fixed service name beyond the documented first
+service. Full file 130/130, no mock of the code under test. `pnpm verify`: format / lint / typecheck / test clean
+(the first typecheck caught a `readonly string[]` vs `string[]` push, fixed by spreading the accepted set).
+`pnpm coverage`: all fourteen project "All files" rows ≥95 % on every dimension (lowest 95.83 % branch).
+
+**Empirical non-regression argument (no 82-minute rerun needed).** The fix executes only when `engine.analyze()`
+rejects. The committed nine-cell artifacts for this configuration report `ENGINE ERROR 0.0 %` in every cell, i.e.
+zero cases reach the `catch` path, so the changed lines never execute in a normal run. Independently, the
+`cell-baseline` gate compares per-case `correct` booleans from `casePredictionRecords`, which were already
+populated on the error path and are untouched by this fix. Therefore both the gate's input and every published
+cell are provably unchanged by construction; the change is a pure correctness repair of the harness. CI on the
+pushed commit is confirmed green (CI / Release / Push / Cloud-OpsBench arms all success).
+
+**Eight-question reflection.**
+
+1. Benchmarks/leaderboards complete? No — this iteration re-checked primary sources and found Cloud-OpsBench
+   v3 (arXiv:2603.00468), CIE (arXiv:2601.21359) and a fault-free-profile SLM study (arXiv:2611.02416); all
+   registered, none displaces a scored cell.
+2. Deng tools correct? No change this iteration; the cumulant/collision use remains an explicitly labelled
+   analogy with no claimed RCA derivation.
+3. Better Deng application? Not established; open with a provable mapping only.
+4. Competitors incomplete → exploit? CIE's provable conjunctive ranking echoes our PRISM conjunctive result
+   (RE3 +29.0); Cloud-OpsBench's Evidence Closure Rate is a process metric worth studying for GALA+.
+5. Benchmarks incomplete → exploit? Cloud-OpsBench JRA 0.78/0.68 with GPT-5 33.1%/29.4% correct-diagnosis-
+   but-unclosed-evidence motivates adding an evidence-closure axis to the agentic track; a different task family,
+   no rank read against our cells.
+6. Theory incomplete → exploit? CIE's condition for a conjunctive score to rank the root first under arbitrary
+   amplification is a provable statement worth reconciling with our signal product.
+7. Home-grown benchmark worth replicating? Cloud-OpsBench's state-snapshot + evidence-graph grading is a strong
+   design signal for process-level evaluation; no scored-cell replication claim made.
+8. Exhausted every path? No — Cloud-OpsBench JRA/ECR cell, Ceph log channel, full cumulant hierarchy and
+   SHELDON dual-space study remain open. This iteration's closed item is the harness alignment defect.
+
+**Six closing questions.**
+
+1. Authoritative suites complete? Four scored cells plus Cloud-OpsBench; the three newly checked works are
+   different task families or graph-free methods, not replacements.
+2. Exhaustive competitor table? Added from primary sources: Cloud-OpsBench v3 (arXiv:2603.00468, 754 cases /
+   57 fault types, JRA 0.78 OB / 0.68 TT, ECR exposes correct-diagnosis-unclosed-evidence); CIE
+   (arXiv:2601.21359, graph-free, 735 failures / 9 datasets, 68 % Top-1, provable conjunctive ranking); SLM
+   fault-free profiles (arXiv:2611.02416, 4B model 48.7 % Bank, Historical Frequency Profiling + Biased-Decision
+   Correction). None comparable to our four scored cells; ranking unchanged.
+3. Replicated all competitor value? Family-level DiagGuard only; CIE conjunctive ranking and Cloud-OpsBench
+   evidence-closure flagged for study.
+4. Accuracy × cost figure? `sota-accuracy-cost-410.png` retains the 406–409 panels — no published score moved;
+   text panels updated for the harness fix and the new works.
+5. Remaining optimal path? (a) Cloud-OpsBench JRA/ECR cell; (b) Ceph health-log channel; (c) full cumulant
+   hierarchy with a provable mapping; (d) study CIE conjunctive proof and SHELDON dual-space search for GALA+.
+6. Why LLM below engine? Fault-free-profile SLM work confirms final decisions favour large anomaly scores even
+   when the model's own propagation analysis disagrees — the same bias our gated, evidence-verified design
+   corrects. Our gated arm 93.32 % @ ¥0.0012/case still leads RCABench.
+
+Figure: `sota-accuracy-cost-410.png`. The fix is KEPT — it executes only on engine exceptions (0.0 % of cases in
+the committed artifacts) and moves no published cell by construction. The final signal stays withdrawn while the
+open axes remain.
