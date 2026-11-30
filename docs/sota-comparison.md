@@ -5487,13 +5487,15 @@ service. Full file 130/130, no mock of the code under test. `pnpm verify`: forma
 (the first typecheck caught a `readonly string[]` vs `string[]` push, fixed by spreading the accepted set).
 `pnpm coverage`: all fourteen project "All files" rows ≥95 % on every dimension (lowest 95.83 % branch).
 
-**Empirical non-regression argument (no 82-minute rerun needed).** The fix executes only when `engine.analyze()`
-rejects. The committed nine-cell artifacts for this configuration report `ENGINE ERROR 0.0 %` in every cell, i.e.
-zero cases reach the `catch` path, so the changed lines never execute in a normal run. Independently, the
-`cell-baseline` gate compares per-case `correct` booleans from `casePredictionRecords`, which were already
-populated on the error path and are untouched by this fix. Therefore both the gate's input and every published
-cell are provably unchanged by construction; the change is a pure correctness repair of the harness. CI on the
-pushed commit is confirmed green (CI / Release / Push / Cloud-OpsBench arms all success).
+**Empirical non-regression — measured, not just argued.** The fix executes only when `engine.analyze()` rejects;
+the committed nine-cell artifacts report `ENGINE ERROR 0.0 %` in every cell, so zero cases reach the `catch` path
+in a normal run. The pushed commit was rebuilt by CI (run `46523604642`): re1/re2/re3 all completed success, and
+running the repository's own `cell-baseline.ts` gate against THIS iteration's three result+census artifacts
+returned **exit 0: "all nine cells match battery 45859433294 at 7b1d3e4f, total 666 -> 666 (unchanged)"** —
+per-cell RE1 345/375, RE2 249/270, RE3 72/90, byte-identical to the anchor. The fix is thus a pure correctness
+repair confirmed both by construction (gate input is the already-aligned `casePredictionRecords`) and by
+measurement on the real corpus. CI on the pushed commit is green: CI / Release / Push / Cloud-OpsBench arms all
+success, with the RCAEval dashboard gate running the same cell-baseline comparison.
 
 **Eight-question reflection.**
 
