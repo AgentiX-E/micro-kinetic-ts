@@ -475,6 +475,33 @@ describe('the cache, which is 81 % of the tokens and 7 % of the bill', () => {
     ).toThrow(/cacheHitPerMillion/);
   });
 
+  it('refuses a hit price ABOVE the miss price, the other way to invert every saving', () => {
+    // `assertRates`'s own comment says a hit that costs MORE than a miss "is not a tariff, it is a typo that would
+    // invert every saving in the report" — but the guard only checked `>= 0`. A tariff with hit 100 and miss 1 was
+    // accepted and priced a fully-cached 1M-token prompt at 100 CNY against a 1 CNY no-cache bound: the cache
+    // became a 100× penalty. That is the same inversion as a negative price, from the opposite side of zero.
+    // Both entry points call `assertRates`, so both must refuse it.
+    const inverted = { inputPerMillion: 1, outputPerMillion: 1, cacheHitPerMillion: 100 };
+    expect(() =>
+      costOf({ promptTokens: 1_000_000, completionTokens: 0, cacheHitTokens: 1_000_000 }, inverted),
+    ).toThrow(/cacheHitPerMillion/);
+    expect(() => auditCost([row({ cacheHitTokens: 1_000_000 })], inverted)).toThrow(
+      /cacheHitPerMillion/,
+    );
+  });
+
+  it('accepts a hit price EQUAL to the miss price, which is the no-discount bound', () => {
+    // Equality is NOT the typo: a table that prices a hit at the miss price states "the cache buys nothing", which
+    // is the conservative two-number reading. Only STRICTLY above is refused, so the guard is `>` and not `>=`.
+    const noDiscount = { inputPerMillion: 1, outputPerMillion: 1, cacheHitPerMillion: 1 };
+    expect(
+      costOf(
+        { promptTokens: 1_000_000, completionTokens: 0, cacheHitTokens: 1_000_000 },
+        noDiscount,
+      ),
+    ).toBe(1);
+  });
+
   it('reports an unrecorded cache as unknown and a recorded zero as zero', () => {
     const unrecorded = auditCost([row({ promptTokens: 1_000, completionTokens: 0 })]);
     expect(unrecorded.cacheHitTokens).toBeNull();

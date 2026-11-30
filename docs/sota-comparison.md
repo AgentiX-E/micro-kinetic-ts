@@ -5112,3 +5112,105 @@ an assumption into an evidence-backed closure and closes the last log-axis quest
 project "All files" rows ≥95 % on all four dimensions (lowest branch 95.69 %); the changed `benchmarks` project
 reads 99.52 / 98.84 / 99.33 / 99.62. The only production edit is a two-entry array reorder in
 `agentic-failure-codes.ts`, fully covered by the new invariant test. No score, weight, flag or engine option changed.
+
+## §49 — Iteration 406: the artifact boundary is CLOSED (verbatim Grounder/Verifier prompts inspected); a cache tariff that inverted every saving was refused TDD-first
+
+**What this iteration was.** Iterations 404/405 registered the public "Follow the Trace" replication package but
+repeatedly recorded one honest boundary: the 52.6 MB `part1-code.zip` would not download, so the verbatim
+Grounder/Verifier (Teacher/Explorer) prompt text named by `arXiv:2608.21310` was **not** line-inspected. This
+iteration completed that download under the declared md5 (`c291280b…`, zip integrity verified) and read the actual
+adapter and intervention source. It also found and TDD-fixed a **real cost-model defect**: a rate table whose
+cache-hit price exceeds its miss price was accepted and priced a fully-cached prompt above the no-cache bound —
+the exact inversion the guard's own comment promised to prevent. No ranking number, weight, flag or engine option
+moved.
+
+**1. The artifact boundary, closed with bytes rather than a manifest.** The zip was fetched from the registered
+`zenodo.org/records/23114933` record (md5 `c291280bbac5a43da6b88094a1f10120`, matching the publisher manifest;
+`unzip -t` reported no errors). Line inspection of the extracted source establishes, for the first time from the
+prompts themselves rather than from the paper's prose:
+
+- **ThinkDepth.ai is an open fork, not a closed service.** The artifact's agent map names `Deep_Research` as
+  ThinkDepth.ai, a modified fork of `thinkdepthai/Deep_Research` at commit `499c007`, MIT, with a study-specific
+  stdin/stdout adapter (`agent_runner.py`), RCA tools and its own LangGraph state — and no open-web-search tool.
+  This sharpens §"The completeness claim that changed": the 90.0 % row's framework resolves **with method** in the
+  published package; what remains genuinely unavailable is the paid Sonnet backbone and the sample's itemised case
+  IDs. The upstream repository's own verdict (no telemetry adapter there) is unchanged — the adapter lives in the
+  fork shipped by the package.
+- **The DiagGuard / Bulwark mechanism is a 14-item opening audit + a 4-item closing check.** The Teacher prompts
+  are a 14-item Diagnostic Self-Audit (baseline, edge, resource, ranking, granularity, timing, silence-is-not-health,
+  salience, semantics, schema discipline) plus a 4-item Final Soundness Check (reconsider alternatives, verify the
+  first-onset timeline, confirm incident-not-chronic, stay within the output schema). The Teacher model writes only
+  a one-line opener; the checklist is appended byte-for-byte by code. The Explorer enumerates real schema values
+  before the Analyst drills in. This is the verbatim grounding + verification the +4.5 / +4.1 ablation was measured
+  with, now read at source rather than inferred.
+- **The 12-code taxonomy is confirmed verbatim.** The frozen codebook in the artifact lists `OMIT1–6 / MIS1–3 /
+  GEN1–3` with the exact definitions our record already carried (`GEN2` is computed from final-graph states by the
+  tally script, not hand-assigned). Our own three-family `evidence-audit` (`omitted` / `misinterpreted` /
+  `unsupported`) remains an honest family-level relocation onto this engine's artifacts, not a claim of the 12 codes.
+
+The earlier boundary sentences in §47 ("download did not complete", "verbatim Grounder/Verifier prompt text was not
+inspected line by line") and §48 ("failed on network throttling, so verbatim Grounder/Verifier prompt text is still
+un-inspected") are **superseded by this section**; they were true when written and are now closed by evidence.
+
+**2. The real BUG: a cache tariff that inverted every saving was accepted.** `benchmarks/src/cost-model.ts`'s
+`assertRates` carried the comment "a hit that costs MORE than a miss is not a tariff, it is a typo that would invert
+every saving in the report", but the guard only checked `cacheHitPerMillion >= 0`. A table with hit 100 and miss 1
+was accepted and priced a fully-cached 1 000 000-token prompt at **100 CNY against a 1 CNY no-cache bound** — the
+cache became a 100× penalty, the exact inversion the comment forbids, measured empirically through both `costOf`
+and `auditCost`. RED test added first (refuse hit > miss; keep hit == miss as the legitimate no-discount bound):
+**1 failed / 47 passed**, the new invariant. GREEN fix: the guard now enforces
+`0 <= cacheHitPerMillion <= inputPerMillion` and names the bound in its error; **48/48 pass**. Both shipped tariffs
+satisfy the rule (0.04 ≤ 2 peak, 0.02 ≤ 1 off-peak), so no published figure moves — this is a defensive fix on the
+user-supplied CLI tariff path, in the programme's standing "minimise and control API cost" requirement.
+
+**3. Completeness sweep — competitors, benchmarks, theory.** Checked by search and primary source on 2026-11-30:
+
+- **Competitors.** `arXiv:2603.00468` (Cloud-OpsBench, CUHK + SYSU) is now a fully public, runtime-verified agentic
+  RCA benchmark: 754 cases / 57 fault types on Online Boutique (550) + Train Ticket (204), state snapshots with
+  deterministic replay, no live cluster, JRA (component AND fault-type) plus ECR (evidence-closure) metrics, and a
+  golden-trajectory resource. Best published JRA 0.76 / 0.68 at ECR only 0.38 / 0.15; trajectory-as-ICL lifts
+  DeepSeek-V4-Flash 0.76 → 0.83 JRA. This is the "unmeasured interactive JRA axis" the last several iterations
+  named — now characterised from its own GitHub README and arXiv HTML. It is an **agent-trajectory** task, not this
+  engine's metric/topology classification cell; our shipped Cloud-OpsBench reading stays CA@1 `0.5128` on the
+  170 metric-shaped cases, explicitly `jointComparable: false`. A separate Michigan "CloudOpsBench" (45 AWS DevOps
+  tasks, top model 60 %) shares a near-identical name but is a different task family.
+- **Benchmarks.** No new authoritative suite displaces the four scored cells. Cloud-OpsBench JRA/ECR is recorded as
+  a bounded, agent-trajectory axis; open-source ReAct agents and a public MCP interface make it reproducible, but a
+  deterministic non-LLM cell comparable to our CA@1 requires the outcome-only `metadata.json` label, which the
+  engine does not consume as a prediction surface. Theory: `arXiv:2408.07818`'s cumulant/collision-history argument
+  still has **zero published RCA applications**; the analogy label is unchanged.
+
+**4. Eight-question reflection.**
+
+1. Benchmarks/leaderboards complete? Cloud-OpsBench is now characterised from primary source; the four scored cells
+   are unchanged and no rank moved.
+2. Deng tools correct? Unchanged — no cumulant claim touched; the analogy label stands.
+3. Better Deng application? None claimed this iteration; the open full-hierarchy item is unaffected.
+4. Competitors incomplete → exploit? The 14-item self-audit + 4-item closing check is now readable at source, but it
+   is a prompt-level agent intervention, not a deterministic component of this engine; recorded as method knowledge.
+5. Benchmarks incomplete → exploit? Cloud-OpsBench JRA is a genuine cross-task axis, not a cell of ours; the five
+   Ceph cases remain a structural log-channel limit.
+6. Theory incomplete → exploit? Full cumulant hierarchy stays unimplemented and unclaimed.
+7. Home-grown benchmark worth replicating? The Follow-the-Trace artifact's adapter, intervention and 12-code
+   codebook are now line-inspected; family-level replication of DiagGuard is unchanged and honestly bounded.
+8. Exhausted every path? No — Cloud-OpsBench JRA (cross-task), the full cumulant hierarchy, and a Ceph health-log
+   channel remain open; the artifact-inspection boundary is the one item actually closed this iteration.
+
+**5. Six closing questions.**
+
+1. Authoritative suites complete? Four scored cells plus Cloud-OpsBench now characterised; Cloud-OpsBench JRA/ECR
+   remains a bounded agent-trajectory axis, not our cell.
+2. Exhaustive competitor table? Cloud-OpsBench (`arXiv:2603.00468`) recorded with JRA 0.76/0.68, ECR 0.38/0.15 and
+   the trajectory-as-ICL 0.83 lift; the artifact's ThinkDepth fork verdict refined.
+3. Replicated all competitor value? Family-level DiagGuard only, now confirmed at source; no new replication.
+4. Accuracy × cost figure? `sota-accuracy-cost-406.png` retains the 405 panels — no configuration or score changed.
+5. Remaining optimal path? Cloud-OpsBench JRA cross-task cell (research, ¥0 deterministic / ~¥2 metered); Ceph
+   health-log channel (research, ¥0); full cumulant hierarchy (research, ¥0).
+6. Why LLM below engine? Deterministic audit-trail parsing (92.2 % OpenStack, 83.83 % engine) still beats LLM
+   zero-shot 10–16 %; the gated arm (93.32 %) is the LLM configuration that wins, at ¥0.0012/case.
+
+**Acceptance.** Full `pnpm verify` green: 402 files / 10,094 tests (+2 over 405). `pnpm coverage` exit 0: all 14
+project "All files" rows ≥95 % on all four dimensions (lowest branch 95.69 %); the changed `benchmarks` project
+reads 99.52 / 98.84 / 99.33 / 99.62. Two RED tests added (hit > miss refused; hit == miss accepted), GREEN 48/48 in
+`cost-model.test.ts`. The only production edit is the `assertRates` bound in `cost-model.ts`. No score, weight, flag
+or engine option changed.

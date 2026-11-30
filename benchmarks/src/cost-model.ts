@@ -143,10 +143,16 @@ function assertRates(rates: TokenRates): void {
       `outputPerMillion must be zero or positive, got ${String(rates.outputPerMillion)}`,
     );
   }
-  // A hit that costs MORE than a miss is not a tariff, it is a typo that would invert every saving in the report.
-  if (rates.cacheHitPerMillion !== undefined && !(rates.cacheHitPerMillion >= 0)) {
+  // A hit that costs MORE than a miss is not a tariff, it is a typo that would invert every saving in the report:
+  // a fully-cached prompt would then bill ABOVE the no-cache bound, so the cache becomes a penalty. Equality is the
+  // legitimate no-discount case (a two-number table priced as a three-number one), so the comparison is strict.
+  if (
+    rates.cacheHitPerMillion !== undefined &&
+    !(rates.cacheHitPerMillion >= 0 && rates.cacheHitPerMillion <= rates.inputPerMillion)
+  ) {
     throw new Error(
-      `cacheHitPerMillion must be zero or positive, got ${String(rates.cacheHitPerMillion)}`,
+      `cacheHitPerMillion must be between zero and inputPerMillion (${String(rates.inputPerMillion)}), ` +
+        `got ${String(rates.cacheHitPerMillion)}`,
     );
   }
 }
