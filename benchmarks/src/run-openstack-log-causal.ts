@@ -35,7 +35,16 @@ export interface Incident {
  * but a faithful oracle must reproduce the published behaviour exactly. The clause is retained
  * with the published spelling purely to document that parity; it is dead for the same reason it
  * is dead upstream and must NOT be "corrected" here.
+ *
+ * Iteration 403 fixed a second fidelity BUG: Python `len()` counts Unicode CODE POINTS, but this
+ * function had used JavaScript `s.length` (UTF-16 CODE UNITS) for the `abs(len) <= 5` test. For a
+ * non-BMP character they differ (😀 is 1 code point but 2 code units), so on such an input our
+ * verdict diverged from the benchmark's. The length is now a code-point count, verified against
+ * 28 labels captured by executing the official source and 3 non-BMP differential cases.
  */
+/** Python `len()` semantics: count Unicode code points, not UTF-16 code units. */
+const codePointLength = (s: string): number => [...s].length;
+
 export function isCorrect(predicted: string, truth: string): boolean {
   const norm = (s: string) =>
     s
@@ -45,7 +54,8 @@ export function isCorrect(predicted: string, truth: string): boolean {
   const p = norm(predicted);
   const t = norm(truth);
   if (p === t) return true;
-  if ((t.includes(p) || p.includes(t)) && Math.abs(p.length - t.length) <= 5) return true;
+  if ((t.includes(p) || p.includes(t)) && Math.abs(codePointLength(p) - codePointLength(t)) <= 5)
+    return true;
   if (p.includes('ceph-osd') && t.includes('ceph-osd')) return true;
   return false;
 }

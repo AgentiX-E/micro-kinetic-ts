@@ -4874,3 +4874,74 @@ not touched this round, no coverage dimension regressed. Full record `micro-kine
 Figure `sota-accuracy-cost-402.png` retains the 401 panels: no bar changed because no score changed; it documents
 that 92.2 % survived an exact-oracle audit. The premature final signal of §36 stays withdrawn — Cloud-OpsBench
 interactive JRA, the full cumulant hierarchy and the five genuinely underspecified Ceph cases remain.
+
+---
+
+## §46 — Iteration 403: executing the official `_check_correct` found a second fidelity BUG — Python `len()` counts code points, our mirror counted UTF-16 units
+
+**The BUG.** After iteration 402 replaced the wrong normalisation in `run-openstack-log-causal.ts::isCorrect`, the
+check was still made against a **hand-translated** oracle (`publishedCheckCorrect`) written by the same author in the
+same iteration. Both computed the partial-match length gap with JavaScript `s.length`. Extracting and **executing** the
+real `framework/baselines/evaluate.py::_check_correct` (OpenStack-RCA-Bench v2, Zenodo 20136820, md5 27c01c78…) under
+CPython 3.11 shows Python uses `len()`, which counts Unicode **code points**; JavaScript `s.length` counts UTF-16
+**code units**. For a non-BMP character (😀 = 1 code point but 2 code units) the two differ, so on such an input the
+mirror reported a benchmark miss where the benchmark reports a hit.
+
+| input pair | official `evaluate.py` | old ours (`s.length`) | cause |
+| --- | --- | ---: | --- |
+| `aaaa` vs `😀😀😀😀aaaa` | true | **false** | gap 4 code points ≤5, but 8 UTF-16 units >5 |
+| `ab` vs `😀😀😀😀ab` | true | **false** | gap 4 vs 8 |
+| `😀` vs `😀😀😀😀😀😀` | true | **false** | gap 5 vs 10 |
+
+`.lower()` / `.replace()` were also checked against the official source (Turkish İ, ẞ, final Σ, Kelvin sign) and agree
+with JS `toLowerCase()` / regex replace — **length counting is the sole divergence**.
+
+**Fix and what it did not change.** `isCorrect` now uses `codePointLength = [...s].length`, so the `abs(len) ≤ 5` test
+is faithful at the Unicode boundary. The oracle was rebuilt with code-point semantics and checked against **28 golden
+labels captured by executing the official source**, so a shared mistranslation cannot again hide behind agreeing
+copies. The shipped 64 cases carry only ASCII service names, so the headline stays **59/64 = 92.2 % Top@1**,
+bit-identical — a zero-score-inflation correctness repair, not a new claim. This is the measurement seam every future
+ranker prediction is scored through, which is why the fidelity matters even with no current score movement.
+
+**Boundary of the five OpenStack misses, re-confirmed against real logs.** Iteration 402 called cases 025/026/027
+(ceph-osd-0/1/2) and 029/030 (ceph-mon/mgr) "log-underspecified". This iteration re-read all five from the real corpus:
+they contain only a generic injector `container exec_died`, normal-service HAProxy backend lines and `health_status`
+noise; there are **zero** `osd.N`, `ceph-osd`, `mon`/quorum, `mgr`, `marked down` or `OSD_DOWN` literals and **no** sudo
+audit `COMMAND=` line naming a ceph service. The verdict stands — these need a different observable channel, not a
+parser pattern. No parser change was made.
+
+**Completeness sweep (2026-11-30, primary sources).** The ThinkDepth/DiagGuard paper (`arXiv:2608.21310v2`) promises to
+release its annotated propagation-path dataset, trajectory pipeline, failure-mode codebook and DiagGuard prompts, but
+the HTML/PDF contains **no repository or artefact URL and no verbatim Grounder/Verifier prompts or tool schemas** —
+iteration 402's "not literally replicable" verdict is confirmed at the primary source; its failure taxonomy is already
+replicated in `agentic-failure-codes.ts` / `evidence-audit-census.ts`. EdgeDelta RootCauseBench (36 scenarios, 39
+models, 1.000 Top-pass — commit-level, different task), ORCA-bench (live incidents, GPT-6 Astra 50.2 % hard RCA —
+different task), Cloud-OpsBench v3 (2026-11-06, 754 cases / 57 fault types, JRA max 0.78 OB / 0.68 TT, ECR 0.39–0.40 —
+interactive JRA, unmeasured axis) and Struct.ai production RCA (Opus 5.5 68 % — vendor sandbox) were checked; none is a
+replicable service-level lever on our four populations; all are registered in `closed-axes-register.md` /
+`SOTA_LANDSCAPE_VERIFICATION.md`. Deng DHM understanding is unchanged; the full cumulant hierarchy stays
+unimplemented/unclaimed.
+
+| Method | Metric | Value | Reads logs? | Comparable? |
+| --- | --- | ---: | --- | --- |
+| Paper "rule-based" (`evaluate_table3.py`) | macro-F1 over injection `match_rate` | 92 % / 87 % | no | no — different quantity |
+| LLM zero-shot (paper, 4 models) | per-case Top@1 | 10–16 % | yes | yes |
+| iteration 401/402 ranker | per-case Top@1 | 92.2 % (59/64) | yes | yes |
+| **iteration 403 (executed-source oracle audit)** | per-case Top@1 | **92.2 % (59/64), 0 oracle divergences, Unicode-faithful** | yes | — |
+
+**TDD acceptance.** RED (1 failed / 12 passed in the evaluator file: exactly the three `isCorrect` Unicode assertions,
+while the golden labels and the rebuilt oracle passed) → GREEN (`isCorrect` counts code points; 13/13 evaluator tests,
+28/28 golden labels, 3/3 Unicode differentials). Real 64-case replay still **59/64 = 92.2 %**; evaluator tests 11 → 13.
+`tsc` exit 0; oxlint 0 warnings; prettier clean (a multi-line `if` needed `--write`, caught and fixed — the
+iteration-400 failure mode). Full `pnpm verify` green under the declared minimum Node 22.20.0 (`engines.node`
+>=22.19.0; the earlier local Node 22.13.1 lacked `zlib.createZstdDecompress` and crashed an unrelated `undici`
+fork-worker — an environment issue, not a code defect): 402 files / 10 090 tests. Doc-inventory guards 40/40.
+Coverage: global benchmarks 99.52/98.84/99.33/99.62 (every dimension ≥95 %); the ranker module
+`openstack-log-causal.ts` stays 100/97.14/100/100; the changed evaluator `run-openstack-log-causal.ts` reads
+81.82/76.19/85.71/81.82 — its uncovered lines are the CLI `main()` argv guard, an I/O wrapper present since iteration
+400 and untouched this round, while the changed `isCorrect` logic is fully covered. No per-file gate exists (global
+95 % is the configured gate) and no coverage dimension regressed. Full record
+`micro-kinetic-ts-docs:PROGRESS_2026-11-30v.md`. Figure `sota-accuracy-cost-403.png` retains the 402 panels: no score
+changed, so no new bar is warranted; it documents that 92.2 % survived an executed-source oracle audit. The premature
+final signal of §36 stays withdrawn — Cloud-OpsBench interactive JRA, the full cumulant hierarchy and the five
+genuinely underspecified Ceph cases remain.
