@@ -326,8 +326,18 @@ export function auditCost(
     (row): row is CostRow & { cacheHitTokens: number } =>
       row.cacheHitTokens !== undefined && row.cacheHitTokens !== null,
   );
+  // Clamp per ROW, as `costOf` and `billedHits` do, before summing. A corrupt row whose hit column exceeds its
+  // prompt count must not print a share above 100 % beside a bill that priced only the clamped hits: that is two
+  // arithmetics in one report, the exact shape this module has retracted before. Real rows (hit ⊆ prompt) are
+  // unaffected, so no published figure moves.
   const cacheHitTokens =
-    recorded.length === 0 ? null : recorded.reduce((sum, row) => sum + row.cacheHitTokens, 0);
+    recorded.length === 0
+      ? null
+      : recorded.reduce(
+          (sum, row) =>
+            sum + Math.min(Math.max(row.cacheHitTokens, 0), Math.max(row.promptTokens, 0)),
+          0,
+        );
   // Through `costOf` and not through the two column totals: the cache split is per ROW, and a total that multiplied
   // the summed prompt tokens by the miss price would report the no-cache bill beside strata priced with the cache —
   // two arithmetics in one table, which is the shape of every retraction in this file's history.
@@ -429,16 +439,24 @@ export function skipAt(
  *
  * The cliff `ruleEdges` returns is a corpus margin like `0.8629602…`, so a reader who also asks for `0.863` would
  * otherwise see the same row twice under two spellings — and a table that lists one floor as two readings invites the
- * conclusion that the curve has a step there. Deduped at `5e-4`, which is the resolution the row is printed at.
+ * conclusion that the curve has a step there. Deduped on the value the row is PRINTED at (`toFixed(3)` in
+ * `run-cost-audit.ts`): one row per printed value, which a fixed `5e-4` numeric gap is not — 0.8626/0.8634 both print
+ * "0.863" yet differ by more than 5e-4, while 0.8624/0.8628 print "0.862"/"0.863" yet differ by less.
  *
  * @param floors - The requested floors, in any order, with any duplicates.
  * @returns The same floors, ascending, one per printed value.
  */
 export function distinctFloors(floors: readonly number[]): number[] {
   const kept: number[] = [];
+  const seen = new Set<string>();
   for (const floor of [...floors].sort((a, b) => a - b)) {
-    const previous = kept[kept.length - 1];
-    if (previous !== undefined && Math.abs(previous - floor) < 5e-4) continue;
+    // Key on what the report actually PRINTS (`run-cost-audit.ts` uses `toFixed(3)`), not on a fixed numeric gap.
+    // A 5e-4 gap is neither the right merge nor the right split: 0.8626 and 0.8634 differ by 8e-4 yet both print
+    // "0.863" (two identical rows); 0.8624 and 0.8628 differ by 4e-4 yet print "0.862" and "0.863" (two rows the
+    // old rule swallowed). Keying on the printed string makes one row per printed value, in both directions.
+    const printed = floor.toFixed(3);
+    if (seen.has(printed)) continue;
+    seen.add(printed);
     kept.push(floor);
   }
   return kept;

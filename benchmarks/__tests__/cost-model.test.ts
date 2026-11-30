@@ -327,6 +327,15 @@ describe('the floor column a report prints', () => {
     expect(distinctFloors([])).toEqual([]);
     expect(distinctFloors([1.5])).toEqual([1.5]);
   });
+
+  it('dedupes on the PRINTED value (toFixed(3)), not on a fixed 5e-4 numeric gap', () => {
+    // The contract is "one row per printed value", and the table prints with `toFixed(3)` (run-cost-audit.ts).
+    // A 5e-4 gap is not that key: 0.8626 and 0.8634 differ by 8e-4 so both survived, yet both print "0.863" and
+    // appeared as two identical rows; 0.8624 and 0.8628 differ by 4e-4 so the second was swallowed, yet they print
+    // "0.862" and "0.863" and are two legitimate rows. Keying on the printed string fixes both directions.
+    expect(distinctFloors([0.8626, 0.8634])).toEqual([0.8626]);
+    expect(distinctFloors([0.8624, 0.8628])).toEqual([0.8624, 0.8628]);
+  });
 });
 
 describe('the branches an artifact of one shape never reaches', () => {
@@ -518,5 +527,17 @@ describe('the cache, which is 81 % of the tokens and 7 % of the bill', () => {
   it('survives an artifact whose only rows are unmeasured, without dividing by zero', () => {
     const empty = auditCost([row({ promptTokens: 0, completionTokens: 0, cacheHitTokens: 0 })]);
     expect(empty.cacheHitShare).toBeNull();
+  });
+
+  it('clamps a corrupt hit count in the audit summary to the prompt column, so the printed share cannot exceed 100 %', () => {
+    // `costOf` (the bill) clamps hits to prompt, but `auditCost`'s own `cacheHitTokens` sum did not: a corrupt row
+    // with more hits than prompt tokens printed "5,000.0 % of input" beside a bill that priced only 10 hits —
+    // two arithmetics in one report, the exact shape this module has retracted three times. Run 45531140696's
+    // real rows (6,204,649 / 7,636,769 = 81.25 %) are unaffected; this is the damaged-row boundary only.
+    const audit = auditCost([
+      row({ promptTokens: 10, completionTokens: 0, cacheHitTokens: 5_000 }),
+    ]);
+    expect(audit.cacheHitTokens).toBe(10);
+    expect(audit.cacheHitShare).toBeCloseTo(1, 9);
   });
 });

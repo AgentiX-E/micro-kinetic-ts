@@ -5214,3 +5214,62 @@ project "All files" rows ≥95 % on all four dimensions (lowest branch 95.69 %);
 reads 99.52 / 98.84 / 99.33 / 99.62. Two RED tests added (hit > miss refused; hit == miss accepted), GREEN 48/48 in
 `cost-model.test.ts`. The only production edit is the `assertRates` bound in `cost-model.ts`. No score, weight, flag
 or engine option changed.
+
+## §50 — Iteration 407: two cost-report boundary defects fixed TDD-first; every measured rung unchanged
+
+Two real defects in `benchmarks/src/cost-model.ts` were found by reading the audit alongside what its own printed
+line claims, and fixed test-first. Neither moves a published score, weight, flag or engine option.
+
+**1. `auditCost` summed raw cache hits with no per-row clamp.** The module clamps a row's `cacheHitTokens` to its
+`promptTokens` in three places — `costOf` (the bill), `billedHits` (`billLine`), and `inputCost` (the input share) —
+because a hit is a SUBSET of the prompt, and a record whose hit column exceeds its prompt column is corrupt. The
+fourth place, `auditCost`'s own `cacheHitTokens` summary, did not clamp: it reduced the raw column. A corrupt row
+`{promptTokens: 10, cacheHitTokens: 5 000}` printed `5,000 prompt tokens served from cache (5,000.0 % of input)` in
+`run-cost-audit.ts` while the same report priced only 10 hits — two arithmetics in one table, the exact shape this
+module's history retracts. RED test added first (clamp the audit summary to the prompt column, share ≤ 100 %),
+then the fix reduces `Math.min(Math.max(hit, 0), Math.max(prompt, 0))` per row. Run 45531140696's real rows
+(6 204 649 / 7 636 769 = 81.25 %) are unaffected; this is the damaged-row boundary only.
+
+**2. `distinctFloors` deduped on a numeric gap, not on the printed value.** Its contract says "one row per printed
+value", and `run-cost-audit.ts` prints each floor with `toFixed(3)`. The implementation deduped at `5e-4`, which is
+neither the right merge nor the right split: `0.8626` and `0.8634` differ by 8e-4 so both survived, yet both print
+`0.863` and appeared as two identical rows; `0.8624` and `0.8628` differ by 4e-4 so the second was swallowed, yet
+they print `0.862` and `0.863` and are two legitimate rows. Fixed by keying a `Set` on `floor.toFixed(3)`. The cliff
+`0.8629602` and a requested `0.863` still dedupe to one printed row, so no published floor table changes.
+
+**Acceptance.** TDD RED 2 failed / 48 passed → GREEN 50/50 in `cost-model.test.ts`, no mock. `cost-model.ts` reads
+100 / 100 / 100 / 100 on all four coverage dimensions. Full `pnpm verify` green: 402 files / **10,096 tests**
+(+2 over 406). `pnpm coverage` exit 0: all 14 project "All files" rows ≥95 % on all four dimensions (lowest branch
+95.69 %); the changed `benchmarks` project reads 99.52 / 98.84 / 99.33 / 99.62, identical to 406. Inventory fences
+26/26; tsc / oxlint / prettier clean. The only production edits are the per-row clamp and the printed-value key,
+both in `cost-model.ts`.
+
+**Eight-question reflection.**
+
+1. Benchmarks/leaderboards complete? Unchanged from §49 — four scored cells plus Cloud-OpsBench characterised; no
+   rank moved this iteration.
+2. Deng tools correct? Unchanged — no cumulant claim touched; the collision/cumulant use stays an explicitly
+   labelled analogy, never a derivation claim.
+3. Better Deng application? None claimed this iteration; the full-hierarchy item stays open.
+4. Competitors incomplete → exploit? No new lever; RCABench ThinkDepth/Sonnet 90.0 % and Cloud-OpsBench JRA are
+   recorded from primary sources and are not cells of this engine.
+5. Benchmarks incomplete → exploit? Five Ceph OpenStack cases remain a measured structural log-channel limit.
+6. Theory incomplete → exploit? Full cumulant hierarchy stays unimplemented and unclaimed.
+7. Home-grown benchmark worth replicating? Family-level DiagGuard replication unchanged and honestly bounded.
+8. Exhausted every path? No — Cloud-OpsBench JRA (cross-task), the full cumulant hierarchy and a Ceph health-log
+   channel remain open; the two cost-report defects found this iteration are the items actually closed.
+
+**Six closing questions.**
+
+1. Authoritative suites complete? Four scored cells plus Cloud-OpsBench; no new suite displaces them.
+2. Exhaustive competitor table? Unchanged — RCABench gated arm 93.32 % at ¥0.0012/case leads Sonnet·ThinkDepth
+   90.0 % at ¥32.9/case; RCAEval 90.61 % (PRISM self-reported 68 %); OPS-Lite 73.0 % (ShapleyIQ 35 %).
+3. Replicated all competitor value? Family-level DiagGuard only; no new replication this iteration.
+4. Accuracy × cost figure? `sota-accuracy-cost-407.png` retains the 406 panels — no configuration or score changed.
+5. Remaining optimal path? Cloud-OpsBench JRA cross-task cell (research, ¥0 deterministic / ~¥2 metered); Ceph
+   health-log channel (research, ¥0); full cumulant hierarchy (research, ¥0).
+6. Why LLM below engine? Deterministic audit-trail parsing (92.2 % OpenStack, 83.83 % engine) still beats LLM
+   zero-shot 10–16 %; the gated arm (93.32 %) is the LLM configuration that wins, at ¥0.0012/case.
+
+Figure: `sota-accuracy-cost-407.png`. No ranking number moved; the final signal stays withdrawn while the three
+open axes remain.
