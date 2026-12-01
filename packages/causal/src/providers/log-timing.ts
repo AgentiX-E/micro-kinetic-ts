@@ -58,7 +58,11 @@ export class LogTimingProvider implements ITimingProvider {
     const anomalyPoints = this.extractAnomalyPoints(context);
     if (anomalyPoints.length === 0) return [];
 
-    const pointMap = new Map(anomalyPoints.map((p) => [p.service.toLowerCase(), p]));
+    // A firstAnomalyMs of 0 means "no anomaly detected" (see estimateConfidence, which
+    // filters t > 0). Such a service is the symptom, not the source; keeping it in the map
+    // would let 0 masquerade as the earliest onset and invert every edge touching it.
+    const validPoints = anomalyPoints.filter((p) => p.firstAnomalyMs > 0);
+    const pointMap = new Map(validPoints.map((p) => [p.service.toLowerCase(), p]));
     const results: CausalDirection[] = [];
 
     for (const edge of edges) {

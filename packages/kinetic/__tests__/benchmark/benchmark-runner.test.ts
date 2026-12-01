@@ -402,6 +402,25 @@ describe('Standalone Metrics', () => {
       expect(computeTA(prediction, 'memory-leak')).toBe(1);
     });
 
+    it('applies the computeTA category fallback in the aggregate path (iteration 412)', () => {
+      // computeTA accepts a bare category when the subType is a modifier rather than a kind:
+      // DELAY + severe_local_anomaly is a delay fault. computeAggregateTA used to compare only
+      // the full normalized string, so this structurally scored 0 on the aggregate API while
+      // computeTA scored 1. The aggregate must agree with the per-case decision.
+      const prediction: RootCauseResult = {
+        serviceId: 'svc_a',
+        faultType: { category: 'DELAY', subType: 'severe_local_anomaly', severity: 'major' },
+        confidence: 0.9,
+        rank: 1,
+        evidenceMetrics: [],
+        propagationDepth: 1,
+        propagationErrorBound: 0,
+        viaTreeSearch: false,
+      };
+      expect(computeTA(prediction, 'delay')).toBe(1);
+      expect(computeAggregateTA([prediction], ['delay'])).toBe(1);
+    });
+
     it('should normalize non-string non-object fault type via String()', () => {
       const prediction = {
         serviceId: 'svc_a',

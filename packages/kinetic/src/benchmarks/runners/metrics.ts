@@ -287,7 +287,11 @@ export function computeAggregateTA(
   if (predictions.length === 0) return 0;
   let correct = 0;
   for (let i = 0; i < predictions.length; i++) {
-    if (normalizeFaultType(predictions[i]!.faultType) === normalizeFaultType(truthFaultTypes[i]!)) {
+    // Delegate to computeTA so the aggregate reads the same category/subType pairs as the
+    // per-case path. This file's computeTA accepts a bare category when the subType is a
+    // modifier (delay + severe_local_anomaly); comparing only the full normalized string here
+    // made the aggregate structurally zero for every engine that names a sub-type.
+    if (computeTA(predictions[i]!, truthFaultTypes[i]!)) {
       correct++;
     }
   }

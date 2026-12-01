@@ -5666,3 +5666,114 @@ completed **success**. Running `cell-baseline.ts` on that run's three result+cen
 nine-cell baseline returned **exit 0: "all nine cells match battery 45859433294 at 7b1d3e4f, total 666 -> 666
 (unchanged)"** (RE1 345/375, RE2 249/270, RE3 72/90). The no-cell-moved claim is therefore measured on the real
 corpus, not only constructed from the off-path argument.
+
+---
+
+## §55 — Iteration 412: three real bugs fixed TDD-first (invalid onset source, permanent-error retry, aggregate TA); no scored cell moved
+
+### What was fixed (source audit, all reproduced as deterministic RED → GREEN)
+
+**Bug 1 — a no-anomaly service inferred as the causal source** (`packages/causal/src/providers/log-timing.ts`).
+The file defines `firstAnomalyMs = 0` as "no anomaly detected" (`estimateConfidence:94` filters `t > 0`; iteration
+411's cascade reducer skips non-positive timestamps). `inferDirection` built its map from ALL anomaly points, so a
+service with `firstAnomalyMs = 0` was treated as the earliest onset: with `a = 0, b = 5000` and edge `b → a`, the
+shipped code emitted `source: a` (the symptom-free service) at confidence 0.85, inverting the cascade. Fix: filter
+`firstAnomalyMs > 0` before building the map, matching the file's own validity rule. RED (1 direction) → GREEN (0),
+tested for both edge orders. Public library API via `CausalDirectionFusion`, not wired into the default Kinetic DI
+pipeline.
+
+**Bug 2 — non-retryable HTTP errors retried `maxAttempts` times** (`packages/ai/src/providers/api-embedding.ts`).
+The `throw` for a `!response.ok` status sat inside the `try`; the generic `catch` only special-cased `AbortError`, so
+a permanent 401/400/404 was slept and re-sent until the attempts ran out — the source comment promised the opposite
+("non-retryable status throws immediately"). With `maxAttempts: 3` and a constant 401, the shipped code billed **3**
+calls. Existing tests used `maxAttempts: 1` and hid it. Fix: introduced `PermanentApiError`, thrown for statuses
+outside `retryableStatuses` and rethrown unchanged in `catch`. RED (3 calls) → GREEN (1 call). This is a direct
+token/cost-gate repair (standing item 9): a bad key now costs one request, not three.
+
+**Bug 3 — aggregate TA silently zeroed every sub-type engine** (`packages/kinetic/src/benchmarks/runners/metrics.ts`).
+`computeTA` was previously fixed to accept a bare category when the subType is a modifier (`DELAY` +
+`severe_local_anomaly` is a delay fault), but `computeAggregateTA` re-implemented comparison as full normalised-string
+equality, so the aggregate path scored 0 where the per-case path scored 1. The test labelled `computeAggregateTA`
+actually called only `computeTA`, hiding the divergence. Fix: `computeAggregateTA` now delegates to `computeTA`.
+RED (0) → GREEN (1). The benchmark main loop uses `computeTA` (`benchmark-runner.ts:1244, 1395`), never the aggregate
+function, so this repairs the public AIOps2025 aggregate/composite API without touching a headline cell.
+
+### Acceptance
+
+- TDD RED → GREEN on all three, no mock of the code under test (fetch injected as a pure function; deterministic
+  in-memory fixtures). RED evidence: Bug 2 expected 1 call got 3; Bug 1 expected 0 directions got 1; Bug 3 expected 1
+  got 0. GREEN: the three files pass 268/268.
+- Full `pnpm verify` (Node 22.23.5): **402 files / 10,105 tests** (+3 over iteration 411), format / lint / typecheck
+  / test clean. `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension (lowest 95.69 % branch);
+  `api-embedding.ts` 100/100/100/100, `log-timing.ts` 98.21/96.66/100/100, `metrics.ts` 98.79/95.16/100/100.
+  Inventory fences unchanged (no new artefact token registered).
+
+### Why no cell moves (constructive + empirical)
+
+None of the three functions executes on the scored-cell path. `inferDirection` is a public causal library API absent
+from the Kinetic DI pipeline; `requestWithRetry` is the embedding client (the scored engine uses a frozen term
+vector, and this run made no embedding call); `computeTA` — not `computeAggregateTA` — is what the benchmark loop
+calls, verified by source inspection at `benchmark-runner.ts:1244, 1395`. No scoring weight, dispatch input, or
+configuration fingerprint changed. As in iterations 410/411, no 82-minute rerun is warranted.
+
+### Completeness sweep (primary sources, 2026-12-01)
+
+Re-verified this iteration against primary sources; most findings were already registered, one is new:
+- **NEW — PoS / explicit belief states** (`arXiv:2610.01415`, AGI Hunt 1462): ranks first on all four agent
+  benchmarks; on RCA-100 joint accuracy Qwen3.7-Plus rises 24.27 (raw) → 28.16 (best baseline) → 38.83 (PoS,
+  +14.67 pp), at **5.06× tokens** (355.7K → 1800.1K per episode; belief construction 697K + auditing 822K, the
+  same backbone self-auditing). Registered as a **process/design signal** for the GALA+ verifier arm, not a scored
+  cell: the token cost is explicitly reported and our gated arm already leads RCABench at ¥0.0012/case.
+- **Re-verified, already recorded** (not new): `arXiv:2610.05009` (24 tools L1/L2/L3 + L0; Qwen3.7-Plus L3 82.8 %
+  vs L0 85.4 % AC@1; agents override correct diagnoses after extra evidence — §5.3 already cites it); GreptimeDB
+  Agent RCA Bench (unified query interface, −48 % input tokens — landscape §1 already cites it); EdgeDelta
+  RootCauseBench, RCAgentBench (IWQoS'26), OpenRCA 2.0, ITBench-AA (56.2 % independent lead), Prior-Guided Graph
+  Fusion (UBMK'26, 74.67 % RCAEval Top-1, honest 8.6 pp margin over N-sigma) — all out-of-scope task families.
+- Re-verified: no 2026 method exceeds 90.61 % RCAEval / 93.32 % RCABench. ThinkDepth.ai + Sonnet 4.6 = 90.0 % is
+  backbone-driven and a 500-case sample. Deng Yu's cumulant / collision theory still has **zero** published RCA
+  applications; the analogy label is unchanged; the Fields Medal year is 2026 (ICM Philadelphia, 23 July 2026).
+
+### Ranking (unchanged)
+
+| Suite | Ours | Rank | Strongest competitor |
+|---|---|---|---|
+| RCABench FSE'26 1,422 (Top@1) | 93.32 % gated / 83.83 % engine | SOTA | Sonnet·ThinkDepth 90.0 % @ CNY 32.9 |
+| RCAEval 735 (Top@1) | 90.61 % | SOTA | Prior-Guided Graph Fusion 74.67 % / CIE 68 % |
+| OPS-Lite 500 (Top@1) | 73.0 % | SOTA | ShapleyIQ 35 % |
+| OpenStack 64 (log-only Top@1) | 92.2 % | best measured | LLM zero-shot 10–16 % |
+
+### Ablation contribution (unchanged)
+
+PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2; conjunctive RE3 +29.0; trace+log RE3 +18.1; PC Causal RE2 −4.0 %
+(default disabled); collision Q(f,f) as rank term RE1 −13.3 (shipped OFF); propagation-channel removal four
+dimensions all 0 (honestly unmeasured). Deng Yu's mathematical tools still have **no positive measured
+contribution** to SOTA. This iteration repaired three correctness/efficiency bugs off the scored-cell path — no
+published number moved.
+
+### Optimal path — current stage, remaining steps, next move
+
+| # | Step (parallelizable) | Est. time | Est. cost (CNY) | Gate |
+|---|---|---|---|---|
+| 1 | Cloud-OpsBench JRA/ECR cross-task cell — evidence-closure process axis | 1–2 days design + one dispatch (~82 min) | 0 deterministic; ~2 metered | process metric, not a scored cell |
+| 2 | CIE conjunctive proof reconciliation — **CLOSED this iteration**: §338.4 measured three modes × four external axes (shipped 800 / measured 492 / propagation-fail 193 / rise 190 vs additive 1073), all negative; the theorem's premise (root deviates in both channels) fails on 541 log/podState-carried cases | 0 | 0 | defensible refusal, no dispatch |
+| 3 | Ceph health-log observable channel for the five OpenStack cases | 1 day research + 0.5 day harness | 0 | only if a provable observable channel exists |
+| 4 | Full cumulant hierarchy with an explicit, provable RCA mapping | 2–3 days research | 0 | do not build without a provable mapping |
+| 5 | Study SHELDON dual-space + PoS belief-state acquisition for GALA+ verifier arm | 0.5–1 day research | 0 | design signal for the verifier arm |
+
+### Cost / security re-check (items 9)
+
+Bug 2 this iteration is itself a cost repair: a permanent embedding error now bills 1 call instead of `maxAttempts`.
+Re-read every metered call site: `llm-classifier.ts` `maxTokens: 512`; `llm-advisor.ts` `max_tokens: 1024`;
+`benchmarks/src/chat-completions.ts` default `maxTokens: 512`; `run-query-agent.ts` `maxTokens: 200`; embedding
+retry capped at `maxAttempts: 3` / `timeoutMs: 30000` with retryable statuses `[429,502,503]` **only**; the agent
+budget gates rounds/tokens/microUSD in integer arithmetic. Keys remain env-only (`DEEPSEEK_API_KEY`, `ZHIPU_API_KEY`);
+no PAT or key in any tracked file (token was passed to the push helper via environment only). GitHub code-scanning 0 /
+secret-scanning 0 / Dependabot 0 / open PRs 0 on the code repo at audit time.
+
+### End signal
+
+**Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, full cumulant hierarchy and SHELDON dual-space study
+remain open (CIE conjunctive ¥0 variant is now closed, refused on evidence). The final signal stays withdrawn until
+the remaining axes close.
+
+Figure: `sota-accuracy-cost-412.png`.

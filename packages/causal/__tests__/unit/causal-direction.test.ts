@@ -644,6 +644,24 @@ describe('LogTimingProvider', () => {
       expect(results[0]!.confidence).toBeCloseTo(0.55, 10);
     });
 
+    it('ignores an endpoint with no valid timestamp when inferring onset direction (iteration 412)', async () => {
+      // firstAnomalyMs = 0 means "no anomaly detected" (see estimateConfidence, which filters
+      // t > 0, and the cascade reducer, which skips non-positive timestamps). A service with no
+      // anomaly must not be inferred as the source just because 0 is "earlier" than a real onset.
+      // With a=0 (no anomaly) and b=5000 (real), edge b->a must yield NO direction in either
+      // input order: neither `b->a` nor the reversed `a->b` may promote the symptom-free a.
+      const ctx = makeContext({
+        metadata: {
+          logAnomalyPoints: [
+            makeLogPoint({ service: 'svc-a', firstAnomalyMs: 0 }),
+            makeLogPoint({ service: 'svc-b', firstAnomalyMs: 5000 }),
+          ],
+        },
+      });
+      expect(await provider.inferDirection([makeEdge('svc-b', 'svc-a')], ctx)).toHaveLength(0);
+      expect(await provider.inferDirection([makeEdge('svc-a', 'svc-b')], ctx)).toHaveLength(0);
+    });
+
     it('should handle empty edges gracefully', async () => {
       const ctx = makeContext({
         metadata: {

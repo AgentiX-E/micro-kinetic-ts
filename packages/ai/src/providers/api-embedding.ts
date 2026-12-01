@@ -145,6 +145,11 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
 
   /**
    * Send API request with exponential backoff retry.
+   *
+   * Only transport/parse failures and statuses in `retryableStatuses` are retried. A status
+   * outside that set is permanent (bad credentials, malformed request, missing model), so it is
+   * thrown as {@link PermanentApiError} and the catch below rethrows it without spending the
+   * remaining attempts — a 401 must bill one call, not `maxAttempts` calls.
    */
   private async requestWithRetry(texts: readonly string[]): Promise<unknown> {
     const retry = this.config.retry;
@@ -182,12 +187,18 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
 
         if (!response.ok) {
           const body = await response.text().catch(() => '(unknown)');
-          throw new Error(`Embedding API error ${response.status}: ${body.slice(0, 200)}`);
+          throw new PermanentApiError(
+            `Embedding API error ${response.status}: ${body.slice(0, 200)}`,
+          );
         }
 
         return await response.json();
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err));
+        // A non-retryable HTTP status is permanent: rethrow without consuming more attempts.
+        if (lastError instanceof PermanentApiError) {
+          throw lastError;
+        }
         // Don't retry on abort (timeout)
         if (lastError.name === 'AbortError') {
           throw new Error(`Embedding API timeout after ${this.config.timeoutMs}ms`);
@@ -267,6 +278,16 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
 }
 
 // ── Helpers ───────────────────────────────────────────────
+
+/**
+ * An HTTP status that the retry policy does not cover. It is marked with a distinct type so the
+ * generic catch in `requestWithRetry` can rethrow it immediately instead of sleeping and resending
+ * a request whose answer cannot change (bad credentials, malformed input, unknown model).
+ * The message keeps the existing "Embedding API error <status>" prefix for callers and tests.
+ */
+class PermanentApiError extends Error {
+  override readonly name = 'PermanentApiError';
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

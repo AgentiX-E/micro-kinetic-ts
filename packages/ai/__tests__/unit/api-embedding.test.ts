@@ -234,6 +234,33 @@ describe('ApiEmbeddingProvider', () => {
       await expect(p.embed(['service-a'])).rejects.toThrow('Embedding API error 401');
     });
 
+    it('does not retry a non-retryable HTTP status even when attempts remain (iteration 412)', async () => {
+      // A 401 is not in retryableStatuses, so the source comment promises it "throws
+      // immediately". The throw used to sit inside the try block and was swallowed by the
+      // generic catch, which retried every error that was not an AbortError. A permanent
+      // credential failure therefore billed three API calls instead of one. Injection is a
+      // pure fetch function (no network, no mock of the code under test).
+      const calls: string[] = [];
+      const p = new ApiEmbeddingProvider({
+        ...DIM_4_CONFIG,
+        retry: {
+          maxAttempts: 3,
+          initialDelayMs: 0,
+          backoffMultiplier: 1.0,
+          retryableStatuses: [429, 502, 503],
+        },
+      });
+      p._setFetch(
+        vi.fn().mockImplementation(async () => {
+          calls.push('call');
+          return new Response('Unauthorized', { status: 401 });
+        }) as typeof fetch,
+      );
+
+      await expect(p.embed(['service-a'])).rejects.toThrow('Embedding API error 401');
+      expect(calls).toHaveLength(1);
+    });
+
     it('should throw on invalid response shape', async () => {
       const p = new ApiEmbeddingProvider(DIM_4_CONFIG);
       p._setFetch(vi.fn().mockResolvedValue(jsonResponse({ error: 'something went wrong' })));
