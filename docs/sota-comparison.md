@@ -5539,3 +5539,121 @@ success, with the RCAEval dashboard gate running the same cell-baseline comparis
 Figure: `sota-accuracy-cost-410.png`. The fix is KEPT — it executes only on engine exceptions (0.0 % of cases in
 the committed artifacts) and moves no published cell by construction. The final signal stays withdrawn while the
 open axes remain.
+
+---
+
+## §54 — Iteration 411: GP posterior mean and cascade-earliest bugs fixed TDD-first; two offline auto-tune correctness repairs, no scored cell moved
+
+**Theme.** Two genuine correctness bugs found by a source audit and fixed TDD-first, both on deterministic,
+testable paths. (1) The Gaussian-process surrogate used by the offline auto-tuner computed its posterior
+mean with `alpha = L^{-1} y`, omitting the `L^{-T}` backward substitution the module header itself specifies —
+a textbook Cholesky-inference error. (2) The log-timing causal-direction provider seeded a `reduce` with the
+first list element, so a leading invalid timestamp (`0`, which the same file treats as "no anomaly") poisoned
+the global-earliest search and suppressed a real cascade boost. Neither path touches a scored accuracy cell:
+the optimizer runs only under `benchmarks/src/optimize-all.ts`, and `LogTimingProvider` is a public library API
+not registered in the default RCA pipeline. Four scored cells are byte-identical.
+
+### The GP bug (concrete numbers, independently verified)
+
+`packages/optimize/src/gaussian-process.ts`, `recomputeCholesky` assigned `this.alpha = this.solveL(this.y)`.
+`solveL` is forward substitution only (`L^{-1} b`); its own comment claimed it also did backward substitution,
+which is the wording that hid the defect. The header defines `alpha = L^{-T} L^{-1} y = K^{-1} y` and
+`mu* = k*^T alpha`. With `sig=0.5, ell=0.3, noise=1e-4`, observations `(0.2 -> 0.3), (0.8 -> 0.95)`,
+prediction `x*=0.5`: shipped mean **0.522260996669**, correct mean **0.667670424542** (computed from
+`k*^T K^{-1} y` by an independent Gaussian elimination, cross-checked with NumPy). `logMarginalLikelihood`
+used the same wrong vector (`y^T L^{-1} y` instead of `y^T K^{-1} y`), off by 0.2521 on this fixture.
+The variance path `v = solveL(kStar)` is CORRECT and must stay forward-only: `v^T v = k*^T K^{-1} k*`.
+
+**Fix.** Added `solveLT(b)` (backward substitution, `L^T` upper triangular: row i of `L^T` is column i of `L`),
+and set `alpha = solveLT(solveL(y))`. Corrected the misleading `solveL` comment. TDD: two new tests derive the
+expected mean and marginal likelihood from the DEFINITION via independent linear algebra — no mock of the code
+under test. RED (0.522261 vs 0.667670) → GREEN (25/25 in the file).
+
+### The cascade bug (concrete numbers)
+
+`packages/causal/src/providers/log-timing.ts`, `enrichWithCascadeInfo` reduced `anomalyPoints` with no initial
+value, seeding with `points[0]`. The guard `p.firstAnomalyMs > 0 && p.firstAnomalyMs < min.firstAnomalyMs`
+cannot replace a seed of `0` (nothing positive is `< 0`). The same file's `estimateConfidence` filters
+`t > 0` as the definition of a valid timestamp, so `0` means "no anomaly detected". Fixture: points
+`A(0), B(1000), C(2000)`, edge `B -> C` (base confidence 0.5); the real earliest valid service is `B`, which
+should receive the `+0.05` boost. Shipped: 0.5 (no boost, `A` poisoned the seed). Fixed: filter `t > 0` first,
+then reduce — 0.55. TDD RED (0.5 vs 0.55) → GREEN (106/106 in the file).
+
+### Acceptance (local, complete)
+
+- Full `pnpm verify`: **402 files / 10,102 tests** (+3 over iteration 410's 10,099), format / lint / typecheck /
+  test all clean. `gaussian-process.ts` coverage **100/100/100/100**; `log-timing.ts` **98.14/96.66/100/100**;
+  `optimizer.ts` 100/100/100/100. `pnpm coverage`: exit 0, all 14 "All files" rows ≥95 % every dimension
+  (lowest 95.69 % branch). No mock of any code under test.
+- **Downstream golden re-derivation (honest, not a silent patch).** Three assertions in `optimizer.test.ts`
+  pinned values produced by the buggy mean. With the correct posterior, seed 1's winning experiment is
+  `decayAlpha 0.9463` (was 0.8914), and seed 3's is 0.7638 (was the prior). Re-derived each from the corrected
+  model with a deterministic exploration, and reframed the "prior wins" test to use an oracle scoring 0.4 on
+  every candidate — so the `best.idx = 0` arm is reached because experiments genuinely lose, not because a
+  distorted posterior ranked them low. All 17 optimizer tests pass; contracts preserved, not weakened.
+- **Why no cell moves.** Both functions are off the scored-cell path. `optimize-all.ts` is an offline
+  auto-tune CLI; the nine RCAEval cells and the FSE'26 / OPS-Lite / OpenStack boards use a frozen term vector,
+  not optimizer output. `LogTimingProvider` is not registered in the Kinetic DI pipeline. No ranking weight,
+  flag, dispatch input, or configuration fingerprint changed.
+
+### Completeness sweep (primary sources checked 2026-12-01; not from memory)
+
+This iteration's sweep widened the survey and found four more authoritative efforts, all different task families
+with no rank readable against our four cells:
+
+- **EdgeDelta RootCauseBench** (`edgedelta.com/benchmark/rca-bench`, code `github.com/edgedelta/root-cause-bench`):
+  36 scenarios / 39 models / 4,212 trials, updated 2026-11-14. Its graded reward scores the **culprit commit**,
+  not a microservice root cause — a different label space.
+- **Aliyun Agentic-Ops RCA benchmark** (cnops.com.cn): 40+ services / 7 layers / 7 telemetry kinds, 200+ samples,
+  40:30:30 cause/scope/process scoring — an agentic oncall task family.
+- **RCAgentBench** (IWQoS'26, `github.com/CSTCloudOps/RCAgentBench`, DOI 10.1109/IWQoS70441.2026.11661026):
+  first agent-oriented multimodal RCA benchmark, code public.
+- **OpenRCA 2.0** (500 cases, ~20.7 % exact recovery) and Artificial-Analysis × IBM **ITBench-AA** (independent
+  leader 56.2 %, no product past 60 %) — recovery/agentic task families, not service Top@1.
+- **Re-verified, no new above-threshold method.** No 2026 method exceeds 90.61 % RCAEval or 93.32 % RCABench.
+  ThinkDepth.ai + Sonnet 4.6 = 90.0 % Acc@1 (arXiv:2608.21310) is backbone-driven (+10.8 pp), not a framework
+  gain, and is a 500-case sample. Its code (`LGU-SE-Internal/ThinkDepthAI`, public LangGraph over telemetry
+  parquet) was already analysed in earlier iterations; the paper's RCA adapter remains unpublished. RCABench's
+  full corpus is 1,430 (arXiv:2510.04711); our 1,422 is the filtered subset used throughout. Deng Yu's cumulant /
+  collision theory still has **zero** published RCA applications (IMU citation check); the analogy label is
+  unchanged. Deng's Fields Medal is **2026** (ICM Philadelphia, 23 July 2026) — our docs already state this
+  correctly.
+
+### Eight-question reflection
+
+1. Benchmarks/leaderboards complete? No — four more authoritative suites found (EdgeDelta, Aliyun, RCAgentBench,
+   OpenRCA 2.0 / ITBench-AA) and registered; none displaces a scored cell.
+2. Deng tools correct? Unchanged — the cumulant/collision use remains an explicitly labelled analogy; this
+   iteration's fixes are in the optimizer GP and causal timing provider, not the kinetic analogy.
+3. Better Deng application? Not established; open only with an explicitly provable RCA mapping.
+4. Competitors incomplete → exploit? ThinkDepth's public LangGraph + per-evidence LLM judge is a process-level
+   design reference for the verifier arm; its RCA adapter is unpublished, so no scored-cell replication claim.
+5. Benchmarks incomplete → exploit? These new suites grade commits / agentic trajectories / recovery, not service
+   Top@1 — they motivate a process-metric axis, not a rank read against our cells.
+6. Theory incomplete → exploit? The GP fix restores the textbook `K^{-1}y` inference the optimizer's own header
+   specifies; it is a correctness repair, not a new theoretical claim.
+7. Home-grown benchmark worth replicating? EdgeDelta's commit-level grading and OpenRCA's evidence verification
+   are strong process-evaluation signals; no scored-cell replication made.
+8. Exhausted every path? No — Cloud-OpsBench JRA/ECR, CIE conjunctive proof reconciliation, the Ceph health-log
+   channel, full cumulant hierarchy, and SHELDON dual-space study remain open.
+
+### Six closing questions
+
+1. Authoritative suites complete? Four scored cells plus Cloud-OpsBench; eight further suites now registered as
+   out-of-scope task families / graph-free methods, none a replacement.
+2. Exhaustive competitor table? Added from primary sources: EdgeDelta RootCauseBench (36/4,212, commit-level),
+   Aliyun Agentic-Ops RCA (200+ multi-layer), RCAgentBench (IWQoS'26, multimodal agent), OpenRCA 2.0 (500, 20.7 %
+   recovery), ITBench-AA (56.2 % independent lead). None comparable to our four scored cells; ranking unchanged.
+3. Replicated all competitor value? ThinkDepth LangGraph design already analysed; the RCA adapter and the new
+   suites' harnesses are not reproducible against our label spaces, flagged for study rather than claimed.
+4. Accuracy × cost figure? `sota-accuracy-cost-411.png` retains the 406–410 panels — no published score moved;
+   text panels updated for the two bug fixes and the widened completeness sweep.
+5. Remaining optimal path? (a) Cloud-OpsBench JRA/ECR process-metric cell; (b) Ceph health-log observable
+   channel; (c) full cumulant hierarchy with a provable mapping; (d) reconcile CIE conjunctive proof and study
+   SHELDON dual-space search for GALA+.
+6. Why LLM below engine? Unchanged — the fault-free-profile finding (final decisions favour large anomaly scores
+   despite propagation analysis) still explains it, and our gated, evidence-verified arm at 93.32 % @ ¥0.0012/case
+   leads RCABench.
+
+Figure: `sota-accuracy-cost-411.png`. Both fixes are KEPT — they are correctness repairs on deterministic, tested
+paths, off the scored-cell critical path. The final signal stays withdrawn while the open axes remain.
