@@ -208,6 +208,86 @@ describe('GaussianProcess', () => {
     expect(gp.logMarginalLikelihood()).toBe(0);
   });
 
+  // Iteration 411 — regression test for the missing backward substitution in the GP posterior.
+  // The module header defines alpha = L^-T L^-1 y = K^-1 y and mu* = k*^T alpha. The shipped
+  // recomputeCholesky assigned alpha = solveL(y) = L^-1 y only, so the mean used the wrong
+  // vector. The expected value below is derived from the DEFINITION mu = k*^T K^-1 y, solved
+  // by an independent Gaussian elimination on K, with no reference to the Cholesky internals.
+  it('posterior mean equals k*^T K^-1 y (Cholesky forward AND backward substitution)', () => {
+    const sig = 0.5;
+    const ell = 0.3;
+    const noise = 1e-4;
+    const gp = new GaussianProcess(1, { signalVariance: sig, lengthScale: ell, noiseVariance: noise });
+    const xs = [0.2, 0.8];
+    const ys = [0.3, 0.95];
+    gp.addObservations(xs.map((x) => new Float64Array([x])), ys);
+
+    const kernel = (a: number, b: number): number =>
+      sig * Math.exp((-0.5 * (a - b) * (a - b)) / (ell * ell));
+    const xStar = 0.5;
+
+    // Build K = k(X,X) + noise*I and solve K*alpha = y by Gaussian elimination with pivoting.
+    const n = xs.length;
+    const K: number[][] = xs.map((a, i) =>
+      xs.map((b, j) => kernel(a, b) + (i === j ? noise : 0)),
+    );
+    const rhs = [...ys];
+    for (let col = 0; col < n; col++) {
+      let pivot = col;
+      for (let row = col + 1; row < n; row++) {
+        if (Math.abs(K[row]![col]!) > Math.abs(K[pivot]![col]!)) pivot = row;
+      }
+      if (pivot !== col) {
+        [K[col], K[pivot]] = [K[pivot]!, K[col]!];
+        [rhs[col], rhs[pivot]] = [rhs[pivot]!, rhs[col]!];
+      }
+      const d = K[col]![col]!;
+      for (let row = col + 1; row < n; row++) {
+        const factor = K[row]![col]! / d;
+        for (let j = col; j < n; j++) K[row]![j] = K[row]![j]! - factor * K[col]![j]!;
+        rhs[row] = rhs[row]! - factor * rhs[col]!;
+      }
+    }
+    const alpha = new Array<number>(n).fill(0);
+    for (let row = n - 1; row >= 0; row--) {
+      let sum = rhs[row]!;
+      for (let j = row + 1; j < n; j++) sum -= K[row]![j]! * alpha[j]!;
+      alpha[row] = sum / K[row]![row]!;
+    }
+    const kStar = xs.map((x) => kernel(x, xStar));
+    const expectedMean = kStar.reduce((sum, k, i) => sum + k * alpha[i]!, 0);
+
+    expect(gp.predict(new Float64Array([xStar])).mean).toBeCloseTo(expectedMean, 8);
+  });
+
+  it('log marginal likelihood uses y^T K^-1 y, not y^T L^-1 y', () => {
+    const sig = 0.5;
+    const ell = 0.3;
+    const noise = 1e-4;
+    const gp = new GaussianProcess(1, { signalVariance: sig, lengthScale: ell, noiseVariance: noise });
+    const xs = [0.2, 0.8];
+    const ys = [0.3, 0.95];
+    gp.addObservations(xs.map((x) => new Float64Array([x])), ys);
+
+    const kernel = (a: number, b: number): number =>
+      sig * Math.exp((-0.5 * (a - b) * (a - b)) / (ell * ell));
+    const n = xs.length;
+    const K: number[][] = xs.map((a, i) =>
+      xs.map((b, j) => kernel(a, b) + (i === j ? noise : 0)),
+    );
+    const det = K[0]![0]! * K[1]![1]! - K[0]![1]! * K[1]![0]!;
+    const Kinv = [
+      [K[1]![1]! / det, -K[0]![1]! / det],
+      [-K[1]![0]! / det, K[0]![0]! / det],
+    ];
+    const alpha = Kinv.map((row) => row[0]! * ys[0]! + row[1]! * ys[1]!);
+    const ytAlpha = ys[0]! * alpha[0]! + ys[1]! * alpha[1]!;
+    const logDet = Math.log(det);
+    const expected = -0.5 * (ytAlpha + logDet + n * Math.log(2 * Math.PI));
+
+    expect(gp.logMarginalLikelihood()).toBeCloseTo(expected, 8);
+  });
+
   it('addObservations with an empty batch is a no-op', () => {
     const gp = new GaussianProcess(2);
     gp.addObservations([], []);

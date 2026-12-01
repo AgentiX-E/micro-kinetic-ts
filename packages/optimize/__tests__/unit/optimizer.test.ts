@@ -314,18 +314,21 @@ describe('AdaptiveConfigOptimizer reports WHICH observation won, on both sides',
     expect(config.continuous.decayAlpha).toBeGreaterThan(0.5);
     // Naming the property rather than only the inequality: the returned configuration is the one the oracle
     // scored, so `decayAlpha` above the threshold is the evidence that the right observation won.
-    expect(config.continuous.decayAlpha).toBeCloseTo(0.8914, 4);
+    // The exact value is re-derived from the CORRECT GP posterior (alpha = K^-1 y, iteration 411);
+    // the old 0.8914 was the winner under the missing-backward-substitution bug. Seed 1's winning
+    // experiment has decayAlpha 0.9463.
+    expect(config.continuous.decayAlpha).toBeCloseTo(0.9463, 4);
   });
 
   it('returns the PRIOR when no experiment beat it, and does not merely happen to', async () => {
-    // Seed 3's candidates all stay close enough to the prior that the posterior mean at the prior's own
-    // location remains the maximum — the state the original test reached only when the draw obliged.
-    const { config, bestAccuracy } = await optimizeWith(3, async (cfg) =>
-      cfg.continuous.decayAlpha > 0.5 ? 0.9 : 0.1,
-    );
+    // For the prior to win, every experiment must score BELOW the soft prior's 0.6 observation —
+    // with the corrected posterior a 0.9-scoring experiment legitimately beats the prior. An oracle
+    // that scores 0.4 on every candidate makes all experiments lose on their own merit, so the
+    // `best.idx = 0` arm is reached honestly rather than via a distorted posterior mean.
+    const { config, bestAccuracy } = await optimizeWith(3, async () => 0.4);
     expect(config).toEqual(DEFAULT_CONFIG);
     // The experiments DID run and DID score; what lost is the comparison, not the evaluation.
-    expect(bestAccuracy).toBe(0.9);
+    expect(bestAccuracy).toBe(0.4);
   });
 
   it('is REPRODUCIBLE: one seed, one result sequence, which is what makes the reading a measurement', async () => {
@@ -336,8 +339,10 @@ describe('AdaptiveConfigOptimizer reports WHICH observation won, on both sides',
     expect(second.bestAccuracy).toBe(first.bestAccuracy);
     // And a DIFFERENT seed is allowed to differ, so the equality above is not asserting that the seed is
     // ignored — a generator that returned a constant would satisfy the first assertion and fail this one.
+    // With the corrected posterior, seed 3's winning experiment is decayAlpha 0.7638 (not the prior),
+    // which still differs from seed 1's 0.9463; a constant generator would collapse the two.
     const other = await optimizeWith(3, oracle);
-    expect(other.config).toEqual(DEFAULT_CONFIG);
+    expect(other.config.continuous.decayAlpha).toBeCloseTo(0.7638, 4);
     expect(other.config).not.toEqual(first.config);
   });
 

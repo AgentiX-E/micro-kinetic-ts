@@ -163,9 +163,15 @@ export class LogTimingProvider implements ITimingProvider {
   ): void {
     if (anomalyPoints.length < 2) return;
 
-    // Find the earliest anomaly point
-    const earliest = anomalyPoints.reduce((min, p) =>
-      p.firstAnomalyMs > 0 && p.firstAnomalyMs < min.firstAnomalyMs ? p : min,
+    // Find the earliest anomaly point among those with a valid timestamp.
+    // A firstAnomalyMs of 0 means "no anomaly detected" (see estimateConfidence, which
+    // filters t > 0). Seeding the reduce with that invalid point makes the `p < min`
+    // guard unsatisfiable (nothing is < 0), so the poisoned seed can never be replaced
+    // and no real service receives the boost. Filter first, then reduce.
+    const validPoints = anomalyPoints.filter((p) => p.firstAnomalyMs > 0);
+    if (validPoints.length === 0) return;
+    const earliest = validPoints.reduce((min, p) =>
+      p.firstAnomalyMs < min.firstAnomalyMs ? p : min,
     );
 
     // Boost confidence for results where the global earliest is the source

@@ -269,8 +269,11 @@ export class GaussianProcess {
       this.choleskyInPlace(this.L, n);
     }
 
-    // Solve α = L^{-T} · (L^{-1} · y)
-    this.alpha = this.solveL(this.y);
+    // Solve α = L^{-T} · (L^{-1} · y) = K^{-1} · y. Both triangular solves are
+    // required: solveL gives L^{-1} y, solveLT then applies L^{-T}. Dropping the
+    // backward solve feeds the wrong vector into the posterior mean and the
+    // marginal likelihood (iteration 411 regression).
+    this.alpha = this.solveLT(this.solveL(this.y));
   }
 
   /** Cholesky decomposition (lower triangular, in-place) */
@@ -295,17 +298,49 @@ export class GaussianProcess {
     return true;
   }
 
-  /** Solve L · x = b (forward substitution, then L^T · α = x backward) */
+  /**
+   * Solve L · x = b by forward substitution — returns L^{-1} · b only.
+   *
+   * The variance path uses this directly: v = L^{-1} k*, and v^T v = k*^T K^{-1} k*.
+   * The posterior mean needs the ADDITIONAL L^{-T} solve in {@link solveLT}; this
+   * method deliberately does not do it (its old comment claimed it did, which is
+   * the wording that hid the iteration-411 bug).
+   */
   private solveL(b: Float64Array): Float64Array {
     const n = this.X.length;
     const L = this.L!;
     const result = new Float64Array(n);
 
-    // Forward: L · y = b
+    // Forward: L · x = b
     for (let i = 0; i < n; i++) {
       let sum = b[i]!;
       for (let j = 0; j < i; j++) {
         sum -= L[i * n + j]! * result[j]!;
+      }
+      result[i] = sum / L[i * n + i]!;
+    }
+
+    return result;
+  }
+
+  /**
+   * Solve L^T · x = b by backward substitution — returns L^{-T} · b.
+   *
+   * L is lower triangular, so L^T is upper triangular. Row i of L^T is column i
+   * of L: (L^T)[i,j] = L[j,i], and the diagonal is L[i,i]. Composed with
+   * {@link solveL}, this gives alpha = L^{-T} L^{-1} y = K^{-1} y, as the module
+   * header specifies.
+   */
+  private solveLT(b: Float64Array): Float64Array {
+    const n = this.X.length;
+    const L = this.L!;
+    const result = new Float64Array(n);
+
+    // Backward: L^T · x = b
+    for (let i = n - 1; i >= 0; i--) {
+      let sum = b[i]!;
+      for (let j = i + 1; j < n; j++) {
+        sum -= L[j * n + i]! * result[j]!;
       }
       result[i] = sum / L[i * n + i]!;
     }

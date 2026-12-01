@@ -620,6 +620,30 @@ describe('LogTimingProvider', () => {
       expect(results[0]!.confidence).toBeGreaterThan(0.5);
     });
 
+    it('ignores a first list entry with no valid timestamp when finding the global earliest (iteration 411)', async () => {
+      // A leading point with firstAnomalyMs = 0 means "no anomaly detected" — the same
+      // file's estimateConfidence filters t > 0 as valid. The cascade reducer used to seed
+      // with points[0] (A, timestamp 0); since no positive candidate is < 0, A could never be
+      // replaced, so the true earliest (B) never received the boost. B -> C has delta 1000ms,
+      // base confidence 0.5; the boost should make it 0.55.
+      const ctx = makeContext({
+        metadata: {
+          logAnomalyPoints: [
+            makeLogPoint({ service: 'svc-a', firstAnomalyMs: 0 }),
+            makeLogPoint({ service: 'svc-b', firstAnomalyMs: 1000 }),
+            makeLogPoint({ service: 'svc-c', firstAnomalyMs: 2000 }),
+          ],
+        },
+      });
+      const edges = [makeEdge('svc-b', 'svc-c')];
+      const results = await provider.inferDirection(edges, ctx);
+
+      expect(results).toHaveLength(1);
+      expect(results[0]!.source).toBe('svc-b');
+      // svc-b is the earliest VALID anomaly point, so its direction gets the +0.05 cascade boost.
+      expect(results[0]!.confidence).toBeCloseTo(0.55, 10);
+    });
+
     it('should handle empty edges gracefully', async () => {
       const ctx = makeContext({
         metadata: {
