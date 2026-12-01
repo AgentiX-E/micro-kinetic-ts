@@ -3355,6 +3355,8 @@ describe('the cause a zero term carries — and the ones it cannot carry', () =>
         ['A', 5],
         ['B', 0],
       ]),
+      // A is a self-caused logic thrower, so its collapse is the source's own crash and the gate masks it.
+      deepestExceptions: new Map([['A', 'LogicException']]),
     };
     const t = pruner
       .analyze(injected, 2)
@@ -3366,6 +3368,40 @@ describe('the cause a zero term carries — and the ones it cannot carry', () =>
     // The value behind the mask was NOT zero: `2 × (0.2 − 0.5) = −0.6`. A record that called this `VALUE_ZERO`
     // would be describing evidence that never existed.
     expect(2 * (0.2 - 0.5)).not.toBe(0);
+  });
+
+  it('penalises a collapse whose logScore came from a non-logic row (silent symptom)', () => {
+    // Iteration 413 bug 1: the rise gate's `hasLogicException` must come from the deepest-exception
+    // set (self-caused logic rows only), NOT from `logScore > 0`. In `all`/`logicHttpLog` modes a
+    // propagated HTTP row is admitted into logScores, so a symptom with no logic exception of its
+    // own would otherwise have its collapse penalty neutralised — the exact opposite of the gate's
+    // contract ("collapse is penalised only when the service has NO logic exception"). Here A has
+    // logScore 5 but an EMPTY deepest-exception map, so its collapse MUST be penalised (negative
+    // contribution, not MASKED).
+    const pruner = new TreePruner({ defaultTopK: 3, riseWeight: 0.6, logWeight: 0 });
+    const graph = pruner.buildFaultGraph(
+      makeCallGraph(['A', 'B'], [['A', 'B']]),
+      makeMetrics({ A: [10, 10, 10, 10, 20], B: [10, 10, 10, 10, 12] }),
+    );
+    const injected: typeof graph = {
+      ...graph,
+      riseScores: new Map([
+        ['A', 0.2],
+        ['B', 0.9],
+      ]),
+      logScores: new Map([
+        ['A', 5],
+        ['B', 0],
+      ]),
+      // No self-caused logic exception: the logScore above came from a propagated HTTP row.
+      deepestExceptions: new Map(),
+    };
+    const t = pruner
+      .analyze(injected, 2)
+      .find((r) => r.serviceId === 'A')!
+      .terms!.find((x) => x.name === 'rise')!;
+    expect(t.cause).not.toBe('MASKED');
+    expect(t.contribution).toBeLessThan(0);
   });
 
   it('reports VALUE_ZERO for a source that is present and carries a genuine zero', () => {
@@ -3426,8 +3462,14 @@ describe('the gated term — a decline, a neutral direction and a missing map ar
       makeCallGraph(['A', 'B'], [['A', 'B']]),
       makeMetrics({ A: [10, 10, 10, 10, 20], B: [10, 10, 10, 10, 12] }),
     );
+    // The gate reads the deepest-exception set, not logScore>0: services whose injected logScore
+    // is positive stand for self-caused logic throwers, so mirror them into that set. A service with
+    // logScore 0 emits no logic exception and is left out.
+    const logicThrowers = new Map(
+      [...logs].filter(([, score]) => score > 0).map(([service]) => [service, 'LogicException']),
+    );
     return pruner
-      .analyze({ ...graph, riseScores: rise, logScores: logs }, 2)
+      .analyze({ ...graph, riseScores: rise, logScores: logs, deepestExceptions: logicThrowers }, 2)
       .find((r) => r.serviceId === 'A')!
       .terms!.find((t) => t.name === 'rise')!;
   };

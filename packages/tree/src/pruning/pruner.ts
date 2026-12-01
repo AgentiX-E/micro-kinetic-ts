@@ -3404,6 +3404,7 @@ export class TreePruner {
       graph.traceActivityScores,
       graph.prismScores,
       graph.failedEdgeScores,
+      new Set(graph.deepestExceptions?.keys() ?? []),
       flowLeads,
       graph.edgeLatencyScores,
       graph.poolMetricScores,
@@ -3505,6 +3506,7 @@ export class TreePruner {
           graph.traceActivityScores,
           graph.prismScores,
           graph.failedEdgeScores,
+          new Set(graph.deepestExceptions?.keys() ?? []),
           flowLeads,
           graph.edgeLatencyScores,
           graph.poolMetricScores,
@@ -3965,6 +3967,7 @@ function performTreeRCA(
   traceActivityScores?: ReadonlyMap<ServiceId, number>,
   prismScores?: ReadonlyMap<ServiceId, number>,
   failedEdgeScores?: ReadonlyMap<ServiceId, number>,
+  logicExceptionServices?: ReadonlySet<ServiceId>,
   flowLeads?: ReadonlySet<ServiceId>,
   edgeLatencyScores?: ReadonlyMap<ServiceId, number>,
   poolMetricScores?: ReadonlyMap<ServiceId, number>,
@@ -4424,7 +4427,15 @@ function performTreeRCA(
       const selfTimeEntry = selfTimeScores?.get(id);
       const emissionEntry = emissionScores?.get(id);
       const symmetryEntry = channelSymmetry?.get(id);
-      const riseHasLogic = (logEntry ?? 0) > 0;
+      // The rise gate's contract is "collapse is penalised only when the service has NO logic
+      // exception" — a self-caused logic throw is the source crashing, a silent collapse is the
+      // symptom. `logScore > 0` is NOT that signal: in `all`/`logicHttp` log modes a propagated
+      // HTTP row (isLogicException=false) is admitted into logScores, so a symptom would be
+      // misread as a source and its collapse penalty neutralised. The deepest-exception set holds
+      // exactly the self-caused logic throwers (the trace gate already keys on it at line 3070).
+      // Absent set retains the historical logScore-derived behaviour for callers that do not pass it.
+      const riseHasLogic =
+        logicExceptionServices !== undefined ? logicExceptionServices.has(id) : (logEntry ?? 0) > 0;
       // The direction the map carried, or the NEUTRAL 0.5 the formula substitutes. Read once so the value and
       // the ungated value it is compared against cannot come from two different lookups.
       const riseRaw = riseEntry ?? 0.5;

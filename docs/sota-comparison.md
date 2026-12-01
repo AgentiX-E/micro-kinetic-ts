@@ -5777,3 +5777,113 @@ remain open (CIE conjunctive ¥0 variant is now closed, refused on evidence). Th
 the remaining axes close.
 
 Figure: `sota-accuracy-cost-412.png`.
+
+---
+
+## §56 — Iteration 413: rise gate reads the wrong source (fixed TDD-first); two documentation drifts corrected; core scoring path clean under audit
+
+### What was fixed
+
+**Real BUG — the rise collapse gate read `logScore > 0` instead of the logic-exception set** (`packages/tree/src/pruning/pruner.ts`).
+`gatedRiseContribution(direction, hasLogicException)` penalises a metric COLLAPSE only when the service emitted NO
+self-caused logic exception — a silent collapse is the symptom's signature, a logic-exception collapse is the source
+crashing. `performTreeRCA` supplied `hasLogicException = (logEntry ?? 0) > 0`, but `logScore > 0` is not that signal:
+`logLineAdmittedByMode` admits non-logic rows in `all` / `logicHttp` modes, so a propagated HTTP error on a symptom
+neutralised its collapse penalty. The trace gate already keys the correct source (`deepestExceptions`, line 3070).
+Fix: `performTreeRCA` takes an optional `logicExceptionServices` set, both call sites pass
+`new Set(graph.deepestExceptions?.keys() ?? [])`, and the gate reads that set; callers that omit it retain the old
+logScore-derived behaviour. TDD: a two-node fixture with `logScores A=5` but an EMPTY deepest-exception map reproduced
+`cause='MASKED'` (RED), and after the fix the collapse is penalised (`contribution < 0`, GREEN). Two existing tests had
+injected `logScores` as a proxy for logic exceptions; their fixtures now also populate `deepestExceptions` so the
+MASKED/VALUE_ZERO record semantics they assert remain honestly reachable. Full `pruner.test.ts` 206/206.
+
+**Documentation drift 1** (`collision-aggregator.ts`): JSDoc claimed `Q(f,f)(v) ∈ [0, 1]` but the shipped formula
+`Φ · baseGain^{1/Φ}` with Φ = 1.2/1.5/1.8 intentionally exceeds 1 for amplification (tests assert
+`cycle > fan-in > chain`). The contract comment was wrong, not the formula; corrected to state the base gain is in
+[0, 1] while Φ can push the result above 1, with clamping applied to totalEnergy by callers.
+
+**Documentation drift 2** (`topology-fault-graph.ts`): two comments called the anomaly-breadth weight "0 — the shipped
+value", but `DEFAULT_ANOMALY_BREADTH_WEIGHT = 0.05` (enrolled) and the CLI forwards it. Corrected to name 0.05 as the
+shipped default and 0 as the ablation that disables the block. No code behaviour changed.
+
+### Acceptance
+
+- TDD RED→GREEN on the rise gate, no mock of the code under test (deterministic in-memory fixtures). RED evidence:
+  `expected 'MASKED' not to be 'MASKED'`; GREEN: contribution < 0 and cause not MASKED.
+- Full `pnpm verify` (Node 22.23.5): **402 files / 10,106 tests** (+1 over iteration 412), format / lint / typecheck /
+  test clean. `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension (lowest 95.69 % branch);
+  `pruner.ts` 99.66/95.77/98.48/99.8. Inventory fences unchanged by the code fix (see sweep for one new token).
+
+### Why the scored cells do not move (constructive proof, plus readback)
+
+The RCAEval benchmark runs `logSignalMode=count` (confirmed from this iteration's downloaded result artifact). In
+`count` mode `logLineAdmittedByMode` admits only rows with `isLogicException === true`; `computeDeepestExceptions`
+selects the same rows by the same three predicates (ERROR/FATAL level, node membership, post-injection timestamp).
+The level-2 HTTP suppression path is unreachable because no HTTP row is admitted in `count`. Hence for every scored
+service `logScore > 0 ⟺ service ∈ deepestExceptions`, so the gate receives an identical boolean and the rise term is
+bit-identical on all nine cells. The change only bites in `all` / `logicHttp*` modes, which are not the benchmark's
+configuration. Separately, the benchmark's own `cell-baseline.ts` gate on this iteration's re-downloaded RE1/RE2/RE3
+artifacts (run `46581309746`) returned exit 0: "all nine cells match battery 45859433294 at 7b1d3e4f, total 666 → 666
+(unchanged)" — that readback is the pre-fix baseline, and the fix is off the count-mode path by the equivalence above.
+
+### Completeness sweep (primary sources, 2026-12-01)
+
+Audit of the nine-cell scoring path found it clean: `pruner.ts` 14-term assembly, `ranking-signals.ts` two-level gates
+and stable-rank handling, `benchmark-runner.ts` Top@1/AC@1/faultType, and the default RCAEval weight vector all check
+out; Deng Yu collision / τ-propagation / PRISM / GALA+ remain OFF the scored path. Completeness re-check found exactly
+ONE genuinely new item, all others already recorded (and locally more rigorously):
+- **NEW — MetaRCA** (`10.1145/3797069`, Proceedings of the ACM on Software Engineering / FSE'26): a meta-causal
+  graph built from 563 production + 614 public reports, Bayesian log-odds belief evolution with temporal decay;
+  59 production + 252 public faults (311 cases), +29 pp service-level / +48 pp metric-level over the strongest
+  baseline, >80 % cross-system generalisation. Registered as an **out-of-scope task family** (own MCG knowledge
+  base, different population) — no rank readable against our four scored cells.
+- **Already recorded (NOT new)**: `arXiv:2609.36686` / `github.com/cruiseresearchgroup/DecompRCA` (the cited code
+  URL 404s — our inventory records this), Aliyun Agentic-Ops RCA benchmark, ORCA-bench, DiagGuard `arXiv:2608.21310`
+  (Grounder +4.5 / Verifier +4.1 / full +9.0 — already analysed under "what to borrow"), `arXiv:2610.05009`,
+  `arXiv:2610.35767`, `arXiv:2607.28545`, `DOI 10.1145/3797100`.
+- No 2026 primary source beats 90.61 % RCAEval / 93.32 % RCABench. Sonnet·ThinkDepth 90.0 % is a 500-case sample,
+  ¥32.9 is a currency conversion (paper reports $4.64), and no release URL exists — not reproducible. Deng Yu's
+  cumulant/collision theory still has zero published RCA applications; Fields Medal year 2026 (ICM Philadelphia) holds.
+
+### Ranking (unchanged)
+
+| Suite | Ours | Rank | Strongest competitor |
+|---|---|---|---|
+| RCABench FSE'26 1,422 (Top@1) | 93.32 % gated / 83.83 % engine | SOTA | Sonnet·ThinkDepth 90.0 % @ CNY 32.9 |
+| RCAEval 735 (Top@1) | 90.61 % | SOTA | Prior-Guided Graph Fusion 74.67 % / CIE 68 % |
+| OPS-Lite 500 (Top@1) | 73.0 % | SOTA | ShapleyIQ 35 % |
+| OpenStack 64 (log-only Top@1) | 92.2 % | best measured | LLM zero-shot 10–16 % |
+
+### Ablation contribution (unchanged)
+
+PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2; conjunctive RE3 +29.0; trace+log RE3 +18.1; PC Causal RE2 −4.0 %
+(default disabled); collision Φ rank term RE1 −13.3 (shipped OFF); propagation-channel removal four dimensions all 0
+(honestly unmeasured). Deng Yu's mathematical tools still have **no positive measured contribution** to SOTA. This
+iteration repaired one off-configuration gate bug and two documentation drifts — no published number moved.
+
+### Optimal path — current stage, remaining steps, next move
+
+| # | Step (parallelizable) | Est. time | Est. cost (CNY) | Gate |
+|---|---|---|---|---|
+| 1 | Cloud-OpsBench JRA/ECR cross-task cell — evidence-closure process axis | 1–2 days design + one dispatch (~82 min) | 0 deterministic; ~2 metered | process metric, not a scored cell |
+| 2 | Ceph health-log observable channel for the five OpenStack cases | 1 day research + 0.5 day harness | 0 | only if a provable observable channel exists |
+| 3 | Full cumulant hierarchy with an explicit, provable RCA mapping | 2–3 days research | 0 | do not build without a provable mapping |
+| 4 | Distil the deterministic gate readers (certainty 360/360, interface 152/152, entry 70/75, door 27/27) into the ¥0 engine | 1–2 days analysis + one dispatch | 0 deterministic; ~2 metered | must prove a no-cell-down gain, else refuse |
+| 5 | SHELDON dual-space + PoS belief-state acquisition for the GALA+ verifier arm | 0.5–1 day research | 0 | design signal for the verifier arm |
+| 6 | CIE conjunctive proof reconciliation | — | 0 | CLOSED (iteration 412, §338.4 all negative) |
+
+### Cost / security re-check (items 9)
+
+Both metered call sites audited clean this iteration: `benchmarks/src/chat-completions.ts` retries only
+`RETRYABLE = {408,429,500,502,503,504}`, throws permanent statuses immediately and rethrows `ChatCompletionError`
+without a second attempt; `packages/ai/src/providers/api-embedding.ts` carries iteration 412's `PermanentApiError`
+with `retryableStatuses = [429,502,503]` only. All `maxTokens` bounded (512 / 200). Keys env-only; no PAT or key in
+any tracked file. Code repo: code-scanning 0 / secret-scanning 0 / Dependabot 0 / open PRs 0.
+
+### End signal
+
+**Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy and SHELDON/PoS verifier
+study remain open; deterministic-reader distillation is newly listed. The final signal stays withdrawn until the
+remaining axes close.
+
+Figure: `sota-accuracy-cost-413.png`.

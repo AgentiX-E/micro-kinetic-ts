@@ -1854,8 +1854,9 @@ export function buildTopologyFaultGraph(
   // The bonus is a function of a node's own channels, but the GATE is a function of the fleet: a node earns
   // it only if its deviation is at least `anomalyBreadthGate × the largest deviation in the graph`. That
   // comparison is why this lives here rather than inside `computeAnomalyFeatures`, and it is the defect the
-  // ungated form exposed on FSE'26 — promoting non-contenders into the top five. With the weight at 0 — the
-  // shipped value — this block does nothing at all, so the shipped ranking is bit-identical by construction.
+  // ungated form exposed on FSE'26 — promoting non-contenders into the top five. With the weight at 0 —
+  // the ABLATION value — this block does nothing at all. The shipped default is 0.05 (enrolled), so the
+  // gate is live on the default path; only an explicit 0 disables it.
   if (cfg.anomalyBreadthWeight !== 0) {
     let fleetMax = 0;
     for (const score of anomalyScores.values()) {
@@ -2906,7 +2907,8 @@ function computeAnomalyFeatures(
   return {
     // The bonus is NOT applied here: it is applied once the whole fleet is known, because the contender
     // gate compares a node's score with the fleet's best — a comparison this function cannot make. The
-    // weight being 0 keeps the shipped path exact: `score` is `bestScore + 0·breadth`.
+    // shipped weight is 0.05 (enrolled); an explicit weight of 0 would keep this path exact as
+    // `score = bestScore + 0·breadth`.
     score: bestScore,
     breadth,
     collisionShape: bestHumpShape,

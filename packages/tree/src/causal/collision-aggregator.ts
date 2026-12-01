@@ -208,7 +208,10 @@ export function classifyCollisionType(
  * @param incomingEdges - Incoming edges (each has weight + parent energy)
  * @param parentEnergies - Map from parent ServiceId to its total energy E(p)
  * @param collisionType - Collision type classification
- * @returns Q(f,f)(v) ∈ [0, 1]
+ * @returns Q(f,f)(v) >= 0. The base collision probability is in [0, 1], but the amplification
+ *   Φ multiplies it: a chain (Φ=1.0) stays in [0, 1] while fan-in (1.2), bottleneck (1.5) and
+ *   cycle (1.8) can exceed 1 — that is the intended collision gain, not a clamped probability.
+ *   Callers that need an energy in [0, 1] clamp the aggregate totalEnergy separately.
  */
 export function computeBoltzmannCollisionGain(
   incomingEdges: readonly FaultGraphEdge[],
