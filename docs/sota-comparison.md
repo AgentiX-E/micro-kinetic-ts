@@ -5657,3 +5657,12 @@ with no rank readable against our four cells:
 
 Figure: `sota-accuracy-cost-411.png`. Both fixes are KEPT — they are correctness repairs on deterministic, tested
 paths, off the scored-cell critical path. The final signal stays withdrawn while the open axes remain.
+
+### Measured empirical readback (benchmark run 46550635573)
+
+The `packages/*/src/**` changes auto-triggered the repository's own `Benchmark — RCAEval Full Dataset` workflow
+(run `46550635573`) on the real corpus with org-level secrets. `rcaeval-re1/re2/re3` and `optimize-rcaeval` all
+completed **success**. Running `cell-baseline.ts` on that run's three result+census artifacts against the committed
+nine-cell baseline returned **exit 0: "all nine cells match battery 45859433294 at 7b1d3e4f, total 666 -> 666
+(unchanged)"** (RE1 345/375, RE2 249/270, RE3 72/90). The no-cell-moved claim is therefore measured on the real
+corpus, not only constructed from the off-path argument.
