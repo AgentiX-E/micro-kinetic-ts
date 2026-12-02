@@ -108,6 +108,15 @@ export class GaussianProcess {
 
   /** Add a single observation and update posterior */
   addObservation(x: Float64Array, y: number): void {
+    // Validate BEFORE mutating X/y. A non-finite target would make alpha = K^-1 y non-finite and
+    // poison every predict() with NaN, with no error anywhere — the Cholesky retry guards matrix
+    // definiteness but never value finiteness.
+    if (!Number.isFinite(y)) {
+      throw new Error('GaussianProcess: observation target must be finite');
+    }
+    if (x.length !== this.dim || !Array.from(x).every(Number.isFinite)) {
+      throw new Error('GaussianProcess: observation input must be finite and match the dimension');
+    }
     this.X.push(new Float64Array(x));
     const newY = new Float64Array(this.y.length + 1);
     newY.set(this.y, 0);
@@ -118,6 +127,20 @@ export class GaussianProcess {
 
   /** Add multiple observations at once */
   addObservations(xs: readonly Float64Array[], ys: readonly number[]): void {
+    if (xs.length !== ys.length) {
+      throw new Error('GaussianProcess: xs and ys must have the same length');
+    }
+    // Validate the whole batch before mutating so a bad observation cannot leave the model half-updated.
+    for (let i = 0; i < xs.length; i++) {
+      if (!Number.isFinite(ys[i]!)) {
+        throw new Error('GaussianProcess: observation target must be finite');
+      }
+      if (xs[i]!.length !== this.dim || !Array.from(xs[i]!).every(Number.isFinite)) {
+        throw new Error(
+          'GaussianProcess: observation input must be finite and match the dimension',
+        );
+      }
+    }
     for (let i = 0; i < xs.length; i++) {
       this.X.push(new Float64Array(xs[i]!));
     }
@@ -256,17 +279,31 @@ export class GaussianProcess {
       }
     }
 
-    // Cholesky decomposition K = L·L^T (in-place, lower triangular)
-    this.L = new Float64Array(kn);
-    this.L.set(K);
-    const success = this.choleskyInPlace(this.L, n);
-    if (!success) {
-      // Cholesky failed — add jitter and retry
-      for (let i = 0; i < n; i++) {
-        K[i * n + i]! += 1e-6;
+    // A non-finite kernel entry (e.g. lengthScale=0 gives (x-x)/0 = NaN on the diagonal) makes
+    // Cholesky's `diag <= 0` test false for NaN, so `sqrt(NaN)` is stored as if it succeeded and
+    // every downstream solve returns NaN. Reject it here rather than at predict().
+    for (let i = 0; i < kn; i++) {
+      if (!Number.isFinite(K[i]!)) {
+        throw new Error('GaussianProcess: kernel matrix contains non-finite values');
       }
+    }
+
+    // Cholesky decomposition K = L·L^T (in-place, lower triangular). A failed decomposition must
+    // never be consumed: half the factor is left uninitialised and alpha/variance become garbage.
+    // Retry with growing jitter and refuse to proceed if no factor can be obtained.
+    this.L = new Float64Array(kn);
+    let jitter = 0;
+    let success = false;
+    for (let attempt = 0; attempt < 8 && !success; attempt++) {
+      if (attempt > 0) jitter = attempt === 1 ? 1e-6 : jitter * 10;
       this.L.set(K);
-      this.choleskyInPlace(this.L, n);
+      if (jitter > 0) {
+        for (let i = 0; i < n; i++) this.L[i * n + i]! += jitter;
+      }
+      success = this.choleskyInPlace(this.L, n);
+    }
+    if (!success) {
+      throw new Error('GaussianProcess: Cholesky decomposition failed after jitter retries');
     }
 
     // Solve α = L^{-T} · (L^{-1} · y) = K^{-1} · y. Both triangular solves are

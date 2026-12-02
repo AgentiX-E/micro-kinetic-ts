@@ -425,23 +425,68 @@ export function aggregateFaultEnergy(
     parentEnergies.set(serviceId, result.totalEnergy);
   }
 
-  // Handle any nodes not in topological order (isolated or all-cyclic)
-  for (const serviceId of nodeIds) {
-    if (!results.has(serviceId)) {
-      // `nodeIds` is derived from `localScores.keys()`, so the lookup is defined.
-      const localScore = localScores.get(serviceId)!;
-      const cycleCount = cycleMembership.get(serviceId) ?? 0;
-      const collisionType = classifyCollisionType(0, 0, cycleCount, config);
-      results.set(serviceId, {
-        serviceId,
-        localScore,
-        collisionType,
-        collisionGain: 0,
-        totalEnergy: localScore,
-        inDegree: 0,
-        ratioContrib: 0,
-      });
-    }
+  // Handle any nodes Kahn's algorithm could not order. That set is not only isolated or
+  // all-cyclic nodes: a cycle also strands every node REACHABLE from it, because their in-degree
+  // never reaches zero. Dropping all of them (collisionGain=0, inDegree=0) silently threw away the
+  // collision energy that should propagate into an acyclic downstream node such as `d` in a->b->c->b->d.
+  // Recover them by best-effort relaxation: repeatedly take a stranded node whose incoming parents
+  // are ALL already resolved, or one with a resolved external parent that lets energy enter an
+  // otherwise cyclic region. A PURE isolated cycle has no such node and keeps the fallback below.
+  // Every node is still visited exactly once and the order is deterministic.
+  const stranded = [...nodeIds].filter((id) => !results.has(id));
+  while (stranded.length > 0) {
+    // Prefer a node whose every incoming parent is already resolved — its result is complete.
+    const readyIdx = stranded.findIndex((id) =>
+      (incomingMap.get(id) ?? []).every((e) => parentEnergies.has(e.from)),
+    );
+    // A cycle with an EXTERNAL source leaves at least one stranded node with a resolved parent;
+    // break the cycle there so energy enters the cycle and reaches acyclic downstream nodes. If
+    // NO stranded node has a resolved parent, the cycle is isolated (no external energy) and we
+    // leave it to the fallback below rather than break a pure cycle arbitrarily.
+    const partialIdx =
+      readyIdx >= 0
+        ? -1
+        : stranded.findIndex((id) =>
+            (incomingMap.get(id) ?? []).some((e) => parentEnergies.has(e.from)),
+          );
+    if (readyIdx < 0 && partialIdx < 0) break;
+
+    const idx = readyIdx >= 0 ? readyIdx : partialIdx;
+    const serviceId = stranded.splice(idx, 1)[0]!;
+    const localScore = localScores.get(serviceId)!;
+    const incomingEdges = incomingMap.get(serviceId) ?? [];
+    const cycleCount = cycleMembership.get(serviceId) ?? 0;
+    const od = outDegree.get(serviceId) ?? 0;
+
+    // Only parents already resolved contribute; an unresolved cycle partner has no energy yet.
+    // aggregateCollisionEnergy already ignores parent energies absent from the map, so passing the
+    // full parentEnergies map is safe and keeps the collision formula in one owner.
+    const result = aggregateCollisionEnergy(
+      { serviceId, localScore, incomingEdges, cycleCount, processed: false },
+      parentEnergies,
+      config,
+      od,
+    );
+    results.set(serviceId, result);
+    parentEnergies.set(serviceId, result.totalEnergy);
+  }
+
+  // Nodes still stranded are a PURE isolated cycle (or isolated node) with no resolved parent
+  // and therefore no external energy to import. Breaking such a cycle would be arbitrary and
+  // asymmetric, so keep the original conservative contract: no collision, local score only.
+  for (const serviceId of stranded) {
+    const localScore = localScores.get(serviceId)!;
+    const cycleCount = cycleMembership.get(serviceId) ?? 0;
+    const collisionType = classifyCollisionType(0, 0, cycleCount, config);
+    results.set(serviceId, {
+      serviceId,
+      localScore,
+      collisionType,
+      collisionGain: 0,
+      totalEnergy: localScore,
+      inDegree: 0,
+      ratioContrib: 0,
+    });
   }
 
   return results;

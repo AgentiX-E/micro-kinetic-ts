@@ -3153,11 +3153,25 @@ function computeEdgePropagationWeight(
         : computeMaxPearsonCorrelation(sourceMetrics, targetMetrics, cfg.minDataPoints);
 
     if (corrWeight !== null) {
-      // Apply temporal causality bonus
-      const sourceOnset = anomalyOnsetTimes.get(edge.from)!;
-      const targetOnset = anomalyOnsetTimes.get(edge.to)!;
+      // Apply temporal causality bonus. The graph writes Number.MAX_SAFE_INTEGER where a
+      // service's dominant metric never left its baseline (see computeAnomalyFeatures), i.e. the
+      // onset was NOT MEASURED — not a very late one. Read as a number it is the largest possible
+      // value, so `sourceOnset < targetOnset` would award a bonus on the strength of a target
+      // onset nobody observed. topo-deduction.ts normalises this exact sentinel to undefined for
+      // the same reason; do the same here so a missing onset cannot masquerade as a late one.
+      const sourceRaw = anomalyOnsetTimes.get(edge.from);
+      const targetRaw = anomalyOnsetTimes.get(edge.to);
+      const sourceOnset =
+        sourceRaw === undefined || sourceRaw === Number.MAX_SAFE_INTEGER ? undefined : sourceRaw;
+      const targetOnset =
+        targetRaw === undefined || targetRaw === Number.MAX_SAFE_INTEGER ? undefined : targetRaw;
       const temporalBonus =
-        cfg.useTemporalCausality && sourceOnset < targetOnset ? cfg.temporalBonus : 0;
+        cfg.useTemporalCausality &&
+        sourceOnset !== undefined &&
+        targetOnset !== undefined &&
+        sourceOnset < targetOnset
+          ? cfg.temporalBonus
+          : 0;
 
       const finalWeight = Math.min(1, corrWeight + temporalBonus);
       return {

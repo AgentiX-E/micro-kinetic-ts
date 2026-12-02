@@ -281,6 +281,31 @@ describe('aggregateFaultEnergy (end-to-end)', () => {
     expect(result.get('C')!.collisionGain).toBeGreaterThan(0);
   });
 
+  it('propagates collision energy past a cycle to its downstream nodes', () => {
+    // Kahn's algorithm excludes every cycle node AND every node reachable from the cycle,
+    // because their in-degree never reaches zero. A real call graph with b<->c and c->d used to
+    // send b, c AND d through the fallback, which reports inDegree=0 and collisionGain=0 —
+    // silently discarding the amplified energy the Boltzmann operator should carry into d.
+    // d is acyclic itself (single parent c); it must inherit c's energy, not be dropped.
+    const edges = [
+      makeEdge('a', 'b', 0.9),
+      makeEdge('b', 'c', 0.8),
+      makeEdge('c', 'b', 0.7), // b<->c cycle
+      makeEdge('c', 'd', 0.6), // d is a downstream node outside the cycle
+    ];
+    const localScores = new Map([
+      ['a', 0.6],
+      ['b', 0.3],
+      ['c', 0.25],
+      ['d', 0.2],
+    ]);
+    const result = aggregateFaultEnergy(edges, localScores);
+
+    // d has exactly one incoming edge (from c), regardless of the cycle upstream.
+    expect(result.get('d')!.inDegree).toBe(1);
+    expect(result.get('d')!.collisionGain).toBeGreaterThan(0);
+  });
+
   it('detects bottleneck and fan-in types in a diamond topology', () => {
     // A → D, B → D, C → D → E
     const edges = [

@@ -2147,6 +2147,30 @@ describe('BenchmarkRunner prediction enrichment', () => {
     expect(withClassifier.failures[0]!.actualFaultType).toBe('MEM');
   });
 
+  it('reports the classified Type Accuracy in the per-fault-type breakdown, not just at suite level', async () => {
+    // The per-fault-type cell must read the SAME enriched prediction the suite-level TA reads.
+    // Before the fix the cell called computeTA on the raw engine result (whose faultType is the
+    // pruner's UNKNOWN default) while the suite-level TA read the classifier-enriched one, so
+    // every cell reported typeAccuracy = 0 even when the suite correctly scored 1. This is the
+    // column RCAEval publishes as its per-fault-type TA row.
+    const suite = oneCaseSuite('enrich-perfault-mem', [
+      caseWithPredictedService('MEM', ['memory_rss_bytes']),
+    ]);
+
+    const result = await new BenchmarkRunner(
+      engineAs('CPU'),
+      new RegexFaultClassifier(DEFAULT_CLASSIFICATION_RULES),
+    ).runSuite(suite);
+
+    // Suite-level TA is the honest reading: the classifier overrode CPU -> MEM.
+    expect(result.typeAccuracy).toBe(1);
+    const cell = result.perFaultType.get('MEM');
+    expect(cell).toBeDefined();
+    // RED (before fix): both are 0 because the cell read the raw UNKNOWN-typed result.
+    expect(cell!.typeCorrect).toBe(1);
+    expect(cell!.typeAccuracy).toBe(1);
+  });
+
   it('keeps the engine fault type when the classifier cannot classify', async () => {
     // No rule matches this metric name, so the classifier returns UNKNOWN and
     // the engine's type must survive untouched.

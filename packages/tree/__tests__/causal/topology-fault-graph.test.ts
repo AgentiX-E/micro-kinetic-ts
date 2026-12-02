@@ -316,6 +316,31 @@ describe('buildTopologyFaultGraph — Temporal Causality', () => {
 
     expect(result.temporalEdgeCount).toBe(0);
   });
+
+  it('does not apply the temporal bonus when the target never left its baseline', () => {
+    // The graph writes Number.MAX_SAFE_INTEGER where a service's dominant metric never deviated.
+    // Read as a number, that sentinel is the LATEST possible onset, so a source with a real onset
+    // compares `sourceOnset < MAX_SAFE_INTEGER` = true and awards a temporal bonus on the strength
+    // of a target onset that was NEVER MEASURED. topo-deduction.ts already normalises this exact
+    // sentinel to undefined; the edge-weight path must do the same. Both services share a smooth,
+    // strongly-correlated ramp so Tier 1 fires, but only svc-a carries a spike (a real onset).
+    const B = 100;
+    const headA = Array.from({ length: 39 }, () => B);
+    const svcA = [...headA, 500, 500, 500, 500]; // real onset at index 39
+    const svcB = [...headA, 130, 130, 130, 130]; // 26% step < 30% -> onset = MAX_SAFE_INTEGER
+    const graph = makeCallGraph(['svc-a', 'svc-b'], [{ from: 'svc-a', to: 'svc-b' }]);
+    const metrics = makeMetrics([
+      ['svc-a', [makeTimeSeries('cpu', svcA)]],
+      ['svc-b', [makeTimeSeries('cpu', svcB)]],
+    ]);
+
+    const result = buildTopologyFaultGraph(graph, metrics);
+
+    // Tier 1 fires (the two series are strongly correlated), but with no measured target onset
+    // there is no evidence the source moved first, so no temporal bonus may be granted.
+    expect(result.pearsonEdgeCount).toBe(1);
+    expect(result.temporalEdgeCount).toBe(0);
+  });
 });
 
 // ── Tests: Onset Detection (dominant metric) ─────────────

@@ -1240,7 +1240,13 @@ export class BenchmarkRunner {
           }
         }
         tracker.avg5 += accSum / 5;
-        const topResult = results[0];
+        // The per-fault-type TA cell and the suite-level `predictions` must score the SAME
+        // prediction. The engine's raw top result carries the pruner's UNKNOWN faultType; only
+        // `enrichedTop` carries the classifier's type (when one ran). Reading the raw result here
+        // made every published per-fault-type typeAccuracy 0 while the suite-level TA was correct —
+        // two readings of one run that disagreed. `enrichedTop` falls back to `results[0]` when no
+        // classifier is configured, so the no-classifier path is unchanged.
+        const topResult = enrichedTop ?? results[0];
         if (topResult !== undefined && computeTA(topResult, faultTypeKey) === 1) {
           tracker.type++;
         }

@@ -319,6 +319,27 @@ describe('GaussianProcess', () => {
     expect(Number.isFinite(pred.variance)).toBe(true);
   });
 
+  it('rejects a non-finite observation instead of silently poisoning the posterior with NaN', () => {
+    // A NaN target enters y, then alpha = K^-1 y is NaN and every predict() returns NaN with no
+    // error anywhere. The Cholesky retry only guards matrix definiteness, never finiteness, so the
+    // failure is silent. A caller must learn about a bad observation at the point it is supplied.
+    const gp = new GaussianProcess(1, { noiseVariance: 1e-4 });
+    expect(() => gp.addObservation(new Float64Array([0.5]), NaN)).toThrow(/finite/i);
+    expect(() =>
+      gp.addObservation(new Float64Array([0.9]), Number.POSITIVE_INFINITY),
+    ).toThrow(/finite/i);
+    // The rejected observations must not be retained.
+    expect(gp.observationCount).toBe(0);
+  });
+
+  it('rejects a zero length-scale instead of yielding a non-finite kernel', () => {
+    // lengthScale=0 makes (x1-x2)/0 = NaN for identical points, so the kernel diagonal is NaN,
+    // Cholesky's `diag <= 0` guard is false for NaN, and predict() silently returns NaN. Reject
+    // the degenerate configuration at the point the kernel would be built.
+    const gp = new GaussianProcess(1, { lengthScale: 0 });
+    expect(() => gp.addObservation(new Float64Array([0.5]), 0.7)).toThrow(/finite|length.scale/i);
+  });
+
   it('exposes hyperparameters and observations via accessors', () => {
     const gp = new GaussianProcess(2, {
       signalVariance: 0.7,

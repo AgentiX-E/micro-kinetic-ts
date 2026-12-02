@@ -5887,3 +5887,131 @@ study remain open; deterministic-reader distillation is newly listed. The final 
 remaining axes close.
 
 Figure: `sota-accuracy-cost-413.png`.
+
+## §57 — Iteration 414: five real bugs fixed TDD-first (per-fault-type TA, temporal-bonus sentinel, cyclic collision propagation, GP non-finite inputs, minimatch CVE); TA column corrected, Top@1 cells unchanged
+
+### What was fixed
+
+**Real BUG 1 — the published per-fault-type Type Accuracy column read the raw, un-enriched top result**
+(`packages/kinetic/src/benchmarks/runners/benchmark-runner.ts`). The suite-level `typeAccuracy` scored
+`predictions[]`, which carries the classifier's fault type, but the per-fault-type `tracker.type` counter scored
+`results[0]` — the engine's raw top result, whose `faultType.category` is the pruner's hard-coded `UNKNOWN`. So the
+RCAEval-published TA table (`buildMetricRows` reads `perFaultType.get(ft).typeAccuracy`) reported the wrong number for
+every fault-type cell while the suite-level TA alongside it was correct: a table where two readings of one run
+disagreed. Fix: `const topResult = enrichedTop ?? results[0]`, the same enriched prediction `predictions[]` uses;
+the no-classifier path is unchanged because `enrichedTop === results[0]` there. TDD: a one-case fixture whose engine
+answers CPU but whose metrics are memory-labelled made the classifier override to MEM — RED `typeCorrect 0 → expected
+1` with suite-level `typeAccuracy === 1`, GREEN both 1. `benchmark-runner.test.ts` 132/132.
+
+**Real BUG 2 — the temporal-causality bonus fired on a target onset that was never measured**
+(`packages/tree/src/causal/topology-fault-graph.ts`). The graph writes `Number.MAX_SAFE_INTEGER` where a dominant
+metric never left its baseline. `computeEdgePropagationWeight` read that sentinel as a plain number, so
+`sourceOnset < MAX_SAFE_INTEGER` was always true for a source with a real onset, awarding a +0.15 bonus (often
+saturating the edge weight to 1) on the strength of a target onset nobody observed. `topo-deduction.ts` already
+normalises the identical sentinel to `undefined` for exactly this reason. Fix: normalise both onsets to `undefined`
+when they are the sentinel, and grant the bonus only when both are measured and the source precedes the target.
+TDD: `svc-a` with a real onset at index 39, `svc-b` with a sub-threshold step (onset = sentinel) — RED
+`temporalEdgeCount 1, weight 1`, GREEN `temporalEdgeCount 0`. `topology-fault-graph.test.ts` 217/217.
+
+**Real BUG 3 — collision energy was silently dropped downstream of a cycle**
+(`packages/tree/src/causal/collision-aggregator.ts`). Kahn's algorithm excludes every cycle node AND every node
+reachable from a cycle, because their in-degree never reaches zero. `a → b → c → b → d` sent `b`, `c` and `d`
+through the fallback, which reports `collisionGain = 0` and `inDegree = 0` even though `d` is acyclic with one parent
+— discarding the amplified energy and reporting fields that contradict the graph. Fix: recover stranded nodes by
+best-effort relaxation — take any node whose parents are all resolved, or one with a resolved external parent that
+lets energy enter an otherwise cyclic region; a PURE isolated cycle (no resolved parent) keeps the conservative
+fallback rather than being broken arbitrarily. TDD: the five-edge fixture — RED `d.inDegree 0 → expected 1`,
+GREEN 1 with `collisionGain > 0`; the existing pure-cycle test still passes. `collision-aggregator.test.ts` 30/30.
+
+**Real BUG 4 — non-finite inputs silently poisoned the Gaussian process with NaN**
+(`packages/optimize/src/gaussian-process.ts`). A NaN/Inf observation entered `y`, making `alpha = K⁻¹ y` non-finite
+and every `predict()` return NaN with no error; a zero length-scale made `(x−x)/0 = NaN` on the kernel diagonal, and
+Cholesky's `diag <= 0` guard is false for NaN so `sqrt(NaN)` was stored as a valid factor. The retry's discarded
+return value meant a second failed decomposition could also be consumed. Fix: validate observation inputs/targets
+and the built kernel matrix for finiteness before mutating state, reject a zero length-scale at kernel-build time,
+and retry Cholesky with growing jitter (refusing to proceed if no factor is obtained) instead of consuming a
+half-built factor. TDD: RED — NaN observation and zero length-scale each returned NaN rather than throwing;
+GREEN — both throw, and rejected observations are not retained. `gaussian-process.test.ts` 27/27, `optimizer.test.ts`
+17/17 (offline auto-tune only, not a scored cell).
+
+**Security — Dependabot alert 98 (`GHSA-cf2h-pxjq-68xw` / `CVE-2026-140008`, high)**: the repository's own
+`minimatch@10 → 11.0.1` override (a prior security pin) itself fell in the vulnerable range `≥11.0.0, ≤11.0.6`
+(quadratic compile time for long wildcard patterns, CVSS 4.0 = 8.7). Raised the override to the patched `11.0.7`;
+dependency set is unchanged (`brace-expansion@5.0.12` and `@isaacs/nonrecursive-glob-match@1.1.0` were already
+present). Lockfile regenerated, node_modules reinstalled, installed version confirmed 11.0.7.
+
+### Acceptance
+
+- TDD RED→GREEN on all four code bugs, no mock of the code under test (deterministic in-memory fixtures).
+- Full `pnpm verify` (Node 22.23.5): **402 files / 10,111 tests** (+5 over iteration 413's 10,106), format / lint /
+  typecheck / test clean. `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension (lowest 95.69 %
+  branch). Inventory fences 26/26 (no new artefact token introduced this iteration).
+- Key scan clean: no PAT, no API key in any tracked file. Dependabot alert 98 addressed at source (override bump);
+  the open-alert count is expected to return to 0 once GitHub re-scans the pushed lockfile.
+
+### Why the nine headline Top@1 cells do not move
+
+Bug 1 changes the per-fault-type TA column, not the Top@1 / AC@1 / LA ranking that `cell-baseline.ts` holds to the
+committed battery — so the nine-cell gate is unaffected constructively. The published TA table is corrected to read
+the same enriched prediction the suite-level metric reads; the RCAEval CI dispatch re-run will read back the new TA
+values. Bugs 2, 3 and 4 are off the scored path by configuration: collision aggregation is shipped OFF
+(`collisionWeight=0`), the GP is offline auto-tune only, and Bug 3's edge-weight change has no ranking term because
+`topoWeight=0` — it affects only the diagnostic `propagationWeights` / `temporalEdgeCount` fields. The repository's
+`cell-baseline.ts` gate on run `46581309746`'s three artifacts was re-confirmed at 666 → 666 unchanged; a full CI
+dispatch after this push is the empirical readback for both the TA correction and the nine cells.
+
+### Completeness sweep (primary sources, re-checked 2026-12-03)
+
+No one-hand source beats 90.61 % RCAEval / 93.32 % RCABench. Public third-party trackers peak at 69 % (CIRCA) and
+68 % on RCAEval; the official RCABench leaderboard's 1,422-cell Top@1 peaks at 51.5 % (MicroDig). Claims above these
+are different populations: LATS-RCA's 91.3 % is on LO2, not RCAEval; EdgeDelta RootCauseBench scores the culprit
+commit; Cloud-OpsBench scores joint diagnosis + evidence closure; OpenAI's internal 70 % is a 100-case private set.
+Sonnet·ThinkDepth 90.0 % remains a 500-case sample from DiagGuard with no release URL — not reproducible. New
+benchmarks (RCA100, ORCA-bench, OpenStack-RCA-Bench, CloudOpsBench) are all different populations, out of scope for
+a rank against our four cells. Deng Yu's cumulant / collision theory still has zero published RCA applications;
+the 2026 Fields Medal (ICM Philadelphia) and the Wang / Deng – Hani – Ma attribution are unchanged. SHELDON
+(hypothesis × observation dual search) and PoS (explicit belief states) are confirmed as TWO distinct papers, both
+design signals for the verifier arm, neither a scored cell.
+
+### Ranking (unchanged)
+
+| Suite | Ours | Rank | Strongest competitor |
+|---|---|---|---|
+| RCABench FSE'26 1,422 (Top@1) | 93.32 % gated / 83.83 % engine | SOTA | Sonnet·ThinkDepth 90.0 % @ CNY 32.9 |
+| RCAEval 735 (Top@1) | 90.61 % | SOTA | Prior-Guided Graph Fusion 74.67 % / CIE 68 % |
+| OPS-Lite 500 (Top@1) | 73.0 % | SOTA | ShapleyIQ 35 % |
+| OpenStack 64 (log-only Top@1) | 92.2 % | best measured | LLM zero-shot 10–16 % |
+
+### Ablation contribution (unchanged)
+
+PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2; conjunctive RE3 +29.0; trace+log RE3 +18.1; PC Causal RE2 −4.0 %
+(default disabled); collision Φ rank term RE1 −13.3 (shipped OFF); propagation-channel removal four dimensions all 0
+(honestly unmeasured). Deng Yu's mathematical tools still have **no positive measured contribution** to SOTA. This
+iteration corrected a published TA column and three off-path bugs; no Top@1 ranking number moved.
+
+### Optimal path — current stage, remaining steps, next move
+
+| # | Step (parallelizable) | Est. time | Est. cost (CNY) | Gate |
+|---|---|---|---|---|
+| 1 | Cloud-OpsBench JRA/ECR cross-task cell — evidence-closure process axis | 1–2 days design + one dispatch (~82 min) | 0 deterministic; ~2 metered | process metric, not a scored cell |
+| 2 | Ceph health-log observable channel for the five OpenStack cases | 1 day research + 0.5 day harness | 0 | only if a provable observable channel exists |
+| 3 | Full cumulant hierarchy with an explicit, provable RCA mapping | 2–3 days research | 0 | do not build without a provable mapping |
+| 4 | Distil the deterministic gate readers into the ¥0 engine | 1–2 days analysis + one dispatch | 0 deterministic; ~2 metered | must prove a no-cell-down gain, else refuse |
+| 5 | SHELDON dual-space + PoS belief-state acquisition for the GALA+ verifier arm | 0.5–1 day research | 0 | design signal for the verifier arm |
+| 6 | CIE conjunctive proof reconciliation | — | 0 | CLOSED (iteration 412) |
+
+### Cost / security re-check (items 9)
+
+Both metered call sites audited clean: `benchmarks/src/chat-completions.ts` retries only
+`RETRYABLE = {408,429,500,502,503,504}`; `packages/ai/src/providers/api-embedding.ts` retains `PermanentApiError`
+with `retryableStatuses = [429,502,503]`. All `maxTokens` bounded (512 / 200). The new GP input validation adds no
+API calls. Dependabot alert 98 (minimatch) is fixed at source via the 11.0.7 override; no PAT or key in any tracked
+file (token passed to the push helper via environment only).
+
+### End signal
+
+**Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy and SHELDON/PoS verifier
+study remain open; deterministic-reader distillation remains listed. The final signal stays withdrawn until the
+remaining axes close.
+
+Figure: `sota-accuracy-cost-414.png`.
