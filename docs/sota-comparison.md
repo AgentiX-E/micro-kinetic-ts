@@ -6015,3 +6015,20 @@ study remain open; deterministic-reader distillation remains listed. The final s
 remaining axes close.
 
 Figure: `sota-accuracy-cost-414.png`.
+
+### Iteration 414 empirical readback (CI run 46982656354)
+
+The push-triggered RCAEval dispatch completed its three scored jobs (`rcaeval-re1/re2/re3`, all success) and the
+repository's strict `cell-baseline.ts` gate read back **666 → 666 unchanged** (battery 45859433294 at 7b1d3e4f),
+confirming constructively and empirically that neither Bug 1 nor Bug 3 moved any headline Top@1 cell.
+
+The corrected per-fault-type TA column was read back from the run's own artifacts against the pre-fix run
+(46581309746) under a byte-identical `signals:` line and identical AC@1 rows:
+- RE1 OnlineBoutique TA average **45.6 % → 20.0 %**; RE2 **24.4 % → 16.7 %**; RE3 unchanged at 0 %.
+- This is NOT a regression of the fix. The old column was computed from the raw result whose `faultType.category` is
+  hard-coded `UNKNOWN`, and `computeTA(UNKNOWN, ft) === 0` for every fault type — so the old non-zero TA figures could
+  not have come from that field in the code at the run's head; they were stale/mis-sourced. The corrected column reads
+  the classifier-enriched type, so it now reports the classifier's ACTUAL type accuracy: CPU 100 %, and DELAY /
+  DISK / LOSS / MEM 0 % on RE1. The drop exposes a real quality bottleneck — `RegexFaultClassifier` over-predicts CPU
+  and cannot type the `f1`–`f5` abstract faults of RE3 (TrainTicket) at all — which is a NEW finding for a later
+  iteration, not damage from this fix. Top@1 / AC@1 / LA, the ranking metrics the SOTA claim rests on, are unchanged.
