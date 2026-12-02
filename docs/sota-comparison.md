@@ -6032,3 +6032,14 @@ The corrected per-fault-type TA column was read back from the run's own artifact
   DISK / LOSS / MEM 0 % on RE1. The drop exposes a real quality bottleneck — `RegexFaultClassifier` over-predicts CPU
   and cannot type the `f1`–`f5` abstract faults of RE3 (TrainTicket) at all — which is a NEW finding for a later
   iteration, not damage from this fix. Top@1 / AC@1 / LA, the ranking metrics the SOTA claim rests on, are unchanged.
+
+### Iteration 414 security follow-up — Dependabot 99 and 101
+
+Re-scanning the pushed lockfile surfaced two further dev-scope advisories: #99 (critical, `GHSA-ghv9-86vm-4v8m`,
+cross-spawn command injection on Windows, fixed in 7.1.0) and #101 (medium, `GHSA-c859-jr93-m5j4`, minimatch
+`escape()` over/under-matching, fixed in 11.0.8 — i.e. the 11.0.7 bump above was itself one patch short). Both were
+closed at source: added a `cross-spawn: 7.1.0` override and raised `minimatch@10` to 11.0.8. Both patched versions have
+dependency sets identical to the versions they replace (cross-spawn 7.0.6 → 7.1.0 shares `which`/`path-key`/
+`shebang-command`; minimatch 11.0.7 → 11.0.8 shares `brace-expansion@5.0.12`/`@isaacs/nonrecursive-glob-match@1.1.0`),
+so the change is a pure security patch. Lockfile regenerated, node_modules reinstalled, versions confirmed, and
+`pnpm verify` re-run clean (402 files / 10,111 tests). Alert #98 (the earlier minimatch advisory) is confirmed `fixed`.
