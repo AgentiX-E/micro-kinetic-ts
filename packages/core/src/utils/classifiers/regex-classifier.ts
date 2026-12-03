@@ -79,6 +79,37 @@ export const DEFAULT_CLASSIFICATION_RULES: readonly ClassificationRule[] = [
 // ── Implementation ────────────────────────────────────────
 
 /**
+ * Normalise a DI-injected rule pattern to the contract the rule engine promises.
+ *
+ * Two defects come from the caller's `RegExp` flags, so the classifier — not the caller — must fix
+ * them at the boundary:
+ *
+ *   • `g` / `y` are stateful: `RegExp.test()` advances `lastIndex`, so a second series (or a second
+ *     classification run on the same rule object) silently stops matching. The rule engine only
+ *     needs a boolean "does this label match" answer, never the iteration state, so those flags are
+ *     stripped.
+ *   • the `ClassificationRule.pattern` docblock promises case-insensitive matching against metric
+ *     names. The label is lowercased here, but a pattern containing uppercase letters never matched
+ *     it; `i` is added so the promise holds for any injected pattern.
+ *
+ * The default rules are already lowercase and flag-free, so the only change for them is an added
+ * `i` flag — behaviour on the already-lowercased label is identical. No scored path moves.
+ *
+ * @param pattern - The caller-supplied rule pattern.
+ * @returns A stateless, case-insensitive pattern; the original object when already normalised.
+ */
+function normaliseRulePattern(pattern: RegExp): RegExp {
+  const flags = new Set(pattern.flags.split(''));
+  flags.delete('g');
+  flags.delete('y');
+  flags.add('i');
+  const normalised = [...flags].sort().join('');
+  return normalised === [...new Set(pattern.flags.split(''))].sort().join('')
+    ? pattern
+    : new RegExp(pattern.source, normalised);
+}
+
+/**
  * Regex-based fault classifier (Layer 1).
  *
  * Evaluates classification rules in priority order against
@@ -100,8 +131,12 @@ export class RegexFaultClassifier implements IFaultClassifier {
   private readonly sortedRules: readonly ClassificationRule[];
 
   constructor(rules: readonly ClassificationRule[]) {
-    // Sort by priority descending; stable for same-priority rules
-    this.sortedRules = [...rules].sort((a, b) => b.priority - a.priority);
+    // Sort by priority descending; stable for same-priority rules. Normalise every injected pattern
+    // to the case-insensitive, stateless contract before it is ever `.test()`ed — otherwise a `g`/`y`
+    // flag leaks `lastIndex` across series and classification becomes call-order dependent.
+    this.sortedRules = [...rules]
+      .sort((a, b) => b.priority - a.priority)
+      .map((rule) => ({ ...rule, pattern: normaliseRulePattern(rule.pattern) }));
   }
 
   /**

@@ -260,6 +260,84 @@ describe('RegexFaultClassifier', () => {
     });
   });
 
+  // These two regressions cover the documented contract of ClassificationRule.pattern:
+  // "match against metric names (case-insensitive)". DI-injected rules are user supplied, so the
+  // classifier — not the caller — must normalise the regex. DEFAULT rules are all lowercase and
+  // flag-free, so normalisation is a no-op for them and leaves every scored path untouched.
+  describe('injected rule regex contract', () => {
+    it('should match every series with a global-flag rule without lastIndex leakage', () => {
+      const globalRule: ClassificationRule[] = [
+        {
+          pattern: /cpu_usage/g,
+          category: 'CPU',
+          priority: 100,
+          confidence: 0.9,
+          description: 'global flag rule',
+        },
+      ];
+      const c = new RegexFaultClassifier(globalRule);
+      const result = c.classify(
+        [makeSeries('cpu_usage', [0.9]), makeSeries('cpu_usage', [0.8])],
+        makeContext(),
+      );
+      // RegExp.test() with /g advances lastIndex; a second call on the same pattern starts past the
+      // match and fails. Without normalisation only one of the two series would be counted.
+      expect(result[0]!.category).toBe('CPU');
+      expect(result[0]!.evidence).toHaveLength(2);
+    });
+
+    it('should match case-insensitively when an injected pattern contains uppercase', () => {
+      const upperRule: ClassificationRule[] = [
+        {
+          pattern: /MemoryLeak/,
+          category: 'MEM',
+          priority: 100,
+          confidence: 0.9,
+          description: 'uppercase pattern rule',
+        },
+      ];
+      const c = new RegexFaultClassifier(upperRule);
+      const result = c.classify([makeSeries('memoryleak_bytes', [0.9])], makeContext());
+      // The docblock promises case-insensitive matching; the label is lowercased but an uppercase
+      // pattern never matched it. Normalisation must add the `i` flag to the pattern itself.
+      expect(result[0]!.category).toBe('MEM');
+    });
+
+    it('should leave an already case-insensitive flag-free pattern unchanged', () => {
+      // Covers the normalisation fast path: a pattern that already satisfies the contract is returned
+      // as-is, so a correctly configured rule is not needlessly rebuilt.
+      const orderedRule: ClassificationRule[] = [
+        {
+          pattern: /cpu_usage/i,
+          category: 'CPU',
+          priority: 100,
+          confidence: 0.9,
+          description: 'already normalised rule',
+        },
+      ];
+      const c = new RegexFaultClassifier(orderedRule);
+      const result = c.classify([makeSeries('CPU_Usage', [0.9])], makeContext());
+      expect(result[0]!.category).toBe('CPU');
+    });
+
+    it('should keep a sticky-flag rule deterministic across repeated classify calls', () => {
+      const stickyRule: ClassificationRule[] = [
+        {
+          pattern: /disk_iops/y,
+          category: 'DISK',
+          priority: 100,
+          confidence: 0.9,
+          description: 'sticky flag rule',
+        },
+      ];
+      const c = new RegexFaultClassifier(stickyRule);
+      const first = c.classify([makeSeries('disk_iops', [0.7])], makeContext());
+      const second = c.classify([makeSeries('disk_iops', [0.7])], makeContext());
+      expect(first[0]!.category).toBe('DISK');
+      expect(second[0]!.category).toBe('DISK');
+    });
+  });
+
   describe('method identifier', () => {
     it('should return rule as method', () => {
       const classifier = new RegexFaultClassifier(DEFAULT_CLASSIFICATION_RULES);

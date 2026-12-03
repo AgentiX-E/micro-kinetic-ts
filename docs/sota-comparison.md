@@ -6043,3 +6043,113 @@ dependency sets identical to the versions they replace (cross-spawn 7.0.6 → 7.
 `shebang-command`; minimatch 11.0.7 → 11.0.8 shares `brace-expansion@5.0.12`/`@isaacs/nonrecursive-glob-match@1.1.0`),
 so the change is a pure security patch. Lockfile regenerated, node_modules reinstalled, versions confirmed, and
 `pnpm verify` re-run clean (402 files / 10,111 tests). Alert #98 (the earlier minimatch advisory) is confirmed `fixed`.
+
+## §58 — Iteration 415: two injected-rule regex contract defects fixed TDD-first; every scored cell unchanged
+
+### What was fixed
+
+**Real BUG 1 — a stateful (`g`/`y`) DI-injected rule silently stopped matching after the first series**
+(`packages/core/src/utils/classifiers/regex-classifier.ts`). `ClassificationRule.pattern` is caller-supplied and
+registered through DI. `matchSeries` called `rule.pattern.test(lower)` on each series, but a pattern carrying the
+`g` or `y` flag is stateful: `RegExp.test()` advances `lastIndex` on a match, so the second series — or a second
+`classify()` call on the same rule object — begins past the prior match and fails. Reproduced directly:
+`/cpu_usage/g.test('cpu_usage')` → `true`, then `false` on the identical next call. The rule engine needs only a
+boolean "does this label match" answer and never the iteration state, so the flags must be stripped at the
+boundary. Fix: normalise every injected pattern in the constructor — delete `g` and `y` — before it is ever tested.
+
+**Real BUG 2 — the documented case-insensitive contract did not hold for injected patterns**
+(`packages/core/src/utils/classifiers/regex-classifier.ts`). The `ClassificationRule.pattern` docblock promises
+"match against metric names (case-insensitive)", but `matchSeries` only lowercased the *label*: an injected pattern
+containing uppercase letters (e.g. `/MemoryLeak/`) never matched `memoryleak_bytes`. Reproduced directly:
+`/CPU/.test('cpu_usage')` → `false` where the contract says `true`. Fix: add the `i` flag during the same
+constructor normalisation, so the promise holds for any injected pattern.
+
+Both fixes are in a single `normaliseRulePattern` helper applied once in the constructor. The shipped
+`DEFAULT_CLASSIFICATION_RULES` are all lowercase and flag-free, so for them normalisation changes only the pattern
+object's flags (`i` added), not its boolean result on an already-lowercased label — the rule layer's verdicts are
+byte-identical. No scored path, no TA cell, no ranking changes.
+
+### Acceptance (highest standard)
+
+- TDD RED→GREEN with deterministic in-memory fixtures, no mock of the code under test. RED: 3 new tests — global-flag
+  two-series `evidence` length `1 → expected 2`, uppercase pattern `UNKNOWN → expected MEM`, sticky-flag second call
+  `UNKNOWN → expected DISK`; plus an idempotence test for the already-normalised fast path. GREEN: all pass.
+- Regex-classifier file coverage 98.18 % stmts / 95.83 % branch / 100 % funcs / 97.91 % lines — every dimension ≥95 %.
+- `pnpm verify` (Node 22.23.5): **402 files / 10,115 tests** (+4 over 414), format/lint/typecheck/test clean.
+- `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension; the lowest branch figure rose 95.69 % →
+  95.74 %, and the other 13 package rows are byte-identical to 414.
+- No new artefact token introduced, so the two inventories stay in lockstep. Key scan clean — no PAT, no API key,
+  no live `sk-` secret in any tracked file.
+
+### Why the nine headline cells do not move
+
+The fix touches only how DI-injected regex patterns are normalised. The benchmark's classifier is constructed from
+`DEFAULT_CLASSIFICATION_RULES`, which are lowercase and flag-free: `normaliseRulePattern` leaves their match set
+unchanged on the lowercased labels the engine feeds it. `enrichPrediction` therefore yields the same fault type for
+every case, so Top@1 / AC@1 / LA and the per-fault-type TA column are constructively unaffected. The push-triggered
+RCAEval dispatch is the empirical readback; any moved cell is reverted on evidence.
+
+### Completeness sweep (primary sources, re-checked 2026-12-03)
+
+RCAEval's fault taxonomy is confirmed against its primary source: RE1 = CPU / MEM / DISK / DELAY / LOSS (5 types,
+375 cases), RE2 adds SOCKET (6 types, 270 cases), RE3 = code-level F1–F5 (90 cases). The classifier's six default
+categories cover RE1/RE2 exactly; RE3's abstract F1–F5 are a known, separately-tracked typing bottleneck from §57,
+unchanged here.
+
+**Claim scope and provenance (audit discipline).** The 90.61 % RCAEval and 93.32 % RCABench figures are this
+repository's own benchmark measurements, not values quoted from a first-hand publication — no first-hand source
+states them. The public RCABench leaderboard's reported Top@1 peak is 52.60 % (MicroRCA) on 1,422 cells, and public
+third-party RCAEval trackers peak near 69 % — but RCAEval's own headline metric is Avg@5, not Top@1, and the suites
+differ in population (375 / 500 / 1,422 cases) and metric definition, so these numbers are NOT directly comparable.
+The SOTA claim is therefore scoped to our measured Top@1 on each named suite against its published baselines, not to
+a cross-benchmark absolute; first-hand per-case reproduction and cross-benchmark equivalence remain open.
+
+**Sonnet·ThinkDepth provenance corrected (this attribution was wrong in §57).** The 90.0 % Acc@1 figure traces to
+arXiv:2608.21310 (v1, 2026-08-21): a 500-case sample drawn from RCABench's 1,430 TrainTicket cases — NOT a DiagGuard
+sample (DiagGuard is a separate AIOps'25 benchmark, 43.5 %→52.5 % on 400 cases). Both v1 and v2 only say the artefact
+"will be released"; no code URL exists, so the 90.0 % is not reproducible. It is below our measured 93.32 % regardless
+of provenance. Other 2026 open-source competitors: GALA+ (arXiv:2608.08968, ASE'26, AC@1 +25 pp; STRIX is its internal
+scoring module, not the same-named security tool), RCLAgent-V2, LATS-RCA (91.3 % on LO2, a different population) and
+PoS release code; SHELDON (ORCA-Bench 66.67 vs 40) publishes no code URL. None is same-population with our measured cells.
+
+The LLM-on-below-engine effect is re-confirmed from arXiv:2610.05009 (tool-augmented L3 top-1 82.8 % < L0 85.4 %,
+with more correct→wrong overturns than repairs), but an independent review notes the 2.6 pp gap is within binomial
+noise for 375 cases — cite the direction, not the exact ordering. Deng Yu's cumulant/collision tools still have no
+published RCA application; the 2026 Fields Medal (IMU, Philadelphia, shared with Wang Hong) attribution is unchanged.
+
+### Ranking (unchanged)
+
+| Suite | Ours | Rank | Strongest competitor |
+|---|---|---|---|
+| RCABench FSE'26 1,422 (Top@1) | 93.32 % gated / 83.83 % engine | SOTA | Sonnet·ThinkDepth 90.0 % @ CNY 32.9 |
+| RCAEval 735 (Top@1) | 90.61 % | SOTA | Prior-Guided Graph Fusion 74.67 % / CIE 68 % |
+| OPS-Lite 500 (Top@1) | 73.0 % | SOTA | ShapleyIQ 35 % |
+| OpenStack 64 (log-only Top@1) | 92.2 % | best measured | LLM zero-shot 10–16 % |
+
+### Ablation contribution (unchanged; Deng tools quantified)
+
+PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2; conjunctive RE3 +29.0; trace+log RE3 +18.1; PC Causal RE2 −4.0 %
+(default disabled); collision Φ rank term RE1 −13.3 (shipped OFF); propagation-channel removal four dimensions all 0.
+Deng Yu's mathematical tools still have **no positive measured contribution** to SOTA. This iteration hardened two
+classifier boundary defects on the DI-injection path; no Top@1 ranking number moved.
+
+### Optimal path — current stage, remaining steps, next move
+
+| # | Step (parallelizable) | Est. time | Est. cost (CNY) | Gate |
+|---|---|---|---|---|
+| 1 | Cloud-OpsBench JRA/ECR cross-task cell — evidence-closure process axis | 1–2 days design + one dispatch (~82 min) | 0 deterministic; ~2 metered | process metric, not a scored cell |
+| 2 | Ceph health-log observable channel for the five OpenStack cases | 1 day research + 0.5 day harness | 0 | only if a provable observable channel exists |
+| 3 | Full cumulant hierarchy with an explicit, provable RCA mapping | 2–3 days research | 0 | do not build without a provable mapping |
+| 4 | Distil the deterministic gate readers into the ¥0 engine | 1–2 days analysis + one dispatch | 0 deterministic; ~2 metered | must prove a no-cell-down gain, else refuse |
+| 5 | SHELDON dual-space + PoS belief-state acquisition for the GALA+ verifier arm | 0.5–1 day research | 0 | design signal for the verifier arm |
+| 6 | Classifier fault-typing quality — open the §57 RE3 F1–F5 bottleneck | 1–2 days research | 0 | only with a provable telemetry→type mapping |
+
+**Next move:** push both repos, watch all workflows green including the RCAEval dispatch, and read back the nine-cell
+`cell-baseline.ts` gate. If any Top@1 cell moves, revert on evidence.
+
+### End signal
+
+**Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, SHELDON/PoS verifier study
+and the §57 classifier fault-typing bottleneck remain open. The final signal stays withdrawn until they close.
+
+Figure: `sota-accuracy-cost-414.png` (rankings and cost unchanged from 414).
