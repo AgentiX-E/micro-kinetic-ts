@@ -6166,3 +6166,87 @@ row, per-fault-type TA cell and per-case result is byte-identical. This is the d
 that normalising DI-injected regex patterns moved neither any headline Top@1 cell nor the TA column — the shipped
 classifier is constructed from `DEFAULT_CLASSIFICATION_RULES` (lowercase, flag-free), so the fix is a no-op on the
 scored path, exactly as the constructive argument predicted.
+
+## §59 — Iteration 416: two error-path integrity bugs fixed TDD-first (classifier degradation + fault-type census); no scored cell moved
+
+### What was fixed
+
+**Real BUG 1 — a classifier throw aborted a case whose ranking was already valid**
+(`packages/kinetic/src/benchmarks/runners/benchmark-runner.ts`, `enrichPrediction`). Fault typing is an OPTIONAL
+enrichment layered on top of a ranking the engine has already produced; the method's own docblock promised a
+fallback "if no classifier is configured or if metric data is unavailable". It did not cover a classifier that
+THROWS. Such a throw unwound into `runSuite`'s catch, which discarded the valid ranking and pushed an errored
+placeholder — while `caseRankedPredictions`/`casePredictionRecords` had ALREADY been pushed inside the try before
+the classifier ran (lines 974/1006). Result: those two arrays grew to N+1 while `predictions`/`acceptedPerCase`/
+`truthFaultTypes` stayed at N, so Avg@K divided by N+1 and LA/TA by N — two denominators for one suite, and the
+916-920 length invariant broken. Fix: wrap the classifier call so any throw degrades to the engine's original
+faultType — the case keeps its ranking and is scored normally. This removes the root cause: the error path is
+no longer reachable from a classifier failure, so no defensive double-push guard is needed.
+
+**Real BUG 2 — an errored case was dropped from its fault-type cell**
+(`packages/kinetic/src/benchmarks/runners/benchmark-runner.ts`, catch block). The success path creates/increments
+`faultTypeTracker` only AFTER buildFaultGraph()/analyze(); an engine throw reached the catch, which never touched
+the tracker. The failed case vanished from `perFaultType`: its cell disappeared entirely, and the cells that
+remained reported accuracy over only the cases that happened to run — contradicting `totalCases` and the catch's
+own docblock ("an engine failure is not exempt from the population it failed on"). Fix: create/increment the
+fault-type cell in the catch, incrementing only `cases`; correct/top5/avg5/type stay 0, so the failure counts as
+incorrect on every per-fault-type row, matching `casePredictionRecords(errored:true)` and suite LA/TA.
+
+### Acceptance (highest standard)
+
+- TDD RED→GREEN with deterministic in-memory fixtures, no mock of the code under test. RED: with a classifier
+  throwing on case 2 of 3, `casePredictions.length 4 → expected 3` and Avg@K/LA denominators split; with analyze()
+  rejecting on case 2 of 3, `perFaultType` cases summed `2 → expected 3` and the MEM cell vanished. GREEN: both pass.
+- `benchmark-runner.test.ts` 134/134 (the iteration-410 alignment test remains green).
+- `pnpm verify` (Node 22.23.5): **402 files / 10,117 tests** (+2 over 415), format/lint/typecheck/test clean.
+- `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension, byte-identical to 415 (lowest 95.74 %
+  branch). Key scan clean; no new artefact token, so the two inventories stay in lockstep.
+
+### Why the nine headline cells do not move
+
+Both fixes live on ERROR paths. With the shipped `RegexFaultClassifier` (lowercase, flag-free, and now
+non-throwing), `enrichPrediction` never takes the degradation branch and no engine case throws in the committed
+battery, so the catch's fault-type increment never fires. Every successful case follows the identical code path
+as before. The push-triggered RCAEval dispatch and its `cell-baseline.ts` gate are the empirical readback; any
+moved cell is reverted on evidence.
+
+### Completeness sweep (primary sources, re-checked 2026-12-03)
+
+No same-population one-hand source beats 90.61 % RCAEval / 93.32 % RCABench. Prior-Guided Graph Fusion 74.67 %
+(IEEE UBMK'26, 375 RCAEval cases) and CIE 68 % (arXiv:2601.21359, 735 cases) remain the strongest same-population
+baselines. A 2026 paper (EC-MMRCA, TPCEE'26) reports 86.3 % Top-1 on a fully disclosed SYNTHETIC 2,430-incident
+benchmark aligned to the RCAEval taxonomy — a different population, not a comparable score; its design is a
+notable signal for question 6: an LLM is used ONLY offline to distill a frozen fault-to-feature prior, with fully
+deterministic runtime inference over six evidence-gated signals (robust anomaly, adaptive modality reliability,
+call-graph propagation fit, anomaly-onset precedence, cross-modal agreement, explicit evidence floor) — the same
+"LLM off the scored path" philosophy as our gated engine, and further evidence that online LLM use can underperform.
+Simple LLM harnesses 65–77 % > hand-built agents 16–53 % (90 cases) corroborates the direction. Deng Yu's
+cumulant/collision tools still have no published RCA application; the 2026 Fields Medal (IMU, Philadelphia, shared
+with Wang Hong) attribution is unchanged. The Sonnet·ThinkDepth 90.0 % provenance correction from §58 stands:
+arXiv:2608.21310 v1, a 500-case RCABench TrainTicket sample, not DiagGuard, no released code.
+
+### Ablation contribution (unchanged; Deng tools quantified)
+
+PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2; conjunctive RE3 +29.0; trace+log RE3 +18.1; PC Causal RE2 −4.0 %
+(default disabled); collision Φ rank term RE1 −13.3 (shipped OFF); propagation-channel removal four dimensions all 0.
+Deng Yu's mathematical tools still have **no positive measured contribution** to SOTA. This iteration hardened two
+error-path integrity defects; no ranking number moved.
+
+### Optimal path — current stage, remaining steps, next move
+
+| # | Step (parallelizable) | Est. time | Est. cost (CNY) | Gate |
+|---|---|---|---|---|
+| 1 | Cloud-OpsBench JRA/ECR cross-task cell — evidence-closure process axis | 1–2 days design + one dispatch (~82 min) | 0 deterministic; ~2 metered | process metric, not a scored cell |
+| 2 | Ceph health-log observable channel for the five OpenStack cases | 1 day research + 0.5 day harness | 0 | only if a provable observable channel exists |
+| 3 | Full cumulant hierarchy with an explicit, provable RCA mapping | 2–3 days research | 0 | do not build without a provable mapping |
+| 4 | Distil the deterministic gate readers into the ¥0 engine | 1–2 days analysis + one dispatch | 0 deterministic; ~2 metered | must prove a no-cell-down gain, else refuse |
+| 5 | SHELDON dual-space + PoS belief-state acquisition for the GALA+ verifier arm | 0.5–1 day research | 0 | design signal for the verifier arm |
+| 6 | Classifier fault-typing quality — open the §57 RE3 F1–F5 bottleneck | 1–2 days research | 0 | only with a provable telemetry→type mapping |
+
+**Next move:** push both repos, watch all workflows green including the RCAEval dispatch, and read back the
+nine-cell `cell-baseline.ts` gate. If any Top@1 cell moves, revert on evidence.
+
+### End signal
+
+**Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, SHELDON/PoS verifier study
+and the RE3 F1–F5 classifier fault-typing bottleneck remain open. The final signal stays withdrawn until they close.

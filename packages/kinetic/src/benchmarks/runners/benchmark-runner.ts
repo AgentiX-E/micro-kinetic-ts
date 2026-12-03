@@ -1332,6 +1332,21 @@ export class BenchmarkRunner {
         });
         acceptedPerCase.push([...acceptedTruthServiceIds(benchCase.groundTruth)]);
         truthFaultTypes.push(benchCase.groundTruth.faultType);
+        // Iteration 416: the errored case still belongs to its fault-type population. The success path
+        // creates/increments the tracker at line 1212-1218 AFTER buildFaultGraph()/analyze(), so an engine
+        // throw in this catch never reaches it. (A classifier throw no longer lands here: enrichPrediction
+        // degrades to the engine's faultType.) Without this, the failed case is silently dropped from
+        // perFaultType and the surviving cells report accuracy over only the cases that happened to run —
+        // contradicting `totalCases` and the docblock below. Create the cell and increment only `cases`;
+        // correct/top5/avg5/type stay 0, so the failure counts as incorrect on every per-fault-type row,
+        // matching casePredictionRecords(errored:true) and suite LA/TA.
+        const errorFaultTypeKey = benchCase.groundTruth.faultType;
+        let errorTracker = faultTypeTracker.get(errorFaultTypeKey);
+        if (!errorTracker) {
+          errorTracker = { cases: 0, correct: 0, top5: 0, avg5: 0, type: 0 };
+          faultTypeTracker.set(errorFaultTypeKey, errorTracker);
+        }
+        errorTracker.cases++;
         // Per-case top-1 record for fusion analysis (error path): analysis
         // threw before producing a ranking, so the prediction is undefined.
         casePredictionRecords.push({
@@ -1755,7 +1770,7 @@ export class BenchmarkRunner {
    * Type Accuracy computation.
    *
    * Falls back to the original prediction's faultType if no classifier
-   * is configured or if metric data is unavailable.
+   * is configured, if metric data is unavailable, or if the classifier throws.
    *
    * @param prediction - The engine-generated prediction.
    * @param metrics - All per-service metrics from the benchmark case.
@@ -1774,11 +1789,21 @@ export class BenchmarkRunner {
     const serviceMetrics = metrics.get(prediction.serviceId);
     if (!serviceMetrics || serviceMetrics.length === 0) return prediction;
 
-    // Run classifier
-    const hypotheses = this.classifier!.classify(serviceMetrics, {
-      serviceId: prediction.serviceId,
-      metricNames: serviceMetrics.map((s) => s.label),
-    });
+    // Iteration 416: fault typing is an OPTIONAL enrichment on top of a ranking the engine has already
+    // produced. A classifier failure must degrade to the engine's own faultType, not abort the case:
+    // throwing here unwinds into runSuite's catch, which discards the valid ranking and replaces it with
+    // an errored placeholder — making Avg@K (which reads the captured ranking) and LA/TA (which read the
+    // placeholder) disagree about the same case. No classifier failure, no matter which layer raises it,
+    // is allowed to rewrite a ranking that already exists.
+    let hypotheses;
+    try {
+      hypotheses = this.classifier!.classify(serviceMetrics, {
+        serviceId: prediction.serviceId,
+        metricNames: serviceMetrics.map((s) => s.label),
+      });
+    } catch {
+      return prediction;
+    }
 
     // Convert best hypothesis to FaultType
     const classifiedFaultType = bestHypothesisToFaultType(hypotheses);

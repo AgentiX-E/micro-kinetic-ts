@@ -997,6 +997,160 @@ describe('BenchmarkRunner', () => {
       expect(result.typeAccuracy).toBeCloseTo(2 / 3, 10);
     });
 
+    it('keeps every per-case array aligned when classify() throws after the ranking is captured', async () => {
+      // Iteration 416: `caseRankedPredictions` and `casePredictionRecords` are pushed INSIDE the try,
+      // before the classifier runs (line 974/1006). When classify() throws (line 1185), control reaches the
+      // catch, which pushes BOTH arrays again (1321/1337) while predictions/acceptedPerCase/truthFaultTypes
+      // are pushed once. Result: those two arrays have N+1 entries and Avg@K (which reads casePredictions =
+      // caseRankedPredictions) divides by N+1, while LA/TA divide by predictions.length = N. The 410 test
+      // only covered analyze() rejecting (BEFORE line 974), so the double push was invisible.
+      const container = new Container();
+      const suite = generator.generateRCAEvalSuite('classify-crash-suite', 3);
+      const faultTypesByCall = suite.cases.map((c) => c.groundTruth.faultType);
+      let analyzeCalls = 0;
+      const correctEngine: IRCAEngine = {
+        buildFaultGraph: (callGraph) => ({
+          callGraph,
+          propagationWeights: new Float64Array(callGraph.edges.map(() => 0.5)),
+          anomalyScores: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 0.9 : 0.1]),
+          ),
+          rawAnomalyScores: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 0.9 : 0.1]),
+          ),
+          anomalyNormalization: 'none' as const,
+          anomalyOnsetTimes: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 2 : 5]),
+          ),
+          detectedCycles: [],
+          totalCycleContribution: 0,
+          pruneThreshold: 0.001,
+        }),
+        analyze: async (_graph, topK = 5) => {
+          const truthType = faultTypesByCall[analyzeCalls++]!;
+          return Array.from({ length: Math.min(topK, 5) }, (_, i) => ({
+            serviceId: i === 0 ? 'frontend' : `svc_${i}`,
+            faultType: {
+              category: truthType as 'CPU' | 'MEM' | 'DISK' | 'DELAY' | 'LOSS' | 'SOCKET',
+              subType: '',
+              severity: 'major' as const,
+            },
+            confidence: 0.75 / (i + 1),
+            rank: i + 1,
+            timestamp: 0,
+            evidenceMetrics: [],
+            propagationDepth: i,
+            propagationErrorBound: 0,
+            viaTreeSearch: true,
+          }));
+        },
+        getCycleContributionBound: () => 0,
+      };
+      container.register(DI_TOKENS.RCA_ENGINE, () => correctEngine);
+      // A classifier that throws on the second case only: every other case enriches normally.
+      let classifyCalls = 0;
+      const throwingClassifier = {
+        method: 'rule' as const,
+        classify: () => {
+          const call = classifyCalls;
+          classifyCalls += 1;
+          if (call === 1) throw new Error('classifier crash');
+          return [
+            {
+              category: 'CPU',
+              confidence: 0.9,
+              evidence: [],
+              method: 'rule' as const,
+              severity: 'major' as const,
+            },
+          ];
+        },
+      };
+      const result = await new BenchmarkRunner(container, throwingClassifier).runSuite(suite);
+
+      expect(result.totalCases).toBe(3);
+      // Fault typing is optional enrichment: a classifier throw must degrade to the engine's own
+      // faultType, NOT abort the case into the error path. So no failure is recorded and all three
+      // cases keep their valid ranking.
+      expect(result.failures).toHaveLength(0);
+      // The invariant the docblock at line 916-920 promises: one record per case, never N+1. Before
+      // the fix the classsifier throw unwound into the catch, which double-pushed casePredictions to 4.
+      expect(result.casePredictions).toHaveLength(3);
+      // Avg@K and LA now reconcile on the same three cases, all ranked correctly by the engine.
+      expect(result.avgTop1).toBeCloseTo(1, 10);
+      expect(result.avgTop3).toBeCloseTo(1, 10);
+      expect(result.avgTop5).toBeCloseTo(1, 10);
+      expect(result.locationAccuracy).toBeCloseTo(1, 10);
+      // The classifier-thrown case keeps the engine's echoed faultType (MEM, correct) instead of an
+      // errored placeholder; the other two cases take the classifier's fixed CPU type. Case 0's truth is
+      // CPU (hit) and case 2's is DISK (miss), so TA = 2/3 — but crucially it is over THREE cases, not the
+      // two that a double-push/abort would have left, and it is independent of the Avg@K denominator.
+      expect(result.typeAccuracy).toBeCloseTo(2 / 3, 10);
+    });
+
+    it('counts an errored case in its fault-type cell (perFaultType cases reconcile with totalCases)', async () => {
+      // Iteration 416: the catch path never creates/increments faultTypeTracker. A case whose analyze()
+      // rejects is therefore absent from perFaultType entirely: the MEM cell disappears, and the cells that
+      // remain report accuracy 1.0 over the cases that happened to run — contradicting suite AC@1 and the
+      // docblock at line 1342-1345 ("an engine failure is not exempt from the population it failed on").
+      const container = new Container();
+      const faultTypesByCall = ['CPU', 'MEM', 'DISK'] as const;
+      let analyzeCalls = 0;
+      const engine: IRCAEngine = {
+        buildFaultGraph: (callGraph) => ({
+          callGraph,
+          propagationWeights: new Float64Array(callGraph.edges.map(() => 0.5)),
+          anomalyScores: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 0.9 : 0.1]),
+          ),
+          rawAnomalyScores: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 0.9 : 0.1]),
+          ),
+          anomalyNormalization: 'none' as const,
+          anomalyOnsetTimes: new Map(
+            [...callGraph.nodes.keys()].map((id) => [id, id === 'frontend' ? 2 : 5]),
+          ),
+          detectedCycles: [],
+          totalCycleContribution: 0,
+          pruneThreshold: 0.001,
+        }),
+        analyze: async (_graph, topK = 5) => {
+          const call = analyzeCalls;
+          analyzeCalls += 1;
+          if (call === 1) return Promise.reject(new Error('second case crash'));
+          const truthType = faultTypesByCall[call]!;
+          return Array.from({ length: Math.min(topK, 5) }, (_, i) => ({
+            serviceId: i === 0 ? 'frontend' : `svc_${i}`,
+            faultType: {
+              category: truthType,
+              subType: '',
+              severity: 'major' as const,
+            },
+            confidence: 0.75 / (i + 1),
+            rank: i + 1,
+            timestamp: 0,
+            evidenceMetrics: [],
+            propagationDepth: i,
+            propagationErrorBound: 0,
+            viaTreeSearch: true,
+          }));
+        },
+        getCycleContributionBound: () => 0,
+      };
+      container.register(DI_TOKENS.RCA_ENGINE, () => engine);
+      const suite = generator.generateRCAEvalSuite('fault-type-error-suite', 3);
+      const result = await new BenchmarkRunner(container).runSuite(suite);
+
+      const totalInCells = [...result.perFaultType.values()].reduce((s, m) => s + m.cases, 0);
+      // Every case belongs to a fault-type cell, including the one whose analysis failed.
+      expect(totalInCells).toBe(3);
+      expect(result.perFaultType.get('MEM')?.cases).toBe(1);
+      // The errored MEM case is counted incorrect: accuracy = correct / cases = 0 / 1 = 0.
+      expect(result.perFaultType.get('MEM')?.accuracy).toBeCloseTo(0, 10);
+      expect(result.perFaultType.get('CPU')?.accuracy).toBeCloseTo(1, 10);
+      expect(result.perFaultType.get('DISK')?.accuracy).toBeCloseTo(1, 10);
+    });
+
     it('should handle engine returning empty predictions', async () => {
       const container = new Container();
       const emptyEngine: IRCAEngine = {
