@@ -6153,3 +6153,16 @@ classifier boundary defects on the DI-injection path; no Top@1 ranking number mo
 and the §57 classifier fault-typing bottleneck remain open. The final signal stays withdrawn until they close.
 
 Figure: `sota-accuracy-cost-414.png` (rankings and cost unchanged from 414).
+
+### Iteration 415 empirical readback (CI run 47009208606)
+
+The push-triggered RCAEval dispatch completed all four workflows green (CI, Release, Push on master, Benchmark —
+RCAEval Full Dataset, plus Cache — reclaim). The repository's strict `cell-baseline.ts` gate on the three downloaded
+artifacts (`rcaeval-re{1,2,3}-results`, run 47009208606) read back **all nine cells match battery 45859433294 at
+7b1d3e4f — total 666 → 666 unchanged**. A byte-level `diff` of each `rcaeval-re{1,2,3}-results.txt` against the
+iteration-414 artifacts found exactly one changed line per file — `Total duration` (269021→216880 ms on RE1,
+952188→875435 ms on RE2, 155686→124452 ms on RE3), a machine-load timing artifact. Every `signals:` line, AC@1
+row, per-fault-type TA cell and per-case result is byte-identical. This is the definitive empirical confirmation
+that normalising DI-injected regex patterns moved neither any headline Top@1 cell nor the TA column — the shipped
+classifier is constructed from `DEFAULT_CLASSIFICATION_RULES` (lowercase, flag-free), so the fix is a no-op on the
+scored path, exactly as the constructive argument predicted.
