@@ -6378,6 +6378,21 @@ OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %** best measured.
 **Next move:** push both repos, watch all workflows green including the RCAEval dispatch, and read back the
 nine-cell `cell-baseline.ts` gate. If any Top@1 cell moves, revert on evidence.
 
+### Empirical readback (recorded 2026-12-04)
+
+The push-triggered RCAEval dispatch for iteration 417 (`e31e5aa`, run `47288288771`) succeeded on all three golden
+jobs — `rcaeval-re1`, `rcaeval-re2`, `rcaeval-re3` (job IDs `144890429016`, `144890428877`, `144890428999`) — as well
+as `synthetic`, `optimize-rcaeval`, `ablation-re1` and `ablation-re3`; `ablation-re2` and the `dashboard` job were still
+running at readback time. Because the `Compare the nine cells` step reads only the three golden result artifacts, the
+gate verdict is already decidable. Running `cell-baseline.ts` locally on the downloaded artifacts (IDs `15818911935`,
+`15819202755`, `15819746839`) with the committed baseline recorded verbatim:
+
+> `cell-baseline: all nine cells match battery 45859433294 at 7b1d3e4f`
+> `total 666 -> 666 (unchanged)`
+
+The nine counts are byte-identical to the 414/415/416 readings (`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22).
+All three fixes are therefore empirically confirmed to move no scored cell, matching the constructive argument.
+
 ### End signal
 
 **Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, SHELDON/PoS verifier study
