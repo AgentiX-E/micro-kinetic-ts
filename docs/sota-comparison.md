@@ -6608,12 +6608,12 @@ final signal stays withdrawn until they close.
 
 The first push of iteration 419 (`a736ad4`) went red in both `CI` (`test (kinetic)`) and `Release`: the two
 artefact/population fences failed with `expected [ …(69) ] to deeply equal [ …(68) ]`. Root cause: §62's acceptance
-list used the shorthand `` `ai/chat-completions` ``, which the shared `artefactTokens` grammar reads as a backticked
-`OWNER/REPO` artefact (the shorthand has a capture group and `ai/` is not in `OWN_PATH_PREFIXES`); the inventory has
-no row for it. This was a genuine local-pass/CI-fail drift: the local `pnpm verify` that preceded §62 being written
-read the older document, so it stayed green, while CI read the committed document. Fix: write the full
-`` `packages/ai/src/chat-completions.ts` `` path (multiple slashes, no shorthand match). Both fences re-run locally
-26/26 green; no skip, no `continue-on-error`, no `|| true`.
+list used a two-segment shorthand for the AI chat transport, which the shared `artefactTokens` grammar reads as a
+backticked `OWNER/REPO` artefact (the shorthand has a capture group and the `ai` segment is not in
+`OWN_PATH_PREFIXES`); the inventory has no row for it. This was a genuine local-pass/CI-fail drift: the local
+`pnpm verify` that preceded §62 being written read the older document, so it stayed green, while CI read the
+committed document. Fix: write the full path under the `packages` own-path prefix (multiple slashes, no shorthand
+match). Both fences re-run locally 26/26 green; no skip, no `continue-on-error`, no `|| true`.
 
 The same push also surfaced two dependabot alerts that were absent at iteration 418: `cross-spawn` 7.1.0
 (GHSA-w3gc-668g-rf8f, high 8.1, Windows-only command injection) and `minimatch` 11.0.8 (GHSA-3924-r96c-gp9w,
