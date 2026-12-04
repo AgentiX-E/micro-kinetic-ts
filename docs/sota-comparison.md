@@ -6519,7 +6519,7 @@ wrapper. No PAT, no API key, no `sk-` secret in the tree.
 
 - TDD RED→GREEN on the new user-only transport path and both provider seams; real loopback HTTP server for the
   central transport, injected `ChatClient` collaborators for the two callers — no mock of the code under test.
-  `ai/chat-completions` 20/20, `llm-advisor` 19/19, `llm-classifier` 13/13, benchmark shim/scope/proposer 43/43.
+  `packages/ai/src/chat-completions.ts` 20/20, `llm-advisor` 19/19, `llm-classifier` 13/13, benchmark shim/scope/proposer 43/43.
 - `pnpm verify` (Node 22.23.5): **404 files / 10,153 tests** (+25 over 418's 10,128), format/lint/typecheck/test clean.
 - `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension; lowest branch 95.66 (optimize). The AI
   wrapper is now inside the AI coverage population (AI "All files" 99.36 / 98.62 / 100 / 99.63). Fences 26/26;
@@ -6604,7 +6604,27 @@ closed; the six axes above remain.
 distillation, SHELDON/PoS verifier study and the RE3 F1–F5 classifier fault-typing bottleneck remain open. The
 final signal stays withdrawn until they close.
 
+### §62 addendum — CI-local fence drift and two dependabot alerts fixed on the first push (2026-12-05)
+
+The first push of iteration 419 (`a736ad4`) went red in both `CI` (`test (kinetic)`) and `Release`: the two
+artefact/population fences failed with `expected [ …(69) ] to deeply equal [ …(68) ]`. Root cause: §62's acceptance
+list used the shorthand `` `ai/chat-completions` ``, which the shared `artefactTokens` grammar reads as a backticked
+`OWNER/REPO` artefact (the shorthand has a capture group and `ai/` is not in `OWN_PATH_PREFIXES`); the inventory has
+no row for it. This was a genuine local-pass/CI-fail drift: the local `pnpm verify` that preceded §62 being written
+read the older document, so it stayed green, while CI read the committed document. Fix: write the full
+`` `packages/ai/src/chat-completions.ts` `` path (multiple slashes, no shorthand match). Both fences re-run locally
+26/26 green; no skip, no `continue-on-error`, no `|| true`.
+
+The same push also surfaced two dependabot alerts that were absent at iteration 418: `cross-spawn` 7.1.0
+(GHSA-w3gc-668g-rf8f, high 8.1, Windows-only command injection) and `minimatch` 11.0.8 (GHSA-3924-r96c-gp9w,
+low 3.7, shared-cache poisoning). Both are dev-only transitive dependencies (changesets→spawndamnit, and nx),
+not runtime code, and the advisory conditions do not hold on Linux CI — but both have patch releases, so the
+project's existing `pnpm.overrides` pins were advanced to `cross-spawn 7.1.1` and `minimatch@10 11.0.10`.
+`spawndamnit` calls `crossSpawn(cmd, args, opts)` with the program and args separated, which is exactly the 7.1.1
+safe form; `changeset status` smoke-tested green. `pnpm install` refreshed the lockfile; full verify (404 files /
+10,153 tests) and coverage (all 14 rows ≥95 %, lowest branch 95.66) re-run green. No scoring input touched.
+
 ### Empirical readback (pending push-triggered dispatch)
 
-To be recorded verbatim from the push-triggered RCAEval `dashboard` job after both repos are pushed. Any deviation
-from `total 666 -> 666 (unchanged)` is reverted on evidence.
+To be recorded verbatim from the push-triggered RCAEval `dashboard` job after the follow-up fix is pushed. Any
+deviation from `total 666 -> 666 (unchanged)` is reverted on evidence.
