@@ -6442,3 +6442,16 @@ from §60 stand (re-checked 2026-12-04; no same-population competitor beats our 
 positive measured contribution). **Next move:** route the two bare-fetch LLM callers through the central wrapper on
 its own measured dispatch; then the six open axes from §60 remain. **End signal: withdrawn** until those and the §60
 axes close.
+
+### §61 addendum — CI-local drift caught and fixed on the first push (2026-12-04)
+
+The first push of iteration 418 (`b41ceec`) went red in `benchmark-tests`: the new `query-agent-args.test.ts` spawned
+the runner via `tsx`, which imports `@agentix-e/micro-kinetic-core/dist/index.js` — present in a developer checkout
+from prior builds but absent from the CI unit job, which runs vitest without building packages. Local `pnpm verify`
+was green, so this was exactly the local-pass/CI-fail drift the project refuses to ship. Root cause: the test reached
+the rejecting code through a process that needed the rest of the system assembled. Fix: extract the Map-building and
+unknown-key refusal into a dependency-free `benchmarks/src/cli-flag-map.ts` (`parseFlagMap`), import it in
+`run-query-agent.ts`, and test it directly — no child process, no built package. The guard's behaviour is unchanged
+and now measured in isolation (4/4: unknown flag, positional argument, every workflow flag accepted, value-less flag).
+This is the same dependency-free-module discipline `cell-baseline.ts` uses for the nine-cell gate. Full verify and
+coverage re-run green; the fix is pushed as a follow-up commit so the remote history shows the red run and its repair.

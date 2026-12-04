@@ -787,6 +787,11 @@ export default defineConfig({
         // is the published one.
         'src/openstack-log-causal.ts',
         'src/run-openstack-log-causal.ts',
+        // Iteration 418: the dependency-free CLI flag parser, imported directly by query-agent-args.test.ts.
+        // It lives outside the runner so the unknown-flag refusal is testable without a built engine package —
+        // the child-process form passed locally and failed in CI's unbuilt unit job. Both refusals (unknown key,
+        // non-flag argument), the pass-through of every dispatched flag and the value-less flag are asserted.
+        'src/cli-flag-map.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

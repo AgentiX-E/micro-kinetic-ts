@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { FSE26Loader } from '../../packages/kinetic/src/benchmarks/index.js';
 import { discoverCaseDirs } from './case-discovery.js';
 import { CHAT_KEY_VARIABLE, createChatClient } from './chat-completions.js';
+import { parseFlagMap } from './cli-flag-map.js';
 import { billLine, billNote } from './cost-model.js';
 import {
   buildTelemetry,
@@ -133,17 +134,10 @@ const KNOWN_FLAGS: ReadonlySet<string> = new Set([
 
 /** Read the flags this runner accepts, refusing an unknown one rather than ignoring it. */
 function parseArgs(argv: readonly string[]): Args {
-  const map = new Map<string, string>();
-  for (let index = 0; index < argv.length; index += 2) {
-    const key = argv[index]!;
-    if (!key.startsWith('--')) throw new Error(`unexpected argument: ${key}`);
-    map.set(key.slice(2), argv[index + 1] ?? '');
-  }
-  // The other half of the docstring's promise: a flag nobody reads is a typo, and a typo in a price knob is
-  // a silently expensive run. Same known-set guard `run-cap-reading.ts` uses at its port.
-  for (const key of map.keys()) {
-    if (!KNOWN_FLAGS.has(key)) throw new Error(`unknown flag: --${key}`);
-  }
+  // The parser is a dependency-free module so the refusal is unit-testable without the runner's imports (which
+  // need built packages absent from the CI unit job). KNOWN_FLAGS is the runner's contract; a new flag must be
+  // added here in the same commit that reads it. A typo in a price knob would otherwise bill the full corpus.
+  const map = parseFlagMap(argv, KNOWN_FLAGS);
   const number = (name: string, fallback: number): number => {
     const raw = map.get(name);
     if (raw === undefined || raw === '') return fallback;
