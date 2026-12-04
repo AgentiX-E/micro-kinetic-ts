@@ -19,6 +19,11 @@ import type {
   ILLMFaultClassifier,
 } from '@agentix-e/micro-kinetic-core';
 
+import {
+  ChatCompletionError,
+  createChatClient,
+  type ChatClient,
+} from '@agentix-e/micro-kinetic-ai';
 import type { TimeSeries } from '@agentix-e/micro-kinetic-core';
 
 // ── Types ─────────────────────────────────────────────────
@@ -35,6 +40,12 @@ export interface LLMClassifierConfig {
   readonly temperature: number;
   /** Request timeout in milliseconds. */
   readonly timeoutMs: number;
+  /**
+   * Optional provider-agnostic chat client. When present the classifier makes no direct HTTP call and no API key is
+   * required — the provider (OpenAI-compatible or otherwise) is a construction choice. When absent a client is built
+   * from `DEEPSEEK_API_KEY` with the same single-billed-attempt policy the other call sites use.
+   */
+  readonly client?: ChatClient;
 }
 
 /** Default DeepSeek configuration. */
@@ -62,10 +73,14 @@ export const DEFAULT_LLM_CONFIG: LLMClassifierConfig = {
 export class LLMFaultClassifier implements ILLMFaultClassifier {
   readonly method = 'llm' as const;
   private readonly config: LLMClassifierConfig;
-  private readonly apiKey: string;
+  private readonly client: ChatClient;
 
   constructor(config?: Partial<LLMClassifierConfig>) {
     this.config = { ...DEFAULT_LLM_CONFIG, ...config };
+    if (this.config.client) {
+      this.client = this.config.client;
+      return;
+    }
     const key = process.env['DEEPSEEK_API_KEY'];
     if (!key) {
       throw new Error(
@@ -73,7 +88,17 @@ export class LLMFaultClassifier implements ILLMFaultClassifier {
           'Create a .env file with DEEPSEEK_API_KEY=sk-... or export it in your shell.',
       );
     }
-    this.apiKey = key;
+    this.client = createChatClient({
+      apiKey: key,
+      model: this.config.model,
+      endpoint: this.config.apiEndpoint,
+      maxTokens: this.config.maxTokens,
+      temperature: this.config.temperature,
+      timeoutMs: this.config.timeoutMs,
+      responseFormat: 'text',
+      // One billed attempt: this is a fallback classifier, not a measurement arm that may multiply spend.
+      maxAttempts: 1,
+    });
   }
 
   /**
@@ -260,37 +285,18 @@ export class LLMFaultClassifier implements ILLMFaultClassifier {
    * Call the DeepSeek API with a structured prompt.
    */
   private async callAPI(prompt: string): Promise<string> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.config.timeoutMs);
-
     try {
-      const response = await fetch(this.config.apiEndpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
-        },
-        body: JSON.stringify({
-          model: this.config.model,
-          messages: [{ role: 'user', content: prompt }],
-          max_tokens: this.config.maxTokens,
-          temperature: this.config.temperature,
-        }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => 'Unknown error');
-        throw new Error(`DeepSeek API error ${response.status}: ${errorText.slice(0, 200)}`);
+      // `responseFormat: 'text'` and the omission of `system` keep the request body byte-identical to the old
+      // bare-fetch path: a single user message, no `response_format` field, the configured model/temperature/cap.
+      const completion = await this.client.complete({ user: prompt });
+      return completion.text;
+    } catch (err: unknown) {
+      if (err instanceof ChatCompletionError) {
+        const where =
+          err.status !== null ? `DeepSeek API error ${err.status}: ${err.detail}` : err.detail;
+        throw new Error(where);
       }
-
-      const data = (await response.json()) as {
-        choices: ReadonlyArray<{ message: { content: string } }>;
-      };
-
-      return data.choices[0]?.message.content ?? '';
-    } finally {
-      clearTimeout(timeout);
+      throw err;
     }
   }
 

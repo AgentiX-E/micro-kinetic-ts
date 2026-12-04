@@ -9,6 +9,7 @@ export default defineConfig({
     alias: {
       '@agentix-e/micro-kinetic': resolve(__dirname, 'src/index.ts'),
       '@agentix-e/micro-kinetic-core': resolve(__dirname, '../core/src/index.ts'),
+      '@agentix-e/micro-kinetic-ai': resolve(__dirname, '../ai/src/index.ts'),
       '@agentix-e/micro-kinetic-tree': resolve(__dirname, '../tree/src/index.ts'),
       '@agentix-e/micro-kinetic-cutting': resolve(__dirname, '../cutting/src/index.ts'),
       '@agentix-e/micro-kinetic-noise': resolve(__dirname, '../noise/src/index.ts'),

@@ -13,6 +13,12 @@
  * Never hardcoded.  Never committed.  .env file is in .gitignore.
  */
 
+import {
+  ChatCompletionError,
+  createChatClient,
+  type ChatClient,
+} from '@agentix-e/micro-kinetic-ai';
+
 import type { RCAConfiguration } from './config-space.js';
 import type { SystemContext } from './types.js';
 
@@ -45,6 +51,11 @@ export interface LLMAdvisorOptions {
   readonly cacheTTL: number;
   /** Callback for progress logging (injectable for testing) */
   readonly onProgress?: (msg: string) => void;
+  /**
+   * Optional provider-agnostic chat client. When omitted, one is built from `DEEPSEEK_API_KEY` on the first call,
+   * pointing at `${apiBase}/chat/completions`. Injecting a client swaps the provider without changing this class.
+   */
+  readonly client?: ChatClient;
 }
 
 // ── Cache entry ──
@@ -149,13 +160,22 @@ export class LLMAdvisor {
       });
       return { ...result, fromCache: false };
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      // Keep the HTTP status and the response detail in the message the old bare-fetch path produced, so callers
+      // and the progress callback see the same information after routing through the shared transport.
+      const msg =
+        err instanceof ChatCompletionError
+          ? err.status !== null
+            ? `HTTP ${err.status}: ${err.detail}`
+            : `${err.message}: ${err.detail}`
+          : err instanceof Error
+            ? err.message
+            : String(err);
       this.options.onProgress?.(`LLM advisor error: ${msg}`);
       return this.uniformRank(candidates, `API error: ${msg}`);
     }
   }
 
-  /** Call the DeepSeek API */
+  /** Call the DeepSeek API through the provider-agnostic shared chat transport. */
   private async callLLM(
     history: readonly ExperimentRecord[],
     candidates: readonly RCAConfiguration[],
@@ -167,37 +187,22 @@ export class LLMAdvisor {
     }
 
     const userPrompt = this.buildPrompt(history, candidates, context);
-
-    const response = await fetch(`${this.options.apiBase}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
+    const client =
+      this.options.client ??
+      createChatClient({
+        apiKey,
         model: this.options.model,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: userPrompt },
-        ],
+        endpoint: `${this.options.apiBase}/chat/completions`,
         temperature: 0.3,
-        max_tokens: 1024,
-        response_format: { type: 'json_object' },
-      }),
-    });
+        maxTokens: 1024,
+        responseFormat: 'json',
+        // One billed attempt, matching the advisor's prior single-shot behaviour: an optimizer that is already
+        // over its call budget must not quietly multiply its spend through transport retries.
+        maxAttempts: 1,
+      });
 
-    if (!response.ok) {
-      const text = await response.text();
-      throw new Error(`HTTP ${response.status}: ${text.slice(0, 200)}`);
-    }
-
-    const data = (await response.json()) as {
-      readonly choices: readonly {
-        readonly message: { readonly content: string };
-      }[];
-    };
-
-    return this.parseResponse(data.choices[0]!.message.content, candidates.length);
+    const completion = await client.complete({ system: SYSTEM_PROMPT, user: userPrompt });
+    return this.parseResponse(completion.text, candidates.length);
   }
 
   /** Build the user prompt from experiment history and context */

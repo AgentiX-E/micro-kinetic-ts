@@ -394,3 +394,43 @@ describe('LLMAdvisor API path (controlled fetch)', () => {
     delete process.env.DEEPSEEK_API_KEY;
   });
 });
+
+describe('LLMAdvisor — provider-agnostic client seam', () => {
+  it('routes the ranking call through an injected ChatClient without touching global fetch', async () => {
+    // A provider swap (DeepSeek -> any OpenAI-compatible endpoint) must be a constructor choice, not a code edit.
+    // The injected client records the turn; global fetch is stubbed to throw so a bypass is caught immediately.
+    process.env.DEEPSEEK_API_KEY = 'test-key';
+    const seen: Array<{ system?: string; user: string }> = [];
+    const injected: import('@agentix-e/micro-kinetic-ai').ChatClient = {
+      model: 'replacement-provider',
+      endpoint: 'https://example.invalid/v1/chat/completions',
+      async complete(turn) {
+        seen.push({ system: turn.system, user: turn.user });
+        return {
+          text: JSON.stringify({ ranking: [0], reasoning: 'from injected provider', confidence: 0.6 }),
+          model: 'replacement-provider',
+          promptTokens: 1,
+          completionTokens: 1,
+          cacheHitTokens: 0,
+          cacheMissTokens: 1,
+          attempts: 1,
+        };
+      },
+    };
+    const fetchSpy = vi.fn(() => {
+      throw new Error('global fetch must not be used when a client is injected');
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const advisor = new LLMAdvisor({ client: injected });
+    const result = await advisor.rank([], [makeCfg()], makeCtx());
+
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.system).toContain('RCA (Root Cause Analysis) optimization advisor');
+    expect(seen[0]!.user).toContain('System context');
+    expect(result.reasoning).toBe('from injected provider');
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    delete process.env.DEEPSEEK_API_KEY;
+  });
+});

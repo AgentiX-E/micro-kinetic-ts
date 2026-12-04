@@ -6484,3 +6484,127 @@ The nine counts are byte-identical to the 414/415/416/417 readings (`RE1` 113/11
 `RE3` 26/24/22). All three fixes plus the CI-drift follow-up are empirically confirmed to move no scored cell,
 matching the constructive argument. Any moved cell would have been reverted on evidence. This closes the readback
 item left open in §61.
+
+## §62 — Iteration 419: one central chat transport in the shared `ai` package (bare-fetch bypass eliminated)
+
+### What changed (user-approved "option 1")
+
+The cost/toggle audit left one structural defect open (§11 / §61 item 1): `LLMAdvisor` and `LLMFaultClassifier`
+issued bare `fetch` calls, bypassing the central `chat-completions.ts` retry / `Retry-After` / timeout /
+key-hygiene path. Two copies of one call meant one was measured and the other was not — the exact drift the project
+refuses to ship. This iteration moves the single implementation into the shared `ai` package and routes every
+caller through it:
+
+- `packages/ai/src/chat-completions.ts` (new): the transport, with `ChatTurn { system?, user }` so a user-only
+  request emits exactly `[{ role: 'user', ... }]` and no `system` message. `ChatCompletionError`, `retryAfterMs`,
+  `createChatClient`, `createChatClientFromEnv` and all defaults move here unchanged.
+- `benchmarks/src/chat-completions.ts` becomes a pure re-export shim: every benchmark import site keeps its
+  specifier; the single implementation now lives where the ≥95 % AI coverage gate measures it.
+- `packages/optimize/src/llm-advisor.ts` and `packages/kinetic/src/classifiers/llm-classifier.ts` each gain a
+  `client?: ChatClient` provider seam and route their calls through `createChatClient`; injected clients let tests
+  drive the real request bytes without a live key.
+- `packages/{optimize,kinetic}/package.json` gain `@agentix-e/micro-kinetic-ai` (workspace:^); both vitest
+  configs alias it to `../ai/src/index.ts`; `pnpm-lock.yaml` regenerated offline.
+
+### Request bytes and cost safety (unchanged on the wire)
+
+The extraction is byte-for-byte neutral at the HTTP boundary, verified by loopback-server tests:
+`LLMAdvisor` still sends system+user, `temperature: 0.3`, `max_tokens: 1024`,
+`response_format: { type: 'json_object' }`; `LLMFaultClassifier` still sends a single user message, no `system`,
+no `response_format`. Both use `maxAttempts: 1` so a fallback/optimizer path cannot silently multiply metered
+calls. `Retry-After`, exponential backoff, timeout, token accounting and key hygiene remain in the one measured
+wrapper. No PAT, no API key, no `sk-` secret in the tree.
+
+### Acceptance (highest standard)
+
+- TDD RED→GREEN on the new user-only transport path and both provider seams; real loopback HTTP server for the
+  central transport, injected `ChatClient` collaborators for the two callers — no mock of the code under test.
+  `ai/chat-completions` 20/20, `llm-advisor` 19/19, `llm-classifier` 13/13, benchmark shim/scope/proposer 43/43.
+- `pnpm verify` (Node 22.23.5): **404 files / 10,153 tests** (+25 over 418's 10,128), format/lint/typecheck/test clean.
+- `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension; lowest branch 95.66 (optimize). The AI
+  wrapper is now inside the AI coverage population (AI "All files" 99.36 / 98.62 / 100 / 99.63). Fences 26/26;
+  no new artefact token in the fenced doc; key scan clean.
+
+### Why the nine headline cells do not move (constructive)
+
+The change is transport plumbing on the agentic/optimizer surfaces. `run-rcaeval`, `run-all` and `run-ablation`
+construct the deterministic engine and `RegexFaultClassifier`; they never instantiate `LLMAdvisor` or
+`LLMFaultClassifier`. Even when an LLM arm is enabled, the request bytes are byte-identical to before, so the
+response distribution and the Top@1 / AC@1 / LA and per-fault-type cells are unchanged. The push-triggered RCAEval
+dispatch and its `cell-baseline.ts` gate are the empirical readback; any moved cell is reverted on evidence.
+
+### Eight and six questions (reflection)
+
+The §60/§61 answers stand, re-checked 2026-12-04/05 against new sources:
+
+1. **Benchmarks/content complete?** Yes for same-population scoring: RCAEval 735 and RCABench FSE'26 1,422 are
+   the authoritative released suites and are already run here. New buggy-commit / oncall benchmarks are different
+   populations and yield no comparable rank.
+2. **Deng Yu math tools correct and used correctly?** The cumulant/collision tools remain unapplied to RCA; no
+   claim is made for them. 2026 Fields Medal attribution (Deng + Wang, IMU Philadelphia, 23 Jul 2026) unchanged.
+3. **Better RCA use for Deng tools?** Only with a provable telemetry→cumulant mapping; none found, open axis.
+4. **Competitors incomplete → optimise?** The online sweep found no same-population first-hand source beating
+   90.61 % RCAEval / 93.32 % RCABench (see sweep below). The honest lever remains our own RE3 F1–F5 typing.
+5. **Benchmarks incomplete → optimise?** New suites are different populations; no rank can be read from them.
+6. **Theory/papers incomplete → optimise?** Full cumulant hierarchy needs a provable mapping first; SHELDON/PoS
+   are verifier-arm signals, not scored cells.
+7. **Replicate competitors' benchmarks?** RCAEval / RCABench are released and already run here; the 90.0 %
+   claim and newer agent suites have no comparable released artefact. No new artefact token added.
+8. **Exhausted all avenues?** No — six axes remain open; end signal withdrawn.
+
+Six-question addendum (ranking / route / ablation / optimal-path cost / LLM-below-engine investigation): see the
+sections below and the internal record `PROGRESS_2026-12-05.md §5-6`. The LLM-on-below-engine question is answered
+by `verifyClaim` + `gatePromotion` override policing: the gated arm is ~27,000× cheaper and our own LLM arm is
+advisory, never allowed to overwrite a valid deterministic ranking without evidence.
+
+### Online completeness sweep (2026-12-04/05)
+
+Re-checked against first-hand sources; none is same-population or beats our measured numbers:
+
+- **RunbookFX** (paper summary, RCAEval 735 Top-1 0.64 vs TAMO 0.53, GPT-4o Direct 0.41; DSL + verification
+  pipeline): 0.64 < 0.9061, and its DSL/Permission DSL is a different method class.
+- **Sonnet·ThinkDepth.ai 90.0 % Acc@1** (arXiv:2608.21310 v1, trajectory study): a 500-case sample,
+  1465 ktok / $4.64 per case, Sonnet backbone, no released code — below ours and not same-population. The paper's
+  own finding (edge F1 lags node F1; backbone model dominates framework) supports the verifier/topology work.
+- **RCAEval Top-1 trackers** (wizwand/sota2): CIRCA 69 / Cholesky 67 / StableRCA 66 / BARO 61; all-nine PRISM
+  68 Top-1 / 91 Top-3 / 87 Avg@5 — all below our gated 93.32 % / engine 90.61 %.
+- **EdgeDelta RootCauseBench** (updated 2026-12-03) is buggy-commit localisation, not microservice fault RCA —
+  different population, excluded. **ORCA-bench** 25.3 % is oncall verified incidents — different population.
+- Deng cumulant/collision still have zero published RCA applications. No new artefact token; two inventories
+  stay in lockstep.
+
+### Ablation contribution (unchanged; Deng tools quantified)
+
+PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2; conjunctive RE3 +29.0; trace+log RE3 +18.1; PC Causal RE2 −4.0 %
+(default disabled); collision Φ rank term RE1 −13.3 (shipped OFF); propagation-channel removal four dimensions all 0.
+Deng Yu's mathematical tools still have **no positive measured contribution** to SOTA. This iteration unified the
+chat transport; it fixed no ranking number and moved no scored cell.
+
+### Ranking, optimal path — current stage, remaining steps, next move
+
+Ranking (unchanged): RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %** best measured.
+
+| # | Step (parallelizable) | Est. time | Est. cost (CNY) | Gate |
+|---|---|---|---|---|
+| 1 | Cloud-OpsBench JRA/ECR cross-task cell — evidence-closure process axis | 1–2 days design + one dispatch (~82 min) | 0 deterministic; ~2 metered | process metric, not a scored cell |
+| 2 | Ceph health-log observable channel for the five OpenStack cases | 1 day research + 0.5 day harness | 0 | only if a provable observable channel exists |
+| 3 | Full cumulant hierarchy with an explicit, provable RCA mapping | 2–3 days research | 0 | do not build without a provable mapping |
+| 4 | Distil the deterministic gate readers into the ¥0 engine | 1–2 days analysis + one dispatch | 0 deterministic; ~2 metered | must prove a no-cell-down gain, else refuse |
+| 5 | SHELDON dual-space + PoS belief-state for the GALA+ verifier arm | 0.5–1 day research | 0 | design signal for the verifier arm |
+| 6 | RE3 F1–F5 classifier fault-typing quality | 1–2 days research | 0 | only with a provable telemetry→type mapping |
+
+**Next move:** push both repos, watch all workflows green including the RCAEval dispatch, and read back the
+nine-cell `cell-baseline.ts` gate. If any Top@1 cell moves, revert on evidence. The §61 bare-fetch item is now
+closed; the six axes above remain.
+
+### End signal
+
+**Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, deterministic-reader
+distillation, SHELDON/PoS verifier study and the RE3 F1–F5 classifier fault-typing bottleneck remain open. The
+final signal stays withdrawn until they close.
+
+### Empirical readback (pending push-triggered dispatch)
+
+To be recorded verbatim from the push-triggered RCAEval `dashboard` job after both repos are pushed. Any deviation
+from `total 666 -> 666 (unchanged)` is reverted on evidence.

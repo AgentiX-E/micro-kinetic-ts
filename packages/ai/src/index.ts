@@ -16,6 +16,27 @@ export type {
   SingleEntityAlignmentResult,
 } from './interfaces/llm-provider.js';
 
+// ── Chat transport ──────────────────────────────────────
+// One provider-agnostic OpenAI-compatible chat-completions client shared by the measurement side (benchmarks) and
+// the product side (optimize's LLM advisor, kinetic's LLM fault classifier). Routing both sides through the same
+// retry / Retry-After / timeout / key-hygiene path is what keeps a bare `fetch` from bypassing central policy.
+export {
+  CHAT_KEY_VARIABLE,
+  ChatCompletionError,
+  DEFAULT_CHAT_ENDPOINT,
+  DEFAULT_CHAT_LIMITS,
+  createChatClient,
+  createChatClientFromEnv,
+  retryAfterMs,
+} from './chat-completions.js';
+
+export type {
+  ChatClient,
+  ChatClientOptions,
+  ChatCompletion,
+  ChatTurn,
+} from './chat-completions.js';
+
 // ── Providers ───────────────────────────────────────────
 export {
   DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
