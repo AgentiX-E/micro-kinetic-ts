@@ -6246,6 +6246,21 @@ error-path integrity defects; no ranking number moved.
 **Next move:** push both repos, watch all workflows green including the RCAEval dispatch, and read back the
 nine-cell `cell-baseline.ts` gate. If any Top@1 cell moves, revert on evidence.
 
+### Empirical readback (recorded 2026-12-04)
+
+The push-triggered dispatch for the iteration-416 commit (`ce294e48`, remote `ce294e48`) completed all six workflows
+green — `Push on master` (`47030106074`), `CI` (`47030107408`), `Release` (`47030107507`),
+`Benchmark — Cloud-OpsBench arms` (`47030107506`), `Benchmark — RCAEval Full Dataset` (`47030107386`) and
+`Cache — reclaim per-commit overlays` (`47261346527`). Within the RCAEval run, all ten jobs succeeded, and the
+`cell-baseline.ts` gate in the `dashboard` job (`144036319884`) recorded verbatim:
+
+> `cell-baseline: all nine cells match battery 45859433294 at 7b1d3e4f`
+> `total 666 -> 666 (unchanged)`
+
+The nine counts are byte-identical to the 414/415 readings
+(`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22). Both error-path fixes are therefore empirically confirmed to
+move no scored cell, matching the constructive argument above. Any moved cell would have been reverted on evidence.
+
 ### End signal
 
 **Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, SHELDON/PoS verifier study
