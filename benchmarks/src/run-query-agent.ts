@@ -103,6 +103,34 @@ interface Args {
   readonly evidenceOrder: 'none' | 'onset';
 }
 
+/**
+ * Every flag this runner reads. An unknown flag is refused below rather than silently ignored: a typo in
+ * `--certainty-floor` otherwise ran the full population at floor 0 while the dispatch declared a saving, and
+ * a typo in any arm switch silently measured the control under the arm's name. The set is the union of the
+ * `map.get(...)` and `number(...)` keys below; a new flag must be added here in the same commit that reads it.
+ */
+const KNOWN_FLAGS: ReadonlySet<string> = new Set([
+  'data-dir',
+  'verdicts',
+  'out',
+  'model',
+  'seed',
+  'fallback',
+  'gate',
+  'resolve',
+  'schedule',
+  'fleet-order',
+  'evidence-order',
+  'certainty-floor',
+  'sample-misses',
+  'sample-correct',
+  'concurrency',
+  'max-rounds',
+  'max-tool-calls',
+  'transcript-chars',
+  'result-chars',
+]);
+
 /** Read the flags this runner accepts, refusing an unknown one rather than ignoring it. */
 function parseArgs(argv: readonly string[]): Args {
   const map = new Map<string, string>();
@@ -110,6 +138,11 @@ function parseArgs(argv: readonly string[]): Args {
     const key = argv[index]!;
     if (!key.startsWith('--')) throw new Error(`unexpected argument: ${key}`);
     map.set(key.slice(2), argv[index + 1] ?? '');
+  }
+  // The other half of the docstring's promise: a flag nobody reads is a typo, and a typo in a price knob is
+  // a silently expensive run. Same known-set guard `run-cap-reading.ts` uses at its port.
+  for (const key of map.keys()) {
+    if (!KNOWN_FLAGS.has(key)) throw new Error(`unknown flag: --${key}`);
   }
   const number = (name: string, fallback: number): number => {
     const raw = map.get(name);

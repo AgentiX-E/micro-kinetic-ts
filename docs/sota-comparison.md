@@ -6382,3 +6382,63 @@ nine-cell `cell-baseline.ts` gate. If any Top@1 cell moves, revert on evidence.
 
 **Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, SHELDON/PoS verifier study
 and the RE3 F1–F5 classifier fault-typing bottleneck remain open. The final signal stays withdrawn until they close.
+
+## §61 — Iteration 418: four audit bugs fixed TDD-first (CLI flag refusal, failed-repair tokens, stale LLM cache, provenance); no scored cell moved
+
+### What was fixed
+
+**Real BUG 1 — an unknown CLI flag was silently ignored, so a typo in a cost knob billed the full population**
+(`benchmarks/src/run-query-agent.ts`). The parser's own docstring promised to refuse an unknown flag, but it only
+built a `Map` and never checked it for unconsumed keys. Reproduced through the real CLI: `--certainty-flooor 0.9`
+did not error — it ran at floor 0, skipping no cases and paying for the whole corpus, while the dispatch declared a
+saving. The same gap hid a typo in any arm switch (measuring the control under the arm's name). Fix: a `KNOWN_FLAGS`
+set of all 19 consumed keys and a known-set guard immediately after parsing — the same pattern `run-cap-reading.ts`
+uses at its port. Driven by a real child-process test (`query-agent-args.test.ts`): RED reached the API-key check
+with no refusal, GREEN refuses with `unknown flag: --certainty-flooor`.
+
+**Real BUG 2 — a failed repair call zeroed tokens already billed** (`benchmarks/src/agentic-proposer.ts`). Token
+totals were computed only after `repairSynthesis` returned; a transport failure in a repair call unwound to the catch,
+which wrote `promptTokens: 0 / completionTokens: 0`, erasing the whole case's spend. Reproduced with a scripted client
+whose first call bills 5,000/25 and returns a malformed reply while the repair call throws 503: the record and summary
+both showed 0. Fix: per-case `askPrompt`/`askCompletion` accumulators updated as soon as each `complete()` returns,
+used by the failure record; the running totals charge each case once (success via the repair driver's full total,
+failure via the accumulators). Two new RED→GREEN tests: single-billed-call (5,000 preserved) and multi-call
+(2,000 across two returned completions before a third throws).
+
+**Real BUG 3 — a stale LLM cache answer was silently discarded** (`packages/optimize/src/llm-advisor.ts`).
+`computeCacheKey` covered only serviceCount, graphDensity, traceCoverage, counts and a couple of history fields, but
+`buildPrompt` also renders `metricCV`, `maxDepth` and the candidate configs. Two different questions collided: the
+second `rank()` returned the first question's ranking as a cache hit, which the optimizer then discarded as out of
+range — silently skipping the LLM. Reproduced: two contexts differing only in `metricCV` produced one network call
+and a `fromCache: true` answer to the wrong question. Fix: key the cache on the full rendered prompt string, so a hit
+is served only for a byte-identical question. RED (1 call) → GREEN (2 calls, correct reasoning per question).
+
+The fourth audit item — `LLMAdvisor` and `LLMFaultClassifier` using bare `fetch` instead of the central wrapper — is
+recorded in §11 as the remaining item: routing them through `createChatClient` changes request bytes and must be
+measured on its own dispatch, not bundled with these correctness fixes.
+
+### Acceptance (highest standard)
+
+- TDD RED→GREEN on all three, with real fixtures and a real child-process CLI invocation — no mock of the code under
+  test. `query-agent-args` 2/2 (new file), `agentic-proposer` 21/21 (two new tests), `llm-advisor` 18/18 (one new test).
+- `pnpm verify` (Node 22.23.5): **403 files / 10,128 tests** (+5 over 417), format/lint/typecheck/test clean.
+- `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension, unchanged from 417. No new artefact token
+  introduced, so the two inventories stay in lockstep. Key scan clean — no PAT, no API key, no live `sk-` secret.
+
+### Why the nine headline cells do not move
+
+All four fixes are on the agentic/optimizer/CLI surfaces: none is instantiated by `run-rcaeval`, `run-all` or
+`run-ablation`, which construct the deterministic engine and the `RegexFaultClassifier`. Flag refusal changes only
+error handling at the CLI port; token accounting changes only the cost record; cache-key correction changes only
+which prompt text the optimizer sends to the LLM offline. Top@1 / AC@1 / LA and the per-fault-type cells are
+constructively unchanged. The push-triggered RCAEval dispatch and its `cell-baseline.ts` gate are the empirical
+readback; any moved cell is reverted on evidence.
+
+### Ranking, route and end signal
+
+Ranking unchanged: RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**. The completeness sweep and eight/six-question reflection
+from §60 stand (re-checked 2026-12-04; no same-population competitor beats our numbers, Deng tools still have no
+positive measured contribution). **Next move:** route the two bare-fetch LLM callers through the central wrapper on
+its own measured dispatch; then the six open axes from §60 remain. **End signal: withdrawn** until those and the §60
+axes close.

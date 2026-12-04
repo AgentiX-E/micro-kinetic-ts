@@ -156,11 +156,18 @@ export async function proposeClaims(
     asked += 1;
     let record: ClaimRecord;
     let madeRepairCalls = 0;
+    // Tokens billed for THIS case, accumulated from every call as soon as it returns. The first call's spend must
+    // survive a throw in a later repair call: the catch below writes these totals into the failure record, so a
+    // rate-limit failure on repair no longer erases the whole case's bill.
+    let askPrompt = 0;
+    let askCompletion = 0;
     try {
       const completion = await options.client.complete({
         system: prompt.system,
         user: prompt.user,
       });
+      askPrompt += completion.promptTokens;
+      askCompletion += completion.completionTokens;
       const model = completion.model === '' ? options.client.model : completion.model;
 
       // With the gate off, the path below is the original one call / one parse / one record. With it on, the same
@@ -172,9 +179,15 @@ export async function proposeClaims(
         ? await repairSynthesis(
             prompt,
             completion,
-            (turn) => {
+            async (turn) => {
               madeRepairCalls += 1;
-              return options.client.complete({ system: turn.system, user: turn.user });
+              const repairCompletion = await options.client.complete({
+                system: turn.system,
+                user: turn.user,
+              });
+              askPrompt += repairCompletion.promptTokens;
+              askCompletion += repairCompletion.completionTokens;
+              return repairCompletion;
             },
             { maxAttempts: gate.maxAttempts, maxClaims: eliminator.maxClaims },
           )
@@ -186,8 +199,6 @@ export async function proposeClaims(
       const why = result !== null ? result.why : ok !== null && !ok.ok ? ok.why : '';
       const spentPrompt = result?.promptTokens ?? completion.promptTokens;
       const spentCompletion = result?.completionTokens ?? completion.completionTokens;
-      promptTokens += spentPrompt;
-      completionTokens += spentCompletion;
 
       if (result !== null) {
         repairCalls += madeRepairCalls;
@@ -263,10 +274,15 @@ export async function proposeClaims(
             }
           : {}),
         ms: Date.now() - at,
-        promptTokens: 0,
-        completionTokens: 0,
+        promptTokens: askPrompt,
+        completionTokens: askCompletion,
       };
     }
+    // The running totals charge every successful case once (via the repair driver's total, which includes
+    // the first call) and every failed case once (via the per-call accumulators). No double count: a case
+    // takes one branch or the other.
+    promptTokens += record.promptTokens;
+    completionTokens += record.completionTokens;
     options.onRecord(record);
     done += 1;
     options.onProgress?.(done, total);

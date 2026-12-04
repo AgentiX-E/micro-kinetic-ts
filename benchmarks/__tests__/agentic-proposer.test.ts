@@ -311,6 +311,53 @@ describe('proposeClaims — gated synthesis repair', () => {
     expect(records[0]!.malformed).toBe('the reply is not JSON');
   });
 
+  it('keeps tokens already billed when a repair call throws (iteration 418)', async () => {
+    // The first call bills tokens and returns a malformed reply; with the gate on, the pure repair driver
+    // makes a second call that throws 503. The old catch wrote promptTokens: 0 / completionTokens: 0,
+    // erasing the whole case's spend — a later rate-limit failure made the bill look free.
+    const client = new ScriptedClient(
+      (_user, index) =>
+        index === 0
+          ? 'The source is ts-auth-service.'
+          : new ChatCompletionError('the endpoint answered 503', 503, 'busy', 4),
+      { promptTokens: 5000, completionTokens: 25 },
+    );
+    const { records, onRecord } = sink();
+    const summary = await proposeClaims([headroomCase('a')], {
+      client,
+      onRecord,
+      repair: { enabled: true, maxAttempts: 2 },
+    });
+    expect(client.asked).toHaveLength(2);
+    expect(summary.unreadable).toBe(1);
+    // Only the first call returned a completion (5000/25); the repair call threw and billed nothing observable.
+    // The old catch wrote 0 and erased even that first call's spend.
+    expect(records[0]!.promptTokens).toBe(5000);
+    expect(records[0]!.completionTokens).toBe(25);
+    expect(summary.promptTokens).toBe(5000);
+  });
+
+  it('accumulates a completed repair turn before a later repair throws (iteration 418)', async () => {
+    // First call malformed, first repair also malformed (both bill and return), second repair throws.
+    // Every RETURNED completion's tokens must survive the failure record.
+    const client = new ScriptedClient(
+      (_user, index) =>
+        index < 2
+          ? 'The source is ts-auth-service.'
+          : new ChatCompletionError('the endpoint answered 503', 503, 'busy', 4),
+      { promptTokens: 1000, completionTokens: 5 },
+    );
+    const { records, onRecord } = sink();
+    await proposeClaims([headroomCase('a')], {
+      client,
+      onRecord,
+      repair: { enabled: true, maxAttempts: 3 },
+    });
+    expect(client.asked).toHaveLength(3);
+    expect(records[0]!.promptTokens).toBe(2000);
+    expect(records[0]!.completionTokens).toBe(10);
+  });
+
   it('repairs a malformed reply into a claim when the gate is on', async () => {
     const client = new ScriptedClient((_user, index) =>
       index === 0 ? 'The source is ts-auth-service.' : VERIFIABLE,

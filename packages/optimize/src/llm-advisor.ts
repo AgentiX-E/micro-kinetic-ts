@@ -284,22 +284,21 @@ export class LLMAdvisor {
     };
   }
 
-  /** Simple cache key from input state */
+  /**
+   * Cache key derived from the FULL rendered prompt.
+   *
+   * The previous key covered only serviceCount, graphDensity, traceCoverage, counts and a couple of
+   * history fields — but `buildPrompt` also renders `metricCV`, `maxDepth`, the candidate configurations
+   * and several history fields. Two different questions could share a key: the second `rank()` returned the
+   * first question's ranking as a cache hit, and the optimizer then discarded it as out of range, silently
+   * skipping the LLM. Keying on the exact string sent as the user message makes the cache a function of what
+   * the model actually sees, so a hit is only served for a byte-identical question.
+   */
   private computeCacheKey(
     history: readonly ExperimentRecord[],
     candidates: readonly RCAConfiguration[],
     context: SystemContext,
   ): string {
-    const parts = [
-      `n=${context.serviceCount}`,
-      `d=${context.graphDensity.toFixed(3)}`,
-      `tc=${context.traceCoverage.toFixed(2)}`,
-      `h=${history.length}`,
-      `c=${candidates.length}`,
-    ];
-    for (const h of history) {
-      parts.push(`${h.config.continuous.decayAlpha.toFixed(2)}_${h.accuracy.toFixed(3)}`);
-    }
-    return parts.join('|');
+    return this.buildPrompt(history, candidates, context);
   }
 }

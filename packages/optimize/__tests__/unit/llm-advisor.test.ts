@@ -212,6 +212,39 @@ describe('LLMAdvisor API path (controlled fetch)', () => {
     delete process.env.DEEPSEEK_API_KEY;
   });
 
+  it('does not reuse a cached answer when a prompt field other than n/d/tc changed (iteration 418)', async () => {
+    // The old cache key covered only serviceCount, graphDensity, traceCoverage, history count and
+    // decayAlpha/accuracy. `metricCV`, `maxDepth` and the candidate configs are all rendered into the
+    // prompt but were absent from the key: two different questions collided, the second reply was a
+    // cached answer to the first, and the optimizer then discarded it as out of range. Fix: key on the
+    // rendered prompt itself.
+    process.env.DEEPSEEK_API_KEY = 'test-key';
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          completionBody(JSON.stringify({ ranking: [1, 0], reasoning: 'cv-low', confidence: 0.8 })),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          completionBody(JSON.stringify({ ranking: [0, 1], reasoning: 'cv-high', confidence: 0.7 })),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+
+    const advisor = new LLMAdvisor({ cacheTTL: 60_000, maxCallsPerCycle: 5 });
+    const candidates = [makeCfg(), makeCfg({ decayAlpha: 0.9 })];
+    const r1 = await advisor.rank([], candidates, makeCtx({ metricCV: 0.1 }));
+    const r2 = await advisor.rank([], candidates, makeCtx({ metricCV: 9.9 }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(r1.fromCache).toBe(false);
+    expect(r2.fromCache).toBe(false);
+    expect(r2.reasoning).toBe('cv-high');
+  });
+
   it('serves a cache hit without a second network call', async () => {
     process.env.DEEPSEEK_API_KEY = 'test-key';
     const fetchMock = stubFetch(
