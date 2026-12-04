@@ -150,6 +150,13 @@ export interface TimeSeriesFeatures {
   readonly hasBurst: boolean;
   /** Autocorrelation at lag-1 (periodicity detection). */
   readonly autocorrelationLag1: number;
+  /**
+   * Lag-1 autocorrelation measured on the LINEARLY DETRENDED series. Raw lag-1 autocorrelation of a
+   * monotone ramp is ~1 purely because consecutive samples are close, not because the signal
+   * oscillates; a rule that reads autocorrelation as PERIODICITY must use this trend-free value,
+   * so a memory-leak ramp reads ~0 while a genuine oscillation stays high.
+   */
+  readonly detrendedAutocorrelation: number;
 }
 
 // ── LLM Classifier — Specialized Interface ────────────────

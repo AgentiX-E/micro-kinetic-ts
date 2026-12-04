@@ -158,6 +158,23 @@ function assertRates(rates: TokenRates): void {
 }
 
 /**
+ * Convert an artifact cell to a number WITHOUT collapsing a JSON `null` to zero.
+ *
+ * `Number(null)` is 0, so `engineMargin: Number(parsed['engineMargin'])` read a case whose margin was
+ * unmeasured (an explicit `null`) as a measured zero-margin case — changing `ruleEdges.destroys` and
+ * the loss-free floor. An absent cell stays absent at the call site; a present null stays null here,
+ * so "never recorded", "recorded as unmeasured" and "measured zero" remain three different answers.
+ * Non-null values keep `Number`'s existing parsing (including numeric strings).
+ *
+ * @param value - The parsed JSON cell.
+ * @returns `null` for null/undefined, otherwise the numeric value.
+ */
+export function nullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  return Number(value);
+}
+
+/**
  * The report's order: cost descending, then the stratum's own name.
  *
  * Code-unit order and **not** `localeCompare`, which answers from ICU and the active locale — the same artifact would

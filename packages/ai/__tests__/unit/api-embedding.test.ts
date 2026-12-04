@@ -364,6 +364,75 @@ describe('ApiEmbeddingProvider', () => {
       expect(result.vectors).toHaveLength(1);
     });
 
+    it('should honour Retry-After on a 429 instead of using only exponential backoff (iteration 417)', async () => {
+      // A 429 with `Retry-After: 2` advises a 2 s wait. The old code slept only the exponential
+      // backoff (initialDelayMs 10 -> 10 ms), so it retried three times in ~20 ms and hammered a
+      // quota-limited endpoint — three billed attempts inside the window the server asked us to
+      // wait. The central chat wrapper already honours the header; embedding must match it.
+      const sleeps: number[] = [];
+      let callCount = 0;
+      const mockFetch = vi.fn().mockImplementation(() => {
+        callCount++;
+        if (callCount === 1) {
+          return Promise.resolve(
+            new Response('Rate limited', {
+              status: 429,
+              headers: { 'Retry-After': '2' },
+            }),
+          );
+        }
+        return Promise.resolve(jsonResponse(mockEmbeddingResponse([[1, 0, 0, 0]])));
+      });
+
+      const p = new ApiEmbeddingProvider({
+        ...DIM_4_CONFIG,
+        retry: {
+          maxAttempts: 3,
+          initialDelayMs: 10,
+          backoffMultiplier: 2.0,
+          retryableStatuses: [429],
+        },
+      });
+      p._setFetch(mockFetch);
+      p._setSleep(async (ms: number) => {
+        sleeps.push(ms);
+      });
+
+      const result = await p.embed(['service-a']);
+      expect(callCount).toBe(2);
+      expect(sleeps).toHaveLength(1);
+      // The advised 2000 ms must dominate the 10 ms backoff.
+      expect(sleeps[0]).toBeGreaterThanOrEqual(2000);
+      expect(result.vectors).toHaveLength(1);
+    });
+
+    it('should use exponential backoff when a 429 carries no Retry-After', async () => {
+      const sleeps: number[] = [];
+      let callCount = 0;
+      const mockFetch = vi.fn().mockImplementation(() => {
+        callCount++;
+        if (callCount === 1) {
+          return Promise.resolve(new Response('Rate limited', { status: 429 }));
+        }
+        return Promise.resolve(jsonResponse(mockEmbeddingResponse([[1, 0, 0, 0]])));
+      });
+      const p = new ApiEmbeddingProvider({
+        ...DIM_4_CONFIG,
+        retry: {
+          maxAttempts: 3,
+          initialDelayMs: 10,
+          backoffMultiplier: 2.0,
+          retryableStatuses: [429],
+        },
+      });
+      p._setFetch(mockFetch);
+      p._setSleep(async (ms: number) => {
+        sleeps.push(ms);
+      });
+      await p.embed(['service-a']);
+      expect(sleeps).toEqual([10]);
+    });
+
     it('should throw after exhausting retries', async () => {
       const mockFetch = vi.fn().mockResolvedValue(new Response('Server error', { status: 502 }));
 

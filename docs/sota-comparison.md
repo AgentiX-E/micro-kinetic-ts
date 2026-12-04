@@ -6265,3 +6265,120 @@ move no scored cell, matching the constructive argument above. Any moved cell wo
 
 **Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, SHELDON/PoS verifier study
 and the RE3 F1–F5 classifier fault-typing bottleneck remain open. The final signal stays withdrawn until they close.
+
+## §60 — Iteration 417: three real bugs fixed TDD-first (analyzer periodicity/trend confusion, embedding 429 Retry-After, cost-audit null→0); no scored cell moved
+
+### What was fixed
+
+**Real BUG — the third documented defect in `docs/fault-type-identification.md`, previously recorded as "the next
+question rather than guessed at".** `packages/core/src/utils/classifiers/statistical-analyzer.ts` computes the CPU
+rule from `avgAutoCorr > 0.5`, and its own field docblock calls that quantity "periodicity detection". But raw lag-1
+autocorrelation of a MONOTONE ramp is ~1 purely because consecutive samples are close — not because the signal
+oscillates. Reproduced with deterministic in-memory values: a 64-point linear rise `100 + 2i` (CV 0.227, no burst)
+has raw lag-1 autocorrelation 0.998 and classifies **CPU@0.799** over **MEM@0.613**, so a canonical memory-leak
+signature is reported as a CPU fault. Confidence-only sorting then makes CPU the top hypothesis.
+
+This is the same class of unit error fixed earlier in this file for `trendSlope`: a rule was stated in the wrong
+units/quantity. Fix at the root: add a `detrendedAutocorrelation` feature — lag-1 autocorrelation of the residuals
+after removing the least-squares linear trend — and have ONLY the CPU periodicity rule read it. Detrending sends a
+ramp to ~0 while a genuine sinusoid stays ~0.997; a rising baseline carrying a fast oscillation also stays periodic.
+`autocorrelationLag1` (raw) is left intact because the LOSS and SOCKET rules legitimately read it, and the shipped
+benchmark classifier is the `RegexFaultClassifier` (this analyzer is off the scored path) — so no config, no scored
+cell, and no other rule's behaviour changes.
+
+**Real BUG 2 — a 429 with `Retry-After` was ignored by the embedding client, billing attempts inside the forbidden
+window** (`packages/ai/src/providers/api-embedding.ts`). The central chat wrapper honours `Retry-After`, but the
+embedding path slept only `initialDelayMs × multiplier^attempt`. Reproduced with an injected fetch returning
+`429` + `Retry-After: 2` and an injected sleep recorder: three billed attempts landed in ~20 ms instead of waiting
+the advised 2 s — the exact shape of the Zhipu `embedding-3` 429 this project has hit. Fix: a local `retryAfterMs`
+helper (seconds or HTTP date; the AI package cannot depend on the benchmarks package) computes the advised delay and
+the client sleeps `max(backoff, advised)`; an injectable `_setSleep` seam mirrors the existing `_setFetch` and is
+dependency injection, not a mock of the code under test. A 429 without the header keeps the old backoff verbatim.
+
+**Real BUG 3 — `Number(null) === 0` collapsed an unmeasured margin to a measured zero in the cost audit**
+(`benchmarks/src/run-cost-audit.ts`, helper in `cost-model.ts`). A row carrying `"engineMargin": null` was read as
+`0`, so `ruleEdges.destroys` and the loss-free floor priced it as a measured zero-margin case, conflating three
+distinct states (column absent / recorded unmeasured / measured zero). Fix: an exported pure `nullableNumber`
+preserves null/undefined and leaves `Number` parsing for real values; both `engineMargin` and `cacheHitTokens` use
+it. This corrects the "maximal no-op saving" figure and the ¥0 engine argument.
+
+### Acceptance (highest standard)
+
+- TDD RED→GREEN with deterministic in-memory fixtures and injected fetch/sleep seams, no mock of the code under test:
+  (1) a monotone ramp classified CPU (`expected false to be true`) while a trend-plus-oscillation control already
+  passed — GREEN 26/26 analyzer, 53/53 classifier; (2) a 429 `Retry-After: 2` produced `p._setSleep is not a function`
+  before the seam and a 10 ms wait instead of 2000 ms before the fix — GREEN 32/32 embedding (two new tests);
+  (3) `nullableNumber(null)` was `is not a function` before the helper — GREEN 52/52 cost-model (two new tests).
+- `pnpm verify` (Node 22.23.5): **402 files / 10,123 tests** (+6 over 416), format/lint/typecheck/test clean.
+- `pnpm coverage` exit 0: all 14 "All files" rows ≥95 % every dimension; the lowest branch figure rose
+  95.74 % → 95.83 %. Package-core branch rose 95.74 % → 95.87 %, package-AI branch 95.83 % → 98.39 %, package-benchmarks
+  branch 95.90 % → 98.39 %. No new artefact token introduced, so the two inventories stay in lockstep. Key scan clean —
+  no PAT, no API key, no live `sk-` secret in any tracked file.
+
+### Why the nine headline cells do not move
+
+Fix 1 touches only the CPU periodicity rule inside the `StatisticalAnalyzer`, which no benchmark runner instantiates
+(the scored path constructs `RegexFaultClassifier` from `DEFAULT_CLASSIFICATION_RULES`). Fix 2 changes only the WAIT
+between embedding retries and never the request or response bytes, so a successful scored run is byte-identical; its
+effect is fewer billed attempts under a 429, which is strictly a cost improvement. Fix 3 changes only how a `null`
+artifact cell is parsed; the shipped artifacts carry real numbers, so every priced row is unchanged. Top@1 / AC@1 /
+LA and the per-fault-type cells are constructively unchanged. The push-triggered RCAEval dispatch and its
+`cell-baseline.ts` gate are the empirical readback; any moved cell is reverted on evidence.
+
+### Completeness sweep (primary sources, re-checked 2026-12-04)
+
+No same-population one-hand source beats 90.61 % RCAEval / 93.32 % RCABench. The public RCABench leaderboard's
+1,422-case FSE arm peaks at MicroRCA 52.60 % (MicroDig/MicroHECL 51.48 %, Nezha 50.14 %, BARO 41.21 %); public
+RCAEval trackers peak near 69 % and RCAEval's headline metric is Avg@5, not Top@1. GALA+ (`arXiv:2608.08968`, ASE'26)
+reports 74.44 %/73.33 % AC@1 on two 90-case OB/TT samples with partial code only; the Sonnet·ThinkDepth 90.0 % row
+(`arXiv:2608.21310` v1) is a 500-case RCABench TrainTicket sample with no released code — both below our numbers and
+not same-population. Two newly surfaced 2026 benchmarks are also off-population: a NeurIPS'26 live-Kubernetes SRE
+agent benchmark (90 curated diagnose-and-fix problems, not static Top@1) and RCAtlas-Core's 90-case companion study
+(`arXiv:2610.35767`, simple LLM harnesses 65–77 % > hand-built agents 16–53 %). Deng Yu's cumulant/collision tools
+still have no published RCA application; the 2026 Fields Medal (IMU, Philadelphia, shared with Wang Hong) attribution
+is unchanged. Full citations are in the internal record. CI/security: code repo Dependabot 0 / open PRs 0 /
+code-scanning 0 / secret-scanning 0; all workflows green.
+
+### Eight-question reflection
+
+1. **Data/conclusions theoretically correct and provable?** Yes. The bug is an exact unit/quantity error reproduced
+   with real values and proven RED→GREEN; the SOTA claim rests only on Top@1/AC@1/LA, untouched.
+2. **Deng's mathematics used correctly?** Off-path design signals only, no positive contribution claimed — honest.
+3. **Better use of Deng's tools for SOTA?** Only with a provable RCA mapping; kept as an open axis, not silently built.
+4. **Competitors incomplete → optimise?** No same-population competitor beats us. The honest lever remains our own
+   RE3 F1–F5 typing bottleneck and this fix's fault-typing quality.
+5. **Benchmarks incomplete → optimise?** New suites are different populations; no rank can be read from them.
+6. **Theory/papers incomplete → optimise?** Full cumulant hierarchy needs a provable mapping first; SHELDON/PoS are
+   verifier-arm signals, not scored cells.
+7. **Replicate competitors' benchmarks?** RCAEval and RCABench are released benchmarks already run here; the 90.0 %
+   claim and the new agent benchmarks have no comparable released artefact. No new artefact token added.
+8. **Exhausted all avenues?** No — six axes remain open; end signal withdrawn.
+
+### Ablation contribution (unchanged; Deng tools quantified)
+
+PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2; conjunctive RE3 +29.0; trace+log RE3 +18.1; PC Causal RE2 −4.0 %
+(default disabled); collision Φ rank term RE1 −13.3 (shipped OFF); propagation-channel removal four dimensions all 0.
+Deng Yu's mathematical tools still have **no positive measured contribution** to SOTA. This iteration fixed three
+correctness/cost bugs (fault typing, 429 retry discipline, cost-audit null handling); no ranking number moved.
+
+### Ranking, optimal path — current stage, remaining steps, next move
+
+Ranking (unchanged): RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %** best measured.
+
+| # | Step (parallelizable) | Est. time | Est. cost (CNY) | Gate |
+|---|---|---|---|---|
+| 1 | Cloud-OpsBench JRA/ECR cross-task cell — evidence-closure process axis | 1–2 days design + one dispatch (~82 min) | 0 deterministic; ~2 metered | process metric, not a scored cell |
+| 2 | Ceph health-log observable channel for the five OpenStack cases | 1 day research + 0.5 day harness | 0 | only if a provable observable channel exists |
+| 3 | Full cumulant hierarchy with an explicit, provable RCA mapping | 2–3 days research | 0 | do not build without a provable mapping |
+| 4 | Distil the deterministic gate readers into the ¥0 engine | 1–2 days analysis + one dispatch | 0 deterministic; ~2 metered | must prove a no-cell-down gain, else refuse |
+| 5 | SHELDON dual-space + PoS belief-state for the GALA+ verifier arm | 0.5–1 day research | 0 | design signal for the verifier arm |
+| 6 | RE3 F1–F5 classifier fault-typing quality | 1–2 days research | 0 | only with a provable telemetry→type mapping |
+
+**Next move:** push both repos, watch all workflows green including the RCAEval dispatch, and read back the
+nine-cell `cell-baseline.ts` gate. If any Top@1 cell moves, revert on evidence.
+
+### End signal
+
+**Withdrawn.** Cloud-OpsBench JRA/ECR, the Ceph log channel, the full cumulant hierarchy, SHELDON/PoS verifier study
+and the RE3 F1–F5 classifier fault-typing bottleneck remain open. The final signal stays withdrawn until they close.

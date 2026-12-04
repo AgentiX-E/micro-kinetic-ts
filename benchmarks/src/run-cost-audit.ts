@@ -29,6 +29,7 @@ import {
   auditCost,
   distinctFloors,
   lossFreeFloor,
+  nullableNumber,
   ruleEdges,
   skipAt,
   type CostRow,
@@ -111,12 +112,12 @@ function readRows(path: string): CostRow[] {
       // Left ABSENT when the artifact does not carry it, so `cost-model` can tell a file written before the column
       // existed from one that carries it and a null — two answers that price very differently.
       ...(Object.hasOwn(parsed, 'engineMargin')
-        ? { engineMargin: Number(parsed['engineMargin']) }
+        ? { engineMargin: nullableNumber(parsed['engineMargin']) }
         : {}),
-      // Same rule as `engineMargin`: absent stays absent, so the audit can tell a file that never recorded the cache
-      // from one that recorded a zero.
+      // Same rule as `engineMargin`: absent stays absent, a present null stays null (`Number(null)` is 0, which
+      // would price an unmeasured cache column as a measured zero), so the audit can tell all three apart.
       ...(Object.hasOwn(parsed, 'cacheHitTokens')
-        ? { cacheHitTokens: Number(parsed['cacheHitTokens']) }
+        ? { cacheHitTokens: nullableNumber(parsed['cacheHitTokens']) }
         : {}),
       truth: Array.isArray(parsed['truth']) ? (parsed['truth'] as string[]) : [],
     });

@@ -7,6 +7,7 @@ import {
   costOf,
   distinctFloors,
   lossFreeFloor,
+  nullableNumber,
   ruleEdges,
   skipAt,
   type CostRow,
@@ -539,5 +540,23 @@ describe('the cache, which is 81 % of the tokens and 7 % of the bill', () => {
     ]);
     expect(audit.cacheHitTokens).toBe(10);
     expect(audit.cacheHitShare).toBeCloseTo(1, 9);
+  });
+});
+
+describe('nullableNumber (iteration 417)', () => {
+  it('keeps a JSON null as null instead of Number(null) === 0', () => {
+    // `run-cost-audit` wrote `engineMargin: Number(parsed['engineMargin'])`; an artifact row carrying
+    // `"engineMargin": null` (a case whose margin was unmeasured) was silently read as 0, so
+    // `ruleEdges.destroys` and the loss-free floor priced it as a measured zero margin. A file that
+    // never recorded the column and a file that recorded null must stay distinct from a real 0.
+    expect(nullableNumber(null)).toBeNull();
+    expect(nullableNumber(undefined)).toBeNull();
+  });
+
+  it('parses real numbers and numeric strings unchanged', () => {
+    expect(nullableNumber(0)).toBe(0);
+    expect(nullableNumber(0.1)).toBeCloseTo(0.1, 9);
+    expect(nullableNumber('0.25')).toBeCloseTo(0.25, 9);
+    expect(nullableNumber(5000)).toBe(5000);
   });
 });

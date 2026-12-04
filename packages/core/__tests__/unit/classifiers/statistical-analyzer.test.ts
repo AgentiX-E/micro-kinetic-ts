@@ -147,6 +147,35 @@ describe('StatisticalAnalyzer', () => {
       expect(result.some((h) => h.category === 'CPU')).toBe(true);
     });
 
+    it('should NOT classify a monotone memory-leak ramp as CPU when trend inflates raw autocorrelation', () => {
+      // A monotone linear rise is the canonical MEM (memory-leak) signature: low CV, no burst.
+      // Its RAW lag-1 autocorrelation is ~0.998 purely because consecutive samples are close,
+      // not because it oscillates. The CPU rule reads autocorrelation as PERIODICITY, so it must
+      // use the detrended signal; otherwise CPU@0.799 outranks the correct MEM@0.613 and a leak
+      // is reported as a CPU fault. Regression for the third documented defect in
+      // docs/fault-type-identification.md.
+      const values: number[] = [];
+      for (let i = 0; i < 64; i++) {
+        values.push(100 + i * 2);
+      }
+      const series = [makeSeries('mem_bytes', values)];
+      const result = c.classify(series, makeContext());
+      expect(result.some((h) => h.category === 'CPU')).toBe(false);
+      expect(result[0]!.category).toBe('MEM');
+    });
+
+    it('should still classify a trend PLUS genuine oscillation as CPU', () => {
+      // Detrending must not destroy real periodicity: a rising baseline carrying a fast,
+      // symmetric oscillation stays periodic after the trend is removed and remains CPU.
+      const values: number[] = [];
+      for (let i = 0; i < 100; i++) {
+        values.push(100 + i * 0.1 + 10 * Math.sin(i * 0.9));
+      }
+      const series = [makeSeries('cpu', values)];
+      const result = c.classify(series, makeContext());
+      expect(result.some((h) => h.category === 'CPU')).toBe(true);
+    });
+
     it('should classify DELAY from trend with moderate CV', () => {
       const values: number[] = [];
       for (let i = 0; i < 20; i++) {

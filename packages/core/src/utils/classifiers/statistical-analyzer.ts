@@ -82,6 +82,12 @@ export class StatisticalAnalyzer implements IStatisticalAnalyzer {
     const hasBurst = features.some((f) => f.hasBurst);
     const avgCV = features.reduce((s, f) => s + f.coefficientOfVariation, 0) / features.length;
     const avgAutoCorr = features.reduce((s, f) => s + f.autocorrelationLag1, 0) / features.length;
+    // PERIODICITY must be measured on the detrended series. A monotone memory-leak ramp has raw
+    // lag-1 autocorrelation ~1 (consecutive samples are close) but zero periodicity; using the raw
+    // value here let CPU@0.799 outrank MEM@0.613 and reported a leak as a CPU fault. The detrended
+    // value drops a ramp to ~0 while preserving a genuine oscillation (sinusoid stays ~1).
+    const avgDetrendedAutoCorr =
+      features.reduce((s, f) => s + f.detrendedAutocorrelation, 0) / features.length;
     const trendStrength =
       features.reduce((s, f) => s + Math.abs(f.trendSlope), 0) / features.length;
 
@@ -109,14 +115,17 @@ export class StatisticalAnalyzer implements IStatisticalAnalyzer {
       });
     }
 
-    // ── CPU pattern: high autocorrelation (periodicity) ────
-    if (avgAutoCorr > 0.5 && !hasBurst) {
+    // ── CPU pattern: high DETRENDED autocorrelation (periodicity) ────
+    if (avgDetrendedAutoCorr > 0.5 && !hasBurst) {
       hypotheses.push({
         category: 'CPU',
-        confidence: Math.min(0.8, avgAutoCorr * 0.8),
-        evidence: [`High autocorrelation: ${avgAutoCorr.toFixed(3)}`, 'Periodic pattern preserved'],
+        confidence: Math.min(0.8, avgDetrendedAutoCorr * 0.8),
+        evidence: [
+          `High detrended autocorrelation: ${avgDetrendedAutoCorr.toFixed(3)}`,
+          'Periodic pattern preserved',
+        ],
         method: 'statistical',
-        severity: avgAutoCorr > 0.8 ? 'critical' : 'major',
+        severity: avgDetrendedAutoCorr > 0.8 ? 'critical' : 'major',
       });
     }
 
@@ -209,6 +218,7 @@ export class StatisticalAnalyzer implements IStatisticalAnalyzer {
         isMonotonicIncreasing: false,
         hasBurst: false,
         autocorrelationLag1: 0,
+        detrendedAutocorrelation: this.detrendedLag1Autocorrelation(series.values),
       };
     }
 
@@ -270,6 +280,7 @@ export class StatisticalAnalyzer implements IStatisticalAnalyzer {
       autoDen += d0 * d0;
     }
     const autocorrelationLag1 = autoDen !== 0 ? autoNum / autoDen : 0;
+    const detrendedAutocorrelation = this.detrendedLag1Autocorrelation(series.values);
 
     return {
       mean,
@@ -281,7 +292,61 @@ export class StatisticalAnalyzer implements IStatisticalAnalyzer {
       isMonotonicIncreasing,
       hasBurst,
       autocorrelationLag1,
+      detrendedAutocorrelation,
     };
+  }
+
+  /**
+   * Lag-1 autocorrelation of the residuals after removing the series' least-squares linear trend.
+   *
+   * Raw lag-1 autocorrelation conflates "consecutive samples are close" with "the signal
+   * oscillates". A monotone ramp has raw autocorrelation ~1 but zero periodicity, so a PERIODICITY
+   * rule reading the raw value reports a memory leak as CPU. Subtracting the fitted line first
+   * leaves only the oscillation: a ramp's residual is flat (autocorrelation ~0), while a genuine
+   * sinusoid keeps its ~1. The estimator is O(n) and uses the same arithmetic as the raw value.
+   *
+   * @param values - The series values; callers guarantee length >= 2.
+   * @returns The detrended lag-1 autocorrelation, or 0 when the residual has no variance.
+   */
+  private detrendedLag1Autocorrelation(values: Float64Array): number {
+    const n = values.length;
+    if (n < 2) return 0;
+
+    // Least-squares fit y = a + b*i over the FULL window.
+    let sx = 0;
+    let sy = 0;
+    for (let i = 0; i < n; i++) {
+      sx += i;
+      sy += values[i]!;
+    }
+    const xMean = sx / n;
+    const yMean = sy / n;
+    let sxx = 0;
+    let sxy = 0;
+    for (let i = 0; i < n; i++) {
+      const dx = i - xMean;
+      sxx += dx * dx;
+      sxy += dx * (values[i]! - yMean);
+    }
+    const slope = sxx !== 0 ? sxy / sxx : 0;
+
+    // Residuals about the fit, then the same lag-1 estimator used for the raw value.
+    let residualMean = 0;
+    for (let i = 0; i < n; i++) {
+      residualMean += values[i]! - (yMean + slope * (i - xMean));
+    }
+    residualMean /= n;
+
+    let num = 0;
+    let den = 0;
+    let prev = values[0]! - (yMean + slope * (0 - xMean)) - residualMean;
+    for (let i = 1; i < n; i++) {
+      const current = values[i]! - (yMean + slope * (i - xMean)) - residualMean;
+      num += current * prev;
+      den += prev * prev;
+      prev = current;
+    }
+    return den !== 0 ? num / den : 0;
   }
 
   // ── Helpers ─────────────────────────────────────────────
@@ -297,6 +362,7 @@ export class StatisticalAnalyzer implements IStatisticalAnalyzer {
       isMonotonicIncreasing: false,
       hasBurst: false,
       autocorrelationLag1: 0,
+      detrendedAutocorrelation: 0,
     };
   }
 

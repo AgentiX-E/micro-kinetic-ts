@@ -69,6 +69,12 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
   private _fetch: typeof fetch = globalThis.fetch;
 
   /**
+   * Injectable sleep for backoff/retry-after waits. Defaults to a real timer; tests replace it to
+   * record delays without waiting (same seam pattern as `_fetch`, not a mock of this provider).
+   */
+  private _sleep: (ms: number) => Promise<void> = sleep;
+
+  /**
    * @param input - Partial config with endpoint, model, and dimension required.
    */
   /**
@@ -78,6 +84,15 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
    */
   _setFetch(fetchFn: typeof fetch): void {
     this._fetch = fetchFn;
+  }
+
+  /**
+   * Replace the sleep implementation (for testing retry delays).
+   *
+   * @internal
+   */
+  _setSleep(sleepFn: (ms: number) => Promise<void>): void {
+    this._sleep = sleepFn;
   }
 
   constructor(input: ApiEmbeddingConfigInput) {
@@ -180,8 +195,9 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
               `Embedding API error ${response.status} (retries exhausted): ${body.slice(0, 200)}`,
             );
           }
-          const delayMs = retry.initialDelayMs * Math.pow(retry.backoffMultiplier, attempt);
-          await sleep(delayMs);
+          const backoffMs = retry.initialDelayMs * Math.pow(retry.backoffMultiplier, attempt);
+          const advisedMs = retryAfterMs(response.headers.get('retry-after'), Date.now());
+          await this._sleep(Math.max(backoffMs, advisedMs));
           continue;
         }
 
@@ -207,8 +223,8 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
         if (attempt === retry.maxAttempts - 1) {
           throw lastError;
         }
-        const delayMs = retry.initialDelayMs * Math.pow(retry.backoffMultiplier, attempt);
-        await sleep(delayMs);
+        const backoffMs = retry.initialDelayMs * Math.pow(retry.backoffMultiplier, attempt);
+        await this._sleep(backoffMs);
       }
     }
 
@@ -291,4 +307,29 @@ class PermanentApiError extends Error {
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Read a `Retry-After` header, which the standard allows as seconds or as an HTTP date.
+ *
+ * The central chat wrapper honours this header; an embedding endpoint that returns 429 with
+ * `Retry-After` must be treated the same way, or three billed attempts land inside the window the
+ * server asked us to wait. A missing, empty or unparseable value reads as zero — "no advice", so
+ * the caller's own exponential backoff applies. Kept local (not imported from the benchmarks
+ * package) because this package must not depend on a benchmark runner; the two are held to the same
+ * behaviour by their respective tests.
+ *
+ * @param header - The header value, or `null`.
+ * @param now - Current epoch milliseconds (passed in so the parsing stays deterministic).
+ * @returns Milliseconds to wait, or 0 when the header carries no usable advice.
+ */
+function retryAfterMs(header: string | null, now: number): number {
+  if (header === null) return 0;
+  const trimmed = header.trim();
+  if (trimmed === '') return 0;
+  const seconds = Number(trimmed);
+  if (Number.isFinite(seconds)) return Math.max(0, Math.round(seconds * 1000));
+  const at = Date.parse(trimmed);
+  if (Number.isNaN(at)) return 0;
+  return Math.max(0, at - now);
 }
