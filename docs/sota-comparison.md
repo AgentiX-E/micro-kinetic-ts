@@ -6470,3 +6470,17 @@ unknown-key refusal into a dependency-free `benchmarks/src/cli-flag-map.ts` (`pa
 and now measured in isolation (4/4: unknown flag, positional argument, every workflow flag accepted, value-less flag).
 This is the same dependency-free-module discipline `cell-baseline.ts` uses for the nine-cell gate. Full verify and
 coverage re-run green; the fix is pushed as a follow-up commit so the remote history shows the red run and its repair.
+
+### Empirical readback (recorded 2026-12-05)
+
+The push-triggered RCAEval dispatch for iteration 418 (`c51829e`, run `47297273485`) completed all ten jobs green —
+`synthetic`, `artifact`, `rcaeval-re1/re2/re3`, `optimize-rcaeval`, `ablation-re1/re2/re3` and `dashboard`
+(`145002919991`). The `cell-baseline.ts` gate in the dashboard job recorded verbatim:
+
+> `cell-baseline: all nine cells match battery 45859433294 at 7b1d3e4f`
+> `total 666 -> 666 (unchanged)`
+
+The nine counts are byte-identical to the 414/415/416/417 readings (`RE1` 113/119/113, `RE2` 84/89/76,
+`RE3` 26/24/22). All three fixes plus the CI-drift follow-up are empirically confirmed to move no scored cell,
+matching the constructive argument. Any moved cell would have been reverted on evidence. This closes the readback
+item left open in §61.
