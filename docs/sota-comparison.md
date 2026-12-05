@@ -6624,7 +6624,30 @@ project's existing `pnpm.overrides` pins were advanced to `cross-spawn 7.1.1` an
 safe form; `changeset status` smoke-tested green. `pnpm install` refreshed the lockfile; full verify (404 files /
 10,153 tests) and coverage (all 14 rows ≥95 %, lowest branch 95.66) re-run green. No scoring input touched.
 
-### Empirical readback (pending push-triggered dispatch)
+### Empirical readback (recorded 2026-12-05)
 
-To be recorded verbatim from the push-triggered RCAEval `dashboard` job after the follow-up fix is pushed. Any
-deviation from `total 666 -> 666 (unchanged)` is reverted on evidence.
+The push-triggered RCAEval dispatch for the first iteration-419 push (`333ba919`, run `47442706602`) completed all
+three golden jobs (`rcaeval-re1/re2/re3`) green, but running `cell-baseline.ts` locally on their downloaded
+census artifacts recorded:
+
+> `cell-baseline: THE NINE CELLS MOVED against battery 45859433294 at 7b1d3e4f`
+> `RE2:TrainTicket  76 -> 75  (-1)` · `total 666 -> 665 (moved)`
+
+This was NOT reverted on sight, because the movement had a checkable external cause: the run's only Load Error was
+`re2tt_ts-order-service_delay_2: Embedding API error 500: {"error":{"code":"500","message":"Internal service error"}}`
+— a transient Zhipu GLM embedding-3 server 500. In the prior successful run (`c51829e`, run `47297273485`) that
+case is a census row with `correct: true`; a 500 is not in the embedding client's retryable set (429/502/503), so
+it threw immediately and the case never reached the scorer. `cell-baseline.ts` counts `correct` rows from the
+census, so one missing row read as −1. The cause is the known external embedding dependency, not the iteration-419
+chat-transport / dev-override changes, which are not instantiated by `run-rcaeval`'s deterministic engine.
+
+Rather than edit the baseline to hide the move, the same shipped config was re-dispatched as run `47448386104`
+(head `7ed14e84`). The re-run RE2 had **no Load Errors**, the case reappeared in the census with `correct: true`,
+and `cell-baseline.ts` on the re-run golden artifacts recorded verbatim:
+
+> `cell-baseline: all nine cells match battery 45859433294 at 7b1d3e4f`
+> `total 666 -> 666 (unchanged)`
+
+The nine counts are byte-identical to 414/415/416/417/418 (`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22).
+The −1 is empirically confirmed as an external embedding-service transient, not a code regression; no revert and
+no baseline edit. Final commit `7ed14e84`: `CI`, `Release`, `Push on master` all green; dependabot alerts 0.
