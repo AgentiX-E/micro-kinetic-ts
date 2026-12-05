@@ -640,4 +640,40 @@ describe('DEFAULT_RETRY_CONFIG', () => {
     expect(DEFAULT_RETRY_CONFIG.retryableStatuses).toContain(502);
     expect(DEFAULT_RETRY_CONFIG.retryableStatuses).toContain(503);
   });
+
+  // Iteration 420. The two central wrappers must treat the same transient statuses as retryable.
+  // The chat wrapper (chat-completions.ts) retries [408, 429, 500, 502, 503, 504]; the embedding
+  // wrapper previously retried only [429, 502, 503], so a single Zhipu 500 was thrown as permanent.
+  // In iteration 419 that voided a whole case, moved RE2:TrainTicket 76 -> 75, and forced a full
+  // 80-minute benchmark re-dispatch to prove the move was an external transient. Unify the sets.
+  it('retries the same transient 4xx/5xx statuses as the central chat wrapper (iteration 420)', () => {
+    const chatRetryable = [408, 429, 500, 502, 503, 504];
+    for (const status of chatRetryable) {
+      expect(DEFAULT_RETRY_CONFIG.retryableStatuses).toContain(status);
+    }
+  });
+
+  it('retries a 500 and succeeds on the next attempt (iteration 420)', async () => {
+    let callCount = 0;
+    const mockFetch = vi.fn().mockImplementation(() => {
+      callCount++;
+      if (callCount === 1)
+        return Promise.resolve(new Response('Internal service error', { status: 500 }));
+      return Promise.resolve(jsonResponse(mockEmbeddingResponse([[1, 0, 0, 0]])));
+    });
+    const p = new ApiEmbeddingProvider({
+      ...DIM_4_CONFIG,
+      retry: {
+        maxAttempts: 3,
+        initialDelayMs: 10,
+        backoffMultiplier: 2.0,
+        retryableStatuses: DEFAULT_RETRY_CONFIG.retryableStatuses,
+      },
+    });
+    p._setFetch(mockFetch);
+
+    const { vectors } = await p.embed(['service-a']);
+    expect(vectors).toHaveLength(1);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
 });

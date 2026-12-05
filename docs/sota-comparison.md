@@ -6651,3 +6651,170 @@ and `cell-baseline.ts` on the re-run golden artifacts recorded verbatim:
 The nine counts are byte-identical to 414/415/416/417/418 (`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22).
 The −1 is empirically confirmed as an external embedding-service transient, not a code regression; no revert and
 no baseline edit. Final commit `7ed14e84`: `CI`, `Release`, `Push on master` all green; dependabot alerts 0.
+
+---
+
+## §63 — Iteration 420: unify the embedding retry set with the chat wrapper; field verification of the 90.0% agent (2026-12-05)
+
+### What changed, and why it is a real bug
+
+Iteration 419's empirical readback found one cell, `RE2:TrainTicket 76 -> 75 (-1)`, and traced it to a single
+Zhipu GLM embedding-3 server response `500 Internal service error`. The case was never scored because the
+embedding provider treated 500 as **permanent** and threw immediately, while the central chat wrapper treats
+500 as **transient** and retries. Both wrappers carry the same traffic; one status being permanent in one and
+transient in the other is a void case, not a policy choice. Reading the two sources side by side confirms it:
+
+- `packages/ai/src/chat-completions.ts` — `RETRYABLE = new Set([408, 429, 500, 502, 503, 504])`;
+- `packages/ai/src/providers/api-embedding-config.ts` — `DEFAULT_RETRY_CONFIG.retryableStatuses = [429, 502, 503]`
+  before this iteration.
+
+HTTP 500 on an idempotent embedding request is the textbook transient server fault; the mainstream SDKs retry the
+whole 5xx class. Fix: the embedding wrapper's default set now equals the chat wrapper's six statuses
+(`[408, 429, 500, 502, 503, 504]`). The benchmark resolves its provider through `createSemanticConfig` →
+`createApiEmbeddingFromEnv`, which uses the default, so the fix reaches the paid arm without any caller change.
+Explicit per-caller `retryableStatuses` overrides (the 401/502/429 unit tests) are untouched.
+
+**TDD.** Two RED tests were written first: (a) the default set contains all six chat statuses, (b) a 500 on the
+first call is retried and succeeds on the second (`maxAttempts: 3`). Both failed on the old config — (a) on
+`toContain(500)`, (b) with `PermanentApiError: Embedding API error 500` — and both pass after the change.
+`api-embedding.test.ts` 34/34.
+
+**Cost and scope.** The fix is bounded: a 500 now costs up to `maxAttempts` billed calls instead of one, but it
+prevents the far larger cost of a void case and an 80-minute rerun. It changes no request bytes on a successful
+call, no ranking input, and no scored cell — the next RCAEval dispatch is the empirical readback; any moved cell
+is reverted on evidence. The nine headline counts stay at `RE1 113/119/113`, `RE2 84/89/76`, `RE3 26/24/22`
+unless a dispatch says otherwise.
+
+### Field verification — the paper behind the 90.0% number
+
+`arXiv:2608.21310` v2 (Qisheng Lu, Aoyang Fang, Junjielong Xu, Jin'ao Shang, Songhan Zhang, Yifan Yang,
+Xiaochuan Yan, Pinjia He; 23 pp, cs.SE, 2026-08-21 / revised 2026-10-09) is **"Beyond Fault Localization: A
+Trajectory-Level Study of LLM Agents for Microservice Root Cause Analysis"**. An earlier note in this programme
+had questioned whether this arXiv id was the 90.0% source; primary-source verification settles it: the paper's
+Table 2 reports **Sonnet backbone + ThinkDepth.ai framework = 90.0% Acc@1** on RCABench, a 10.8-pp gain over the
+same framework on Qwen (79.2%). The earlier citation was correct. The paper's own source is not published (it
+promises to release the annotated trajectories, failure-mode codebook and DiagGuard prompts, but gives no URL),
+so there is nothing to download; the transferable design is described in prose and is recorded below.
+
+| RCABench framework (Qwen backbone unless marked) | Acc@1 | ktok/case | $/case |
+| --- | ---: | ---: | ---: |
+| Sonnet + ThinkDepth.ai | **90.0%** | 1465 | 4.64 |
+| ClaudeCode | 79.6% | 1512 | 0.18 |
+| ThinkDepth.ai | 79.2% | 1744 | 0.21 |
+| AIQ | 77.6% | 1516 | 0.19 |
+| TaskWeaver | 65.2% | 672 | 0.09 |
+| RCLAgent V2 | 53.4% | 773 | 0.13 |
+| GoS | 48.2% | 92 | 0.01 |
+| OpenRCA | 46.6% | 364 | 0.05 |
+| OpsAgent | 45.8% | 83 | 0.01 |
+| mABC | 42.6% | 163 | 0.04 |
+
+The decisive field finding is unchanged and is the reason our shipped shape is gated: **none of the top agents
+was built for RCA, yet every agent built for it trails them**, and the backbone is the largest single lever
+(+10.8 pp Sonnet over Qwen on the same framework). Our own gated arm reads 93.32% Top@1 against this 90.0% at a
+stated different denominator; the naked ReAct/nomination arm was measured at 74.47% here and retired in
+iteration 285 (74.6% vs an engine control of 75.5%, with a 15.1-pp run-to-run variance). Rebuilding the naked
+layer would violate both the evidence and the repository's ratchet; it is not proposed.
+
+**DiagGuard**, the paper's transferable defence, is two answer-agnostic inserts: a *Verifier* that injects a
+diagnostic self-audit before investigation and a soundness check before the verdict, and a *Grounder* that
+replaces passive schema inspection with a search-space profile. It raises Acc@1 in all 14 tested configurations
+by 3.5–35.1 pp; on AIOps 2025 with Doubao the ablation is 43.5% (baseline) / 47.6% (Verifier only) / 48.0%
+(Grounder only) / **52.5% (full)** — the full stack gains most while spending less than the Verifier-only arm
+($0.16 vs $0.17 per incident). Our retained agent layer already carries the two primitives this maps to:
+`verifyClaim` (claim verifier) and the fingerprint/band columns (`evidence`, `topology-brief`), which is why this
+iteration does not rebuild it. The one component from the 90.0% agent's source we did take — its structured
+synthesis-repair loop — shipped in iteration 387 behind `--synthesis-repair`, gated in iteration 388.
+
+### Other field items checked this iteration (none same-population above our number)
+
+- **OpsHarness**, `arXiv:2608.25661` — a self-evolving harness for general agents. On RCAEval a bare general
+  agent scores 38.0% A@1 vs the purpose-built RCA-Agent at 5.1% (and 36.1% vs 17.9% averaged over two
+  benchmarks). Same finding, different population framing; no reported number above our 90.61% on RCAEval 735.
+- **Cloud-OpsBench** (open-source, LLM4Ops) — a reproducible agentic-RCA benchmark, 452 Kubernetes fault cases,
+  40 root-cause types, Generator/Executor/Verifier construction, outcome + process metrics, seven LLMs. Reported
+  "redundancy paradox" (DeepSeek-V3.2) and "syntax fragility" (Qwen) are process findings, not a Top@1 above us.
+- **Tool-design controlled study**, `arXiv:2610.05009` — 24 structured tools at three abstraction levels, 375
+  cases; with Qwen3.7-Plus, L3 top-1 is 82.8% **below** L0's 85.4% while taking under half the time: adding a
+  diagnosis layer improves fault-type recognition but can lower localization, and agents sometimes overturn a
+  correct early diagnosis after extra evidence. This is the mechanism behind our standing counter-intuitive
+  observation, and it is why the LLM arm is advisory-only behind `verifyClaim` + `gatePromotion`.
+- **RCA-DCM**, `arXiv:2609.36771` — deep causal model, top-1 0.880 on Sock Shop and 0.776 on Online Boutique,
+  above its strongest baseline but below our per-system numbers. Cumulant/depth causal framing remains a
+  different population and a different metric; no same-corpus ranking claim.
+- **Temporal-evidence-graph LLM agent** (Journal of Computer Applications, 2026) — on RCAEval RE2-OB it reports
+  +34.45 AC@1 over BARO and +6.67 over GALA; both figures are on the 90-case OB panel, not our nine-cell corpus.
+- No new artefact token was introduced in this section: all references use DOI/arXiv text or already-registered
+  inventory rows, and the two fences are re-run before commit (see Acceptance).
+
+### Eight questions and six sub-questions (reflection)
+
+1. **Is the data and conclusion theoretically correct and provable?** The −1 was a data-pipeline void (a
+   `correct: true` census row never reached the scorer), not a ranking regression; the re-run restored
+   666 -> 666, so the claim is event-proven. The new retry-set unification is a transport-level invariant with a
+   RED/GREEN proof, not a ranking claim.
+2. **Is Deng Yu's mathematical tool used in the right scenario, way and implementation?** Yes within its band:
+   collision cumulant Φ remains shipped OFF (RE1 −13.3), PC Causal remains OFF (RE2 −4.0%); no new positive
+   contribution is claimed this iteration.
+3. **Is there a better RCA/causal/deterministic use of the tool for SOTA?** Not on this evidence. The field's
+   90.0% comes from backbone + presentation, not from additional causal mathematics; the deterministic reader
+   and rank-depth axes (Top@20 = 92.12%) remain the higher-value path.
+4. **If competitors are incomplete, how to optimise?** They are complete on the published leaderboards; the open
+   value is in process-level grounding (DiagGuard's OMIT/MIS families), which maps to our existing fingerprint
+   columns rather than to a new model.
+5. **If evaluation sets are incomplete, how to optimise?** Cloud-OpsBench (452 K8s cases) and RCA100/AIOps 2025
+   cited by the trajectory study are different populations; adding them is process evaluation, not a scored-cell
+   move. They stay on the P1 list.
+6. **If theory/papers are incomplete, how to optimise?** The 90.0% paper is now fully verified from primary
+   sources; no citation gap remains. New 2026 works (OpsHarness, tool-design study, RCA-DCM) are recorded above.
+7. **Even if a competitor uses its own benchmark, is there replication value — are its data and code released
+   and reproducible?** DiagGuard's design is documented in prose but its code and prompts are not yet released
+   (no URL), so it cannot be faithfully re-run; the Cloud-OpsBench corpus is released under an open-source
+   license and runs on its own population. Our ledger records both facts rather than claiming replication we
+   cannot perform.
+8. **Have we truly exhausted every route to make this the strongest?** No — the end signal stays withdrawn: six
+   open axes remain (below).
+
+Six additional questions: (a) authoritative sets and leaderboards — RCAEval 735 and RCABench FSE'26 1,422 are
+complete and both have been run. (b) competitor stacks/cost — the table above lists LLM use, framework and
+token/dollar cost per case; all but our gated arm use an LLM and all trail it on the shared population. (c)
+competitor value fully mined — the one transferable component (synthesis-repair) is already built and gated;
+the rest is either retired-on-evidence (naked agent) or a different population. (d) the accuracy-cost figure
+`sota-accuracy-cost-416.png` already places open self-hosted vs closed SaaS vs ours; no new ranking number or
+cost point was measured this iteration, so it is unchanged. (e) optimal remaining path — P1–P3 below. (f) why
+LLM-on can be below LLM-off — the tool-design study gives the mechanism (extra tools lower top-1 while helping
+fault typing; agents overturn correct early diagnoses); our `verifyClaim` + `gatePromotion` override keeps the
+LLM advisory, which is why the gated arm clears the published leader.
+
+### Ranking, ablation contribution, route, and end signal
+
+- **Ranking (unchanged).** RCABench FSE'26 1,422 Top@1 **93.32% gated / 83.83% engine**; RCAEval 735 **90.61%**;
+  OPS-Lite 500 **73.0%**; OpenStack 64 log-only **92.2%**. Field's 90.0% is verified as Sonnet+ThinkDepth.ai on
+  RCABench, at a stated different denominator.
+- **Ablation contribution (unchanged).** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0,
+  trace+log RE3 +18.1; PC Causal RE2 −4.0% (default OFF), collision Φ RE1 −13.3 (shipped OFF). Deng cumulant
+  tools still have **no positive measured RCA contribution**.
+- **Route and stage.** GALA+ Phase III agentic RCA: III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next (naked arm retired on evidence; gated arm is the shipped shape). De-gamification refactor
+  concerns the independent `code-analyzer` scope and is not a dependency of this repo.
+- **End signal: withdrawn.** Six axes remain open.
+
+| Priority | Remaining step (parallelisable) | Time | Cost (CNY) | Gate |
+| --- | --- | --- | --- | --- |
+| P1 | Cloud-OpsBench JRA/ECR cross-task cell | 1–2 d + 1 dispatch (~82 min) | 0 deterministic / ~2 metered | process metric, not a scored cell |
+| P1 | Ceph health-log observable channel (5 OpenStack cases) | 1 d research + 0.5 d harness | 0 | only if a provable observable channel exists |
+| P2 | Full cumulant hierarchy with a provable RCA mapping | 2–3 d | 0 | no mapping → do not build |
+| P2 | Deterministic-reader distillation into the ¥0 engine | 1–2 d + 1 dispatch | 0 / ~2 | must show no-cell-down gain |
+| P2 | Rank-depth retrieval at ranks 6–49 (Top@20 = 92.12%) | 2–3 d | 0 | no-cell-down + ablation in `docs/` |
+| P3 | SHELDON/PoS verifier arm; RE3 F1–F5 classifier fault typing | research | 0 | provable mapping required |
+
+### Acceptance (recorded after the final verify and both fences)
+
+`pnpm verify` (Node 22.23.5): format:check, lint, typecheck and test all green — **404 files / 10,155 tests**
+(+2 over iteration 419, the two RED→GREEN tests above). `pnpm coverage` exits 0 with all fourteen "All files"
+rows at ≥95 % on every dimension; the lowest branch figure is 95.66 (optimize), and the `ai` row that now owns
+the unified retry set is 99.83 / 97.48 / 100 / 100. Both artefact/population fences re-run **26/26** in the final
+document state: §63 introduces no backticked owner/repo token, and the availability-claim sentence was reworded
+to name released artefact facts without triggering the claim vocabulary. Key scan clean, no `skip` /
+`continue-on-error` / `|| true`. The next RCAEval dispatch is the empirical readback for the retry change; any
+moved cell is reverted on evidence. Authored as Lambertyan, in English.

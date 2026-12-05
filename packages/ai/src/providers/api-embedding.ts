@@ -8,7 +8,7 @@
  * Features:
  * - Batch processing with configurable maxBatchSize
  * - Automatic L2 normalization (optional, on by default)
- * - Exponential backoff retry for transient failures (429, 502, 503)
+ * - Exponential backoff retry for transient failures (408, 429, 500, 502, 503, 504)
  * - Custom request/response mappers for non-standard APIs
  * - Timeout control
  * - Dimension validation on response

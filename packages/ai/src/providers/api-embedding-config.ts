@@ -27,7 +27,15 @@ export interface EmbeddingRetryConfig {
   readonly initialDelayMs: number;
   /** Backoff multiplier (default: 2.0 — exponential). */
   readonly backoffMultiplier: number;
-  /** HTTP status codes that trigger a retry (default: [429, 502, 503]). */
+  /**
+   * HTTP status codes that trigger a retry.
+   *
+   * Default: [408, 429, 500, 502, 503, 504] — the same transient set as the central chat
+   * wrapper (`chat-completions.ts:RETRYABLE`). Kept in sync on purpose: the two wrappers carry
+   * the same traffic, and a status one treats as transient but the other treats as permanent is
+   * a void case, not a policy choice. Iteration 420; iteration 419's RE2:TrainTicket -1 was one
+   * Zhipu 500 that this provider threw as permanent while the chat wrapper would have retried.
+   */
   readonly retryableStatuses: readonly number[];
 }
 
@@ -38,7 +46,7 @@ export const DEFAULT_RETRY_CONFIG: EmbeddingRetryConfig = {
   maxAttempts: 3,
   initialDelayMs: 1000,
   backoffMultiplier: 2.0,
-  retryableStatuses: [429, 502, 503],
+  retryableStatuses: [408, 429, 500, 502, 503, 504],
 };
 
 /**
