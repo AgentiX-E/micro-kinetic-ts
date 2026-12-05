@@ -6916,3 +6916,18 @@ clears the leader.
   III.3 ablation next; the gated arm is the shipped shape. **End signal: withdrawn** — the six axes recorded
   in §63 §8 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
   distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).
+
+### §64 empirical readback (recorded 2026-12-05)
+
+The push-triggered RCAEval dispatch for iteration 421 (commit `953a8d6`, run `47530060931`) completed all
+three golden jobs (`rcaeval-re1/re2/re3`) green. Running `cell-baseline.ts` locally on their census artifacts
+recorded verbatim:
+
+> `cell-baseline: all nine cells match battery 45859433294 at 7b1d3e4f`
+> `total 666 -> 666 (unchanged)`
+
+No scored cell moved by any of the five fixes, as designed: each sits on an accounting, configuration,
+provider-injection or gate-integrity path, not on the ranking input. The nine counts are byte-identical to
+414–420 (`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22). No revert and no baseline edit. Final commit
+`953a8d6`: `CI`, `Release`, `Push on master` all green; dependabot alerts 0, open PRs 0. Authored as
+Lambertyan, in English.
