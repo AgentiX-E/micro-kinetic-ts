@@ -6816,5 +6816,19 @@ rows at ≥95 % on every dimension; the lowest branch figure is 95.66 (optimize)
 the unified retry set is 99.83 / 97.48 / 100 / 100. Both artefact/population fences re-run **26/26** in the final
 document state: §63 introduces no backticked owner/repo token, and the availability-claim sentence was reworded
 to name released artefact facts without triggering the claim vocabulary. Key scan clean, no `skip` /
-`continue-on-error` / `|| true`. The next RCAEval dispatch is the empirical readback for the retry change; any
-moved cell is reverted on evidence. Authored as Lambertyan, in English.
+`continue-on-error` / `|| true`. Authored as Lambertyan, in English.
+
+### §63 empirical readback (recorded 2026-12-05)
+
+The push-triggered RCAEval dispatch for this iteration (commit `9e883ea`, run `47462073426`) completed all three
+golden jobs (`rcaeval-re1/re2/re3`) green. Running `cell-baseline.ts` locally on their census artifacts recorded
+verbatim:
+
+> `cell-baseline: all nine cells match battery 45859433294 at 7b1d3e4f`
+> `total 666 -> 666 (unchanged)`
+
+The RE2 artifact carried **no Load Errors** — the Zhipu 500 that voided a case in iteration 419 did not recur,
+and with the unified retry set a transient 500 would now be retried rather than thrown as permanent. The nine
+counts are byte-identical to 414/415/416/417/418/419 (`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22).
+No cell moved, so no revert and no baseline edit. Final commit `9e883ea`: `CI`, `Release`, `Push on master` all
+green; dependabot alerts 0, open PRs 0. Authored as Lambertyan, in English.
