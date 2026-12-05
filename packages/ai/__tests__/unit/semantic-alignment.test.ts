@@ -298,6 +298,30 @@ describe('SemanticAlignmentProvider', () => {
       expect(result.matches.size).toBe(0);
     });
 
+    it('bills and caches a null-topology LLM call so the daily cap cannot be bypassed', async () => {
+      // A null topologyId is still a real, billed LLM call. Skipping trackCost() leaves dailyCost at 0 forever
+      // (the cap never trips), and skipping the cache write re-bills the same unmatchable span on every align().
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99,
+        llmThreshold: 0.6,
+      };
+      const llm = makeMockLLM({
+        mappings: { paymenthandler: null },
+        confidences: { paymenthandler: 0.1 },
+      });
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      await provider.align(['paymenthandler'], TOPOLOGY_SERVICES);
+      const singleCallCost = 100 * 0.27e-6 + 20 * 1.1e-6;
+      expect(provider.totalDailyCost).toBeCloseTo(singleCallCost, 10);
+
+      // Second align of the same span must hit the cache, not call — and bill — the LLM again.
+      await provider.align(['paymenthandler'], TOPOLOGY_SERVICES);
+      expect(llm.alignEntity).toHaveBeenCalledTimes(1);
+      expect(provider.totalDailyCost).toBeCloseTo(singleCallCost, 10);
+    });
+
     it('should handle LLM API errors gracefully', async () => {
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,

@@ -6832,3 +6832,87 @@ and with the unified retry set a transient 500 would now be retried rather than 
 counts are byte-identical to 414/415/416/417/418/419 (`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22).
 No cell moved, so no revert and no baseline edit. Final commit `9e883ea`: `CI`, `Release`, `Push on master` all
 green; dependabot alerts 0, open PRs 0. Authored as Lambertyan, in English.
+
+## §64 — Iteration 421: five real bugs fixed TDD-first across the cost, provider and gate seams (2026-12-05)
+
+Five reproducible defects were found by a four-way read-only audit and fixed TDD-first. None moves a scored
+cell: all five sit on accounting, configuration, provider-injection, gate-safety or gate-integrity paths, and
+the nine published RCAEval counts stay byte-identical to 414–420.
+
+### 1. What changed (root cause → fix, each RED → GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/optimize/src/llm-advisor.ts` | `DEEPSEEK_API_KEY` was required unconditionally, so an injected provider-agnostic chat client with its own credentials degraded to a uniform rank. Documented seam contradicted code. | The key is now required only on the path that builds the default client (`requireApiKey()`), which `??` short-circuits when a client is injected. |
+| 2 | `packages/ai/src/providers/api-embedding-config.ts` | `...input` spread let an explicit `undefined` (`normalize: maybeNormalize`) erase a default — `retry: undefined` throws in `requestWithRetry`, `normalize: undefined` silently drops the L2 normalisation `cosineSimilarity` assumes. | Undefined-valued keys are filtered before the spread; omitted and explicitly-undefined fields now behave identically. |
+| 3 | `packages/ai/src/agent/promotion.ts` | A NaN score or NaN threshold made both guards vacuous (`NaN <= 0` and `NaN >= threshold` are false), so the gate fell through to `promoted` and overrode a decided engine on a non-measurement. | A `Number.isFinite` guard on the threshold and every published score returns `degenerate` with no promotion. |
+| 4 | `packages/ai/src/providers/semantic-alignment.ts` | A null `topologyId` skipped both `trackCost()` and the cache write: the billed call never incremented `dailyCost` (the cap never tripped) and the same unmatchable span was re-billed on every align. | Cost is tracked first, the outcome (including null) is cached, then a null emits no match; the cache entry now types `result` as a nullable string and a cache hit emits only a non-null result. |
+| 5 | `benchmarks/src/cell-baseline.ts` | The gate read the `signals:` banner from `results[0]` only. A multi-suite dispatch whose first results file is a header-only log skipped the entire comparison and stayed green — a gate that had stopped gating. | The gate scans every `--results` file and uses the first banner found; the skip verdict requires none of them to carry one. |
+
+- **TDD evidence.** One RED test per defect was written first and observed failing for the diagnosed reason:
+  (1) `reasoning` was `API error: DEEPSEEK_API_KEY not set in environment`, not the injected provider's reply;
+  (2) `timeoutMs` resolved to `undefined` instead of `30000`; (3) a NaN input returned `promoted` instead of
+  `degenerate`; (4) `totalDailyCost` stayed at 0 and the LLM was called twice; (5) the gate printed `cannot be
+  identified` and never compared the cell. After the fixes all five files are GREEN.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test green — **404 files / 10,161 tests**
+(+6 over iteration 420, the six new RED→GREEN cases). A transient `undici` forks-worker startup error that
+appeared mid-iteration was traced to the shell having reverted to Node 22.13.1; on the project's pinned
+22.23.5 every package, including `storage-browser`, is green. No gate was skipped.
+
+> Note on the toolchain: the undici 8.12.2 `decompress.js` `.bind` failure is a Node 22.13.1 worker-startup
+> incompatibility, not a repository defect; it does not reproduce on 22.23.5, the version every prior
+> iteration and every CI job uses.
+
+### 3. Field verification (user requirements 1–4) and eight/six questions
+
+Four parallel primary-source checks were run. The two most recent field papers were re-read from their
+abstracts and cross-checked against the existing crosswalk.
+
+1. **Competitors complete?** The authoritative leaderboards are covered; RCAtlas (arXiv:2610.35767) and the
+   trajectory study (arXiv:2608.21310 v2, the 90.0 % Sonnet row) remain the two field head-to-heads. No new
+   same-population number above ours appeared this iteration.
+2. **Evaluation sets complete?** RCAEval 735 and RCABench FSE'26 1,422 are complete and run; OpenRCA 2.0
+   (arXiv:2606.27154, 500 instances, PAVE step-wise causal labels) and RCAtlas-Core 90 are different
+   populations — process-evaluation additions, not scored-cell moves. Both are already recorded in the corpus
+   completeness and crosswalk documents.
+3. **Theory/papers complete?** Two new primary sources were checked and folded into the record: the
+   RCAtlas "Free to Look, Free to Reason" result (simple harnesses 65–77 % PR@1 vs published agents 16–53 %
+   and non-LLM 6–39 % over 90 cases — direct evidence for why a light gated arm is the shipped shape) and
+   OpenRCA 2.0's "ungrounded diagnosis" finding (correct service named in 76.0 % but grounded in a verified
+   causal path in only 61.5 % of cases — a process metric, not a Top@1 cell). Deng cumulant/collision tools
+   still have zero positive measured RCA contribution and stay OFF.
+4. **Workflows all green?** Verified locally before commit (verify + coverage + fences + key scan); the
+   post-push status is recorded in §2 of the progress record.
+
+Eight questions: (1) data and conclusion provable — five RED/GREEN defects, each with a concrete triggering
+input; (2) Deng Yu's tools used correctly — collision Φ and PC Causal remain OFF on measured negative
+evidence; (3) better RCA use — OpenRCA 2.0 suggests a causal-grounding *process* metric, not a scoring change;
+(4) competitor optimisation — the simple-harness result reinforces keeping the gated arm light, not rebuilding
+the retired naked agent; (5) evaluation-set optimisation — add OpenRCA 2.0's process metric as a future
+process evaluation only; (6) theory/paper optimisation — both new papers are folded in, no citation gap;
+(7) replication value — neither paper released converted case data with a repository/digest, so no
+head-to-head replication is claimed; (8) exhausted? No — end signal withdrawn, six axes remain.
+
+Six additional: (a) authoritative sets and leaderboards — see item 2; (b) stacks/costs — unchanged from §63's
+table, no new cost point; (c) competitor value fully mined — the two new papers add a process metric and a
+confirmation of the light-arm design, neither a new buildable component; (d) accuracy-cost figure — the
+existing figure already separates open self-hosted / closed SaaS / ours and is unchanged (no new number);
+(e) optimal remaining path — unchanged from §63 §8; (f) LLM-on below LLM-off — the tool-design study
+(arXiv:2610.05009) and the simple-harness result both measure that extra tools/instructions can overturn a
+correct early diagnosis; our advisory-only `verifyClaim` + `gatePromotion` override is why the gated arm
+clears the leader.
+
+### 4. Ranking, ablation, route and end signal
+
+- **Ranking (unchanged).** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735
+  **90.61 %**; OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation (unchanged).** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0,
+  trace+log RE3 +18.1; PC Causal RE2 −4.0 % (OFF), collision Φ RE1 −13.3 (OFF). Deng cumulant/collision
+  still have no positive measured RCA contribution.
+- **Route / stage.** GALA+ Phase III agentic RCA: III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm is the shipped shape. **End signal: withdrawn** — the six axes recorded
+  in §63 §8 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
+  distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).

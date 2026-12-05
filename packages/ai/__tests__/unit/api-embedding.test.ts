@@ -102,6 +102,23 @@ describe('ApiEmbeddingConfig', () => {
       Authorization: 'Bearer token',
     });
   });
+
+  it('keeps defaults when optional fields are explicitly undefined', () => {
+    // A partial config assembled from optional variables (`normalize: maybeNormalize`) must still get the
+    // documented defaults. A spread of `...input` alone lets an explicit `undefined` erase a default, which
+    // then throws in `requestWithRetry` (retry === undefined) or silently disables L2 normalisation.
+    const resolved = resolveApiEmbeddingConfig({
+      ...DIM_4_CONFIG,
+      timeoutMs: undefined,
+      retry: undefined,
+      normalize: undefined,
+      maxBatchSize: undefined,
+    });
+    expect(resolved.timeoutMs).toBe(30000);
+    expect(resolved.retry).toEqual(DEFAULT_RETRY_CONFIG);
+    expect(resolved.normalize).toBe(true);
+    expect(resolved.maxBatchSize).toBe(32);
+  });
 });
 
 // ── ApiEmbeddingProvider ──────────────────────────────────

@@ -52,7 +52,8 @@ export const DEFAULT_SEMANTIC_ALIGNMENT_CONFIG: SemanticAlignmentConfig = Object
 // ── Cache Entry ──────────────────────────────────────────
 
 interface LlmCacheEntry {
-  result: string;
+  /** `null` records a billed call that found no topology match; it is cached to avoid re-billing it. */
+  result: string | null;
   confidence: number;
   timestamp: number;
 }
@@ -276,7 +277,7 @@ export class SemanticAlignmentProvider {
       const cached = this.llmCache.get(spanSvc.toLowerCase());
       const now = Date.now();
       if (cached && now - cached.timestamp < this.config.cacheTtlMs) {
-        if (cached.confidence >= this.config.llmThreshold) {
+        if (cached.result !== null && cached.confidence >= this.config.llmThreshold) {
           result.set(spanSvc, {
             topologyId: cached.result,
             confidence: cached.confidence,
@@ -297,20 +298,21 @@ export class SemanticAlignmentProvider {
           })),
         );
 
-        if (llmResult.topologyId === null) {
-          // No match found — skip
-          continue;
-        }
-
-        // Track cost
+        // A null topologyId is still a REAL, billed LLM call. Counting it only on a match left `dailyCost` at
+        // zero for every unmatchable span — the daily-cap guard below never tripped — and skipping the cache
+        // write re-billed the same span on every align(). Bill first, cache the outcome (including a null),
+        // then decide whether to expose a match. Iteration 421.
         this.trackCost(llmResult.usage);
-
-        // Cache result
         this.llmCache.set(spanSvc.toLowerCase(), {
           result: llmResult.topologyId,
           confidence: llmResult.confidence,
           timestamp: now,
         });
+
+        if (llmResult.topologyId === null) {
+          // No match found — the call is billed and cached, but nothing is emitted.
+          continue;
+        }
 
         // Check budget
         if (!this.withinBudget()) break;

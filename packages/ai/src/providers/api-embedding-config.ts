@@ -145,6 +145,14 @@ export type ApiEmbeddingConfigInput = Pick<ApiEmbeddingConfig, 'endpoint' | 'mod
  * Resolve a partial config to a full config with defaults applied.
  */
 export function resolveApiEmbeddingConfig(input: ApiEmbeddingConfigInput): ApiEmbeddingConfig {
+  // An omitted field and an explicitly-`undefined` field are the same thing to a caller assembling a partial
+  // config from optional variables (`normalize: maybeNormalize`). Spreading `...input` verbatim would let the
+  // latter erase the defaults below — `retry: undefined` then throws in `requestWithRetry`, and
+  // `normalize: undefined` silently drops the L2 normalisation `cosineSimilarity` assumes. Strip undefined
+  // keys so only real overrides win. Iteration 421.
+  const overrides = Object.fromEntries(
+    Object.entries(input).filter(([, value]) => value !== undefined),
+  ) as ApiEmbeddingConfigInput;
   return {
     format: 'openai-compatible',
     timeoutMs: 30000,
@@ -152,6 +160,6 @@ export function resolveApiEmbeddingConfig(input: ApiEmbeddingConfigInput): ApiEm
     normalize: true,
     maxBatchSize: 32,
     headers: input.headers,
-    ...input,
+    ...overrides,
   };
 }

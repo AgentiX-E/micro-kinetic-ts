@@ -282,10 +282,21 @@ export function main(
   // moved and the baseline was not re-anchored with it. That second case used to be reported as an arm and the job
   // stayed green, which is a gate that had stopped gating: run `43215496103` measured `1fa9e7bca975` against a
   // baseline taken at `a0ed4a8a906e` and printed the arm line while every cell it was built to check went unread.
-  const signalLine = findSignalLine(read(results[0]!));
+  // A multi-suite dispatch passes one --results file per suite. The banner that identifies the run may be in any
+  // of them (the first can be a header-only log), so scan every file and use the first line found. Version 2 of
+  // this gate read only results[0] and skipped the whole comparison when it had no banner — a gate that had
+  // stopped gating. Iteration 421.
+  let signalLine: string | undefined;
+  for (const path of results) {
+    const found = findSignalLine(read(path));
+    if (found !== undefined) {
+      signalLine = found;
+      break;
+    }
+  }
   if (signalLine === undefined) {
     write(
-      `cell-baseline: ${results[0]!} carries no \`signals:\` line, so the run cannot be identified; skipped.\n`,
+      `cell-baseline: none of the results files carries a \`signals:\` line, so the run cannot be identified; skipped.\n`,
     );
     return 0;
   }

@@ -248,6 +248,14 @@ export function gatePromotion(
     return { order, outcome: 'unranked', ...nothing, ...blind };
   }
 
+  // A non-finite input (a NaN score from a degraded signal, or a NaN threshold from a bad config) makes both
+  // comparisons vacuous: `NaN <= 0` and `NaN >= threshold` are both false, so the gate would fall through to
+  // `promoted` and override an engine decision on a value that is not a measurement. The safe verdict is
+  // `degenerate`: no gap could be formed, so nothing is promoted. Iteration 421.
+  if (!Number.isFinite(options.threshold) || published.some((row) => !Number.isFinite(row.score))) {
+    return { order, outcome: 'degenerate', ...nothing, ...blind };
+  }
+
   const second = published[1];
   if (second === undefined) {
     // One candidate: there is no second score, so there is no gap. Reported rather than defaulted, because a

@@ -250,6 +250,40 @@ describe('the job answers with a code rather than with an opinion', () => {
     expect(out).toMatch(/cannot be identified/);
   });
 
+  it('finds the configuration in any --results file, not only the first', () => {
+    // A multi-suite dispatch passes one --results file per suite. If the first carries no `signals:` banner
+    // (a header-only log) the gate used to skip the whole comparison and return green — a gate that stopped
+    // gating. It must scan all the results files for the banner that identifies the run.
+    const digest = configDigest('signals: shipped');
+    const matches = JSON.stringify({
+      battery: '1',
+      revision: 'abcdef12',
+      configuration: digest,
+      cells: { 'RE1:SockShop': 1 },
+      total: 1,
+    });
+    const { code, out } = run(
+      {
+        ...files,
+        'baseline.json': matches,
+        'header-only.txt': 'no banner here\n',
+      },
+      [
+        '--baseline',
+        'baseline.json',
+        '--results',
+        'header-only.txt',
+        '--results',
+        'match-re1.txt',
+        '--census',
+        'match-re1.jsonl',
+      ],
+    );
+    expect(code).toBe(0);
+    expect(out).toMatch(/all nine cells match battery 1 at abcdef12/);
+    expect(out).not.toMatch(/cannot be identified/);
+  });
+
   it('fails when a cell moved, and prints the block the reader has to re-read', () => {
     const shipped = {
       ...files,

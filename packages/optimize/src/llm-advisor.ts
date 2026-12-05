@@ -112,6 +112,15 @@ export class LLMAdvisor {
     this.options = { ...DEFAULTS, ...options };
   }
 
+  /** Require the key only on the path that actually builds the default DeepSeek client. */
+  private requireApiKey(): string {
+    const apiKey = process.env.DEEPSEEK_API_KEY;
+    if (!apiKey) {
+      throw new Error('DEEPSEEK_API_KEY not set in environment');
+    }
+    return apiKey;
+  }
+
   /** Current call count for this cycle */
   get callsThisCycle(): number {
     return this.callCount;
@@ -181,16 +190,14 @@ export class LLMAdvisor {
     candidates: readonly RCAConfiguration[],
     context: SystemContext,
   ): Promise<Omit<RankResult, 'fromCache'>> {
-    const apiKey = process.env.DEEPSEEK_API_KEY;
-    if (!apiKey) {
-      throw new Error('DEEPSEEK_API_KEY not set in environment');
-    }
-
+    // The key is needed only to BUILD the default client. When a provider-agnostic client is injected it already
+    // carries its own credentials, so requiring `DEEPSEEK_API_KEY` unconditionally turns a valid provider swap
+    // into a uniform-rank fallback (and hard-couples this class to DeepSeek). Iteration 421.
     const userPrompt = this.buildPrompt(history, candidates, context);
     const client =
       this.options.client ??
       createChatClient({
-        apiKey,
+        apiKey: this.requireApiKey(),
         model: this.options.model,
         endpoint: `${this.options.apiBase}/chat/completions`,
         temperature: 0.3,

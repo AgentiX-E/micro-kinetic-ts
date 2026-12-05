@@ -433,4 +433,29 @@ describe('LLMAdvisor — provider-agnostic client seam', () => {
 
     delete process.env.DEEPSEEK_API_KEY;
   });
+
+  it('uses an injected ChatClient when DEEPSEEK_API_KEY is absent', async () => {
+    // An injected provider swap must not require a DeepSeek key: the key is only needed to BUILD the default
+    // client. Requiring it unconditionally turns a valid provider replacement into a uniform-rank fallback.
+    delete process.env.DEEPSEEK_API_KEY;
+    const injected: import('@agentix-e/micro-kinetic-ai').ChatClient = {
+      model: 'replacement-provider',
+      endpoint: 'https://example.invalid/v1/chat/completions',
+      async complete() {
+        return {
+          text: JSON.stringify({ ranking: [0], reasoning: 'from injected provider', confidence: 0.6 }),
+          model: 'replacement-provider',
+          promptTokens: 1,
+          completionTokens: 1,
+          cacheHitTokens: 0,
+          cacheMissTokens: 1,
+          attempts: 1,
+        };
+      },
+    };
+    const advisor = new LLMAdvisor({ client: injected });
+    const result = await advisor.rank([], [makeCfg()], makeCtx());
+
+    expect(result.reasoning).toBe('from injected provider');
+  });
 });

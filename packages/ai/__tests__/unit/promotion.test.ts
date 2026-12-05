@@ -152,6 +152,29 @@ describe('gatePromotion', () => {
     expect(decision.relGap).toBeGreaterThan(0.03);
   });
 
+  it('does not promote when a published score is non-finite', () => {
+    // A NaN score makes the arithmetic NaN: `NaN <= 0` is false and `NaN >= threshold` is false, so the gate
+    // silently falls through to `promoted` and overrides a decided engine on a value that is not a measurement.
+    // The safe verdict is `degenerate` — the gap cannot be formed — and no promotion.
+    const withNaN = published([
+      ['mysql', Number.NaN],
+      ['cache', 2.0],
+      ['gateway', 1.5],
+      ['auth', 1.0],
+      ['billing', 0.5],
+    ]);
+    const decision = gatePromotion(withNaN, ['cache'], { threshold: 0.03 });
+    expect(decision.outcome).toBe('degenerate');
+    expect(decision.promote).toBe(false);
+    expect(decision.order).toEqual(withNaN.map((row) => row.service));
+  });
+
+  it('does not promote when the threshold itself is non-finite', () => {
+    const decision = gatePromotion(DECIDED, ['cache'], { threshold: Number.NaN });
+    expect(decision.outcome).toBe('degenerate');
+    expect(decision.promote).toBe(false);
+  });
+
   it('treats the threshold as exclusive at the boundary', () => {
     // Chosen so the ratio is exact in binary: `(4 - 3) / (4 - 0) = 0.25`. A quarter is representable, so this
     // asserts the comparison and not the arithmetic.
