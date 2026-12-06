@@ -87,6 +87,15 @@ describe('parseEliminatorArgs', () => {
     expect(() => parseEliminatorArgs([...base, '--delta', '1'])).toThrow('strictly inside (0, 1)');
     expect(() => parseEliminatorArgs([...base, '--delta', '0'])).toThrow('strictly inside (0, 1)');
     expect(() => parseEliminatorArgs([...base, '--weight'])).toThrow('--weight needs a value');
+    // A value position holding the NEXT flag is not a value: the shared cli-args.hasValue() rule rejects any
+    // token starting with `--`. Swallowing it as a value both drops the following flag and assigns a flag string
+    // to a paid/model field, so the declared ablation configuration silently differs from what runs.
+    expect(() => parseEliminatorArgs([...base, '--model', '--propose'])).toThrow(
+      '--model needs a value',
+    );
+    expect(() => parseEliminatorArgs([...base, '--weight', '--propose'])).toThrow(
+      '--weight needs a value',
+    );
     expect(() => parseEliminatorArgs([...base, '--repair-attempts'])).toThrow(
       '--repair-attempts needs a value',
     );

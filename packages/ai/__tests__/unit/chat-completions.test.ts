@@ -103,6 +103,27 @@ async function endpointWith(
 const KEY = 'sk-test-key-that-must-not-be-printed';
 
 describe('createChatClient', () => {
+  it('rejects a non-finite maxAttempts at construction instead of retrying forever', () => {
+    // Math.max(1, NaN) is NaN, and the two `attempt >= maxAttempts` checks are then always false, so a 429 or
+    // transport error retries without end — each attempt a billed request. A non-finite retry budget must be
+    // refused where the client is built, not discovered as a hung dispatch.
+    expect(() =>
+      createChatClient({ apiKey: KEY, model: 'm', endpoint: 'http://localhost', maxAttempts: NaN }),
+    ).toThrow(/maxAttempts/);
+    expect(() =>
+      createChatClient({
+        apiKey: KEY,
+        model: 'm',
+        endpoint: 'http://localhost',
+        maxAttempts: Number.POSITIVE_INFINITY,
+      }),
+    ).toThrow(/maxAttempts/);
+    // A finite value is still clamped up to 1, as before.
+    expect(() =>
+      createChatClient({ apiKey: KEY, model: 'm', endpoint: 'http://localhost', maxAttempts: 0 }),
+    ).not.toThrow();
+  });
+
   it('posts one turn and reports what the endpoint said it used', async () => {
     const endpoint = await endpointWith(async () => ({ status: 200, body: completion }));
     const client = createChatClient({

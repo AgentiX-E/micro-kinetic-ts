@@ -322,6 +322,39 @@ describe('SemanticAlignmentProvider', () => {
       expect(provider.totalDailyCost).toBeCloseTo(singleCallCost, 10);
     });
 
+    it('serves a cached LLM match even after the daily cap is spent, without another call', async () => {
+      // Iteration 422 fixed this exact shape in LLMAdvisor: a zero-cost cache hit must not be gated behind a
+      // budget that only exists to bound PAID calls. Here the phase-2 entry guard `withinBudget()` excludes
+      // the whole alignByLLM loop — including its cache-first branch — so once the cap is reached an already
+      // cached, already paid-for match is unrecoverable: a silent accuracy regression with no spend saving.
+      const oneCall = 100 * 0.27e-6 + 20 * 1.1e-6; // 0.000049 USD, the mock's bill per alignEntity
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99, // force every span to the LLM tier
+        llmThreshold: 0.6,
+        dailyCostCapUSD: oneCall * 1.5, // first call fits and clears its own post-bill check; second does not
+      };
+      const llm = makeMockLLM({
+        mappings: { 'pos-service': 'paymentservice', 'cartservice-x': 'cartservice' },
+        confidences: { 'pos-service': 0.9, 'cartservice-x': 0.9 },
+      });
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      // First span: billed once, match emitted, cached.
+      const first = await provider.align(['pos-service'], TOPOLOGY_SERVICES);
+      expect(first.matches.get('pos-service')).toBe('paymentservice');
+      expect(llm.alignEntity).toHaveBeenCalledTimes(1);
+
+      // A distinct span spends the rest of the cap; the cap is now exhausted.
+      await provider.align(['cartservice-x'], TOPOLOGY_SERVICES);
+      expect(provider.totalDailyCost).toBeGreaterThanOrEqual(config.dailyCostCapUSD);
+
+      // The first span's match is cached and free: it must still be served, and no new call made.
+      const again = await provider.align(['pos-service'], TOPOLOGY_SERVICES);
+      expect(again.matches.get('pos-service')).toBe('paymentservice');
+      expect(llm.alignEntity).toHaveBeenCalledTimes(2);
+    });
+
     it('should handle LLM API errors gracefully', async () => {
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,

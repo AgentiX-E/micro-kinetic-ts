@@ -220,6 +220,15 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
   const maxTokens = options.maxTokens ?? DEFAULT_CHAT_LIMITS.maxTokens;
   const temperature = options.temperature ?? DEFAULT_CHAT_LIMITS.temperature;
   const timeoutMs = options.timeoutMs ?? DEFAULT_CHAT_LIMITS.timeoutMs;
+  // Math.max(1, NaN) is NaN, and both `attempt >= maxAttempts` checks are then permanently false: a 429 or
+  // transport error retries forever, each attempt a billed request. The same holds for a non-finite backoff.
+  // Refuse a non-finite limit at construction — a hung, metered dispatch is worse than a rejected config.
+  if (options.maxAttempts !== undefined && !Number.isFinite(options.maxAttempts)) {
+    throw new Error('maxAttempts must be a finite number');
+  }
+  if (options.backoffMs !== undefined && !Number.isFinite(options.backoffMs)) {
+    throw new Error('backoffMs must be a finite number');
+  }
   const maxAttempts = Math.max(1, options.maxAttempts ?? DEFAULT_CHAT_LIMITS.maxAttempts);
   const backoffMs = Math.max(0, options.backoffMs ?? DEFAULT_CHAT_LIMITS.backoffMs);
   const sleep = options.sleep ?? realSleep;

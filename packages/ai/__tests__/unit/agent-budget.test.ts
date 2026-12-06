@@ -91,6 +91,15 @@ describe('parseBudget', () => {
     // A zero round budget is a real configuration: it is how a dispatch proves the layer does not run.
     expect(parseBudget('0,0,0')).toEqual({ rounds: 0, tokens: 0, microUsd: 0 });
   });
+
+  it('refuses an EMPTY field, which Number() would silently read as a zero budget', () => {
+    // The module comment claims a missing field becomes NaN and is rejected. Number('') is 0, so a trailing
+    // comma ('3,9000,') passes every finite/non-negative check and silently disables the USD cap — the exact
+    // unbounded-spend outcome the guard exists to prevent. An explicit '0' stays legal (tested above).
+    expect(() => parseBudget('3,9000,')).toThrow(/usd/);
+    expect(() => parseBudget('3,,0.01')).toThrow(/tokens/);
+    expect(() => parseBudget(',9000,0.01')).toThrow(/rounds/);
+  });
 });
 
 describe('AgentBudget', () => {

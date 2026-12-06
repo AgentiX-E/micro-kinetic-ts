@@ -113,7 +113,10 @@ export function parseEliminatorArgs(argv: readonly string[]): EliminatorArgs {
       continue;
     }
     const value = argv[index + 1];
-    if (value === undefined) throw new Error(`${arg} needs a value`);
+    // A token starting with `--` is the next flag, not a value. The shared cli-args.hasValue() rule applies
+    // here too: swallowing a flag as a value silently drops the following switch and assigns a flag string to
+    // a model/budget field, so the declared ablation configuration differs from what actually runs.
+    if (value === undefined || value.startsWith('--')) throw new Error(`${arg} needs a value`);
     if (arg === '--fingerprints') args.fingerprints = value;
     else if (arg === '--verdicts') args.verdicts = value;
     else if (arg === '--claims') args.claims = value;

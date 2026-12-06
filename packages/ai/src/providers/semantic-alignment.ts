@@ -160,8 +160,11 @@ export class SemanticAlignmentProvider {
       }
     }
 
-    // Phase 2: LLM fallback (secondary, cost-controlled)
-    if (this.llmProvider && remaining.length > 0 && this.withinBudget()) {
+    // Phase 2: LLM fallback (secondary, cost-controlled). The budget gate lives INSIDE alignByLLM, after the
+    // cache check: a cached match is free and must remain reachable even when today's paid-call cap is spent
+    // (same shape as the LLMAdvisor fix in iteration 422). Gating the whole phase here would make a paid-for,
+    // cached match unrecoverable — a silent accuracy regression that saves no spend.
+    if (this.llmProvider && remaining.length > 0) {
       const llmResults = await this.alignByLLM(remaining, topologyServices);
 
       for (const spanSvc of remaining) {
@@ -285,6 +288,10 @@ export class SemanticAlignmentProvider {
         }
         continue;
       }
+
+      // Uncached and over budget: this span needs a PAID call, so skip it. A cache hit above already returned,
+      // so no free result is lost and no billed request is issued past the cap.
+      if (!this.withinBudget()) continue;
 
       // Invoke LLM
       try {

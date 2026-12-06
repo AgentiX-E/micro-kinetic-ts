@@ -7004,3 +7004,71 @@ tooling can overturn a correct early diagnosis, which is why our advisory-only g
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
   §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
   distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §66 — Iteration 423: four more TDD-first bug fixes on CLI honesty, budget parsing, retry limits and cached alignment; no scored cell moved (2026-12-06)
+
+A read-only audit of the cost, budget, retry and CLI surfaces (independent of the RCA engine's scored path)
+surfaced six candidates; four were confirmed by direct source reading, each reproduced as a RED test and fixed
+GREEN. All four sit on configuration-integrity, spend-bound or cache-reachability paths that the deterministic
+engine never instantiates, so none of the nine published RCAEval cells moves.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `benchmarks/src/agentic-eliminator-study.ts` | `parseEliminatorArgs` accepted the next flag as a value for a preceding option when that flag was the last token, so `--model --propose` stored the literal `--propose` as the model and dropped the propose switch — the declared ablation configuration silently differed from the one that ran. | The value position now rejects any token starting with `--`, matching the shared `cli-args.hasValue()` rule. |
+| 2 | `packages/ai/src/agent/budget.ts` | `Number('')` is 0, so an empty field in `rounds,tokens,usd` passed every finite/non-negative check; `3,9000,` silently set `microUsd: 0`, disabling the spend cap the guard exists to enforce, despite the module comment claiming a missing field becomes NaN. | An empty field is now rejected by name; an explicit `0` remains legal. |
+| 3 | `packages/ai/src/chat-completions.ts` | `Math.max(1, NaN)` is NaN, so both `attempt >= maxAttempts` retry guards were permanently false: a 429 or transport error retried without end, each attempt a billed request. The same held for a non-finite backoff. | Non-finite `maxAttempts` / `backoffMs` are rejected at construction; finite values are still clamped as before. |
+| 4 | `packages/ai/src/providers/semantic-alignment.ts` | The phase-2 entry gate `withinBudget()` wrapped the whole `alignByLLM` loop, including its cache-first branch, so once the daily cap was spent an already-paid-for, cached match was unrecoverable — a silent accuracy regression that saved no spend (the same shape fixed in LLMAdvisor in iteration 422). | The gate moves inside the loop after the cache check: a cache hit is served free at any budget level; only a genuinely uncached span that needs a paid call is skipped when over cap. |
+
+- **TDD evidence.** Each defect was observed failing for the diagnosed reason before the fix: (1) `--model --propose`
+  parsed without throwing; (2) `parseBudget('3,9000,')` returned `microUsd: 0`; (3) `createChatClient` with
+  `maxAttempts: NaN` constructed successfully (a live retry never converges and hangs); (4) after the cap was
+  spent, re-aligning a cached span returned no match. All four are GREEN after the fixes; no mock of the code
+  under test — the retry and budget paths use real loopback endpoints and in-memory providers.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test green — **404 files / 10,167 tests**
+(+3 over iteration 422). `pnpm coverage`: **14 "All files" rows, every dimension >=95 %**. Fences re-run
+after the addendum; no gate skipped, no `continue-on-error`/`|| true`. No scored cell moved, no revert, no
+baseline edit.
+
+### 3. Field verification (user requirements 1-4)
+
+Three primary-source readings this iteration:
+
+- **ORCA-bench leaderboard (Fireworks index, updated 2026-11-04)** publishes a live-incident Hard-RCA
+  `avg@3` table: GPT-6 Astra 50.2 % at $4.00/task, Claude Opus 5 44.3 % at $5.33, best open model
+  Kimi K3.1 Pro 32.9 % at $0.71. This is a *different population* (live production incidents narrowed to the
+  failing change) and is recorded as a cost/accuracy reference point, not a head-to-head number. It confirms
+  the field still reports no self-hosted open-source engine on that table.
+- **Sonnet + ThinkDepth.ai 90.0 % Acc@1** (arXiv:2608.21310 v2) re-verified. New transferable mechanism detail:
+  evidence-grounded confirmation — Sonnet acts on the prior retrieved result in 54.3 % of rounds versus
+  Qwen's 24.9 %, uses `resource_probe` in 82.8 % of trajectories versus 16.6 %, and holds 85.7-96.8 % Acc@1
+  across causal-chain depth 2-5 while Qwen collapses 89.5 -> 57.1 %. Crucially, **Edge F1 never exceeds 0.67
+  even on correctly localized cases**, and failed runs consume 7-11.4 *more* rounds without partial credit:
+  a correct answer does not imply a reconstructed propagation path, and extra reasoning budget does not
+  buy quality. This maps onto this programme's `verifyClaim` + `gatePromotion` advisory primitive and is
+  why the gated arm clears the leader; the paper's code/prompts are not released, so nothing is downloadable.
+- **Deng cumulant / collision theory** re-verified at source. The method is a long-time derivation of the
+  Boltzmann equation from hard-sphere Newtonian dynamics in the rarefied Boltzmann-Grad limit: cumulants
+  track recollision correlations as collision-history graphs ("molecules"), a cut algorithm bounds their
+  combinatorics, and *recollision loops decay to zero in the limit*. Its stated prerequisites (instant
+  hard-sphere collisions, no long-range force, diluteness) do not hold for microservice fault propagation,
+  which is persistent, long-range and strongly coupled. No RCA application exists in the sources read.
+  This is the theoretical reason the measured collision signal is zero-positive and kept OFF, and it is
+  consistent with PC Causal's -4.0 % RE2 result: an assumption that helps a dilute gas is actively harmful
+  on a strongly coupled service graph.
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**. No new same-population number above ours.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
+  §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
+  distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).

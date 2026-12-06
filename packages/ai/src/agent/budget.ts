@@ -106,6 +106,12 @@ export function parseBudget(spec: string): BudgetLimits {
     throw new RangeError(`--agentic-budget wants rounds,tokens,usd; got ${parts.length} field(s)`);
   }
   const [roundsText, tokensText, usdText] = parts as [string, string, string];
+  // Number('') is 0, so an empty field passes every finite/non-negative gate below and silently becomes a
+  // zero budget — for the USD field that disables the spend cap entirely, the exact outcome the guard exists
+  // to prevent. Reject an empty field by name; an explicit '0' remains a legal configuration.
+  if (roundsText === '') throw new RangeError(`--agentic-budget rounds must not be empty`);
+  if (tokensText === '') throw new RangeError(`--agentic-budget tokens must not be empty`);
+  if (usdText === '') throw new RangeError(`--agentic-budget usd must not be empty`);
   const rounds = Number(roundsText);
   const tokens = Number(tokensText);
   const usd = Number(usdText);
