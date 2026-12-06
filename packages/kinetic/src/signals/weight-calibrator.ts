@@ -347,6 +347,25 @@ export class WeightCalibrator {
       const data = JSON.parse(json) as CalibratedWeights;
       if (!data.fusion || !data.collisionBoosts) return null;
 
+      // JSON.stringify writes NaN/Infinity as null. Loading those back would silently coerce to 0
+      // on the next gradient step and drag the weights off their calibrated values. Reject any
+      // persisted weight set that is not entirely finite. Iteration 422.
+      const finite = (values: readonly number[]): boolean =>
+        values.every((v) => typeof v === 'number' && Number.isFinite(v));
+      if (
+        !finite([
+          data.fusion.collision,
+          data.fusion.anomaly,
+          data.fusion.topology,
+          data.collisionBoosts.cycle,
+          data.collisionBoosts.bottleneck,
+          data.collisionBoosts.fanIn,
+          data.collisionBoosts.chain,
+        ])
+      ) {
+        return null;
+      }
+
       const calibrator = new WeightCalibrator();
       calibrator.setWeights(data);
       return calibrator;

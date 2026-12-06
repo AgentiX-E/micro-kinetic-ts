@@ -268,6 +268,31 @@ describe('LLMAdvisor API path (controlled fetch)', () => {
     delete process.env.DEEPSEEK_API_KEY;
   });
 
+  it('serves a cache hit even after the call budget is exhausted', async () => {
+    process.env.DEEPSEEK_API_KEY = 'test-key';
+    const fetchMock = stubFetch(
+      completionBody(JSON.stringify({ ranking: [1, 0], reasoning: 'cached', confidence: 0.8 })),
+    );
+
+    // A single call exhausts the budget; an identical follow-up must still hit the free cache.
+    const advisor = new LLMAdvisor({ cacheTTL: 60_000, maxCallsPerCycle: 1 });
+    const history = [{ config: makeCfg(), accuracy: 0.7 }];
+    const candidates = [makeCfg(), makeCfg({ decayAlpha: 0.9 })];
+    const ctx = makeCtx();
+
+    const r1 = await advisor.rank(history, candidates, ctx);
+    const r2 = await advisor.rank(history, candidates, ctx);
+
+    expect(r1.fromCache).toBe(false);
+    // A cache hit costs nothing, so the call-budget gate must not swallow it.
+    expect(r2.fromCache).toBe(true);
+    expect(r2.ranking).toEqual([1, 0]);
+    expect(r2.reasoning).toBe('cached');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    delete process.env.DEEPSEEK_API_KEY;
+  });
+
   it('includes experiment history in the prompt when present', async () => {
     process.env.DEEPSEEK_API_KEY = 'test-key';
     const fetchMock = stubFetch(

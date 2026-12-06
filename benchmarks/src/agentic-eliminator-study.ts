@@ -31,6 +31,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import {
   DEFAULT_ELIMINATOR_OPTIONS,
   DEFAULT_REPAIR_ATTEMPTS,
+  MAX_REPAIR_ATTEMPTS,
 } from '../../packages/ai/src/agent/index.js';
 import { citationCensusOf, formatCitationCensus } from './agentic-citation-census.js';
 import {
@@ -143,6 +144,11 @@ export function parseEliminatorArgs(argv: readonly string[]): EliminatorArgs {
     throw new Error('--delta must be strictly inside (0, 1)');
   if (!Number.isInteger(args.repairAttempts) || args.repairAttempts < 1) {
     throw new Error('--repair-attempts must be a positive integer');
+  }
+  // The repair driver clamps to MAX_REPAIR_ATTEMPTS. Reject an over-budget value here so the
+  // ablation's declared budget matches what actually runs instead of being silently truncated.
+  if (args.repairAttempts > MAX_REPAIR_ATTEMPTS) {
+    throw new Error(`--repair-attempts must be at most ${MAX_REPAIR_ATTEMPTS}`);
   }
   return args;
 }

@@ -26,7 +26,10 @@ export class LLMCacheStore {
   async get(key: string, ttlMs?: number): Promise<string | null> {
     const entry = await this.store.get<LlmCacheEntry>(`llm-cache:${key}`);
     if (!entry) return null;
-    if (ttlMs && Date.now() - entry.timestamp > ttlMs) {
+    // An explicitly supplied TTL of 0 means "already expired"; a falsy-check would skip the guard
+    // entirely and serve a stale entry forever. Match the `< TTL` validity convention used by
+    // LLMAdvisor and SemanticAlignmentProvider: a value is valid only while its age is < TTL.
+    if (ttlMs !== undefined && Date.now() - entry.timestamp >= ttlMs) {
       await this.delete(key);
       return null;
     }

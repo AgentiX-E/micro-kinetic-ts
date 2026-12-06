@@ -57,6 +57,12 @@ describe('LLMCacheStore', () => {
     expect(result).toBe('value');
   });
 
+  it('treats an explicit zero TTL as immediately expired, not as "never expire"', async () => {
+    await store.set('key', 'value');
+    // A falsy-check would skip expiry entirely for ttlMs=0; zero must mean "expire at once".
+    expect(await store.get('key', 0)).toBeNull();
+  });
+
   it('should evict expired entries', async () => {
     await store.set('old', 'old-value');
     await store.set('new', 'new-value');

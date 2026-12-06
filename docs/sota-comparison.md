@@ -6931,3 +6931,76 @@ provider-injection or gate-integrity path, not on the ranking input. The nine co
 414–420 (`RE1` 113/119/113, `RE2` 84/89/76, `RE3` 26/24/22). No revert and no baseline edit. Final commit
 `953a8d6`: `CI`, `Release`, `Push on master` all green; dependabot alerts 0, open PRs 0. Authored as
 Lambertyan, in English.
+
+## §65 — Iteration 422: four more real bugs fixed TDD-first on cache, budget and persistence; no scored cell moved (2026-12-06)
+
+A second four-way read-only audit (CLI/agent-LLM switches, benchmark data pipeline, storage/cache, detection
+&ranking) surfaced a wide candidate set. Four defects were confirmed by direct source reading, reproduced as
+RED tests, and fixed GREEN. All four sit on cost, budget-honesty or persistence-integrity paths, so none of the
+nine published RCAEval cells moves.
+
+### 1. What changed (root cause → fix, each RED → GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/optimize/src/llm-advisor.ts` | The paid-call budget was checked before the cache, so once `maxCallsPerCycle` was reached even a fresh, free cache hit degraded to a uniform rank — a silent accuracy regression on repeated identical requests, and wasted spend on the first of them. | The cache check now runs first; the budget gate is only reached when the answer is not already cached. |
+| 2 | `packages/optimize/src/llm-cache-store.ts` | `if (ttlMs && age > ttlMs)` treated an explicit TTL of 0 as "never expire" (falsy) and treated `age === ttlMs` as still valid — the opposite validity convention from the in-memory advisor and the alignment provider. | Guard is now `ttlMs !== undefined && age >= ttlMs`, so TTL 0 expires at once and the boundary matches the `< TTL` validity rule used everywhere else. |
+| 3 | `packages/kinetic/src/signals/weight-calibrator.ts` | `JSON.stringify` writes NaN/Infinity as `null`; `fromJSON` only checked field presence, so a corrupt warm-start loaded `null` fusion weights that coerce to 0 on the next gradient step and silently drag calibrated weights off target. | `fromJSON` now rejects any persisted fusion or boost value that is not finite. |
+| 4 | `benchmarks/src/agentic-eliminator-study.ts` | `--repair-attempts` accepted values above the driver's hard cap and was silently clamped to 5, so a declared ablation budget did not match what actually ran. | CLI now rejects values above `MAX_REPAIR_ATTEMPTS` at parse time. |
+
+- **TDD evidence.** One RED test per defect was observed failing for the diagnosed reason: (1) a second
+  identical `rank()` after budget exhaustion returned `fromCache:false` and a uniform rank; (2) `get(key, 0)`
+  returned the stale value; (3) `fromJSON` accepted a payload whose fusion value was `null`; (4) a
+  `--repair-attempts 10` parse did not throw. All four are GREEN after the fixes.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test green — **404 files / 10,164 tests**
+(+3 over iteration 421, the new independent test cases). `pnpm coverage`: **14 "All files" rows, every
+dimension ≥95 %**, lowest branch 95.66 (optimize) — unchanged from 421. Fences and key scan re-checked after
+the addendum; no gate skipped, no `continue-on-error`/`|| true`.
+
+### 3. Field verification (user requirements 1–4) and the newly found documentation gap
+
+Competitor, evaluation-set and theory verification was re-run against primary sources. InterfaceRCA
+(Cluster Computing 30(1), Art. 16), ORCA-bench, RCAtlas and OpenRCA 2.0 are already recorded across the corpus
+documents. One genuine gap surfaced this iteration: **Polylane and its ORCA-bench result were absent from both
+repositories' prose (zero mentions)** despite being the strongest cost-efficiency datapoint in the field —
+reported at **80.0 % full-root-cause accuracy at about $0.14 per task, roughly 25x cheaper per task than the
+closest frontier model at 78.4 % / $3.50**, with topology graph, purpose-built tools and cross-task memory
+credited for the gain (graph tools 78.0 % → 80.7 %, memory cut tool calls ~37 → ~25). This is a **different
+population** (755 live-incident/quiet-period tasks on the OpenTelemetry demo) from our nine scored cells and
+from RCAEval/RCABench, so it is recorded as a cost-efficiency reference and a validation of the gated,
+tool-light design — not as a head-to-head ranking point. No new same-population number above ours appeared.
+
+1. **Competitors complete?** Leaders covered; Polylane added as a cost reference. No new head-to-head number.
+2. **Evaluation sets complete?** RCAEval 735 / RCABench FSE'26 1,422 remain the scored sets; ORCA-bench 755,
+   RCAtlas-Core 90 and OpenRCA 2.0 500 are distinct process/alternate populations, already recorded.
+3. **Theory/papers complete?** Deng cumulant/collision tools still have zero positive measured RCA
+   contribution and remain OFF; no new paper contradicts that.
+4. **Workflows all green?** Verified locally before commit; post-push status recorded in the progress note.
+
+Eight questions (summary): data/conclusions provable via RED→GREEN; Deng tools correctly kept OFF; OpenRCA
+2.0 / Polylane both argue for tool-light, topology-grounded designs (matching our shipped gated arm); the two
+fresh cost/datapoint references are folded in with no buildable replication gap (Polylane's own implementation
+is not described as released); exhausted? No — end signal withdrawn, six axes remain.
+
+Six additional: (a) authoritative sets/leaderboards — see item 2; (b) stacks/costs — Polylane adds a
+$0.14/task purpose-built-agent point to the cost axis, unchanged for our nine cells; (c) competitor value
+mined — Polylane's topology/memory result reinforces the light gated arm, no new component to build; (d)
+accuracy-cost figure — existing figure already separates open self-hosted / closed SaaS / ours and is
+unchanged (no scored-cell or cost-point change); (e) optimal remaining path — see §64 §4 table; (f)
+LLM-on below LLM-off — Polylane's graph-tool gain and the simple-harness results both confirm that extra
+tooling can overturn a correct early diagnosis, which is why our advisory-only gate is the shipped shape.
+
+### 4. Ranking, ablation, route and end signal
+
+- **Ranking (unchanged).** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735
+  **90.61 %**; OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation (unchanged).** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0,
+  trace+log RE3 +18.1; PC Causal RE2 −4.0 % (OFF), collision Φ RE1 −13.3 (OFF). Deng cumulant/collision
+  still have no positive measured RCA contribution.
+- **Route / stage.** GALA+ Phase III agentic RCA: III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
+  §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
+  distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).

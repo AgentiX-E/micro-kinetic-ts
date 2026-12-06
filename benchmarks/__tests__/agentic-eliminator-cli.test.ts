@@ -96,6 +96,9 @@ describe('parseEliminatorArgs', () => {
     expect(() => parseEliminatorArgs([...base, '--repair-attempts', '2.5'])).toThrow(
       '--repair-attempts must be a positive integer',
     );
+    // The driver clamps to MAX_REPAIR_ATTEMPTS; the CLI must reject an over-budget value
+    // so the declared ablation budget matches what actually runs.
+    expect(() => parseEliminatorArgs([...base, '--repair-attempts', '10'])).toThrow('at most 5');
     expect(() => parseEliminatorArgs([...base, '--nonsense', '1'])).toThrow(
       'unrecognised argument --nonsense',
     );

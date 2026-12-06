@@ -140,12 +140,9 @@ export class LLMAdvisor {
     candidates: readonly RCAConfiguration[],
     context: SystemContext,
   ): Promise<RankResult> {
-    // Budget check
-    if (this.callCount >= this.options.maxCallsPerCycle) {
-      return this.uniformRank(candidates, 'Budget exhausted');
-    }
-
-    // Cache check
+    // Cache check first: a cache hit costs nothing, so it must remain reachable even after the paid-call
+    // budget is spent. Iteration 422 — checking the budget first swallowed fresh cache entries and turned a
+    // free repeat into a uniform rank (a silent accuracy regression on repeated identical requests).
     const cacheKey = this.computeCacheKey(history, candidates, context);
     const cached = this.cache.get(cacheKey);
     if (cached && Date.now() - cached.timestamp < this.options.cacheTTL) {
@@ -155,6 +152,11 @@ export class LLMAdvisor {
         confidence: cached.confidence,
         fromCache: true,
       };
+    }
+
+    // Budget check — only reached when the answer is not already cached.
+    if (this.callCount >= this.options.maxCallsPerCycle) {
+      return this.uniformRank(candidates, 'Budget exhausted');
     }
 
     // API call

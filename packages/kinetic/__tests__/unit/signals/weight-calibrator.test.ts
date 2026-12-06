@@ -381,6 +381,17 @@ describe('WeightCalibrator', () => {
       expect(WeightCalibrator.fromJSON('')).toBeNull();
     });
 
+    it('rejects persisted weights whose values are null (serialized NaN)', () => {
+      // NaN confidences train NaN weights, which JSON.stringify writes as null.
+      // fromJSON must reject them instead of loading null into the fusion weights.
+      const corrupt = JSON.stringify({
+        fusion: { collision: null, anomaly: 0.5, topology: 0.5 },
+        collisionBoosts: { cycle: 1.5, bottleneck: 1, fanIn: 1, chain: 1 },
+        meta: { iterations: 1, totalLoss: null },
+      });
+      expect(WeightCalibrator.fromJSON(corrupt)).toBeNull();
+    });
+
     it('restored calibrator can continue training', () => {
       const c = new WeightCalibrator({ learningRate: 0.1 });
       c.train([makeExample({ isCorrect: true })]);
