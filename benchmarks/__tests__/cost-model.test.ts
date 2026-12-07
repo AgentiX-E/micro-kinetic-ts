@@ -82,6 +82,22 @@ describe('costOf', () => {
     expect(cost).toBeCloseTo(20.81, 2);
   });
 
+  it('refuses a corrupt token count instead of returning a negative or NaN bill', () => {
+    // prompt and cache counts are clamped to >= 0, but completionTokens goes straight into the sum, and a
+    // NaN in either column propagates. One bad artifact row then makes the whole invoice negative or NaN —
+    // a number no reader can act on, printed as if measured.
+    // A negative completion count is floored at zero (a clamp, like the other columns), not a refund.
+    expect(costOf({ promptTokens: 100, completionTokens: -100 })).toBeGreaterThanOrEqual(0);
+    // Non-finite counts cannot be clamped meaningfully — they are garbage and must be refused.
+    expect(() => costOf({ promptTokens: Number.NaN, completionTokens: 0 })).toThrow(/promptTokens/);
+    expect(() => costOf({ promptTokens: 100, completionTokens: Number.NaN })).toThrow(
+      /completionTokens/,
+    );
+    expect(() =>
+      costOf({ promptTokens: 100, completionTokens: 0, cacheHitTokens: Number.POSITIVE_INFINITY }),
+    ).toThrow(/cacheHitTokens/);
+  });
+
   it('refuses a rate that would make the bill negative or free', () => {
     expect(() =>
       costOf({ promptTokens: 1, completionTokens: 1 }, { inputPerMillion: 0, outputPerMillion: 8 }),

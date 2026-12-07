@@ -101,6 +101,19 @@ describe('stratifiedSplit', () => {
     ).toThrow(/positive/);
   });
 
+  it('rejects a non-finite ratio instead of silently dropping the whole corpus', () => {
+    // `total <= 0` and `train <= 0` are both false for NaN and Infinity, so a non-finite ratio reached
+    // `allocateCounts`, produced NaN counts, and every `i < NaN` loop skipped — returning three empty
+    // arrays with no error. A caller that trains on the result silently trains on nothing. The sibling
+    // modules already guard with Number.isFinite; this is the one gap.
+    expect(() =>
+      stratifiedSplit(items(3), (x) => x.kind, { train: Number.NaN, val: 0.15, test: 0.15 }),
+    ).toThrow(/finite/i);
+    expect(() =>
+      stratifiedSplit(items(3), (x) => x.kind, { train: 0.7, val: Number.POSITIVE_INFINITY, test: 0.15 }),
+    ).toThrow(/finite/i);
+  });
+
   it('rejects a non-positive train ratio', () => {
     expect(() =>
       stratifiedSplit(items(3), (x) => x.kind, { train: 0, val: 0.5, test: 0.5 }),

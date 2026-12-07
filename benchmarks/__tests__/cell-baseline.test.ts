@@ -199,6 +199,22 @@ describe('the job answers with a code rather than with an opinion', () => {
     expect(out).toMatch(/usage/);
   });
 
+  it('refuses to treat a following flag as a path value', () => {
+    // `values()` only checks that the next token exists, so `--results --arm` stores the literal `--arm` as a
+    // results path. The scan then finds no banner in it and returns 0 with "skipped" — a gate that stayed green
+    // because its own argument was malformed. A value position starting with `--` is a usage error.
+    const { code, out } = run(files, [
+      '--baseline',
+      'baseline.json',
+      '--results',
+      '--arm',
+      '--census',
+      'match-re1.jsonl',
+    ]);
+    expect(code).toBe(2);
+    expect(out).toMatch(/usage/);
+  });
+
   it('skips an ARM, because a dispatch exists to move cells', () => {
     // The arm's digest differs from the baseline's, so no cell is compared and the job stays green. Without this
     // the gate would fail every experiment, and a gate that fails experiments gets removed. The caller has to SAY

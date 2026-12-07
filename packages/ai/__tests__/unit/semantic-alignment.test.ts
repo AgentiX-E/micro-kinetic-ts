@@ -355,6 +355,28 @@ describe('SemanticAlignmentProvider', () => {
       expect(llm.alignEntity).toHaveBeenCalledTimes(2);
     });
 
+    it('keeps the daily cap default when the config field is explicitly undefined', async () => {
+      // `this.config = {...DEFAULTS, ...config}` lets an explicitly-undefined dailyCostCapUSD erase the
+      // default, so `withinBudget()` computes `0 < undefined` — false — and every LLM span is skipped. This
+      // is exactly the symptom the file's own comment claims was fixed: existing tests cover an OMITTED
+      // field, not an explicitly-undefined one assembled from optional env vars. Iteration 426.
+      const config = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        dailyCostCapUSD: undefined,
+        embeddingThreshold: 0.99,
+        llmThreshold: 0.5,
+      } as unknown as SemanticAlignmentConfig;
+      const llm = makeMockLLM({
+        mappings: { 'pos-service': 'paymentservice' },
+        confidences: { 'pos-service': 0.9 },
+      });
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      const result = await provider.align(['pos-service'], TOPOLOGY_SERVICES);
+      expect(result.matches.get('pos-service')).toBe('paymentservice');
+      expect(llm.alignEntity).toHaveBeenCalledTimes(1);
+    });
+
     it('should handle LLM API errors gracefully', async () => {
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,

@@ -457,6 +457,42 @@ describe('LLMAdvisor API path (controlled fetch)', () => {
 });
 
 describe('LLMAdvisor — provider-agnostic client seam', () => {
+  it('keeps default limits when options are explicitly undefined', async () => {
+    // `this.options = {...DEFAULTS, ...options}` lets an explicitly-undefined `maxCallsPerCycle` erase the
+    // default of 2, so `callCount >= undefined` is always false and an injected client is billed without any
+    // ceiling. A caller assembling options from optional env vars hits this shape. Strip undefined keys so
+    // only real overrides win. Iteration 426.
+    let calls = 0;
+    const injected: import('@agentix-e/micro-kinetic-ai').ChatClient = {
+      model: 'replacement-provider',
+      endpoint: 'https://example.invalid/v1/chat/completions',
+      async complete() {
+        calls += 1;
+        return {
+          text: JSON.stringify({ ranking: [0], reasoning: 'r', confidence: 0.6 }),
+          model: 'replacement-provider',
+          promptTokens: 1,
+          completionTokens: 1,
+          cacheHitTokens: 0,
+          cacheMissTokens: 1,
+          attempts: 1,
+        };
+      },
+    };
+    const advisor = new LLMAdvisor({
+      maxCallsPerCycle: undefined,
+      cacheTTL: undefined,
+      client: injected,
+    });
+    // Three DIFFERENT questions so the cache cannot collapse them into one paid call.
+    await advisor.rank([], [makeCfg({ decayAlpha: 0.1 })], makeCtx({ metricCV: 0.1 }));
+    await advisor.rank([], [makeCfg({ decayAlpha: 0.2 })], makeCtx({ metricCV: 0.2 }));
+    await advisor.rank([], [makeCfg({ decayAlpha: 0.3 })], makeCtx({ metricCV: 0.3 }));
+
+    expect(advisor.callsThisCycle).toBe(2);
+    expect(calls).toBe(2);
+  });
+
   it('routes the ranking call through an injected ChatClient without touching global fetch', async () => {
     // A provider swap (DeepSeek -> any OpenAI-compatible endpoint) must be a constructor choice, not a code edit.
     // The injected client records the turn; global fetch is stubbed to throw so a bypass is caught immediately.

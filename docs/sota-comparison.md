@@ -7222,3 +7222,57 @@ cell moved, no revert, no baseline edit.
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
   §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
   distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §69 — Iteration 426: five configuration-integrity and billing-safety fixes; no scored cell moved (2026-12-08)
+
+A read-only audit (run concurrently with iteration 425, reported after its push) found five NEW defects across
+the split, advisor, alignment, cost and gate surfaces. All five were confirmed by direct source reading, each
+reproduced as a RED test and fixed GREEN. All sit on configuration, cost or CLI paths the deterministic scoring
+engine never instantiates, so none of the nine published RCAEval cells moves.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/optimize/src/split.ts` | `stratifiedSplit` checked only sign conditions (`total <= 0`, `train <= 0`), all false for NaN/Infinity, so a non-finite ratio reached `allocateCounts`, produced NaN counts and silently returned three empty arrays — the whole corpus vanished with no error. | Require every ratio to be finite before the sign checks, matching the sibling modules. |
+| 2 | `packages/optimize/src/llm-advisor.ts` | `{...DEFAULTS, ...options}` let an explicitly-undefined `maxCallsPerCycle` erase the default of 2, so `callCount >= undefined` was never true and a caller assembling options from optional env vars was billed without a ceiling; `cacheTTL: undefined` made cached answers immortal. | Strip undefined keys before merging; only real overrides win. |
+| 3 | `packages/ai/src/providers/semantic-alignment.ts` | The same spread pattern let an explicitly-undefined `dailyCostCapUSD` erase the default, making `withinBudget()` compute `0 < undefined` (false) and refuse every LLM span — the exact symptom the file's own comment claims was fixed, uncovered because tests covered only an OMITTED field. | Strip undefined keys before merging. |
+| 4 | `benchmarks/src/cost-model.ts` | `costOf` clamped prompt and cache counts but passed `completionTokens` straight into the sum: a negative value produced a negative bill and a NaN produced a NaN bill. | Non-finite counts are refused; negative counts are floored at zero (a clamp, consistent with the other columns) so a corrupt row cannot become a refund. |
+| 5 | `benchmarks/src/cell-baseline.ts` | The `values()` helper accepted the next token as a flag's value even when that token was another flag, so `--results --arm` stored `--arm` as a results path, the banner scan missed and the job returned green with "skipped" — a gate passing on its own malformed arguments. | Reject a value position starting with `--`, so the usage check sees the empty list and exits 2. |
+
+- **TDD evidence.** Each defect was observed failing for the diagnosed reason before the fix: (1) a NaN train
+  ratio returned empty splits; (2) three distinct questions made three paid calls instead of the default two;
+  (3) an explicit-undefined cap disabled the LLM fallback entirely (zero alignment calls); (4) a negative
+  completion count produced a negative bill and a NaN count a NaN bill; (5) a malformed `--results --arm`
+  command read `--arm` as a path and returned the skip-green code. All five are GREEN after the fixes; the
+  pre-existing "negative promptTokens clamps to zero" contract was preserved. No mock of the code under test.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test. `pnpm coverage`: 14 "All files" rows,
+every dimension >=95 %. Fences re-run in the final document state (iteration-419 drift lesson); no gate skipped,
+no `continue-on-error`/`|| true`. No scored cell moved, no revert, no baseline edit.
+
+### 3. Field verification (user requirements 1-4)
+
+No new primary source was read this iteration: the audit was a follow-up to iteration 425's field sweep, whose
+conclusions (Cloud-OpsBench process-level truth set, Inquest, EdgeDelta grader, IA-CENTINELA, Reanimate, Deng/Yu
+OFF) stand unchanged. The five fixes all fall under user requirement 9 (cost minimisation) and requirement 3
+(audit the implementation for design errors when gains plateau): two close unbounded-spend holes (#2, #4), one
+restores a disabled LLM fallback (#3), and two remove silent data loss / false-green gates (#1, #5).
+
+- **Deng/Yu applicability — no reversal.** No new source this iteration; OFF for collision PHI and PC Causal
+  stands on the 425 verification.
+- **Headline numbers unchanged.** No new same-population value was found for the two primary boards.
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
+  §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
+  distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).

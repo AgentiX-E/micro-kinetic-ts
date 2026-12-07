@@ -257,7 +257,11 @@ export function main(
   const values = (flag: string): string[] => {
     const found: string[] = [];
     for (let index = 0; index < argv.length; index += 1) {
-      if (argv[index] === flag && argv[index + 1] !== undefined) found.push(argv[index + 1]!);
+      // A value position that holds another flag is a malformed command, not a path. Taking `--arm` as a
+      // results path made the banner scan miss and the job return green with "skipped" — a gate that passed
+      // because its own arguments were broken. The usage check below must see the empty value list.
+      const value = argv[index + 1];
+      if (argv[index] === flag && value !== undefined && !value.startsWith('--')) found.push(value);
     }
     return found;
   };

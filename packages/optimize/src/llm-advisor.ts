@@ -109,7 +109,13 @@ export class LLMAdvisor {
   private callCount = 0;
 
   constructor(options?: Partial<LLMAdvisorOptions>) {
-    this.options = { ...DEFAULTS, ...options };
+    // An explicitly-undefined field from a caller assembling options from optional env vars must not erase a
+    // default: `maxCallsPerCycle: undefined` otherwise disables the paid-call ceiling entirely and `cacheTTL:
+    // undefined` makes cached answers immortal. Strip undefined keys so only real overrides win. Iteration 426.
+    const overrides = Object.fromEntries(
+      Object.entries(options ?? {}).filter(([, value]) => value !== undefined),
+    ) as Partial<LLMAdvisorOptions>;
+    this.options = { ...DEFAULTS, ...overrides };
   }
 
   /** Require the key only on the path that actually builds the default DeepSeek client. */

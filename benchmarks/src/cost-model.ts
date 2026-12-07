@@ -217,6 +217,22 @@ export function costOf(
   rates: TokenRates = DEEPSEEK_CHAT_RATES,
 ): number {
   assertRates(rates);
+  // A non-finite token count is garbage, not a discount: NaN propagates through the sum and makes the whole
+  // bill NaN. Refuse it. A NEGATIVE count, by contrast, is floored at zero (as the prompt and cache columns
+  // already are) so a corrupt row cannot turn into a refund — that is a clamp, not an error. Iteration 426.
+  if (!Number.isFinite(tokens.promptTokens)) {
+    throw new Error(`promptTokens must be finite, got ${String(tokens.promptTokens)}`);
+  }
+  if (!Number.isFinite(tokens.completionTokens)) {
+    throw new Error(`completionTokens must be finite, got ${String(tokens.completionTokens)}`);
+  }
+  if (
+    tokens.cacheHitTokens !== null &&
+    tokens.cacheHitTokens !== undefined &&
+    !Number.isFinite(tokens.cacheHitTokens)
+  ) {
+    throw new Error(`cacheHitTokens must be finite, got ${String(tokens.cacheHitTokens)}`);
+  }
   const hit =
     rates.cacheHitPerMillion === undefined
       ? 0
@@ -225,7 +241,7 @@ export function costOf(
   return (
     (miss * rates.inputPerMillion +
       hit * (rates.cacheHitPerMillion ?? rates.inputPerMillion) +
-      tokens.completionTokens * rates.outputPerMillion) /
+      Math.max(tokens.completionTokens, 0) * rates.outputPerMillion) /
     1_000_000
   );
 }

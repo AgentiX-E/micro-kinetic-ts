@@ -105,6 +105,18 @@ export function stratifiedSplit<T>(
   ratios: SplitRatios,
   seed = 0,
 ): SplitResult<T> {
+  // A non-finite ratio slips past every sign check below (`NaN <= 0` is false) and reaches allocateCounts,
+  // where it yields NaN counts and silently empties all three buckets. Require each input to be finite before
+  // any arithmetic; the sibling modules carry the same guard. Iteration 426.
+  for (const [name, value] of [
+    ['train', ratios.train],
+    ['val', ratios.val],
+    ['test', ratios.test],
+  ] as const) {
+    if (!Number.isFinite(value)) {
+      throw new RangeError(`${name} ratio must be finite`);
+    }
+  }
   const total = ratios.train + ratios.val + ratios.test;
   if (total <= 0) {
     throw new RangeError('split ratios must sum to a positive value');

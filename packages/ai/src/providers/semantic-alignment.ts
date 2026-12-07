@@ -118,7 +118,13 @@ export class SemanticAlignmentProvider {
     // fallback was refused, its cache never hit, and best-effort acceptance
     // never applied. Exhausting that phantom budget also broke out of
     // `alignByLLM`'s loop, so at most one span was resolved per invocation.
-    this.config = { ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG, ...config };
+    // Strip explicitly-undefined fields before merging: a caller assembling config from optional env vars can
+    // pass `dailyCostCapUSD: undefined`, which otherwise erases the default and makes `withinBudget()` compute
+    // `0 < undefined` — false — disabling the entire LLM fallback. Only real overrides win. Iteration 426.
+    const overrides = Object.fromEntries(
+      Object.entries(config ?? {}).filter(([, value]) => value !== undefined),
+    ) as Partial<SemanticAlignmentConfig>;
+    this.config = { ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG, ...overrides };
   }
 
   // ── Public API ─────────────────────────────────────────
