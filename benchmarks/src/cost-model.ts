@@ -171,7 +171,12 @@ function assertRates(rates: TokenRates): void {
  */
 export function nullableNumber(value: unknown): number | null {
   if (value === null || value === undefined) return null;
-  return Number(value);
+  const number = Number(value);
+  // A corrupt cell ("abc") becomes NaN and an overflow becomes Infinity. Both were previously returned as if
+  // measured: `NaN <= floor` is false, so skipAt counted the bad row as a high-confidence skip and added its
+  // cost to the "saved" column — a saving produced entirely by garbage. Treat non-finite as unmeasured.
+  // Iteration 424.
+  return Number.isFinite(number) ? number : null;
 }
 
 /**
@@ -396,7 +401,15 @@ function marginsOf(rows: readonly CostRow[]): (number | null)[] {
         "the engine's margin, and one derived from engineRank instead would be a different question",
     );
   }
-  return rows.map((row) => row.engineMargin ?? null);
+  // A non-finite margin is unmeasured, not infinitely confident. It can reach here either from a corrupt
+  // artifact cell that `nullableNumber` already turned into null, or from a directly-constructed CostRow.
+  // Normalising at this shared boundary protects skipAt, ruleEdges and lossFreeFloor together: `NaN <= floor`
+  // is false, which would otherwise count the bad row as a high-confidence skip and claim a phantom saving.
+  // Iteration 424.
+  return rows.map((row) => {
+    const margin = row.engineMargin ?? null;
+    return margin !== null && Number.isFinite(margin) ? margin : null;
+  });
 }
 
 /** Whether a skipped case's engine answer was right. */

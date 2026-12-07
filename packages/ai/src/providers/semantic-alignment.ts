@@ -260,6 +260,22 @@ export class SemanticAlignmentProvider {
   // ── Phase 2: LLM Fallback ──────────────────────────────
 
   /**
+   * Cache key for one span in one topology.
+   *
+   * The same span name can resolve to different real services in different graphs (or across a graph
+   * change between runs). Keying only on the span name let a cached topologyId from graph A be replayed in
+   * graph B — a match that names a service which does not exist there. The topology is identified by its
+   * sorted service ids so the key is stable regardless of descriptor order. Iteration 424.
+   */
+  private cacheKey(spanService: string, topologyServices: readonly ServiceDescriptor[]): string {
+    const topology = topologyServices
+      .map((t) => t.id)
+      .sort()
+      .join('|');
+    return `${topology}\u0000${spanService.toLowerCase()}`;
+  }
+
+  /**
    * Match remaining span services using LLM semantic inference.
    *
    * Uses ILLMProvider's alignEntities method with 24h caching
@@ -276,8 +292,9 @@ export class SemanticAlignmentProvider {
     const llm = this.llmProvider!;
 
     for (const spanSvc of spanServices) {
-      // Check cache first
-      const cached = this.llmCache.get(spanSvc.toLowerCase());
+      // Check cache first — scoped to this topology, so a match from another graph cannot be replayed.
+      const cacheKey = this.cacheKey(spanSvc, topologyServices);
+      const cached = this.llmCache.get(cacheKey);
       const now = Date.now();
       if (cached && now - cached.timestamp < this.config.cacheTtlMs) {
         if (cached.result !== null && cached.confidence >= this.config.llmThreshold) {
@@ -310,7 +327,7 @@ export class SemanticAlignmentProvider {
         // write re-billed the same span on every align(). Bill first, cache the outcome (including a null),
         // then decide whether to expose a match. Iteration 421.
         this.trackCost(llmResult.usage);
-        this.llmCache.set(spanSvc.toLowerCase(), {
+        this.llmCache.set(cacheKey, {
           result: llmResult.topologyId,
           confidence: llmResult.confidence,
           timestamp: now,

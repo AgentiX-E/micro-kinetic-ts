@@ -153,6 +153,17 @@ export function resolveApiEmbeddingConfig(input: ApiEmbeddingConfigInput): ApiEm
   const overrides = Object.fromEntries(
     Object.entries(input).filter(([, value]) => value !== undefined),
   ) as ApiEmbeddingConfigInput;
+  // `embed` advances its batch loop with `i += maxBatchSize`. A zero or negative size never advances (or walks
+  // backwards), pushing empty chunks until the process exhausts memory. Refuse it at the config boundary.
+  // Iteration 424.
+  if (
+    overrides.maxBatchSize !== undefined &&
+    (!Number.isInteger(overrides.maxBatchSize) || overrides.maxBatchSize < 1)
+  ) {
+    throw new Error(
+      `maxBatchSize must be a positive integer, got ${String(overrides.maxBatchSize)}`,
+    );
+  }
   return {
     format: 'openai-compatible',
     timeoutMs: 30000,

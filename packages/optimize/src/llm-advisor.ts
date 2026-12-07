@@ -313,6 +313,18 @@ export class LLMAdvisor {
     candidates: readonly RCAConfiguration[],
     context: SystemContext,
   ): string {
-    return this.buildPrompt(history, candidates, context);
+    // The rendered prompt is necessary but not sufficient: its candidate lines intentionally abbreviate the
+    // configuration to the discrete fields and decayAlpha, so two candidate sets that differ only in
+    // pruneEpsilon, temporalBonus, defaultWeight, childContributionCap or a ranking weight render the same
+    // string but are different questions. Append the exact configuration actually being ranked so a cache
+    // hit is only served for a byte-identical candidate set. Iteration 424.
+    const configFingerprint = JSON.stringify(
+      candidates.map((c) => ({
+        continuous: c.continuous,
+        ranking: c.ranking,
+        discrete: c.discrete,
+      })),
+    );
+    return `${this.buildPrompt(history, candidates, context)}\u0000${configFingerprint}`;
   }
 }

@@ -245,6 +245,42 @@ describe('LLMAdvisor API path (controlled fetch)', () => {
     expect(r2.reasoning).toBe('cv-high');
   });
 
+  it('does not reuse a cached answer when a candidate continuous field changes (iteration 424)', async () => {
+    // The candidate lines rendered by buildPrompt only include the discrete fields and decayAlpha. pruneEpsilon,
+    // temporalBonus, defaultWeight and childContributionCap change the configuration actually being ranked but
+    // do not change the rendered string, so two different candidate sets collide on the same cache key: the
+    // second rank() replays the first answer. Keying on the FULL configuration closes the hole.
+    let calls = 0;
+    const injected: import('@agentix-e/micro-kinetic-ai').ChatClient = {
+      model: 'replacement-provider',
+      endpoint: 'https://example.invalid/v1/chat/completions',
+      async complete() {
+        calls += 1;
+        const reasoning = calls === 1 ? 'eps-low' : 'eps-high';
+        return {
+          text: JSON.stringify({ ranking: [0, 1], reasoning, confidence: 0.8 }),
+          model: 'replacement-provider',
+          promptTokens: 1,
+          completionTokens: 1,
+          cacheHitTokens: 0,
+          cacheMissTokens: 1,
+          attempts: 1,
+        };
+      },
+    };
+    const advisor = new LLMAdvisor({ cacheTTL: 60_000, maxCallsPerCycle: 5, client: injected });
+    const candidatesLow = [makeCfg({ pruneEpsilon: 1e-5 }), makeCfg({ pruneEpsilon: 1e-5 })];
+    const candidatesHigh = [makeCfg({ pruneEpsilon: 1e-2 }), makeCfg({ pruneEpsilon: 1e-2 })];
+
+    const r1 = await advisor.rank([], candidatesLow, makeCtx());
+    const r2 = await advisor.rank([], candidatesHigh, makeCtx());
+
+    expect(calls).toBe(2);
+    expect(r1.fromCache).toBe(false);
+    expect(r2.fromCache).toBe(false);
+    expect(r2.reasoning).toBe('eps-high');
+  });
+
   it('serves a cache hit without a second network call', async () => {
     process.env.DEEPSEEK_API_KEY = 'test-key';
     const fetchMock = stubFetch(

@@ -103,6 +103,18 @@ describe('ApiEmbeddingConfig', () => {
     });
   });
 
+  it('rejects a zero or negative maxBatchSize instead of hanging the batch loop', () => {
+    // `embed` advances with `i += maxBatchSize`. A batch size of 0 never advances, so a single embed call
+    // pushes empty chunks forever until the process runs out of memory. A negative value does the same
+    // backwards. The config resolver is the boundary that must refuse both.
+    expect(() => resolveApiEmbeddingConfig({ ...DIM_4_CONFIG, maxBatchSize: 0 })).toThrow(
+      /maxBatchSize/,
+    );
+    expect(() => resolveApiEmbeddingConfig({ ...DIM_4_CONFIG, maxBatchSize: -1 })).toThrow(
+      /maxBatchSize/,
+    );
+  });
+
   it('keeps defaults when optional fields are explicitly undefined', () => {
     // A partial config assembled from optional variables (`normalize: maybeNormalize`) must still get the
     // documented defaults. A spread of `...input` alone lets an explicit `undefined` erase a default, which

@@ -7072,3 +7072,83 @@ Three primary-source readings this iteration:
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
   §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
   distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §67 — Iteration 424: four TDD-first bug fixes on cache-key integrity, cost metering and batch safety; no scored cell moved (2026-12-07)
+
+A read-only audit of the cache, cost and embedding-batch surfaces (paths the deterministic scoring engine never
+instantiates) surfaced six candidates; four were confirmed by direct source reading, each reproduced as a RED
+test and fixed GREEN. None of the nine published RCAEval cells moves. This iteration also swept the field for
+new benchmarks, leaderboard audits and tool-design evidence; the full, URL-bearing record is in the internal
+iteration report, and the decision-relevant conclusions are summarised below.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/ai/src/providers/semantic-alignment.ts` | The LLM alignment cache key was only the lowercased span name, so a span resolved to service X in one topology replayed X in a second topology that does not contain it — a silent wrong match, and no fresh call was made. | The key now incorporates the sorted topology service ids, so a hit is served only for the exact graph it was computed against. |
+| 2 | `packages/optimize/src/llm-advisor.ts` | `computeCacheKey` keyed on `buildPrompt`, but that prompt's candidate lines render only the discrete fields and `decayAlpha`. Two candidate sets differing in `pruneEpsilon`, `temporalBonus`, `defaultWeight`, `childContributionCap` or a ranking weight rendered identically and collided: the second `rank()` replayed the first answer. | The exact candidate configuration (continuous + ranking + discrete) is appended to the key; a hit requires a byte-identical candidate set. |
+| 3 | `benchmarks/src/cost-model.ts` | `nullableNumber` returned `Number('abc')` as NaN and an overflow as Infinity. Because `NaN <= floor` is false, `skipAt` counted a corrupt margin row as a high-confidence skip and added its cost to the "saved" column — a saving produced entirely by garbage. | Non-finite cells become null; the shared `marginsOf` boundary normalises non-finite margins for `skipAt`, `ruleEdges` and `lossFreeFloor` together. |
+| 4 | `packages/ai/src/providers/api-embedding-config.ts` | `maxBatchSize` was unvalidated; `embed` advances with `i += maxBatchSize`, so a value of 0 never advances and pushes empty chunks until the process exhausts memory. | The config resolver refuses non-integer and non-positive batch sizes at the boundary. |
+
+- **TDD evidence.** Each defect was observed failing for the diagnosed reason before the fix: (1) re-aligning a span
+  in a second topology replayed the first topology's id with no second call; (2) a second `rank()` with a changed
+  `pruneEpsilon` returned the first answer from cache; (3) `nullableNumber('abc')` returned NaN and a NaN-margin row
+  was counted as skipped with a nonzero saved cost; (4) a zero `maxBatchSize` resolved without error. All four are
+  GREEN after the fixes; no mock of the code under test — the cache and cost paths use in-memory providers and
+  injected clients with real control flow.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test. `pnpm coverage`: 14 "All files" rows,
+every dimension >=95 %. Fences re-run in the final document state (iteration-419 drift lesson); no gate skipped,
+no `continue-on-error`/`|| true`. No scored cell moved, no revert, no baseline edit.
+
+### 3. Field verification (user requirements 1-4)
+
+- **A new commit-level attribution benchmark was recorded this cycle.** It tasks a model with naming the change
+  that broke production from telemetry plus a diff, and includes no-code scenarios to test abstention; the
+  strongest non-LLM script baseline is far below the leading models. Its label space is the culprit *commit*,
+  not a microservice root cause, so it is logged as an "inference vs tool-engineering" control and does not
+  enter the five service-level boards. It is tracked as a distinct task family, not a head-to-head number.
+- **A pooled-leaderboard audit qualifies, but does not overturn, the reported aggregates.** Re-examining 16
+  methods over three benchmarks and 778 cases, it found that roughly three quarters of published "A beats B"
+  relations whose margin was smaller than the cross-system spread reverse on re-run, and that none of the 23
+  surveyed papers released enough per-case output to recompute all headline comparisons. This is precisely why
+  this programme always quotes its pooled numbers together with per-system subscores and spread, and why an
+  earlier scoring-harness fix (a silently duplicated column) mattered. It is recorded as a caveat on aggregate
+  reading, not a change to any measured cell.
+- **Tool inventories are non-monotonic and system-dependent.** A 24-tool study on a 375-case benchmark found a
+  strong model's tool-augmented tier scoring below its plain-script baseline, weak models benefiting instead,
+  L3 tools appearing in under 1 % of trajectories yet removing over 13 points from a weak model, the best tier
+  flipping by subsystem, and traces showing the agent overturning a correct early diagnosis after extra
+  evidence. This is direct support for the shipped advisory-only `verifyClaim` + `gatePromotion` design and for
+  keeping tool inventories minimal rather than accumulating them.
+- **Simple harnesses beat hand-built RCA agents on a 90-case board.** Three harnesses with no prescribed call
+  sequence reached 65-77 % PR@1, ahead of five published agents (16-53 %) and non-LLM methods (6-39 %); more
+  reasoning bought a few points at up to 7x time, and the cost/time Pareto front was almost entirely simple
+  harnesses. This corroborates the lightweight, non-SOP agent route already shipped.
+- **A code-released, red-teamed AI SRE agent was identified** with per-claim evidence verification, a rule
+  baseline second opinion, an isolated least-privilege executor and local 8B inference; its authors explicitly
+  state its small replay set is not a precise accuracy figure. It is a reference for evidence verification and
+  injection defence, not a board result.
+- **A digital-twin study reported 96.7 % end-to-end evidence matching** with root cause and type hit 100 %, the
+  residual error being exact support-evidence, and a drop when evidence had to be combined across resources —
+  another 90 %-class result that emphasises verifiable evidence grounding. Its code was not released at the time
+  of reading, so it is recorded as a direction, not a reproducible head-to-head.
+- **Deng/Yu applicability — no reversal.** The 2026 Fields work extends the hard-sphere-to-Boltzmann derivation
+  to arbitrary fixed time but still relies on the rarefied Boltzmann-Grad limit, propagation of chaos and
+  vanishing recollision-loop effects; commentary notes that strong correlated shocks are exactly where these
+  prerequisites fail. **OFF for collision PHI and PC Causal stands.**
+- **Headline numbers unchanged.** No new same-population value above ours was found for the two primary boards.
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
+  §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
+  distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).

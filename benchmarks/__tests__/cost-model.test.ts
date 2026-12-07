@@ -175,6 +175,20 @@ describe('skipAt', () => {
     expect(reading.skipped).toBe(0);
   });
 
+  it('treats a non-finite margin as unmeasured, not as an infinitely high confidence', () => {
+    // `nullableNumber` runs Number() on the JSON cell: a corrupt "abc" becomes NaN, which is finite-checked
+    // nowhere. `NaN <= floor` is false, so the bad row is counted as a confident skip and its cost is added
+    // to the "saved" column — a saving that exists only because the measurement was garbage. A non-finite
+    // margin must be refused the same way a null one is: keep the model call, claim no saving.
+    expect(nullableNumber('abc')).toBeNull();
+    expect(nullableNumber(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(nullableNumber(Number.NaN)).toBeNull();
+    const bad = [row({ engineMargin: Number.NaN })];
+    const reading = skipAt(bad, 0.9);
+    expect(reading.skipped).toBe(0);
+    expect(reading.saved).toBe(0);
+  });
+
   it('refuses an artifact with no margin column at all, because a skip curve read from it is fiction', () => {
     const noMargin = [{ ...row(), engineMargin: undefined }] as unknown as CostRow[];
     expect(() => skipAt(noMargin, 0.9)).toThrow(/engineMargin/);

@@ -456,6 +456,53 @@ describe('SemanticAlignmentProvider', () => {
       expect(llm.alignEntity).toHaveBeenCalledTimes(1);
     });
 
+    it('does not reuse an alignment across two different topologies (cross-topology cache pollution)', async () => {
+      // The LLM cache key is only the span name lowercased. A span mapped to "paymentservice" in one graph can
+      // receive a different real service in a second graph; replaying the first graph's cached topologyId is a
+      // silent wrong answer. A cache hit is only valid for the exact topology it was computed against.
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99, // force every span to the LLM tier
+        llmThreshold: 0.6,
+      };
+      // The mock answers with the first candidate's id, so the two topologies legitimately resolve differently.
+      const alignEntity = vi.fn(async (_span: string, candidates: readonly { id: string }[]) => ({
+        topologyId: candidates[0]?.id ?? null,
+        confidence: 0.9,
+        reasoning: 'first candidate',
+        usage: { promptTokens: 100, completionTokens: 20 },
+      }));
+      const llm: ILLMProvider = { modelId: 'mock-llm', alignEntities: vi.fn(), alignEntity };
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      const topologyA: ServiceDescriptor[] = [
+        {
+          id: 'paymentservice',
+          name: 'paymentservice',
+          namespace: 'onlineboutique',
+          labels: ['backend'],
+        },
+      ];
+      const topologyB: ServiceDescriptor[] = [
+        {
+          id: 'checkoutservice',
+          name: 'checkoutservice',
+          namespace: 'onlineboutique',
+          labels: ['backend'],
+        },
+      ];
+
+      const first = await provider.align(['pos-service'], topologyA);
+      expect(first.matches.get('pos-service')).toBe('paymentservice');
+      expect(alignEntity).toHaveBeenCalledTimes(1);
+
+      // Today the cache key ignores the topology, so "paymentservice" is replayed in topology B. The correct
+      // answer for topology B is "checkoutservice", which requires a fresh call.
+      const second = await provider.align(['pos-service'], topologyB);
+      expect(second.matches.get('pos-service')).toBe('checkoutservice');
+      expect(alignEntity).toHaveBeenCalledTimes(2);
+    });
+
     it('should clear cache on explicit clearCache()', async () => {
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
