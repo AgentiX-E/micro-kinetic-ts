@@ -7152,3 +7152,73 @@ no `continue-on-error`/`|| true`. No scored cell moved, no revert, no baseline e
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
   §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
   distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §68 — Iteration 425: vector-count and per-fault-type gradient fixes; three cloneable evidence-grounded agents recorded; no scored cell moved (2026-12-07)
+
+A read-only audit of the embedding and signal-calibration surfaces (paths the deterministic scoring engine
+never instantiates during the shipped run) confirmed two defects by direct source reading, each reproduced
+as a RED test and fixed GREEN. Neither moves a nine-cell RCAEval score. The field sweep this iteration found
+three genuinely cloneable, evidence-grounded reference implementations and one process-level truth set; the
+full URL-bearing record is in the internal iteration report, with decision conclusions below.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/ai/src/providers/api-embedding.ts` | `embedChunk` parsed the API response and returned however many vectors it contained, without checking against the number of input texts. A truncated response or a rate-limit partial body yielded fewer vectors than inputs; downstream `semantic-alignment` indexes `vectors[i]!` by input position and threw a TypeError far from the cause. | `embedChunk` now refuses a response whose vector count differs from the input count, naming expected and actual. |
+| 2 | `packages/kinetic/src/signals/weight-calibrator.ts` | The per-fault-type specialization did `totalGradW.collision *= amplifyFactor` inside the per-example loop, multiplying the *accumulated* gradient once per weak-type sample. Two identical weak-type samples amplified by 1.3 each produced 1.3² on the total (measured ratio 1.495 vs the correct 1.3): n samples compound factor^n and the correction overshot with batch size. | The factor now scales only the current sample's gradient before it is added to the accumulator; each contribution is amplified exactly once. |
+
+- **TDD evidence.** Both defects were observed failing for the diagnosed reason before the fix: (1) a stubbed
+  one-vector response for two input texts resolved instead of rejecting; (2) two identical weak-type samples
+  gave an amplified/unamplified change ratio of 1.495, not the correct 1.3 (a single factor). Both are GREEN
+  after the fixes; no mock of the code under test — the embedding path uses an injected fetch and the
+  calibrator uses real `train()` calls.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test green — 404 files / 10,173 tests
+(+2 over iteration 424). `pnpm coverage`: 14 "All files" rows, every dimension >=95 %. Fences re-run in the
+final document state (iteration-419 drift lesson); no gate skipped, no `continue-on-error`/`|| true`. No scored
+cell moved, no revert, no baseline edit.
+
+### 3. Field verification (user requirements 1-4)
+
+- **A process-level truth set with evidence closure was recorded.** A public benchmark supplies 754 runtime-
+  verified cases across two microservice systems with 57 fault types, each carrying a milestone-based evidence
+  graph, plus process labels, golden trajectories, an MCP server and replayable Docker events. Published LLM
+  results show a meaningful share of cases where the root cause is correct but evidence closure is not reached.
+  This is the first truth set that directly scores the "answer right, evidence path incomplete" distinction this
+  programme measures; it is logged as a Phase-III confirmation surface, not a head-to-head Top@1 number.
+- **Three evidence-grounded implementations have released code this cycle.** One publishes a complete runnable
+  agent with results and thousands of trajectories under a permissive licence, with a staged harness where the
+  model only chooses which files to open and every causal step cites a log event. A second is an SRE agent with
+  per-claim evidence verification, a rule-baseline second opinion, an isolated least-privilege executor and
+  local 8B inference; its authors explicitly warn that its small replay set is not a precise accuracy figure.
+  A third hashes each piece of evidence and binds it by ID, refuses to call the model when evidence is
+  insufficient, neutralises commit/deploy/labels and binds human approval to a diff hash. All three are logged
+  as reusable mechanisms for this programme's advisory-only evidence-verification design; none is a 90 %-class
+  board result, and the small-set figures are not quoted as accuracy.
+- **A commit-level attribution benchmark's grader is a reusable control.** Its scorer uses exact identifier
+  matching with a weighted secondary score, injects decoys, includes an abstention trap and publishes six
+  non-LLM baselines; a companion Kubernetes suite offers a configurable judge and rescoring without a rerun.
+  The main board has saturated at the top reward, so it no longer discriminates frontier models — its value here
+  is the harness design (decoy + abstention + configurable judge), not a ranking.
+- **The 90 %-class claims still have no code.** No release was found in the last week for the leading Acc@1
+  paper or the ReAct/MCP digital-twin study; a similarly named public repository was verified to belong to an
+  unrelated general deep-research benchmark, not the RCA paper. Their numbers stay recorded and unreproducible.
+- **Deng/Yu applicability — no reversal.** A 2026 interview restates the result as limited to the rarefied
+  Boltzmann-Grad gas scaling, with dense gases poorly understood and cumulants adding/cancelling along time.
+  OFF for collision PHI and PC Causal stands.
+- **Headline numbers unchanged.** No new same-population value above ours was found for the two primary boards.
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
+  §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
+  distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).

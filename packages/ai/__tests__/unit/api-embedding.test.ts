@@ -184,6 +184,17 @@ describe('ApiEmbeddingProvider', () => {
       expect(result.vectors[1]![1]).toBeCloseTo(1, 5);
     });
 
+    it('rejects a truncated response that returns fewer vectors than inputs', async () => {
+      // A provider that returns only the first embedding (rate-limited truncation, a proxy cutting the body,
+      // a buggy vendor) currently yields fewer vectors than inputs. `semantic-alignment` then reads
+      // `vectors[i]!` as undefined and throws a TypeError far from the cause. The provider must refuse the
+      // response itself, naming the expected and actual counts.
+      const p = new ApiEmbeddingProvider(DIM_4_CONFIG);
+      p._setFetch(vi.fn().mockResolvedValue(jsonResponse(mockEmbeddingResponse([[1, 0, 0, 0]]))));
+
+      await expect(p.embed(['service-a', 'service-b'])).rejects.toThrow(/2.*1|1.*2|count|number/i);
+    });
+
     it('should normalize non-unit vectors', async () => {
       const p = new ApiEmbeddingProvider(DIM_4_CONFIG);
       p._setFetch(vi.fn().mockResolvedValue(jsonResponse(mockEmbeddingResponse([[3, 4, 0, 0]]))));

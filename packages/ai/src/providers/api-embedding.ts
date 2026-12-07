@@ -152,6 +152,15 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
     const results = await this.requestWithRetry(texts);
     const parsed = this.parseResponse(results);
 
+    // A provider can return fewer vectors than inputs (a truncated body, a rate-limit partial response, a
+    // proxy cutting the payload). Downstream `semantic-alignment` indexes `vectors[i]!` by input position, so
+    // a short result surfaced as an undefined TypeError far from the cause. Refuse it here with the counts.
+    if (parsed.length !== texts.length) {
+      throw new Error(
+        `Embedding count mismatch: expected ${String(texts.length)}, got ${String(parsed.length)}`,
+      );
+    }
+
     if (this.config.normalize) {
       return parsed.map((v) => normalizeL2(v));
     }

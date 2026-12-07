@@ -321,6 +321,24 @@ describe('WeightCalibrator', () => {
       expect(ftChange).toBeGreaterThan(noFTChange);
     });
 
+    it('amplifies each weak-type sample once, not cumulatively across the batch', () => {
+      // Two identical weak-type samples at accuracy 0.2 have amplify factor 1.3 each. train() divides the
+      // accumulated gradient by n, so the amplified change must be exactly 1.3x the unamplified change for
+      // the same batch. The current code does `totalGradW.collision *= factor` INSIDE the loop, so the running
+      // total is multiplied once per sample (1.3 + 1.3^2 = 2.99 instead of 2 x 1.3 = 2.6) — n samples are
+      // amplified factor^n, and the calibration overshoots by a factor that grows with batch size.
+      const examples = Array.from({ length: 2 }, () =>
+        makeExample({ isCorrect: false, faultType: 'CPU_HOG' }),
+      );
+      const perFaultType = new Map([['CPU_HOG', 0.2]]);
+      const base = new WeightCalibrator({ learningRate: 0.1 }).train(examples);
+      const amplified = new WeightCalibrator({ learningRate: 0.1 }).train(examples, perFaultType);
+
+      const baseChange = DEFAULT_FUSION_WEIGHTS.collision - base.fusion.collision;
+      const amplifiedChange = DEFAULT_FUSION_WEIGHTS.collision - amplified.fusion.collision;
+      expect(amplifiedChange / baseChange).toBeCloseTo(1.3, 5);
+    });
+
     it('handles per-fault-type with high accuracy (no amplification)', () => {
       const c = new WeightCalibrator({ learningRate: 0.1 });
       const perFaultType = new Map([['CPU_HOG', 0.9]]); // High accuracy

@@ -251,7 +251,7 @@ export class WeightCalibrator {
       // Anomaly and topology adjust passively via softmax re-normalization
       // (they split the remainder). This prevents symmetric cancellation
       // when all three weights get equal gradient magnitudes.
-      totalGradW.collision += gradSign * (1 - this.fusion.collision) * loss;
+      let collisionGrad = gradSign * (1 - this.fusion.collision) * loss;
 
       // ── Collision boost gradient ─────────────────
       if (ex.collisionType) {
@@ -267,11 +267,15 @@ export class WeightCalibrator {
       if (perFaultType) {
         const ftAccuracy = perFaultType.get(ex.faultType);
         if (ftAccuracy !== undefined && ftAccuracy < 0.5) {
-          // Persistent failure on this fault type → amplify collision gradient
+          // Persistent failure on this fault type → amplify THIS SAMPLE's collision gradient. The factor
+          // must scale each contribution once, not the accumulated sum: multiplying the running total
+          // here compounded factor^n across a batch, so a larger batch of the same weak type overshot
+          // the correction by a factor that grew with n. Iteration 425.
           const amplifyFactor = 1 + (0.5 - ftAccuracy);
-          totalGradW.collision *= amplifyFactor;
+          collisionGrad *= amplifyFactor;
         }
       }
+      totalGradW.collision += collisionGrad;
     }
 
     // ── Apply gradients (SGD update) ──────────────────────
