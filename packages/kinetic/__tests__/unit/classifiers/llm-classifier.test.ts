@@ -258,5 +258,27 @@ describe('LLMFaultClassifier', () => {
       expect(sent).not.toHaveProperty('response_format');
       vi.unstubAllGlobals();
     });
+
+    it('clamps a non-numeric confidence from the LLM to a finite value (iteration 428)', async () => {
+      // `Number(h['confidence'] ?? 0)` with `??` only rejects null/undefined. A string like "abc"
+      // becomes NaN; Math.min/max propagate NaN; the sort comparator `b.confidence - a.confidence`
+      // then returns NaN (treated as equal) and a NaN-confidence hypothesis can rank first and be
+      // reported downstream. The sibling llm-advisor uses `|| 0.5` precisely because NaN is falsy.
+      const classifier = new LLMFaultClassifier({
+        client: fakeClient(
+          '[{"category":"CPU","confidence":"abc","evidence":["x"],"severity":"major"}]',
+        ),
+      });
+      const result = await classifier.classifyWithContext(
+        [makeSeries('cpu', [0.9])],
+        makeContext(),
+        [],
+      );
+
+      expect(result).toHaveLength(1);
+      expect(Number.isFinite(result[0]!.confidence)).toBe(true);
+      expect(result[0]!.confidence).toBeGreaterThanOrEqual(0);
+      expect(result[0]!.confidence).toBeLessThanOrEqual(1);
+    });
   });
 });

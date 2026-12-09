@@ -344,8 +344,12 @@ export class SemanticAlignmentProvider {
           continue;
         }
 
-        // Check budget
-        if (!this.withinBudget()) break;
+        // Budget was checked BEFORE the paid call (line 317). This post-bill check only decides whether to
+        // EXPOSE this span's paid result, preserving the "over-budget result is not recorded" contract (see the
+        // cost-tracking test). It must `continue`, not `break`: a LATER span in this same batch may be a free
+        // 24h cache hit (checked at the top of the loop), and abandoning the whole loop silently drops that
+        // already-paid-for match. Iteration 428.
+        if (!this.withinBudget()) continue;
 
         result.set(spanSvc, {
           topologyId: llmResult.topologyId,
@@ -391,9 +395,19 @@ export class SemanticAlignmentProvider {
   private trackCost(usage?: { promptTokens: number; completionTokens: number }): void {
     if (!usage) return;
 
+    // A provider-reported token count is an input we do not control. Two failure modes both break the daily
+    // cap: a negative count makes dailyCost negative so `withinBudget()` stays true forever (unbounded paid
+    // calls), and a NaN/Infinity count makes dailyCost NaN so every subsequent LLM call is refused. Clamp
+    // negatives to zero (a negative token report is a defective meter, not a refund) and refuse non-finite
+    // reports outright — the same finite/non-negative convention used by agent/budget.ts (iteration 426).
+    // Iteration 428.
+    if (!Number.isFinite(usage.promptTokens) || !Number.isFinite(usage.completionTokens)) return;
+    const promptTokens = Math.max(0, usage.promptTokens);
+    const completionTokens = Math.max(0, usage.completionTokens);
+
     // DeepSeek pricing: ~$0.27/1M input, ~$1.10/1M output
-    const inputCost = usage.promptTokens * (0.27 / 1_000_000);
-    const outputCost = usage.completionTokens * (1.1 / 1_000_000);
+    const inputCost = promptTokens * (0.27 / 1_000_000);
+    const outputCost = completionTokens * (1.1 / 1_000_000);
 
     this.rolloverDayCheck();
     this.dailyCost += inputCost + outputCost;

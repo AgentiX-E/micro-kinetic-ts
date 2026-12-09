@@ -130,4 +130,16 @@ describe('parseNonNegativeInteger — budget fields that must be whole (iteratio
       /non-negative integer/,
     );
   });
+
+  it('refuses a flag-shaped value instead of swallowing the next flag (iteration 428)', () => {
+    // `--model --gate` previously parsed model='--gate' and silently skipped --gate entirely: the run's
+    // declared parameters then disagree with what actually executed. parseEliminatorArgs already rejects
+    // `--`-prefixed values; the shared map builder must refuse them too so every caller inherits the guard.
+    expect(() => parseFlagMap(['--model', '--gate'], KNOWN_FLAGS)).toThrow(/value/);
+    expect(() => parseFlagMap(['--model', '--foo'], KNOWN_FLAGS)).toThrow(/value/);
+  });
+
+  it('still accepts a trailing value-less flag as an empty string', () => {
+    expect(parseFlagMap(['--data-dir'], KNOWN_FLAGS).get('data-dir')).toBe('');
+  });
 });

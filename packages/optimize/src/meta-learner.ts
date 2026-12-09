@@ -159,10 +159,12 @@ export class MetaLearner {
       totalWeight += w;
     }
 
-    // Normalize weights
-    if (totalWeight > 0) {
-      for (let i = 0; i < k; i++) weights[i]! /= totalWeight;
-    }
+    // Normalize weights. When no neighbor carries usable signal (all accuracies 0 or NaN), totalWeight is
+    // 0/NaN and every weighted sum below would collapse to 0/NaN — a config that poisons every score. That
+    // is the same "no usable historical data" case the method's contract already answers with DEFAULT_CONFIG.
+    // Iteration 428.
+    if (!Number.isFinite(totalWeight) || totalWeight <= 0) return DEFAULT_CONFIG;
+    for (let i = 0; i < k; i++) weights[i]! /= totalWeight;
 
     // ── Continuous params: weighted average ──
     let decayAlpha = 0;

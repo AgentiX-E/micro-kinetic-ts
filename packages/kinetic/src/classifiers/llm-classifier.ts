@@ -326,9 +326,16 @@ export class LLMFaultClassifier implements ILLMFaultClassifier {
       for (const item of parsed) {
         if (typeof item === 'object' && item !== null) {
           const h = item as Record<string, unknown>;
+          // `??` only rejects null/undefined: a string like "abc" yields NaN, which Math.min/max propagate,
+          // and the sort comparator `b.confidence - a.confidence` then returns NaN (treated as equal) — a
+          // NaN-confidence hypothesis can rank first and be reported. Clamp via a finite guard, iteration 428.
+          const rawConfidence = Number(h['confidence'] ?? 0);
+          const confidence = Number.isFinite(rawConfidence)
+            ? Math.min(1, Math.max(0, rawConfidence))
+            : 0;
           hypotheses.push({
             category: String(h['category'] ?? 'UNKNOWN'),
-            confidence: Math.min(1, Math.max(0, Number(h['confidence'] ?? 0))),
+            confidence,
             evidence: Array.isArray(h['evidence'])
               ? h['evidence'].map(String)
               : [String(h['evidence'] ?? 'No evidence provided')],

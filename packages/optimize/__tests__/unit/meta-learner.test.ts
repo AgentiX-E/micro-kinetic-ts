@@ -64,6 +64,38 @@ describe('MetaLearner', () => {
     expect(pred.discrete.baselineStrategy).toBe('auto');
   });
 
+  it('falls back to DEFAULT_CONFIG when all neighbor accuracies are zero (iteration 428)', () => {
+    // Weights are `accuracy / (d + eps)`. When every record's accuracy is 0, totalWeight stays 0,
+    // the normalization is skipped, and every weighted sum is 0: decayAlpha/pruneEpsilon/logWeight
+    // all come back as 0 and the discrete votes all lose — a configuration that silently poisons
+    // every downstream score instead of degrading to the shipped default. The method's own contract
+    // ("Returns DEFAULT_CONFIG when no historical data is available") covers this no-usable-signal case.
+    const records = [
+      makeRecord({ accuracy: 0, context: makeCtx({ serviceCount: 8 }) }),
+      makeRecord({ accuracy: 0, context: makeCtx({ serviceCount: 14 }) }),
+    ];
+    const ml = new MetaLearner(records);
+    const pred = ml.predict(makeCtx({ serviceCount: 10 }));
+
+    expect(pred.continuous.decayAlpha).toBe(0.8);
+    expect(pred.continuous.pruneEpsilon).toBe(0.001);
+    expect(pred.ranking.logWeight).toBe(1.0);
+    expect(pred.discrete.baselineStrategy).toBe('auto');
+  });
+
+  it('falls back to DEFAULT_CONFIG when all neighbor accuracies are NaN (iteration 428)', () => {
+    const records = [
+      makeRecord({ accuracy: Number.NaN, context: makeCtx({ serviceCount: 8 }) }),
+      makeRecord({ accuracy: Number.NaN, context: makeCtx({ serviceCount: 14 }) }),
+    ];
+    const ml = new MetaLearner(records);
+    const pred = ml.predict(makeCtx({ serviceCount: 10 }));
+
+    expect(Number.isFinite(pred.continuous.decayAlpha)).toBe(true);
+    expect(pred.continuous.decayAlpha).toBe(0.8);
+    expect(pred.ranking.logWeight).toBe(1.0);
+  });
+
   it('should predict from single record', () => {
     const rec = makeRecord({
       config: makeCfg({ baselineStrategy: 'q25', decayAlpha: 0.9, logWeight: 2.5 }),

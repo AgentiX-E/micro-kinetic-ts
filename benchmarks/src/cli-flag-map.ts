@@ -39,7 +39,14 @@ export function parseFlagMap(
     if (!key.startsWith('--')) throw new Error(`unexpected argument: ${key}`);
     const name = key.slice(2);
     if (!known.has(name)) throw new Error(`unknown flag: --${name}`);
-    map.set(name, argv[index + 1] ?? '');
+    const value = argv[index + 1] ?? '';
+    // A value that is itself a flag means the caller omitted this flag's value: `--model --gate` would
+    // otherwise record model='--gate' and silently skip --gate entirely, so the run's declared parameters
+    // disagree with what executed. parseEliminatorArgs already refuses this; the shared builder must too
+    // so every caller inherits the guard. A trailing value-less flag reads as '' and stays legal. Iteration 428.
+    if (value.startsWith('--'))
+      throw new Error(`flag --${name} expects a value, got another flag: ${value}`);
+    map.set(name, value);
   }
   return map;
 }

@@ -7345,3 +7345,71 @@ This iteration read a fresh primary-source sweep (concurrent with the audit). Fi
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
   (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
   retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §71 — Iteration 428: five TDD-first fixes on budget integrity, NaN confidence and weight fallback; no scored cell moved (2026-12-10)
+
+A read-only audit (run concurrently with this iteration) found five NEW defects across the semantic-alignment,
+LLM-classifier, meta-learner and CLI surfaces. Each was confirmed by direct source reading, reproduced as a RED test
+and fixed GREEN. All sit on configuration, cost and fallback paths the deterministic nine-cell scoring engine never
+instantiates; none moves a published cell. Iteration 427's empirical readback was also completed this cycle.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/ai/src/providers/semantic-alignment.ts` | After a paid call pushed `dailyCost` past the cap, the post-bill guard used `break`, abandoning the whole `alignByLLM` loop — so a later span in the same batch whose result was already in the 24h cache (zero cost, already paid for) was never examined and silently vanished. The phase-2 entry guard (422) protected cache hits across calls, not within one call. | Change `break` to `continue`: the paid span's non-exposure under an exhausted cap is preserved (contract intact), but later free cache hits remain reachable. RED: cached `beta-x` missing from a two-span batch. |
+| 2 | `packages/ai/src/providers/semantic-alignment.ts` | `trackCost` trusted provider-reported tokens: a negative count drove `dailyCost` negative so `withinBudget()` stayed true forever (unbounded billed calls); a NaN/Infinity count poisoned `dailyCost` to NaN and disabled all LLM fallback for the day. | Clamp negatives to zero and skip non-finite reports, matching the finite/non-negative convention already used in the agent budget parser (iteration 426). RED: negative report -> negative cost; NaN report -> NaN cost. |
+| 3 | `packages/kinetic/src/classifiers/llm-classifier.ts` | `Number(h['confidence'] ?? 0)` rejects only null/undefined; a string like "abc" gives NaN, which Math.min/max propagate, and the sort comparator `b.confidence - a.confidence` returns NaN (treated as equal) — a NaN-confidence hypothesis could rank first and be reported. The sibling llm-advisor uses `|| 0.5` precisely because NaN is falsy. | Finite guard: non-finite confidence becomes 0. RED: response `"confidence":"abc"` -> NaN hypothesis. |
+| 4 | `packages/optimize/src/meta-learner.ts` | Weights are `accuracy / (d + eps)`. With all accuracies 0 or NaN, `totalWeight` is 0/NaN, normalization is skipped, and every weighted sum collapses to 0/NaN — a config with decayAlpha 0, logWeight 0 and losing discrete votes that poisons every downstream score. The method's contract already answers "no usable data" with DEFAULT_CONFIG. | Return DEFAULT_CONFIG when totalWeight is non-finite or non-positive. RED: two accuracy-0 records -> all-zero config. |
+| 5 | `benchmarks/src/cli-flag-map.ts` | A value that is itself a flag was accepted: `--model --gate` recorded model='--gate' and skipped --gate entirely, so declared run parameters disagreed with execution. `parseEliminatorArgs` already refused this shape. | Refuse a `--`-prefixed value. RED: parseFlagMap(['--model','--gate']) returned model='--gate'. |
+
+- **TDD evidence.** Each defect failed for the diagnosed reason before the fix and passed after: (1) a cached span in
+  the same batch vanished after the cap was spent; (2) negative and NaN token reports corrupted `dailyCost`; (3) a
+  NaN confidence survived into a ranked hypothesis; (4) zero/NaN accuracies produced a degenerate config; (5) a
+  flag-shaped value was swallowed. 7 new tests, all RED -> GREEN. No mock of the code under test: pure injected
+  providers, clients and record objects.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test — 404 files / **10,193 tests** (+8 over 427).
+`pnpm coverage`: exit 0, 14 "All files" rows, every dimension >=95 % (lowest branch 95.83). Fences re-run in the final
+document state (iteration-419 drift lesson). Key scan clean; no gate skipped, no `continue-on-error`/`|| true`. No
+scored cell moved, no revert, no baseline edit.
+
+### 3. Field verification (user requirements 1-4)
+
+A fresh primary-source sweep ran concurrently with the audit. Findings:
+
+- **No same-population overtake.** Across the primary boards no value above our reported 93.32 % / 83.83 % (RCABench
+  1,422), 90.61 % (RCAEval 735), 73.0 % (OPS-Lite 500) or 92.2 % (OpenStack 64) was located on the same population.
+  RCABench's public board still tops out near 0.526 Top@1; its artifact set remains access-controlled.
+- **Leaderboard context, not a head-to-head.** The 90.0 % Acc@1 agent result reported in 427 is measured on a
+  500-case lite population, not the 1,422-case board — a design signal (evidence-grounded, schema-constrained output),
+  not a comparable score. GALA+-class agentic work reports roughly 73-74 % AC@1 on its own population, below ours,
+  with no runnable artifact located this cycle.
+- **Evaluation sets.** A process-level truth set was reconfirmed at 754 cases / 57 classes, with JRA figures near
+  0.78 / 0.68; EdgeDelta RootCauseBench (36 scenarios) targets a different task (culprit-commit identification) and
+  is not a scored cell.
+- **Deng/Yu.** The 2026 Fields work remains the rarefied hard-sphere Boltzmann-Grad limit (large N, vanishing
+  diameter, fixed N·d^(d-1), molecular chaos). No primary source applies cumulant/collision to causal inference;
+  OFF for collision PHI and PC Causal stands.
+
+- **Headline numbers unchanged.** No primary board moved; no same-population value above ours located.
+- **Requirement mapping:** fixes #1/#2 serve requirement 9 (billing safety, budget-contract honesty); #3 removes a
+  NaN confidence that could corrupt ranking; #4 stops a degenerate config from poisoning scores; #5 aligns the
+  shared CLI guard with the runner's declared policy (requirements 7/8 control-surface honesty).
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Empirical readback (this cycle):** iteration 427 run `48378270593` completed 10/10 jobs success; golden RCAEval
+  artifacts re-downloaded and `cell-baseline.ts` recorded "all nine cells match battery 45859433294 at 7b1d3e4f,
+  total 666 -> 666 unchanged" — byte-identical to 414-427.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
+  (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
+  retrieval, SHELDON/PoS + RE3 fault typing).

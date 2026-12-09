@@ -800,4 +800,90 @@ describe('SemanticAlignmentProvider', () => {
       expect(result.matches.get('frontend')).toBe('frontend');
     });
   });
+
+  // ── Iteration 428: budget-exhaustion must not discard free cache hits ──
+
+  describe('iteration 428 - budget and billing guards', () => {
+    it('serves a cached match later in the same batch after an earlier span spends the cap', async () => {
+      // `alignByLLM` iterates remaining spans in order. When a paid call for an earlier span pushes
+      // dailyCost past the cap, line 348 `if (!withinBudget()) break;` abandons the WHOLE loop — so a
+      // later span whose result is already in the 24h cache (zero cost) is never examined and silently
+      // disappears. The phase-2 entry guard (iteration 422) protects cache hits across align() calls;
+      // this guard must protect them WITHIN one call. The paid span's own non-exposure (test at line 596)
+      // is intentional and preserved; only the free cache hit must survive.
+      const oneCall = 100 * 0.27e-6 + 20 * 1.1e-6;
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99, // force both spans to the LLM tier
+        llmThreshold: 0.6,
+        dailyCostCapUSD: oneCall * 1.5, // first paid call fits; second cannot
+      };
+      const llm = makeMockLLM({
+        // First call (span 'alpha-x') is paid and cached. 'beta-x' is cached from a prior run.
+        mappings: { 'alpha-x': 'frontend', 'beta-x': 'cartservice' },
+        confidences: { 'alpha-x': 0.9, 'beta-x': 0.9 },
+      });
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      // Seed beta's cache with a paid call, then spend the remainder of that day's cap on nothing else.
+      await provider.align(['beta-x'], TOPOLOGY_SERVICES);
+      // Now alpha (uncached) will be first in the batch and spend the cap; beta's cached hit must still resolve.
+      const result = await provider.align(['alpha-x', 'beta-x'], TOPOLOGY_SERVICES);
+
+      expect(result.matches.get('beta-x')).toBe('cartservice');
+    });
+
+    it('does not let a negative provider token report drive daily cost below zero', async () => {
+      // `trackCost` trusted provider-reported tokens: usage.promptTokens = -1e9 makes inputCost hugely
+      // negative, so dailyCost goes negative and `withinBudget()` stays true forever — the paid-call cap
+      // can never trip. A NaN token poisons dailyCost to NaN and disables all LLM fallback for the day.
+      // Both are billing-integrity defects. The guard rejects non-finite tokens and clamps negatives to zero,
+      // matching the non-finite-rejection convention already used in agent/budget.ts (iteration 426).
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99,
+        llmThreshold: 0.6,
+        dailyCostCapUSD: 1e-9, // any real call exceeds it
+      };
+      const llm: ILLMProvider = {
+        modelId: 'bad-token-llm',
+        alignEntities: vi.fn(),
+        alignEntity: vi.fn(async () => ({
+          topologyId: 'frontend',
+          confidence: 0.9,
+          reasoning: 'bad token report',
+          usage: { promptTokens: -1e9, completionTokens: 0 },
+        })),
+      };
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      await provider.align(['svc-bad'], TOPOLOGY_SERVICES);
+
+      expect(Number.isFinite(provider.totalDailyCost)).toBe(true);
+      expect(provider.totalDailyCost).toBeGreaterThanOrEqual(0);
+    });
+
+    it('does not let a NaN token report poison daily cost', async () => {
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99,
+        llmThreshold: 0.6,
+      };
+      const llm: ILLMProvider = {
+        modelId: 'nan-token-llm',
+        alignEntities: vi.fn(),
+        alignEntity: vi.fn(async () => ({
+          topologyId: 'frontend',
+          confidence: 0.9,
+          reasoning: 'nan token report',
+          usage: { promptTokens: Number.NaN, completionTokens: 0 },
+        })),
+      };
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      await provider.align(['svc-nan'], TOPOLOGY_SERVICES);
+
+      expect(Number.isFinite(provider.totalDailyCost)).toBe(true);
+    });
+  });
 });
