@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { parseFlagMap } from '../src/cli-flag-map.js';
+import { parseFlagMap, parseNonNegativeInteger } from '../src/cli-flag-map.js';
 
 /** Every flag the shipped runner reads — kept in lockstep with `run-query-agent.ts` KNOWN_FLAGS. */
 const KNOWN_FLAGS: ReadonlySet<string> = new Set([
@@ -106,5 +106,28 @@ describe('parseFlagMap — CLI argument refusal', () => {
     // decides whether empty is legal. The map builder must not fabricate a value.
     const map = parseFlagMap(['--data-dir'], KNOWN_FLAGS);
     expect(map.get('data-dir')).toBe('');
+  });
+});
+
+describe('parseNonNegativeInteger — budget fields that must be whole (iteration 427)', () => {
+  it('accepts a whole number and an omitted field', () => {
+    expect(parseNonNegativeInteger('4', 'max-rounds', 6)).toBe(4);
+    expect(parseNonNegativeInteger(undefined, 'max-rounds', 6)).toBe(6);
+    expect(parseNonNegativeInteger('', 'max-rounds', 6)).toBe(6);
+  });
+
+  it('refuses a fractional round budget', () => {
+    // A fractional maxRounds makes the LAST-turn forcing check `rounds === budget.maxRounds` never true:
+    // the loop runs ceil(maxRounds) billed calls, the final turn can still emit a tool, and the case is lost.
+    expect(() => parseNonNegativeInteger('2.5', 'max-rounds', 6)).toThrow(/non-negative integer/);
+  });
+
+  it('refuses negatives and non-numeric text', () => {
+    expect(() => parseNonNegativeInteger('-1', 'max-tool-calls', 8)).toThrow(
+      /non-negative integer/,
+    );
+    expect(() => parseNonNegativeInteger('abc', 'max-tool-calls', 8)).toThrow(
+      /non-negative integer/,
+    );
   });
 });

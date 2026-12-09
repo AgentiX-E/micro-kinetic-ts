@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { FSE26Loader } from '../../packages/kinetic/src/benchmarks/index.js';
 import { discoverCaseDirs } from './case-discovery.js';
 import { CHAT_KEY_VARIABLE, createChatClient } from './chat-completions.js';
-import { parseFlagMap } from './cli-flag-map.js';
+import { parseFlagMap, parseNonNegativeInteger } from './cli-flag-map.js';
 import { billLine, billNote } from './cost-model.js';
 import {
   buildTelemetry,
@@ -216,8 +216,24 @@ function parseArgs(argv: readonly string[]): Args {
     evidenceOrder: evidenceOrder as Args['evidenceOrder'],
     certaintyFloor,
     budget: {
-      maxRounds: Math.max(1, number('max-rounds', DEFAULT_QUERY_BUDGET.maxRounds)),
-      maxToolCalls: Math.max(1, number('max-tool-calls', DEFAULT_QUERY_BUDGET.maxToolCalls)),
+      // These are loop counters whose last-turn forcing check compares equality at an integer boundary;
+      // a fractional value never fires it and bills ceil(value) rounds. Parse them as whole numbers (iteration 427).
+      maxRounds: Math.max(
+        1,
+        parseNonNegativeInteger(
+          map.get('max-rounds'),
+          'max-rounds',
+          DEFAULT_QUERY_BUDGET.maxRounds,
+        ),
+      ),
+      maxToolCalls: Math.max(
+        1,
+        parseNonNegativeInteger(
+          map.get('max-tool-calls'),
+          'max-tool-calls',
+          DEFAULT_QUERY_BUDGET.maxToolCalls,
+        ),
+      ),
       transcriptChars: Math.max(
         500,
         number('transcript-chars', DEFAULT_QUERY_BUDGET.transcriptChars),

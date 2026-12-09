@@ -412,5 +412,36 @@ describe('TopologyFusion', () => {
       expect(fused.p99Latency).toBe(30);
       expect(fused.errorRate).toBe(0.02);
     });
+
+    // BUG2 — minEdgeConfidence is declared and defaulted but mergeEdges never reads it, so the
+    // switch is inert. A caller who sets a floor expects low-confidence provider edges to be refused.
+    it('filters provider edges below minEdgeConfidence (iteration 427)', async () => {
+      const low = makeProvider('low', 0.5, [makeEdge('a', 'b')], ['a', 'b']);
+      const high = makeProvider('high', 0.9, [makeEdge('b', 'c')], ['b', 'c']);
+      const fusion = new TopologyFusion({
+        providers: [low, high],
+        minEdgeConfidence: 0.8,
+        ringConnectUnmatched: false,
+      });
+      const result = await fusion.discover({ knownServiceIds: ['a', 'b', 'c'] });
+
+      // Only the 0.9 edge survives; the 0.5 edge is below the floor.
+      expect(result.fusedEdgeCount).toBe(1);
+      expect(result.graph.edges[0]!.providerId).toBe('high');
+    });
+
+    // BUG4 — when a later, higher-confidence provider overrides an earlier edge for the same pair,
+    // the loser's contribution count is never decremented, so census data double-counts the pair.
+    it('does not count a provider contribution for an edge it lost to a later winner (iteration 427)', async () => {
+      const low = makeProvider('low', 0.5, [makeEdge('a', 'b')], ['a', 'b']);
+      const high = makeProvider('high', 0.9, [makeEdge('a', 'b')], ['a', 'b']);
+      const fusion = new TopologyFusion({ providers: [low, high] });
+      const result = await fusion.discover({ knownServiceIds: ['a', 'b'] });
+
+      expect(result.fusedEdgeCount).toBe(1);
+      expect(result.graph.edges[0]!.providerId).toBe('high');
+      expect(result.providerContributions.get('low') ?? 0).toBe(0);
+      expect(result.providerContributions.get('high')).toBe(1);
+    });
   });
 });

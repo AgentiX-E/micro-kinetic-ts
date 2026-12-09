@@ -217,7 +217,18 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
           );
         }
 
-        return await response.json();
+        // A 200 with a body that is not valid JSON is permanent: the same request produces the same
+        // body, so retrying only bills `maxAttempts` embedding calls. chat-completions.ts already refuses
+        // to retry an unparseable successful body for exactly this reason. Wrap the parse failure as a
+        // PermanentApiError so the catch below rethrows it without spending the remaining attempts.
+        try {
+          return await response.json();
+        } catch (parseError) {
+          const detail = parseError instanceof Error ? parseError.message : String(parseError);
+          throw new PermanentApiError(
+            `Embedding API error ${response.status}: invalid JSON body: ${detail}`,
+          );
+        }
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err));
         // A non-retryable HTTP status is permanent: rethrow without consuming more attempts.

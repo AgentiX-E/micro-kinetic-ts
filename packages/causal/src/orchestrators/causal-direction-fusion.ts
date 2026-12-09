@@ -67,7 +67,13 @@ export class CausalDirectionFusion implements ITimingProviderRegistry {
   private readonly config: CausalDirectionConfig;
 
   constructor(config: Partial<CausalDirectionConfig> = {}) {
-    this.config = { ...DEFAULT_CAUSAL_DIRECTION_CONFIG, ...config };
+    // An explicit `undefined` from a caller assembling config out of optional fields would otherwise
+    // overwrite the default: `confidence >= undefined` is always false, so every tier is refused and
+    // the fusion silently degrades to `none`. Strip undefined keys before merging (iteration 427).
+    const defined = Object.fromEntries(
+      Object.entries(config).filter(([, value]) => value !== undefined),
+    ) as Partial<CausalDirectionConfig>;
+    this.config = { ...DEFAULT_CAUSAL_DIRECTION_CONFIG, ...defined };
   }
 
   // ── ITimingProviderRegistry ────────────────────────────

@@ -283,10 +283,16 @@ export class TopologyFusion {
     const contributions = new Map<string, number>();
 
     // Process providers in priority order (first = highest priority)
+    const minConfidence = this.config.minEdgeConfidence;
     for (const { provider, graph } of providerResults) {
       const confidence = provider.meta.baseConfidence;
 
       for (const edge of graph.edges) {
+        // Configured floor was declared and defaulted but never read, so the switch was inert: a caller
+        // asking for only high-confidence provider edges still got every edge. Refuse one below the floor
+        // before it can enter the map or the census (iteration 427).
+        if (confidence < minConfidence) continue;
+
         const key = `${edge.from}→${edge.to}`;
 
         // Only add if no higher-confidence edge exists for this pair
@@ -299,7 +305,13 @@ export class TopologyFusion {
             provenance: `${provider.meta.id} (confidence: ${confidence.toFixed(2)})`,
           });
 
-          // Track contributions
+          // Track contributions. When a later, higher-confidence provider takes over a pair the earlier
+          // winner no longer contributes that edge, so refund its count before crediting the new winner —
+          // otherwise the census reports both providers for a pair that has exactly one edge (iteration 427).
+          if (existing) {
+            const previousId = existing.providerId;
+            contributions.set(previousId, (contributions.get(previousId) ?? 0) - 1);
+          }
           contributions.set(provider.meta.id, (contributions.get(provider.meta.id) ?? 0) + 1);
         }
       }

@@ -308,6 +308,35 @@ describe('ApiEmbeddingProvider', () => {
       await expect(p.embed(['service-a'])).rejects.toThrow('Invalid embedding API response');
     });
 
+    it('does not retry a 200 whose body fails JSON parsing (iteration 427)', async () => {
+      // A 200 with an unparseable body is permanent: the same request returns the same bad body, so
+      // retrying only bills maxAttempts embedding calls. The generic catch used to treat the SyntaxError
+      // thrown by response.json() as a transport error and retried it. Injection is a pure fetch function
+      // (no network, no mock of the code under test).
+      const calls: string[] = [];
+      const p = new ApiEmbeddingProvider({
+        ...DIM_4_CONFIG,
+        retry: {
+          maxAttempts: 3,
+          initialDelayMs: 0,
+          backoffMultiplier: 1.0,
+          retryableStatuses: [429, 502, 503],
+        },
+      });
+      p._setFetch(
+        vi.fn().mockImplementation(async () => {
+          calls.push('call');
+          return new Response('{ not valid json', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }) as typeof fetch,
+      );
+
+      await expect(p.embed(['service-a'])).rejects.toThrow();
+      expect(calls).toHaveLength(1);
+    });
+
     it('should throw on dimension mismatch', async () => {
       const p = new ApiEmbeddingProvider(DIM_4_CONFIG);
       p._setFetch(

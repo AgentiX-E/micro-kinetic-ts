@@ -7276,3 +7276,72 @@ restores a disabled LLM fallback (#3), and two remove silent data loss / false-g
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes in
   §64 §4 remain open (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader
   distillation, rank-depth retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §70 — Iteration 427: five TDD-first bug fixes on billing, feature-flag wiring and config integrity; no scored cell moved (2026-12-10)
+
+A read-only audit (run concurrently with this iteration) found five NEW defects across the embedding, topology-fusion,
+query-agent and direction-fusion surfaces. Each was confirmed by direct source reading, reproduced as a RED test and
+fixed GREEN. Four sit on configuration, cost and CLI paths the deterministic scoring engine never instantiates; the
+fifth (topology fusion) is a dataset-decoupled discovery orchestrator not used by the nine-cell RCAEval path. None
+moves a published cell.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/ai/src/providers/api-embedding.ts` | A 200 response whose body fails JSON parsing threw a `SyntaxError` that fell into the generic retry catch, so the same already-billed embedding request was sent `maxAttempts` (3) times. `chat-completions.ts` already refuses to retry an unparseable successful body for exactly this reason. | Wrap the parse failure as `PermanentApiError` so the existing catch rethrows without spending the remaining attempts. RED: 3 fetch calls instead of 1. |
+| 2 | `packages/causal/src/orchestrators/topology-fusion.ts` | `minEdgeConfidence` was declared and defaulted but `mergeEdges` never read it, so the switch was inert — a caller asking for only high-confidence provider edges still received every edge. | Skip any provider edge whose confidence is below the configured floor before it enters the map or the census. RED: 2 fused edges instead of 1. |
+| 3 | `benchmarks/src/cli-flag-map.ts`, `benchmarks/src/run-query-agent.ts` | The generic `number()` accepted a fractional `--max-rounds`; the agent's last-turn forcing check `round === budget.maxRounds` is true only at an integer boundary, so `2.5` billed 3 rounds and the final round could still emit a tool. | Add a dependency-free `parseNonNegativeInteger` and use it for the two loop-counter budget fields. RED: `2.5` parsed without error. |
+| 4 | `packages/causal/src/orchestrators/topology-fusion.ts` | When a later, higher-confidence provider overrode an earlier edge for the same `(from,to)` pair, the loser's `providerContributions` count was never decremented, so the census reported both providers for a pair with exactly one edge. | Refund the previous winner's count before crediting the new winner. RED: `{low:1,high:1}` instead of `{low:0,high:1}`. |
+| 5 | `packages/causal/src/orchestrators/causal-direction-fusion.ts` | `{...DEFAULT, ...config}` let an explicit `minConfidence: undefined` erase the default 0.5, making `confidence >= undefined` always false, refusing every tier and silently degrading to `acceptedTier='none'` — the same spread defect fixed on other paths in 421-426. | Strip undefined keys before merging. RED: `none` instead of `static`. |
+
+- **TDD evidence.** Each defect failed for the diagnosed reason before the fix: (1) one unparseable 200 billed three
+  embedding calls; (2) a `minEdgeConfidence: 0.8` floor still admitted a 0.5-confidence edge; (3) `--max-rounds 2.5`
+  parsed and would bill a third round without a forced answer; (4) an overridden pair credited both providers; (5)
+  an explicit-undefined threshold degraded a resolvable tier to `none`. All five GREEN after the fixes. No mock of
+  the code under test: the audit used injected pure fetch functions and real provider/config objects.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test — 404 files / **10,185 tests** (+7 over 426).
+`pnpm coverage`: exit 0, 14 "All files" rows, every dimension >=95 % (lowest branch 95.71). Fences re-run in the final
+document state (iteration-419 drift lesson); key scan clean (only variable-name references in docs and env reads in
+tests); no gate skipped, no `continue-on-error`/`|| true`. No scored cell moved, no revert, no baseline edit.
+
+### 3. Field verification (user requirements 1-4)
+
+This iteration read a fresh primary-source sweep (concurrent with the audit). Findings folded in:
+
+- **RCABench FSE'26 leaderboard** (public board, generated 2026-08-06, 1,422 cases): the highest public Top@1 entries
+  are MicroRCA 0.526 / MicroDig 0.515; no gated/engine split arms and no same-population value above our reported
+  93.32 % / 83.83 %. Our two numbers remain self-measured on our own harness; no external board contradicts them.
+- **Sonnet + ThinkDepthAI 90.0 % Acc@1** — CORRECTION to earlier records: the implementation has been released at
+  `LGU-SE-Internal/ThinkDepthAI` (LangGraph, CausalGraph JSON output, DuckDB SQL evidence validation + LLM judging),
+  but the 90.0 % is measured on 500-case `openrca2-lite-v3`, not the 1,422-case RCABench. It is a different population
+  and a design signal (evidence-grounded, schema-constrained output), not a head-to-head. The earlier "source withheld"
+  statement in prior sections is superseded by this source.
+- **Evaluation sets:** Cloud-OpsBench 754-case process-level truth set public (`LLM4Ops/Cloud-OpsBench`,
+  arXiv:2603.00468v3); EdgeDelta RootCauseBench 36 scenarios public; ORCA-bench 1,079 tasks listed; RCAtlas 90 cases;
+  OpenRCA 2.0 MIT. Licences for several remain unstated — recorded as availability, not reuse, claims.
+- **Frontier agents:** SHELDON (arXiv:2610.18025, ORCA-Bench 66.67) and PoS (arXiv:2610.01415, public MIT) are
+  active-observation / proof-of-search references; PDiagnose not located.
+- **Deng/Yu:** 2026 Fields work remains the rarefied hard-sphere Boltzmann-Grad limit (n→infinity, d→0, n·d^2 fixed,
+  molecular chaos). No primary source applies cumulant/collision to causal inference; OFF for collision PHI and PC
+  Causal stands.
+
+- **Headline numbers unchanged.** No primary board moved; no same-population value above ours located.
+- **Requirement mapping:** fixes #1/#3 serve requirement 9 (billing safety and budget-contract honesty); #2 is a
+  feature-flag wiring repair (requirements 7/8 - a switch that controls nothing is an unusable control); #4 fixes
+  census correctness; #5 removes a silent degradation path.
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
+  (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
+  retrieval, SHELDON/PoS + RE3 fault typing).

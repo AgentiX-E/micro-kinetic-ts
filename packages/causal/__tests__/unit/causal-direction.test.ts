@@ -1610,6 +1610,31 @@ describe('CausalDirectionFusion', () => {
       expect(result.edgesResolved).toBe(0);
     });
 
+    it('keeps the default minConfidence when the field is explicitly undefined (iteration 427)', async () => {
+      // The same spread defect fixed in 421-426 on other paths: `{...DEFAULT, ...config}` lets an
+      // explicit `minConfidence: undefined` erase the default 0.5, so `confidence >= undefined` is
+      // always false, every tier is refused, and the fusion silently degrades to `none`. A caller
+      // assembling config from optional fields hits this without ever intending to disable the gate.
+      fusion = new CausalDirectionFusion({ minConfidence: undefined });
+
+      const static_ = new StaticDirectionProvider();
+      static_.addDirection({
+        source: 'a',
+        target: 'b',
+        tier: 'static',
+        confidence: 0.9,
+        reasoning: 'test',
+        provider: 'static-direction',
+      });
+      fusion.register(static_);
+
+      const edges = [makeEdge('a', 'b')];
+      const result = await fusion.inferDirections(edges, makeContext());
+
+      // The 0.9 tier clears the default 0.5 floor; it must be accepted, not degraded to none.
+      expect(result.acceptedTier).toBe('static');
+    });
+
     it('should merge best tier per edge when no single tier covers all', async () => {
       const ctx = makeContext({
         metadata: {

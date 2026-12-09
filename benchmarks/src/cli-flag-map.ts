@@ -43,3 +43,32 @@ export function parseFlagMap(
   }
   return map;
 }
+
+/**
+ * Parse a budget field that must be a whole, non-negative number.
+ *
+ * `maxRounds` and `maxToolCalls` are loop counters: the agent's last-turn forcing check is
+ * `round === budget.maxRounds`, which is true only at an integer boundary. A fractional value such as
+ * `2.5` never reaches that boundary, so the loop runs `ceil(2.5) = 3` billed rounds and the last round
+ * may still emit a tool call — an over-budget run whose final answer never fires. The generic `number()`
+ * accepted such a value because it checks only finiteness and sign, so the guard lives here alongside
+ * the parsing contract and is unit-testable without the runner's built-package imports.
+ *
+ * @param raw - The flag's value, or `undefined`/`''` when omitted.
+ * @param name - Flag name, used in the error message.
+ * @param fallback - Whole number returned when the field is omitted.
+ * @returns The parsed whole number.
+ * @throws When the value is negative, non-finite, or fractional.
+ */
+export function parseNonNegativeInteger(
+  raw: string | undefined,
+  name: string,
+  fallback: number,
+): number {
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0 || !Number.isInteger(value)) {
+    throw new Error(`--${name} must be a non-negative integer; got '${raw}'`);
+  }
+  return value;
+}
