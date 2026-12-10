@@ -33,6 +33,22 @@ describe('bocpdDetectOnset — parameter validation', () => {
     const result = bocpdDetectOnset(new Float64Array([5]));
     expect(result.onsetIndex).toBe(-1);
   });
+
+  // A config spread `{...DEFAULT, ...{minRunLength: undefined}}` writes an explicit undefined over the
+  // default. `n < undefined` is false, so a short series that should short-circuit to -1 enters the full
+  // loop instead and produces NaN posteriors. Explicit undefined must fall back to the default.
+  it('treats explicit undefined config values as the defaults', () => {
+    const values = new Float64Array([1, 2]);
+    const result = bocpdDetectOnset(values, {
+      minRunLength: undefined,
+      hazardRate: undefined,
+      scale: undefined,
+    } as never);
+    // Default minRunLength is 3, so a 2-point series must short-circuit exactly as the no-config call does.
+    expect(result.onsetIndex).toBe(-1);
+    expect(result.confidence).toBe(0);
+    expect(result).toEqual(bocpdDetectOnset(values));
+  });
 });
 
 describe('bocpdDetectOnset — stationary data', () => {

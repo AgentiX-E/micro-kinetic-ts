@@ -56,7 +56,12 @@ export function invariantFinite(value: number, label: string): asserts value is 
  * @throws KineticValidationError when the value is NaN, below `min`, or above `max`.
  */
 export function invariantRange(value: number, min: number, max: number, label: string): void {
-  if (Number.isNaN(value) || value < min || value > max) {
+  // A config spread `{...DEFAULTS, ...{field: undefined}}` writes an explicit `undefined` over a valid
+  // default. Both comparisons are then false (`undefined < min` and `undefined > max`), and `Number.isNaN`
+  // is false too, so the guard waved a non-number through and it propagated as NaN downstream. Reject any
+  // non-number at the boundary. `typeof Infinity === 'number'`, so the deliberate `[0, Infinity]` case is
+  // unaffected; the `NaN` clause below still catches that separate case.
+  if (typeof value !== 'number' || Number.isNaN(value) || value < min || value > max) {
     throw new KineticValidationError(`Expected ${label} in [${min}, ${max}], got ${value}`, label);
   }
 }

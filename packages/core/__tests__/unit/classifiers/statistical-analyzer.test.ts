@@ -235,5 +235,28 @@ describe('StatisticalAnalyzer', () => {
       const result = a.classify(series, makeContext());
       expect(Array.isArray(result)).toBe(true);
     });
+
+    // An explicit `undefined` from a spread config must not erase the default. With minDataPoints
+    // undefined, `length >= undefined` is false and every series is refused as UNKNOWN.
+    it('should treat explicitly undefined minDataPoints as the default', () => {
+      const series = [makeSeries('errors', [0, 0, 500, 0, 0, 400, 0, 0, 600])];
+      const withDefault = new StatisticalAnalyzer().classify(series, makeContext());
+      const withUndefined = new StatisticalAnalyzer({ minDataPoints: undefined }).classify(
+        series,
+        makeContext(),
+      );
+      expect(withUndefined).toEqual(withDefault);
+      expect(withUndefined[0]!.category).not.toBe('UNKNOWN');
+    });
+
+    it('should treat explicitly undefined anomalyThreshold as the default', () => {
+      const series = [makeSeries('errors', [0, 0, 500, 0, 0, 400, 0, 0, 600])];
+      const withDefault = new StatisticalAnalyzer().classify(series, makeContext());
+      const withUndefined = new StatisticalAnalyzer({ anomalyThreshold: undefined }).classify(
+        series,
+        makeContext(),
+      );
+      expect(withUndefined).toEqual(withDefault);
+    });
   });
 });

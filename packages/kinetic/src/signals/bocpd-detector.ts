@@ -220,7 +220,13 @@ export function bocpdDetectOnset(
   values: Float64Array | number[],
   config: Partial<BOCPDConfig> = {},
 ): BOCPDResult {
-  const merged = { ...DEFAULT_BOCPD_CONFIG, ...config };
+  // An explicit `undefined` from a spread config (`{...DEFAULT, ...{scale: undefined}}`) would overwrite
+  // the default and poison every posterior with NaN, or make `n < minRunLength` false so short series skip
+  // their short-circuit. Strip undefined keys so they fall back to the defaults, as an absent key does.
+  const merged = {
+    ...DEFAULT_BOCPD_CONFIG,
+    ...Object.fromEntries(Object.entries(config).filter(([, value]) => value !== undefined)),
+  };
   const {
     hazardRate,
     maxRunLength,
@@ -406,7 +412,12 @@ export function bocpdDetectAllChangepoints(
   config: Partial<BOCPDConfig> = {},
 ): BOCPDResult[] {
   const results: BOCPDResult[] = [];
-  const merged = { ...DEFAULT_BOCPD_CONFIG, ...config };
+  // Strip explicit undefined for the same reason as `bocpdDetectOnset`: an undefined here would be
+  // forwarded into each segment's detect call and turn that segment's result into NaN.
+  const merged = {
+    ...DEFAULT_BOCPD_CONFIG,
+    ...Object.fromEntries(Object.entries(config).filter(([, value]) => value !== undefined)),
+  };
   let offset = 0;
 
   while (offset < values.length) {

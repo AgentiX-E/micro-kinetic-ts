@@ -106,6 +106,13 @@ export class TreeRCAEngine {
   constructor(options?: Partial<TreeRCAOptions>) {
     this.options = { ...DEFAULT_TREE_RCA_OPTIONS, ...options };
     invariantRange(this.options.decayAlpha, 0, 1, 'decayAlpha');
+    // `tauMs` divides the latency inside `Math.exp(-avgLatency / tauMs)`. An explicit `undefined` from a
+    // spread config survives the spread and turns every latency decay into NaN, silently zeroing the ranking.
+    // It is a positive, finite time constant — guard it at construction like the other numeric options.
+    invariant(
+      Number.isFinite(this.options.tauMs) && this.options.tauMs > 0,
+      'tauMs must be a positive finite number',
+    );
     invariantPositiveInt(this.options.defaultTopK, 'defaultTopK');
   }
 

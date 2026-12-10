@@ -7568,3 +7568,92 @@ A fresh primary-source sweep ran concurrently with the audit. Findings folded in
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
   (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
   retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §74 — Iteration 430/431 (2026-12-10): invariant-boundary integrity and calendar-valid artifact parsing
+
+### 1. What this cycle actually changed (all TDD RED -> GREEN, no mocks, five real defects)
+
+Iteration 430 (already shipped at `398d3c70`, CI 4/4 green) fixed four config/embedding defects: explicit
+`undefined` eroding Granger / trace-topology / MAD defaults, and an unvalidated embedding-index permutation.
+Iteration 431 adds five NEW defects found by a fresh read-only audit, each on a surface the deterministic
+nine-cell battery does not instantiate (internal call sites pass concrete values or `??` defaults):
+
+1. **`invariantRange` let non-numbers through (P1).** The guard used only `Number.isNaN(value) || value < min
+   || value > max`; an explicit `undefined` makes both comparisons `false` and `isNaN` `false`, so a config
+   spread `{...DEFAULTS, ...{alpha: undefined}}` waved a non-number through and propagated NaN. Fixed by a
+   `typeof value !== 'number'` boundary check. This one change also protects three callers that already guard
+   with `invariantRange` but could be reached with an undefined field: `TreeRCAEngine.decayAlpha`,
+   `ConfidenceEstimator.alpha`, and `CascadeModel.couplingStrength`. `Infinity` stays legal where a range allows it.
+2. **`TreeRCAEngine.tauMs` had no guard (P1).** `tauMs` divides the latency inside `Math.exp(-avgLatency/tauMs)`;
+   `undefined` turned every decay into NaN and destroyed the ranking. Added an explicit positive-finite check
+   at construction, matching the other numeric options.
+3. **`bocpdDetectOnset` / `bocpdDetectAllChangepoints` config erosion (P1).** Both merged `{...DEFAULT, ...config}`
+   without stripping explicit `undefined`; `minRunLength: undefined` made the short-series short-circuit false
+   and `scale: undefined` poisoned every posterior. Both merge sites now strip undefined keys before spreading.
+4. **`StatisticalAnalyzer` config erosion (P1).** `minDataPoints: undefined` made `length >= undefined` false and
+   refused every service as UNKNOWN; `anomalyThreshold: undefined` disabled all deviation comparisons. The
+   constructor now strips undefined keys before spreading.
+5. **`readTimeCell` normalised impossible dates (P2).** The regex checked shape but not calendar validity;
+   `Date.UTC` turned `2026-02-30` into 2 March and month 13 into next January, shifting the injection-time
+   window against every sample. The parser now round-trips all six UTC fields and returns `null` on any mismatch
+   (Feb 29 accepted only in a leap year).
+
+RED was observed before each fix (7 failing assertions across the four test groups); GREEN after. No scored cell
+moved, no baseline was edited, no `skip` / `continue-on-error` / `|| true` was used, no API key or PAT entered any file.
+
+### 2. Acceptance evidence
+
+- `pnpm verify` (Node 22.23.5): 404 files / 10,220 tests passed (+8 over iteration 430).
+- `pnpm coverage`: exit 0, 14 "All files" rows, all dimensions ≥95 % (lowest branch 95.83 %, core).
+- `cell-baseline.ts` readback of iteration 430 run `48464519261` golden artifacts: "all nine cells match battery
+  45859433294 at 7b1d3e4f, total 666 -> 666 unchanged" — byte-identical to 414-430.
+- CI on `398d3c70`: CI / Release / Push on master / Benchmark all `completed: success`. Open PRs 0 on both repos,
+  no dependabot items pending.
+
+### 3. Field sweep — primary sources, no same-population overtake (fresh 2026-12-10 sweep)
+
+No primary source reports a higher result on the same case populations (1,422 / 735 / 500 / 64). Corrections
+and NEW items that sharpen our reading of the field:
+
+- **RCABench pool is 1,430 cases** (9,152 injections, 25 fault classes); 11 SOTA models average Top@1 0.21, best
+  0.37 (arXiv:2510.04711, FSE'26). A 90 % figure cannot come from the full pool; the Sonnet+ThinkDepth.ai 90.0 %
+  is a 500-case simple-random sample of that 1,430 pool (arXiv:2608.21310). The ThinkDepthAI implementation remains
+  downloadable with no new commits since May 2026; its think_tool reflection, two-stage COMPRESS_FINDINGS,
+  CausalGraph JSON and DuckDB evidence validation stay the most direct reuse blueprint.
+- **PRISM (arXiv:2601.21359) reports RCAEval-735 Top@1 68 %** (non-LLM, theoretical guarantee) — our 90.61 %
+  case-weighted cell is comfortably above it. **RunbookFX** reaches 0.64 Top-1 on RCAEval with a DSL synthesis
+  plus independent validation (+23 points over GPT-4o Direct), reinforcing that structured programs plus a
+  validator, not a bigger model, are the lever.
+- **Metric-claim corrections (already audited here, now independently confirmed):** the "92 %" headline of
+  OpenStack-RCA-Bench is a rule matcher's macro-F1 over injection `match_rate`, NOT RCA Top@1; zero-shot LLM
+  Top-1 on that same 64-case pool is 10–16 %, the strongest inversion evidence in the field. Our own 92.2 %
+  on those 64 logs is a measured 59/64 Top@1 and is labelled as such — the two numbers are different quantities
+  and were never conflated in this document (§43). Our 90.61 % is the case-weighted 666/735 cell (§1 table);
+  an external board will not list an in-house measurement.
+- **EviRCA (arXiv:2609.19825)** decouples deterministic evidence extraction from LLM reasoning: OpenRCA 40.6–43.9 %
+  vs previous best 15.2 % at 15–26× fewer tokens, and finds the bottleneck is judging already-presented evidence,
+  not searching. **"Free to Look, Free to Reason" (arXiv:2610.35767)** shows simple harnesses (Codex 77.2 %, SQL
+  agent 72.8 %) beat five published agents on RCAtlas-90 — the "non-LLM always wins" claim is too strong; the
+  differentiator is whether the harness spends tool calls on decisive evidence. **FoundRoot** (open code) adds
+  RL-structured deep thinking; **OpsHarness** reports its validation gate rejects 37 % of self-proposals and its
+  verification stage consumes ~50 % of tokens — process-level gates, not model scale, move the number.
+- **Edge Delta RootCauseBench** (updated 2026-12-03, 36 scenarios / 4,428 trials) is the sole December leaderboard
+  update and uses a different, commit-attribution population — not comparable to our Top@1 boards.
+- **Deng/Yu 2026 Fields work** remains the rarefied hard-sphere Boltzmann-Grad limit toward Navier–Stokes; no
+  primary source applies cumulant / collision / Boltzmann-Grad math to causal inference or RCA. TheOFF stance for
+  collision PHI (RE1 −13.3) and PC Causal (RE2 −4.0 %) stands; no positive measured contribution exists to claim.
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 93.32 % gated / 83.83 % engine; RCAEval 735 90.61 %; OPS-Lite 500 73.0 %;
+  OpenStack 64 log-only 92.2 % (59/64 Top@1).
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 −4.0 % (OFF), collision PHI RE1 −13.3 (OFF). Deng cumulant/collision still have NO positive
+  measured RCA contribution — using them as a scored feature would be an evidence-free regression.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — six axes open
+  (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
+  retrieval, SHELDON/PoS + RE3 fault typing). A carried-forward cost-accounting candidate (`run-query-agent.ts`
+  client without `maxAttempts`, unwired budget abstraction) is deliberately NOT patched this cycle: the retry
+  traffic is mostly non-billed error responses, so the "under-reported spend" claim lacks billing evidence;
+  changing it would move the benchmark cost accounting without a measured defect, contrary to evidence-over-assumption.

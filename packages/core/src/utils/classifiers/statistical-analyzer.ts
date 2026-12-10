@@ -55,7 +55,15 @@ export class StatisticalAnalyzer implements IStatisticalAnalyzer {
   private readonly config: StatisticalAnalyzerConfig;
 
   constructor(config?: Partial<StatisticalAnalyzerConfig>) {
-    this.config = { ...DEFAULT_CONFIG, ...config };
+    // An explicit `undefined` from a spread config must fall back to the default like an absent key.
+    // With `minDataPoints` undefined, `values.length >= undefined` is false and every service is refused
+    // as UNKNOWN; with `anomalyThreshold` undefined, every deviation comparison is false.
+    this.config = {
+      ...DEFAULT_CONFIG,
+      ...Object.fromEntries(
+        Object.entries(config ?? {}).filter(([, value]) => value !== undefined),
+      ),
+    };
   }
 
   /**

@@ -55,6 +55,16 @@ describe('TreeRCAEngine', () => {
       expect(() => new TreeRCAEngine({ defaultTopK: -1 })).toThrow();
       expect(() => new TreeRCAEngine({ defaultTopK: 0 })).toThrow();
     });
+
+    // tauMs divides latency in `exp(-latency/tauMs)`. An explicit undefined from a config spread survives
+    // the existing guards and turns every latencyDecay into NaN, which silently zeroes the whole ranking.
+    // It must be rejected at construction, like decayAlpha.
+    it('rejects undefined and non-finite tauMs', () => {
+      expect(() => new TreeRCAEngine({ tauMs: undefined as unknown as number })).toThrow();
+      expect(() => new TreeRCAEngine({ tauMs: Number.NaN })).toThrow();
+      expect(() => new TreeRCAEngine({ tauMs: 0 })).toThrow();
+      expect(() => new TreeRCAEngine({ tauMs: -1 })).toThrow();
+    });
   });
 
   describe('analyze', () => {

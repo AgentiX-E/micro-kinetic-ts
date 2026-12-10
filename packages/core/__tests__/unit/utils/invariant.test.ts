@@ -194,6 +194,30 @@ describe('invariantRange', () => {
   it('should reject -Infinity as below min rather than as a separate case', () => {
     expect(() => invariantRange(-Infinity, 0, 1, 'score')).toThrow(KineticValidationError);
   });
+
+  // A config spread `{...DEFAULT, ...{alpha: undefined}}` writes an explicit `undefined` over a valid
+  // default. Both range comparisons are then false (`undefined < min` and `undefined > max`), so the guard
+  // waved it through and the value propagated as NaN. Non-numbers must be rejected at the boundary.
+  it('should reject undefined, which both range comparisons let through', () => {
+    expect(() => invariantRange(undefined as unknown as number, 0, 1, 'decayAlpha')).toThrow(
+      KineticValidationError,
+    );
+    expect(() => invariantRange(undefined as unknown as number, 0, 1, 'decayAlpha')).toThrow(
+      'decayAlpha',
+    );
+  });
+
+  it('should reject null, which both range comparisons let through', () => {
+    expect(() => invariantRange(null as unknown as number, 0, 1, 'alpha')).toThrow(
+      KineticValidationError,
+    );
+  });
+
+  it('should reject a non-numeric value even inside the numeric bounds', () => {
+    expect(() => invariantRange('0.5' as unknown as number, 0, 1, 'alpha')).toThrow(
+      KineticValidationError,
+    );
+  });
 });
 
 describe('invariantNonEmpty', () => {

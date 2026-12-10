@@ -75,14 +75,28 @@ export function readTimeCell(cell: string): number | null {
   const match = TIME_CELL.exec(cell.trim());
   if (match === null) return null;
   const [, year, month, day, hour, minute, second] = match;
-  return Date.UTC(
-    Number(year),
-    Number(month) - 1,
-    Number(day),
-    Number(hour),
-    Number(minute),
-    Number(second),
-  );
+  const y = Number(year);
+  const mo = Number(month);
+  const d = Number(day);
+  const h = Number(hour);
+  const mi = Number(minute);
+  const s = Number(second);
+  // Date.UTC silently normalises overflow (Feb 30 -> Mar 2, month 13 -> next January, 25:00 -> 01:00
+  // next day). That would shift the injection-time window against every sample in the case. Verify the
+  // fields round-trip from the constructed instant; if any component changed, this is a bad cell.
+  const ms = Date.UTC(y, mo - 1, d, h, mi, s);
+  const parsed = new Date(ms);
+  if (
+    parsed.getUTCFullYear() !== y ||
+    parsed.getUTCMonth() !== mo - 1 ||
+    parsed.getUTCDate() !== d ||
+    parsed.getUTCHours() !== h ||
+    parsed.getUTCMinutes() !== mi ||
+    parsed.getUTCSeconds() !== s
+  ) {
+    return null;
+  }
+  return ms;
 }
 
 /**

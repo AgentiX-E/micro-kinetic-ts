@@ -32,6 +32,20 @@ describe('one timestamp cell', () => {
     expect(readTimeCell(' 2026-05-18 21:55:47 ')).toBe(Date.UTC(2026, 4, 18, 21, 55, 47));
   });
 
+  it('refuses a well-shaped timestamp whose calendar values are impossible', () => {
+    // Date.UTC normalises overflow (Feb 30 -> Mar 2, month 13 -> next January), which would shift the
+    // injection-time window against every sample. A cell that matches the shape but not the calendar is bad data.
+    expect(readTimeCell('2026-02-30 21:55:47')).toBeNull();
+    expect(readTimeCell('2026-13-01 00:00:00')).toBeNull();
+    expect(readTimeCell('2026-01-00 00:00:00')).toBeNull();
+    expect(readTimeCell('2026-05-18 25:00:00')).toBeNull();
+    expect(readTimeCell('2026-05-18 21:60:00')).toBeNull();
+    expect(readTimeCell('2026-05-18 21:55:60')).toBeNull();
+    // Feb 29 is valid only in a leap year.
+    expect(readTimeCell('2026-02-29 12:00:00')).toBeNull();
+    expect(readTimeCell('2024-02-29 12:00:00')).toBe(Date.UTC(2024, 1, 29, 12, 0, 0));
+  });
+
   it('refuses anything else, including the forms Date.parse would guess at', () => {
     // A loose parse would read `05/18/2026` on one machine and `18/05/2026` on another, and the only consumer of
     // this value is a window difference against samples from the same file.
