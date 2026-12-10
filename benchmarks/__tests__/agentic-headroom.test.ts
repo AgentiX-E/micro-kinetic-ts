@@ -18,6 +18,7 @@ import {
   type HeadroomCase,
 } from '../src/agentic-headroom.js';
 import type { PerCaseVerdict } from '../src/fse26-per-case.js';
+import { parseHeadroomArgs } from '../src/headroom-args.js';
 
 /** A channel whose post value sits outside its band. */
 function fired(
@@ -585,5 +586,51 @@ describe('the arms on the cases the first pass did not reach', () => {
       correct: 0,
       top1: 0,
     });
+  });
+});
+
+describe('parseHeadroomArgs — numeric guard (iteration 429)', () => {
+  const BASE = ['--fingerprints', 'f.jsonl', '--verdicts', 'v.jsonl'];
+
+  it('accepts finite non-negative numeric knobs', () => {
+    const args = parseHeadroomArgs([
+      ...BASE,
+      '--weight',
+      '0.7',
+      '--floor',
+      '0.2',
+      '--margin',
+      '0.1',
+    ]);
+    expect(args.weight).toBe(0.7);
+    expect(args.thresholds).toEqual({ floor: 0.2, margin: 0.1 });
+  });
+
+  it('merges floor and margin regardless of argument order', () => {
+    // Covers both `?? 0` merge branches: margin first makes the floor branch inherit it, and a lone
+    // floor/margin keeps the other at 0. Every combination must form one complete thresholds object.
+    const reversed = parseHeadroomArgs([...BASE, '--margin', '0.1', '--floor', '0.2']);
+    expect(reversed.thresholds).toEqual({ floor: 0.2, margin: 0.1 });
+    const floorOnly = parseHeadroomArgs([...BASE, '--floor', '0.3']);
+    expect(floorOnly.thresholds).toEqual({ floor: 0.3, margin: 0 });
+    const marginOnly = parseHeadroomArgs([...BASE, '--margin', '0.4']);
+    expect(marginOnly.thresholds).toEqual({ floor: 0, margin: 0.4 });
+  });
+
+  it('refuses a NaN weight that would make the arm score NaN (false-green config)', () => {
+    expect(() => parseHeadroomArgs([...BASE, '--weight', 'NaN'])).toThrow(/finite non-negative/);
+  });
+
+  it('refuses non-finite and negative floor/margin', () => {
+    expect(() => parseHeadroomArgs([...BASE, '--floor', 'Infinity'])).toThrow(
+      /finite non-negative/,
+    );
+    expect(() => parseHeadroomArgs([...BASE, '--margin', '-0.1'])).toThrow(/finite non-negative/);
+  });
+
+  it('refuses a value-less flag, an unknown flag, and a missing required path', () => {
+    expect(() => parseHeadroomArgs([...BASE, '--weight'])).toThrow(/needs a value/);
+    expect(() => parseHeadroomArgs([...BASE, '--bogus', '1'])).toThrow(/unrecognised argument/);
+    expect(() => parseHeadroomArgs(['--fingerprints', 'f.jsonl'])).toThrow(/both required/);
   });
 });

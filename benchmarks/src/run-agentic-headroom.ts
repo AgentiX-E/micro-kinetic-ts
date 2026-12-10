@@ -34,47 +34,11 @@ import {
   type HeadroomCase,
 } from './agentic-headroom.js';
 import { readPerCaseVerdicts } from './fse26-per-case.js';
+import { parseHeadroomArgs } from './headroom-args.js';
 
 /** The thresholds swept on every population. */
 const FLOORS = [0, 0.2, 0.33, 0.5, 0.67, 0.8] as const;
 const MARGINS = [0, 0.1, 0.25] as const;
-
-/** Parsed arguments. */
-interface Args {
-  fingerprints: string;
-  verdicts: string;
-  weight: number;
-  thresholds: { floor: number; margin: number } | undefined;
-}
-
-/**
- * Parse the arguments.
- *
- * @param argv - Arguments after the script name.
- * @returns The parsed arguments.
- * @throws Error on an unknown flag or a missing value, so a typo cannot run a different study.
- */
-export function parseHeadroomArgs(argv: readonly string[]): Args {
-  const args: Args = { fingerprints: '', verdicts: '', weight: 1, thresholds: undefined };
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index]!;
-    const value = argv[index + 1];
-    if (value === undefined) throw new Error(`${arg} needs a value`);
-    if (arg === '--fingerprints') args.fingerprints = value;
-    else if (arg === '--verdicts') args.verdicts = value;
-    else if (arg === '--weight') args.weight = Number(value);
-    else if (arg === '--floor') {
-      args.thresholds = { floor: Number(value), margin: args.thresholds?.margin ?? 0 };
-    } else if (arg === '--margin') {
-      args.thresholds = { floor: args.thresholds?.floor ?? 0, margin: Number(value) };
-    } else throw new Error(`unrecognised argument ${arg}`);
-    index += 1;
-  }
-  if (args.fingerprints === '' || args.verdicts === '') {
-    throw new Error('--fingerprints and --verdicts are both required');
-  }
-  return args;
-}
 
 /** The three arms a population is reported with. */
 function outcomesFor(

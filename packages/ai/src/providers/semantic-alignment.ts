@@ -170,7 +170,11 @@ export class SemanticAlignmentProvider {
     // cache check: a cached match is free and must remain reachable even when today's paid-call cap is spent
     // (same shape as the LLMAdvisor fix in iteration 422). Gating the whole phase here would make a paid-for,
     // cached match unrecoverable — a silent accuracy regression that saves no spend.
-    if (this.llmProvider && remaining.length > 0) {
+    // A span can only be aligned to a candidate service. With an empty topology, `alignByEmbedding` already
+    // returned early and every span landed in `remaining`; calling alignEntity(span, []) is a guaranteed-null
+    // result that is still billed and counted toward dailyCost — an empty-graph input silently burns the budget.
+    // Skip phase 2 entirely when there is no candidate to align against. Iteration 429.
+    if (this.llmProvider && remaining.length > 0 && topologyServices.length > 0) {
       const llmResults = await this.alignByLLM(remaining, topologyServices);
 
       for (const spanSvc of remaining) {

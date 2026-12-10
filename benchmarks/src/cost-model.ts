@@ -180,6 +180,33 @@ export function nullableNumber(value: unknown): number | null {
 }
 
 /**
+ * Read a BILLED token column, refusing anything unmeasured.
+ *
+ * Unlike `engineMargin`/`cacheHitTokens`, a token count is not optional evidence — it is the quantity the
+ * invoice is built from. `Number(null ?? 0)` used to book a present-but-null cell as 0, so a corrupt row
+ * became a "free case" in both the bill and the denominator; a negative count refunded money that was never
+ * paid. Run-cost-audit exits 1 when an artifact cannot be priced, so a billed field that is absent, null,
+ * non-finite or negative must be refused rather than coerced. Iteration 429.
+ *
+ * @param value - The parsed JSON cell.
+ * @param field - Column name, used in the error message.
+ * @returns The measured, non-negative token count.
+ * @throws When the cell is absent, null, non-finite or negative.
+ */
+export function requireTokenCount(value: unknown, field: string): number {
+  if (value === null || value === undefined) {
+    throw new Error(
+      `${field} is required to price a case; an unmeasured token cell cannot be billed as zero`,
+    );
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) {
+    throw new Error(`${field} must be a finite non-negative token count; got \`${String(value)}\``);
+  }
+  return number;
+}
+
+/**
  * The report's order: cost descending, then the stratum's own name.
  *
  * Code-unit order and **not** `localeCompare`, which answers from ICU and the active locale — the same artifact would

@@ -304,4 +304,32 @@ describe('computePropagationVelocity — latency matching', () => {
     expect(result.propagationProbability).toBeGreaterThan(0);
     expect(result.isDirectPropagation).toBe(true);
   });
+
+  it('keeps the default latency when it is explicitly undefined (iteration 429)', () => {
+    // `{...DEFAULT, ...config}` lets an explicitly-undefined `expectedDirectLatency` erase the 1.0 default.
+    // sigma = undefined * multiplier = NaN; gaussianKernel sees `NaN <= 0` as false, returns exp(NaN) = NaN;
+    // propagationProbability and isDirectPropagation then go NaN and poison downstream edge weights and ranking.
+    // The same spread defect was fixed on causal-direction-fusion in iteration 427; this path was missed.
+    // Data mirrors the proven two-onset fixture: baseline ~5, plateau ~50 at 10 / 20, so delay ~10 (not 0)
+    // and neither early-return branch (undetected onset / zero delay) can mask the NaN path.
+    const source = new Float64Array(30);
+    for (let i = 0; i < 10; i++) source[i] = 5 + ((i % 3) - 1) * 0.5;
+    for (let i = 10; i < 30; i++) source[i] = 50 + ((i % 3) - 1) * 1.5;
+    const target = new Float64Array(30);
+    for (let i = 0; i < 20; i++) target[i] = 5 + (i % 3) * 0.5;
+    for (let i = 20; i < 30; i++) target[i] = 50 + (i % 3) * 1.5;
+
+    const result = computePropagationVelocity(source, target, {
+      useBOCPD: false,
+      expectedDirectLatency: undefined,
+    });
+
+    // Guard the fixture: both onsets must be detected and the delay non-zero, or the NaN path is never reached.
+    expect(result.sourceOnsetIndex).toBeGreaterThan(-1);
+    expect(result.targetOnsetIndex).toBeGreaterThan(-1);
+    expect(result.propagationDelay).not.toBe(0);
+    expect(Number.isFinite(result.propagationProbability)).toBe(true);
+    expect(result.propagationProbability).toBeGreaterThanOrEqual(0);
+    expect(result.propagationProbability).toBeLessThanOrEqual(1);
+  });
 });

@@ -885,5 +885,27 @@ describe('SemanticAlignmentProvider', () => {
 
       expect(Number.isFinite(provider.totalDailyCost)).toBe(true);
     });
+
+    it('does not bill an LLM call when the topology has no candidate services (iteration 429)', async () => {
+      // `alignByEmbedding` returns early on an empty topology, so every span lands in `remaining`. Phase 2
+      // then calls `alignEntity(span, [])` for each one: the candidate list is empty so a match is impossible,
+      // yet the call is billed and counted toward dailyCost. A no-candidate alignment must be a pure no-op —
+      // no paid call, no spend — otherwise an empty-graph input silently burns the daily budget.
+      const llm = makeMockLLM({
+        mappings: { 'svc-a': 'frontend' },
+        confidences: { 'svc-a': 0.9 },
+      });
+      const provider = new SemanticAlignmentProvider(
+        embeddingProvider,
+        llm,
+        DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+      );
+
+      const result = await provider.align(['svc-a'], []);
+
+      expect(result.matches.size).toBe(0);
+      expect(llm.alignEntity).not.toHaveBeenCalled();
+      expect(provider.totalDailyCost).toBe(0);
+    });
   });
 });

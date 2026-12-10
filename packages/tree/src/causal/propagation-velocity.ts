@@ -216,7 +216,14 @@ export function computePropagationVelocity(
   targetValues: Float64Array | number[],
   config: Partial<PropagationVelocityConfig> = {},
 ): PropagationVelocityResult {
-  const merged = { ...DEFAULT_PROPAGATION_CONFIG, ...config };
+  // An explicit `undefined` from a caller assembling config out of optional fields would otherwise overwrite
+  // the default: `expectedDirectLatency: undefined` gives sigma = NaN, a NaN Gaussian kernel, and a NaN
+  // propagation probability that poisons downstream edge weights and ranking. Strip undefined keys first
+  // (same defect fixed on causal-direction-fusion in iteration 427). Iteration 429.
+  const defined = Object.fromEntries(
+    Object.entries(config).filter(([, value]) => value !== undefined),
+  ) as Partial<PropagationVelocityConfig>;
+  const merged = { ...DEFAULT_PROPAGATION_CONFIG, ...defined };
   const {
     bocpd: bocpdCfg,
     autoSensitivity: asCfg,

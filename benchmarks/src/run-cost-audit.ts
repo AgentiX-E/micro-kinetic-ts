@@ -30,6 +30,7 @@ import {
   distinctFloors,
   lossFreeFloor,
   nullableNumber,
+  requireTokenCount,
   ruleEdges,
   skipAt,
   type CostRow,
@@ -104,8 +105,10 @@ function readRows(path: string): CostRow[] {
     }
     rows.push({
       datapack: String(parsed['datapack'] ?? ''),
-      promptTokens: Number(parsed['promptTokens'] ?? 0),
-      completionTokens: Number(parsed['completionTokens'] ?? 0),
+      // Billed fields must be measured: a present-but-null token cell is not a free case (the same
+      // distinction nullableNumber preserves for engineMargin/cacheHitTokens). Refuse an unpriceable row.
+      promptTokens: requireTokenCount(parsed['promptTokens'], 'promptTokens'),
+      completionTokens: requireTokenCount(parsed['completionTokens'], 'completionTokens'),
       answeredBy: (parsed['answeredBy'] as string | null | undefined) ?? null,
       correct: parsed['correct'] === true,
       engineWinner: (parsed['engineWinner'] as string | null | undefined) ?? null,

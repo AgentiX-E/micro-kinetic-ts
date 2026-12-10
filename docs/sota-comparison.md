@@ -7413,3 +7413,78 @@ A fresh primary-source sweep ran concurrently with the audit. Findings:
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
   (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
   retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §72 — Iteration 429: four TDD-first fixes on empty-topology billing, corrupt-artifact pricing, NaN propagation and CLI numeric guards; no scored cell moved (2026-12-10)
+
+A read-only audit (run concurrently with this iteration) found five candidate defects. Each was reproduced as a RED
+test before any fix; four were confirmed real and fixed GREEN. The fifth (usage-omitting providers never accruing
+cost) is an intentional, documented contract of the cost tracker, not a defect, and was left unchanged. All four sit on
+configuration, cost and CLI surfaces the deterministic nine-cell scoring engine never instantiates; none moves a
+published cell. Iteration 428's empirical readback was also completed this cycle.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/ai/src/providers/semantic-alignment.ts` | An empty topology made `alignByEmbedding` return early, so every span entered the LLM phase; Phase 2 checked only `remaining.length > 0` and called `alignEntity(span, [])` for each span — a guaranteed-null result that was still billed and counted toward `dailyCost`. An empty-graph input silently burned the daily budget. | Skip Phase 2 when there are no candidate services. RED: align([svc], []) billed 1 call; GREEN: 0 calls, zero spend. |
+| 2 | `benchmarks/src/run-cost-audit.ts`, `benchmarks/src/cost-model.ts` | The CLI parsed billed token columns with `Number(x ?? 0)`, so a present-but-null or corrupt token cell became 0 — a damaged row was booked as a case the model answered for free, in both the bill and the denominator. The same file preserved null for `engineMargin` and `cacheHitTokens`; the standards were inconsistent. | Add a dependency-free `requireTokenCount` that refuses absent/null/non-finite/negative billed cells, and call it from the CLI (whose own contract is to exit 1 when an artifact cannot be priced). RED: null cell priced as 0; GREEN: throws. |
+| 3 | `packages/tree/src/causal/propagation-velocity.ts` | `{...DEFAULT, ...config}` let an explicit `expectedDirectLatency: undefined` overwrite the 1.0 default: sigma became NaN, the Gaussian kernel returned NaN, and propagation probability/delay poisoned downstream edge weights and ranking. The same spread defect was fixed on causal-direction-fusion in iteration 427; this path was missed. | Strip undefined keys before the merge. RED: finite-on-detected-onset case returned NaN; GREEN: finite [0,1]. |
+| 4 | `benchmarks/src/run-agentic-headroom.ts`, `benchmarks/src/headroom-args.ts` | `--weight`, `--floor`, `--margin` were parsed with bare `Number(value)` and no finite/range check; a NaN weight made `scoreArm` scores NaN, so the arm a dispatch declared and the arm that actually ran disagreed (a false-green configuration). `parseEliminatorArgs` already guarded its numeric knobs. | Extract a dependency-free argument parser (outside the `main()`-at-import runner) with the same finite/non-negative guard, and wire the runner to it. RED: `--weight NaN` parsed; GREEN: throws. |
+
+- **TDD evidence.** All four defects failed for the diagnosed reason before the fix and passed after; a fifth candidate
+  (a provider omitting `usage` never accruing cost) was rejected as an intentional contract — the cost tracker
+  deliberately accrues nothing when a provider reports no tokens, and changing it would break a documented test.
+  10 new tests, all RED -> GREEN, plus coverage-completeness tests to reach 100 % on the newly extracted parser.
+  No mock of the code under test: injected providers, config objects and argv vectors.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test — 404 files / **10,203 tests** (+10 over 428).
+`pnpm coverage`: exit 0, 14 "All files" rows, every dimension >=95 % (lowest branch 95.83); the newly extracted
+parser is 100 % in all four dimensions. `coverage-scope` guard passed after registering the new module in the allow-list
+— a module a test imports but the allow-list omits is exactly the hole that guard exists to catch. Fences re-run in the
+final document state; key scan clean; no gate skipped, no `continue-on-error`/`|| true`. No scored cell moved, no revert,
+no baseline edit.
+
+### 3. Field verification (user requirements 1-4)
+
+A fresh primary-source sweep ran concurrently with the audit. Findings folded in:
+
+- **No same-population overtake.** No public value above our reported 93.32 % / 83.83 % (RCABench 1,422),
+  90.61 % (RCAEval 735), 73.0 % (OPS-Lite 500) or 92.2 % (OpenStack 64) was located on the same population. RCABench's
+  public board still tops near 0.526 Top@1; its artifact set remains access-controlled. RCAEval's official repository
+  publishes Avg@5, not a Top-1 board.
+- **The 90.0 % agent result, precisely scoped.** The Sonnet + ThinkDepthAI 90.0 % Acc@1 figure is drawn from a
+  500-case slice of a 1,430-case pool, not the 1,422-case RCABench board — a different population, a design signal
+  rather than a head-to-head. Its released implementation carries three reusable ideas: a mandatory `think_tool`
+  reflection after each query (budget ~50, hard cap 100), a two-stage investigate-then-COMPRESS_FINDINGS flow that
+  filters internal reasoning into a CausalGraph JSON (nodes with state/timestamp, edges, root causes,
+  component-to-service mapping), and DuckDB SQL evidence validation with a per-evidence LLM judge. A sibling
+  diagnostician-grounding-verifier pattern adds a frozen pre-check. These are recorded as design inputs; our
+  evidence/citation/claim modules already cover the evidence-grounded shape.
+- **Evaluation sets.** No new same-population board. Process-level truth sets (754 cases / 57 classes), ORCA-bench
+  (1,079 tasks), OpenStack-RCA-Bench and RCAtlas (90 cases) remain reference corpora, not scored cells. A 2026 survey
+  warns that merged leaderboards can hide subsystem winners — another reason to keep populations separate.
+- **Frontier agents.** No new December primary source for RCLAgent / STRIX / SHELDON / PoS verifier located; recent
+  items (Diviner, DiagGuard) are on internal or different populations.
+- **Deng/Yu.** The 2026 Fields work (2026-07-23) remains the rarefied hard-sphere Boltzmann-Grad limit. No primary
+  source applies cumulant/collision to causal inference; OFF for collision PHI and PC Causal stands.
+
+- **Headline numbers unchanged.** No primary board moved; no same-population value above ours located.
+- **Requirement mapping:** fixes #1/#2 serve requirement 9 (billing safety and honest artifact pricing); #3 removes a
+  NaN propagation path (correctness); #4 closes a false-green configuration surface (requirements 7/8 control honesty).
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Empirical readback (this cycle):** iteration 428 run `48435357238` golden RCAEval artifacts re-downloaded and
+  `cell-baseline.ts` recorded "all nine cells match battery 45859433294 at 7b1d3e4f, total 666 -> 666 unchanged"
+  — byte-identical to 414-428.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
+  (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
+  retrieval, SHELDON/PoS + RE3 fault typing).

@@ -8,6 +8,7 @@ import {
   distinctFloors,
   lossFreeFloor,
   nullableNumber,
+  requireTokenCount,
   ruleEdges,
   skipAt,
   type CostRow,
@@ -588,5 +589,28 @@ describe('nullableNumber (iteration 417)', () => {
     expect(nullableNumber(0.1)).toBeCloseTo(0.1, 9);
     expect(nullableNumber('0.25')).toBeCloseTo(0.25, 9);
     expect(nullableNumber(5000)).toBe(5000);
+  });
+});
+
+describe('requireTokenCount — a billed token column must be measured (iteration 429)', () => {
+  it('reads a real token count, including numeric strings', () => {
+    expect(requireTokenCount(5000, 'promptTokens')).toBe(5000);
+    expect(requireTokenCount('5000', 'promptTokens')).toBe(5000);
+    expect(requireTokenCount(0, 'promptTokens')).toBe(0);
+  });
+
+  it('refuses a null token cell instead of pricing it as a free case', () => {
+    // `Number(null ?? 0)` used to turn a present-but-null token cell into 0: a corrupt row was booked as a
+    // case the model answered for free. Unlike engineMargin/cacheHitTokens, token counts are billed fields —
+    // absent means unmeasured and must be refused, not silently zeroed. Run-cost-audit's own contract is to
+    // exit 1 when an artifact cannot be priced.
+    expect(() => requireTokenCount(null, 'promptTokens')).toThrow(/promptTokens/);
+    expect(() => requireTokenCount(undefined, 'completionTokens')).toThrow(/completionTokens/);
+  });
+
+  it('refuses non-finite and negative token cells', () => {
+    expect(() => requireTokenCount(Number.NaN, 'promptTokens')).toThrow(/promptTokens/);
+    expect(() => requireTokenCount(Infinity, 'promptTokens')).toThrow(/promptTokens/);
+    expect(() => requireTokenCount(-1, 'promptTokens')).toThrow(/promptTokens/);
   });
 });

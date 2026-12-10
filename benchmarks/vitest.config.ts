@@ -792,6 +792,10 @@ export default defineConfig({
         // the child-process form passed locally and failed in CI's unbuilt unit job. Both refusals (unknown key,
         // non-flag argument), the pass-through of every dispatched flag and the value-less flag are asserted.
         'src/cli-flag-map.ts',
+        // Iteration 429: the dependency-free agentic-headroom argument parser, imported directly by
+        // agentic-headroom.test.ts. It lives outside the runner (which calls main() at import time) so the
+        // finite/non-negative guard on --weight/--floor/--margin is testable without executing the CLI.
+        'src/headroom-args.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
