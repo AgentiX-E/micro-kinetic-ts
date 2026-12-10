@@ -1252,6 +1252,43 @@ describe('GrangerCausalityProvider — edge cases', () => {
 //   - unrelated sine/cosine → negative z in the normal-CDF approximation
 // =============================================================================
 
+describe('GrangerCausalityProvider — explicit undefined config (iteration 430)', () => {
+  // A caller that assembles a Partial<GrangerConfig> from optional fields can hand the constructor keys whose
+  // value is explicitly `undefined`. The spread `{ ...DEFAULT, ...config }` keeps such a key and writes undefined
+  // over the default, so `bestPValue < undefined` is always false: every test reads as not significant and no
+  // direction is ever resolved. An absent key and an explicitly-undefined key must behave identically.
+  const cause = Array.from({ length: 50 }, (_, i) => Math.sin(i * 0.1));
+  const effect = Array.from({ length: 50 }, (_, i) => (i === 0 ? 0 : cause[i - 1]!));
+
+  it('treats an explicit undefined alpha as the default, keeping a significant result significant', () => {
+    const plain = new GrangerCausalityProvider().grangerTest(cause, effect);
+    const withUndefined = new GrangerCausalityProvider({ alpha: undefined }).grangerTest(
+      cause,
+      effect,
+    );
+    expect(plain?.significant).toBe(true);
+    expect(withUndefined?.significant).toBe(true);
+    expect(withUndefined?.pValue).toBe(plain?.pValue);
+  });
+
+  it('treats explicit undefined minSeriesLength/maxLag as defaults, preserving the test window', async () => {
+    const plain = new GrangerCausalityProvider().grangerTest(cause, effect);
+    const withUndefined = new GrangerCausalityProvider({
+      minSeriesLength: undefined,
+      maxLag: undefined,
+    }).grangerTest(cause, effect);
+    expect(withUndefined?.bestLag).toBe(plain?.bestLag);
+    expect(withUndefined?.pValue).toBe(plain?.pValue);
+
+    // A short series must still be refused by the default minSeriesLength, not admitted by `n < undefined`.
+    const short = new GrangerCausalityProvider({ minSeriesLength: undefined }).grangerTest(
+      [1, 2, 3],
+      [3, 2, 1],
+    );
+    expect(short).toBeNull();
+  });
+});
+
 describe('GrangerCausalityProvider — deterministic statistics', () => {
   let provider: GrangerCausalityProvider;
 

@@ -290,8 +290,35 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
       throw new Error('Invalid embedding API response: expected { data: [{ embedding: [...] }] }');
     }
 
-    // Sort by index to preserve input order
-    const sorted = [...typed.data].sort((a, b) => a.index - b.index);
+    // `embedChunk` checks the vector COUNT, but a provider can still return a duplicate or out-of-range `index`.
+    // Sorting alone then places a vector in the wrong input slot: semantic-alignment indexes by input position and
+    // would map a span to the wrong service. When the provider DOES supply indices they must be exactly the
+    // permutation 0..n-1 (iteration 430). A single-input response commonly omits `index` altogether — that is a
+    // valid OpenAI-compatible shape and is read in the order returned; only a PRESENT index is validated.
+    const indices = typed.data.map((item) => item.index);
+    const anyProvided = indices.some((index) => index !== undefined && index !== null);
+    if (anyProvided) {
+      const seen = new Set<number>();
+      for (const index of indices) {
+        if (
+          typeof index !== 'number' ||
+          !Number.isInteger(index) ||
+          index < 0 ||
+          index >= typed.data.length ||
+          seen.has(index)
+        ) {
+          throw new Error(
+            `Embedding index mismatch: expected a permutation of 0..${String(typed.data.length - 1)}, got ${JSON.stringify(indices)}`,
+          );
+        }
+        seen.add(index);
+      }
+    }
+
+    // Sort by index to preserve input order; with no indices supplied the returned order already is input order.
+    const sorted = anyProvided
+      ? [...typed.data].sort((a, b) => a.index - b.index)
+      : [...typed.data];
 
     return sorted.map((item) => {
       const vec = new Float32Array(item.embedding);

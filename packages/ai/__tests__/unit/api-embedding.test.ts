@@ -346,6 +346,55 @@ describe('ApiEmbeddingProvider', () => {
       await expect(p.embed(['service-a'])).rejects.toThrow('Embedding dimension mismatch');
     });
 
+    // iteration 430: a provider that returns duplicate or out-of-range `index` fields passes the count and
+    // dimension checks but yields vectors in the wrong input slots — semantic-alignment then maps a span to
+    // the wrong service. The response is rejected unless `index` is exactly the permutation 0..n-1.
+    it('should reject a duplicate embedding index instead of returning misordered vectors', async () => {
+      const p = new ApiEmbeddingProvider(DIM_4_CONFIG);
+      const body = {
+        object: 'list',
+        data: [
+          { object: 'embedding', embedding: [1, 0, 0, 0], index: 0 },
+          { object: 'embedding', embedding: [0, 1, 0, 0], index: 0 }, // duplicate — both claim slot 0
+        ],
+        model: 'test-model',
+        usage: { prompt_tokens: 10, total_tokens: 10 },
+      };
+      p._setFetch(vi.fn().mockResolvedValue(jsonResponse(body)));
+
+      await expect(p.embed(['a', 'b'])).rejects.toThrow(/index/i);
+    });
+
+    it('should accept a single embedding that omits index entirely (valid OpenAI-compatible shape)', async () => {
+      const p = new ApiEmbeddingProvider(DIM_4_CONFIG);
+      const body = {
+        object: 'list',
+        data: [{ object: 'embedding', embedding: [1, 0, 0, 0] }], // no `index`
+        model: 'test-model',
+        usage: { prompt_tokens: 10, total_tokens: 10 },
+      };
+      p._setFetch(vi.fn().mockResolvedValue(jsonResponse(body)));
+
+      const result = await p.embed(['service-a']);
+      expect(result.vectors).toHaveLength(1);
+    });
+
+    it('should reject an out-of-range embedding index', async () => {
+      const p = new ApiEmbeddingProvider(DIM_4_CONFIG);
+      const body = {
+        object: 'list',
+        data: [
+          { object: 'embedding', embedding: [1, 0, 0, 0], index: 0 },
+          { object: 'embedding', embedding: [0, 1, 0, 0], index: 5 }, // out of range for two inputs
+        ],
+        model: 'test-model',
+        usage: { prompt_tokens: 10, total_tokens: 10 },
+      };
+      p._setFetch(vi.fn().mockResolvedValue(jsonResponse(body)));
+
+      await expect(p.embed(['a', 'b'])).rejects.toThrow(/index/i);
+    });
+
     it('should report an unreadable error body as unknown', async () => {
       const p = new ApiEmbeddingProvider({
         ...DIM_4_CONFIG,

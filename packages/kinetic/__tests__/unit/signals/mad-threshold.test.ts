@@ -9,6 +9,41 @@ import {
   detectMADAnomalies,
 } from '../../../src/signals/mad-threshold.js';
 
+describe('computeMADThreshold — explicit undefined config (iteration 430)', () => {
+  const values = new Float64Array([1, 2, 3, 4, 5, 2.5, 3.5, 3, 3, 3]);
+
+  it('treats explicit undefined multiplier as the default, keeping the threshold finite', () => {
+    const plain = computeMADThreshold(values, { minDataPoints: 10 });
+    const withUndefined = computeMADThreshold(values, {
+      minDataPoints: 10,
+      multiplier: undefined,
+    });
+    expect(plain.threshold).toBe(plain.mad * DEFAULT_MAD_CONFIG.multiplier);
+    // `{...DEFAULT, ...config}` with explicit undefined makes `mad * undefined` NaN, so no anomaly can ever be
+    // detected (`deviation > NaN` is always false).
+    expect(withUndefined.threshold).toBe(plain.threshold);
+    expect(Number.isNaN(withUndefined.threshold)).toBe(false);
+  });
+
+  it('treats explicit undefined sparseFallbackMultiplier as the default, including the empty-input path', () => {
+    const sparse = new Float64Array([1, 2, 3]);
+    const plain = computeMADThreshold(sparse, { minDataPoints: 10 });
+    const withUndefined = computeMADThreshold(sparse, {
+      minDataPoints: 10,
+      sparseFallbackMultiplier: undefined,
+    });
+    expect(withUndefined.effectiveMultiplier).toBe(plain.effectiveMultiplier);
+    expect(withUndefined.threshold).toBe(plain.threshold);
+
+    const emptyPlain = computeMADThreshold(new Float64Array([]));
+    const emptyUndefined = computeMADThreshold(new Float64Array([]), {
+      sparseFallbackMultiplier: undefined,
+    });
+    expect(emptyUndefined.effectiveMultiplier).toBe(emptyPlain.effectiveMultiplier);
+    expect(Number.isNaN(emptyUndefined.effectiveMultiplier)).toBe(false);
+  });
+});
+
 describe('computeMADThreshold — basic cases', () => {
   it('should compute MAD threshold for normal-ish data', () => {
     const values = new Float64Array([1, 2, 3, 4, 5, 2.5, 3.5, 3, 3, 3]);

@@ -7488,3 +7488,83 @@ A fresh primary-source sweep ran concurrently with the audit. Findings folded in
   III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
   (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
   retrieval, SHELDON/PoS + RE3 fault typing).
+
+## §73 — Iteration 430: four TDD-first fixes on explicit-undefined config erosion and embedding-index integrity; no scored cell moved (2026-12-10)
+
+A read-only code audit and a separate LLM-inversion architecture review ran concurrently with this iteration. Four
+candidate defects were each reduced to a RED test before any edit and fixed GREEN; a fifth (a null cache-token cell
+in a runner artifact reader) was deferred because its correct contract is ambiguous — absent and zero cache hits
+both already price as uncached, so "correct" is not established by evidence. All four fixes sit on configuration
+and provider paths the deterministic nine-cell scoring engine never instantiates with an undefined field; no
+published cell moved. Iteration 429's empirical readback was also completed.
+
+### 1. What changed (root cause -> fix, each RED -> GREEN)
+
+| # | File | Defect | Fix |
+| --- | --- | --- | --- |
+| 1 | `packages/causal/src/providers/granger-causality.ts` | `{ ...DEFAULT, ...config }` keeps an explicitly-undefined key and writes undefined over the default. `bestPValue < undefined`, `n < undefined` and the lag bound are then always false: every significance test reads as false and direction resolution never emits a direction. | Strip undefined keys before the merge. RED: a p≈8.9e-14 forward-cause fixture turned non-significant under `alpha: undefined`, and pValue collapsed to 1 under `maxLag: undefined`; GREEN: identical to the default-config result. |
+| 2 | `packages/kinetic/src/signals/trace-topology.ts`, `trace-validator.ts` | The same spread erosion on `minCallFrequency` makes `traceCount >= undefined` false, pruning every observed edge; `discoverNewEdges: undefined` disables discovery. The validator spreads its own config then forwards the fields, so both layers were exposed. | Strip undefined keys in both functions before merging. RED: a trace-observed two-edge graph returned zero edges and the validator discovered zero edges; GREEN: identical to the default result. |
+| 3 | `packages/kinetic/src/signals/mad-threshold.ts` | `{ ...DEFAULT, ...config }` with `multiplier: undefined` makes `mad * undefined` NaN, so `deviation > NaN` is always false and no anomaly is ever detected; the empty-input path leaked `effectiveMultiplier: undefined`. | Strip undefined keys before the merge. RED: a 10-point fixture produced `threshold: NaN` and the empty path an undefined multiplier; GREEN: `3 × MAD` and the 5.0 sparse default respectively. |
+| 4 | `packages/ai/src/providers/api-embedding.ts` | `parseResponse` sorted by `index` but never validated it. A duplicate or out-of-range index passed the count and dimension checks and placed a vector in the wrong input slot; the alignment layer then mapped a span to the wrong service. | Require a present index set to be exactly the permutation 0..n-1; when the provider omits `index` entirely (valid for a single input), keep the returned order. RED: `index:[0,0]` and `[0,5]` resolved with misordered vectors; GREEN: both rejected with an index-mismatch error, while an index-less single embedding is still accepted. |
+
+- **TDD evidence.** Eleven new tests, each RED for the diagnosed reason before the fix and GREEN after. A first
+  cut of fix #4 was too strict and broke three existing single-input tests whose mock omits `index`; the regression
+  was caught by the full suite, and the fix was narrowed to validate only present indices — a case where the test
+  suite, not an assumption, defined the correct contract. No mock of the code under test: injected configs, vectors
+  and fetch responses only. One P3 candidate (`run-cap-reading.ts` null cache cell) was deferred with its reason
+  recorded above; it was not silently dropped.
+- **Candidate finding carried forward, not patched.** The architecture review found that `run-query-agent.ts`
+  builds its chat client without `maxAttempts`, inheriting a default of four attempts per turn while the usage
+  ledger books only the final completion — a metered retry path whose spend is under-reported. It also found that
+  the exported budget abstraction is not wired into the agentic paths. Both change benchmark cost accounting and
+  the shipped arm's behavior, so they are recorded as the next III.3 candidate rather than patched on evidence-free
+  assumptions in this cell-preserving iteration.
+
+### 2. Acceptance (highest standard)
+
+`pnpm verify` (Node 22.23.5): format:check + lint + typecheck + test — 404 files / **10,212 tests** (+9 over 429).
+`pnpm coverage`: exit 0, 14 "All files" rows, every dimension >=95 % (lowest branch 95.83); the four patched modules
+stay fully covered on the touched lines. Fence/guard suites green in the final document state, key scan clean, no gate
+skipped, no `continue-on-error`/`|| true`. No scored cell moved, no revert, no baseline edit.
+
+### 3. Field verification (user requirements 1-4, 7, 9)
+
+A fresh primary-source sweep ran concurrently with the audit. Findings folded in:
+
+- **No same-population overtake.** No public value above our reported 93.32 % / 83.83 % (RCABench 1,422),
+  90.61 % (RCAEval 735), 73.0 % (OPS-Lite 500) or 92.2 % (OpenStack 64) was located on the same population. The
+  Sonnet + ThinkDepthAI 90.0 % Acc@1 figure is a 500-case simple-random sample of a 1,430-case pool, not the
+  1,422-case board — a design signal, not a head-to-head.
+- **Leading-competitor source re-verified.** The ThinkDepthAI implementation is publicly available and locally
+  reproducible (repository `LGU-SE-Internal/ThinkDepthAI`, LangGraph + CausalGraph JSON, `uv sync`); its reusable
+  ideas are a mandatory `think_tool` reflection, an investigate-then-COMPRESS_FINDINGS two-stage flow that filters
+  internal reasoning into a CausalGraph JSON, and DuckDB SQL evidence validation with a per-evidence LLM judge.
+  DiagGuard's Grounder+Verifier (+9.0 Acc@1), Diviner's versioned-skill/replay governance and RecaLLM's constrained
+  decoding are recorded as design inputs; our evidence/claim/gate modules already cover the grounded shape.
+- **LLM inversion (requirement 6).** The field consensus is deterministic decision + LLM explanation + grounding
+  rules + verifier/fallback + constrained decoding + context engineering. Our shipped gated arm already follows it;
+  the raw arm's low precision (0.263 vs 0.500 break-even on substitutions) confirms that an ungrounded LLM override
+  of a strong deterministic prior loses accuracy. The inversion is a grounding problem, not evidence that LLM use
+  is inherently weaker.
+- **Evaluation sets.** No new same-population board. Process-level truth sets (754 cases / 57 classes),
+  ORCA-bench (1,079 tasks), RCAtlas (90 cases) and OpenStack-RCA-Bench remain reference corpora, not scored cells.
+  The recurring finding across these sets is that answer accuracy hides incomplete evidence closure.
+- **Deng/Yu.** The 2026 Fields work (2026-07-23) remains the rarefied hard-sphere Boltzmann-Grad limit. No primary
+  source applies cumulant/collision to causal inference; OFF for collision PHI and PC Causal stands.
+- **Requirement mapping:** fixes #1-#3 serve requirement 3 (remove silent config erosion); fix #4 serves requirement
+  9 and correctness (no wrong-service mapping from a malformed provider response).
+
+### 4. Ranking / ablation / route (unchanged)
+
+- **Ranking:** RCABench FSE'26 1,422 Top@1 **93.32 % gated / 83.83 % engine**; RCAEval 735 **90.61 %**;
+  OPS-Lite 500 **73.0 %**; OpenStack 64 log-only **92.2 %**.
+- **Ablation:** PRISM additive RE1 +2.7 / RE2 +8.2 / RE3 +16.2, conjunctive RE3 +29.0, trace+log RE3 +18.1;
+  PC Causal RE2 -4.0 % (OFF), collision PHI RE1 -13.3 (OFF). Deng cumulant/collision still have no positive
+  measured RCA contribution.
+- **Empirical readback (this cycle):** iteration 429 run `48454040219` golden RCAEval artifacts re-downloaded and
+  `cell-baseline.ts` recorded "all nine cells match battery 45859433294 at 7b1d3e4f, total 666 -> 666 unchanged"
+  — byte-identical to 414-429.
+- **Route / stage:** GALA+ Phase III agentic RCA — III.1 InvestigatorToolkit done, III.2 ReAct loop done,
+  III.3 ablation next; the gated arm remains the shipped shape. **End signal: withdrawn** — the six axes remain open
+  (Cloud-OpsBench cell, Ceph channel, full cumulant hierarchy, deterministic-reader distillation, rank-depth
+  retrieval, SHELDON/PoS + RE3 fault typing).

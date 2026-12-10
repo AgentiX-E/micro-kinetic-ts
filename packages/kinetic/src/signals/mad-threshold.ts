@@ -98,7 +98,13 @@ export function computeMADThreshold(
   values: Float64Array | number[],
   config: Partial<MADThresholdConfig> = {},
 ): MADThresholdResult {
-  const merged = { ...DEFAULT_MAD_CONFIG, ...config };
+  // Explicit undefined must not overwrite a default: `mad * undefined` is NaN, so `deviation > NaN` is always
+  // false and no anomaly is ever detected. A Partial assembled from optional fields can carry such keys; strip
+  // them so absent and explicit-undefined behave identically (iteration 430).
+  const defined = Object.fromEntries(
+    Object.entries(config).filter(([, value]) => value !== undefined),
+  ) as Partial<MADThresholdConfig>;
+  const merged = { ...DEFAULT_MAD_CONFIG, ...defined };
   const { multiplier, scaled, minDataPoints, sparseFallbackMultiplier } = merged;
 
   if (values.length === 0) {

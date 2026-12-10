@@ -124,6 +124,29 @@ describe('validateTopologyWithTraces', () => {
     });
   });
 
+  // ── iteration 430: explicit undefined must not overwrite validation defaults ──
+  it('treats explicit undefined minCallFrequency/discoverNewEdges/pruneUnobserved as defaults', () => {
+    const chain = makeLinearTraceChain('t1', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
+    const graph = makeGraph(
+      ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
+      [
+        ['A', 'B'],
+        ['B', 'C'],
+      ],
+    );
+    const plain = validateTopologyWithTraces(graph, chain);
+    const withUndefined = validateTopologyWithTraces(graph, chain, {
+      minCallFrequency: undefined,
+      discoverNewEdges: undefined,
+      pruneUnobserved: undefined,
+    });
+    // The validator spreads config over defaults and forwards the fields; an explicit undefined makes every
+    // `count >= undefined` false, so both observed edges are pruned and discovery is disabled.
+    expect(plain.keptEdgeCount).toBeGreaterThanOrEqual(2);
+    expect(withUndefined.keptEdgeCount).toBe(plain.keptEdgeCount);
+    expect(withUndefined.discoveredEdgeCount).toBe(plain.discoveredEdgeCount);
+  });
+
   // ── Basic validation ──────────────────────────────────
 
   it('returns original graph when spans are insufficient', () => {

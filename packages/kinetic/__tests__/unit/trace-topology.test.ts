@@ -54,6 +54,33 @@ function makeSpan(
 // ────────────────────────────────────────────────────────────
 
 describe('augmentTopologyWithTraces', () => {
+  // ── iteration 430: explicit undefined must not overwrite topology defaults ──
+  it('treats explicit undefined minCallFrequency/discoverNewEdges as defaults', () => {
+    const graph = makeGraph(
+      ['frontend', 'auth', 'cart'],
+      [
+        ['frontend', 'auth'],
+        ['frontend', 'cart'],
+      ],
+    );
+    const spans: TraceSpan[] = [
+      makeSpan('t1', 'root', '', 'frontend', 100, false, 0),
+      makeSpan('t1', 's-auth', 'root', 'auth', 20, false, 100),
+      makeSpan('t1', 's-cart', 'root', 'cart', 30, true, 120),
+    ];
+    const plain = augmentTopologyWithTraces(graph, spans);
+    const withUndefined = augmentTopologyWithTraces(graph, spans, {
+      minCallFrequency: undefined,
+      discoverNewEdges: undefined,
+    });
+    // `{...DEFAULT, ...config}` with explicit undefined makes `count >= undefined` false (all edges pruned)
+    // and `if (undefined)` false (no discovery) — the same graph must survive as under defaults.
+    expect(plain.edges.length).toBeGreaterThanOrEqual(2);
+    expect(withUndefined.edges.map((e) => `${e.from}→${e.to}`)).toEqual(
+      plain.edges.map((e) => `${e.from}→${e.to}`),
+    );
+  });
+
   // ── Test 1: Star-DAG pruning ──────────────────────────
   it('should prune star-DAG edges not observed in traces (1 parent → 7 children, 2 confirmed)', () => {
     const graph = makeGraph(

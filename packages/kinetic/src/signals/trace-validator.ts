@@ -81,7 +81,12 @@ export function validateTopologyWithTraces(
   spans: readonly TraceSpanLike[],
   config: Partial<TraceValidationConfig> = {},
 ): TraceValidationResult {
-  const cfg = { ...DEFAULT_TRACE_VALIDATION_CONFIG, ...config };
+  // Strip explicit-undefined keys so a Partial assembled from optional fields cannot overwrite the defaults and
+  // disable pruning/discovery downstream (`count >= undefined` is always false). Iteration 430.
+  const defined = Object.fromEntries(
+    Object.entries(config).filter(([, value]) => value !== undefined),
+  ) as Partial<TraceValidationConfig>;
+  const cfg = { ...DEFAULT_TRACE_VALIDATION_CONFIG, ...defined };
 
   if (!canValidateWithTraces(spans)) {
     // Insufficient trace data — return original graph unchanged

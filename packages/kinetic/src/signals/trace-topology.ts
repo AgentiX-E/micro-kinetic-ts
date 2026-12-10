@@ -75,7 +75,13 @@ export function augmentTopologyWithTraces(
   spans: readonly TraceSpanLike[],
   config: Partial<TraceTopologyConfig> = {},
 ): ServiceCallGraph {
-  const cfg = { ...DEFAULT_CONFIG, ...config };
+  // Explicit undefined must not overwrite a default: `count >= undefined` is always false (every observed edge
+  // pruned) and `if (undefined)` is false (no discovery). A Partial assembled from optional fields can carry such
+  // keys; strip them so absent and explicit-undefined behave identically (iteration 430).
+  const defined = Object.fromEntries(
+    Object.entries(config).filter(([, value]) => value !== undefined),
+  ) as Partial<TraceTopologyConfig>;
+  const cfg = { ...DEFAULT_CONFIG, ...defined };
 
   // ── Step 1: Extract call relationships from span trees ─
   // Build a spanId→span lookup map (O(n)) to avoid O(n²) in the loop below.
