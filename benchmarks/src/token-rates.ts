@@ -98,6 +98,14 @@ const PEAK_WINDOWS_UTC: readonly (readonly [number, number])[] = [
  * repricing an artifact months later lands on the column it was billed under rather than on the current clock.
  */
 export function isPeakTariff(when: Date): boolean {
+  // An invalid Date yields NaN for every UTC accessor, so all window comparisons
+  // below are false and this silently returns off-peak — repricing a corrupt
+  // `startedAt` artifact at HALF its real cost. Fail loud on a corrupt clock
+  // rather than underbill; every legitimate artifact carries a valid instant
+  // (iteration 434).
+  if (Number.isNaN(when.getTime())) {
+    throw new Error(`isPeakTariff: invalid instant ${String(when)}`);
+  }
   const day = when.getUTCDay();
   // 0 is Sunday and 6 is Saturday: the card discounts the whole weekend, inside the windows included.
   if (day === 0 || day === 6) return false;

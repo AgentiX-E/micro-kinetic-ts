@@ -91,6 +91,21 @@ describe('StatisticsProvider', () => {
       }
       expect(allValid).toBe(true);
     });
+
+    // Iteration 434: a zero Silverman bandwidth (constant sample) made every
+    // kernel argument 0/0 = NaN, so the entire density vector was NaN — a value
+    // no downstream threshold can interpret. Refuse a non-positive bandwidth
+    // at the boundary rather than emit a plausible-looking NaN density.
+    it('should reject a constant sample whose Silverman bandwidth is zero', () => {
+      const samples = makeArray([5, 5, 5, 5, 5]);
+      expect(() => stats.kde(samples)).toThrow(/bandwidth/i);
+    });
+
+    it('should reject an explicitly non-positive bandwidth', () => {
+      const samples = makeArray([1, 2, 3, 4, 5]);
+      expect(() => stats.kde(samples, 0)).toThrow(/bandwidth/i);
+      expect(() => stats.kde(samples, -0.5)).toThrow(/bandwidth/i);
+    });
   });
 
   describe('independenceTest', () => {
@@ -209,6 +224,19 @@ describe('StatisticsProvider', () => {
       const y = makeArray([100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]);
       const mi = stats.mutualInformation(x, y);
       expect(typeof mi).toBe('number');
+      expect(mi).toBeGreaterThanOrEqual(0);
+    });
+
+    // Iteration 434: discretize used Math.min(...data)/Math.max(...data), and
+    // spreading a typed array past the engine's argument limit (~125k) throws
+    // RangeError instead of returning a finite MI. Production metric series
+    // exceed that size, so the min/max scan must be iteration, not spread.
+    it('should compute finite MI for a series larger than the spread argument limit', () => {
+      const n = 140000;
+      const x = Float64Array.from({ length: n }, (_, i) => i % 7);
+      const y = Float64Array.from({ length: n }, (_, i) => (i * 3) % 7);
+      const mi = stats.mutualInformation(x, y);
+      expect(Number.isFinite(mi)).toBe(true);
       expect(mi).toBeGreaterThanOrEqual(0);
     });
   });

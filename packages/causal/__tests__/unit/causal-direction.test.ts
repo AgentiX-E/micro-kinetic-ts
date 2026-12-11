@@ -1760,6 +1760,77 @@ describe('CausalDirectionFusion', () => {
       expect(result.directions[0]!.tier).toBe('trace');
     });
 
+    it('breaks same-tier ties on confidence, not registration order (iteration 434)', async () => {
+      // The mergeTierResults doc promises "ties are broken by confidence within
+      // the same tier". Two log-tier providers infer opposite directions for the
+      // same undirected edge with different direction confidence. The low-confidence
+      // one is registered first; stable sort keeps it first, so the old first-wins
+      // code let registration order decide the winner instead of confidence.
+      fusion = new CausalDirectionFusion({ minConfidence: 0.99, minCoverage: 0.99 });
+      const sameTier = (
+        id: string,
+        source: string,
+        target: string,
+        confidence: number,
+      ): ITimingProvider => ({
+        meta: {
+          id,
+          description: `Same-tier tie fixture ${id}`,
+          tier: 'log',
+          availability: 'conditional',
+        },
+        canInfer: async () => true,
+        inferDirection: async () => [
+          { source, target, tier: 'log', confidence, reasoning: 'test', provider: id },
+        ],
+        estimateConfidence: async () => confidence,
+      });
+
+      // Low confidence registered FIRST; high confidence second.
+      fusion.register(sameTier('tie-low', 'svc-a', 'svc-b', 0.1));
+      fusion.register(sameTier('tie-high', 'svc-b', 'svc-a', 0.9));
+
+      const edges = [makeEdge('svc-a', 'svc-b')];
+      const result = await fusion.inferDirections(edges, makeContext());
+
+      expect(result.acceptedTier).toBe('none');
+      expect(result.directions).toHaveLength(1);
+      // The higher-confidence direction must win regardless of registration order.
+      expect(result.directions[0]!.source).toBe('svc-b');
+      expect(result.directions[0]!.target).toBe('svc-a');
+      expect(result.directions[0]!.confidence).toBeCloseTo(0.9, 5);
+    });
+
+    it('keeps higher-tier priority when confidence tie-break applies (iteration 434)', async () => {
+      // Confidence tie-break must not erode tier priority: a high-confidence log
+      // direction still loses to a trace direction on the same edge.
+      fusion = new CausalDirectionFusion({ minConfidence: 0.99, minCoverage: 0.99 });
+      const provider = (
+        id: string,
+        tier: ConfidenceTier,
+        source: string,
+        target: string,
+        confidence: number,
+      ): ITimingProvider => ({
+        meta: { id, description: id, tier, availability: 'conditional' },
+        canInfer: async () => true,
+        inferDirection: async () => [
+          { source, target, tier, confidence, reasoning: 'test', provider: id },
+        ],
+        estimateConfidence: async () => confidence,
+      });
+
+      // Log (0.9) registered first, trace (0.2) second — both below acceptance floor.
+      fusion.register(provider('high-log', 'log', 'svc-b', 'svc-a', 0.9));
+      fusion.register(provider('low-trace', 'trace', 'svc-a', 'svc-b', 0.2));
+
+      const result = await fusion.inferDirections([makeEdge('svc-a', 'svc-b')], makeContext());
+      expect(result.directions).toHaveLength(1);
+      // Trace tier outranks log even with far lower confidence.
+      expect(result.directions[0]!.tier).toBe('trace');
+      expect(result.directions[0]!.source).toBe('svc-a');
+    });
+
     it('should handle duplicate provider registration', () => {
       const p1 = new LogTimingProvider();
       const p2 = new LogTimingProvider(); // Same ID

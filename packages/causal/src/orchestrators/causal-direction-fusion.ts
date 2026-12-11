@@ -236,12 +236,20 @@ export class CausalDirectionFusion implements ITimingProviderRegistry {
         // conflicting directions and double-resolving one edge.
         const key = endpointPairKey(direction.source, direction.target);
         // `sortedResults` is already ordered by tier priority, so the first
-        // direction for a key always carries the highest-priority tier. The
-        // previous `|| tierRank(direction.tier) < tierRank(existing.tier)`
-        // re-check was unreachable: well-formed providers emit `direction.tier`
-        // equal to their `meta.tier`, so a later (lower-priority) result can
-        // never outrank the already-stored one.
-        if (!bestPerEdge.has(key)) {
+        // direction for a key always carries the highest-priority tier — a later
+        // (lower-priority) tier can never outrank it. But several providers can
+        // share that top tier, and the documented contract (see the JSDoc above:
+        // "Ties are broken by confidence within the same tier") requires the
+        // highest-confidence direction to win among them. Stable sort keeps same-
+        // tier providers in registration order, so a plain `has` check let that
+        // order decide the winner instead. Compare confidence only within the
+        // same tier, preserving tier priority (iteration 434).
+        const existing = bestPerEdge.get(key);
+        if (
+          !existing ||
+          (this.tierRank(direction.tier) === this.tierRank(existing.tier) &&
+            direction.confidence > existing.direction.confidence)
+        ) {
           bestPerEdge.set(key, { tier: direction.tier, direction });
         }
       }

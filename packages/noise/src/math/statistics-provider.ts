@@ -88,6 +88,12 @@ export class StatisticsProvider implements IStatistics {
     const stddev = ss.sampleStandardDeviation(arr);
     const iqr = ss.quantile(arr, 0.75) - ss.quantile(arr, 0.25);
     const h = bandwidth ?? 0.9 * Math.min(stddev, iqr / 1.34) * Math.pow(n, -0.2);
+    // A zero or non-finite bandwidth turns every kernel argument into 0/0 = NaN,
+    // which propagates into the whole density vector and defeats every downstream
+    // threshold. A constant sample produces h=0 under Silverman's rule, and a
+    // caller can also pass an explicit non-positive value. Refuse both at the
+    // boundary rather than emit a plausible-looking NaN density (iteration 434).
+    invariant(Number.isFinite(h) && h > 0, `kde bandwidth must be finite and positive, got ${h}`);
 
     const m = Math.min(512, Math.ceil(n * 2));
     const minVal = ss.min(arr)!;
@@ -279,8 +285,17 @@ function gaussianKernel(z: number): number {
  * Discretize a Float64Array into bin indices.
  */
 function discretize(data: Float64Array, bins: number): Int32Array {
-  const min = Math.min(...data);
-  const max = Math.max(...data);
+  // Spreading a typed array into Math.min/max passes one argument per element.
+  // Beyond the engine's argument limit (~125k) that throws RangeError rather than
+  // returning a bin index, so a long production metric series could never be scored.
+  // A linear scan is O(n) with no argument-count ceiling (iteration 434).
+  let min = Infinity;
+  let max = -Infinity;
+  for (let i = 0; i < data.length; i++) {
+    const value = data[i]!;
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
   const range = max - min || 1;
 
   const result = new Int32Array(data.length);

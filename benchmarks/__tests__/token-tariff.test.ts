@@ -80,4 +80,16 @@ describe('the tariff in force at an instant', () => {
     expect(tariffAt(new Date('2026-11-25T10:32:00Z'))).toBe('off-peak');
     expect(servedRatesAt(new Date('2026-11-25T10:32:00Z'))).toBe(DEEPSEEK_FLASH_RATES);
   });
+
+  // Iteration 434: an invalid Date makes getUTCDay() and getUTCHours() NaN, so
+  // every window comparison is false and isPeakTariff silently returns off-peak —
+  // repricing a corrupt startedAt artifact at HALF its real cost. A corrupted
+  // clock must fail loud, not quietly underbill; the whole point of reading the
+  // artifact's own instant is that it is trustworthy.
+  it('rejects an invalid instant instead of silently billing the cheap column', () => {
+    const invalid = new Date('not-a-date');
+    expect(() => isPeakTariff(invalid)).toThrow(/invalid/i);
+    expect(() => tariffAt(invalid)).toThrow(/invalid/i);
+    expect(() => servedRatesAt(invalid)).toThrow(/invalid/i);
+  });
 });
