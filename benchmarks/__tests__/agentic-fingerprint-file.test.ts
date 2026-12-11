@@ -265,4 +265,34 @@ describe('parseFingerprintDump', () => {
       expect(() => parseFingerprintDump(`${JSON.stringify(raw)}\n`)).toThrow(/published/);
     }
   });
+
+  it('refuses a reversed fault-free band [hi, lo] (iteration 433)', () => {
+    // `insideBand` treats an empty interval as "never inside", so a reversed band makes every
+    // claim citing that channel pass the removed-candidate check unconditionally — fabricated
+    // eliminations that score as wins. The reader must reject the malformed band at the boundary.
+    const raw = JSON.parse(formatFingerprintRecord(record())) as Record<string, unknown>;
+    const candidates = raw.candidates as Array<Record<string, unknown>>;
+    const channels = candidates[0]!.channels as Array<Record<string, unknown>>;
+    channels[0]!.band = [0.35, 0.05];
+    expect(() => parseFingerprintDump(`${JSON.stringify(raw)}\n`)).toThrow(
+      /band.*order|band.*low|band.*high/,
+    );
+  });
+
+  it('refuses two candidates claiming the same rank (iteration 433)', () => {
+    // The parser's own doc promises to refuse a rank that would make two candidates share a
+    // position, but parseCandidate only validated the rank's range, not its uniqueness. A
+    // duplicate rank makes applyClaims' `a.rank - b.rank` tie-break return 0, leaving the leader
+    // to array order — two artifacts with the same data but different order yield different arms.
+    const original = record();
+    const dup = record({
+      candidates: [
+        original.candidates[0]!,
+        { ...original.candidates[0]!, service: 'svc-b', rank: 0 },
+      ],
+    });
+    expect(() => parseFingerprintDump(`${formatFingerprintRecord(dup)}\n`)).toThrow(
+      /duplicate.*rank/,
+    );
+  });
 });

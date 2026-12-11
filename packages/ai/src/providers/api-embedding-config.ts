@@ -28,6 +28,14 @@ export interface EmbeddingRetryConfig {
   /** Backoff multiplier (default: 2.0 — exponential). */
   readonly backoffMultiplier: number;
   /**
+   * Upper bound on a server-supplied `Retry-After` wait, in milliseconds (default: 30_000).
+   *
+   * The central chat wrapper caps the same header (`maxRetryDelayMs`); the embedding provider
+   * carries identical metered traffic and must not let a hostile `Retry-After: 86400` park a
+   * batch for a day while holding the API key and the billing ledger. Iteration 433.
+   */
+  readonly maxRetryDelayMs?: number;
+  /**
    * HTTP status codes that trigger a retry.
    *
    * Default: [408, 429, 500, 502, 503, 504] — the same transient set as the central chat
@@ -46,8 +54,12 @@ export const DEFAULT_RETRY_CONFIG: EmbeddingRetryConfig = {
   maxAttempts: 3,
   initialDelayMs: 1000,
   backoffMultiplier: 2.0,
+  maxRetryDelayMs: 30_000,
   retryableStatuses: [408, 429, 500, 502, 503, 504],
 };
+
+/** Default ceiling applied to a hostile `Retry-After` when a config omits the cap. */
+export const DEFAULT_MAX_RETRY_DELAY_MS = 30_000;
 
 /**
  * Vendor-agnostic configuration for API-based embedding providers.

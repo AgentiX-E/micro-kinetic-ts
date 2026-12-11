@@ -36,7 +36,7 @@ import type {
 } from '../interfaces/embedding-provider.js';
 import { normalizeL2 } from '../utils/similarity.js';
 import type { ApiEmbeddingConfig, ApiEmbeddingConfigInput } from './api-embedding-config.js';
-import { resolveApiEmbeddingConfig } from './api-embedding-config.js';
+import { DEFAULT_MAX_RETRY_DELAY_MS, resolveApiEmbeddingConfig } from './api-embedding-config.js';
 
 /**
  * OpenAI-compatible embedding response shape.
@@ -205,7 +205,14 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
             );
           }
           const backoffMs = retry.initialDelayMs * Math.pow(retry.backoffMultiplier, attempt);
-          const advisedMs = retryAfterMs(response.headers.get('retry-after'), Date.now());
+          const maxRetryDelayMs = retry.maxRetryDelayMs ?? DEFAULT_MAX_RETRY_DELAY_MS;
+          // A hostile or misconfigured `Retry-After: 86400` used to sleep 86,400,000 ms while
+          // holding the metered batch. Cap the advice to a validated ceiling; the endpoint's own
+          // exponential backoff is still honoured below it. Iteration 433.
+          const advisedMs = Math.min(
+            retryAfterMs(response.headers.get('retry-after'), Date.now()),
+            maxRetryDelayMs,
+          );
           await this._sleep(Math.max(backoffMs, advisedMs));
           continue;
         }

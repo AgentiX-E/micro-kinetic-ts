@@ -444,4 +444,18 @@ describe('TopologyFusion', () => {
       expect(result.providerContributions.get('high')).toBe(1);
     });
   });
+
+  it('keeps defaults when optional config keys are explicitly undefined (iteration 433)', async () => {
+    // A caller assembling a config from optional fields passes `{ ringConnectUnmatched: undefined }`.
+    // Spreading that over the defaults used to erase the default `true`, silently disabling
+    // ring-connect: two orphan services that must be joined by the default got no edges at all.
+    const fusion = new TopologyFusion({
+      providers: [],
+      ringConnectUnmatched: undefined,
+    } as ConstructorParameters<typeof TopologyFusion>[0]);
+    const result = await fusion.discover({ knownServiceIds: ['orphan-1', 'orphan-2'] });
+
+    // The default ringConnectUnmatched=true must still ring-connect both orphans.
+    expect(result.ringConnectCount).toBe(2);
+  });
 });

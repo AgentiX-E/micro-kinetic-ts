@@ -131,9 +131,16 @@ export class TopologyFusion {
   private readonly config: Required<TopologyFusionConfig>;
 
   constructor(config: TopologyFusionConfig) {
+    // A caller assembling a config from optional fields passes `{ ringConnectUnmatched: undefined }`.
+    // Spreading that verbatim over the defaults erased `true`, silently disabling ring-connect.
+    // Strip explicit-undefined keys before spreading, as the other config boundaries do.
+    // Iteration 433.
+    const defined = Object.fromEntries(
+      Object.entries(config).filter(([, value]) => value !== undefined),
+    ) as TopologyFusionConfig;
     this.config = {
       ...DEFAULT_TOPOLOGY_FUSION_CONFIG,
-      ...config,
+      ...defined,
     };
   }
 

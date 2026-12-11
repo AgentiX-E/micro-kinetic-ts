@@ -794,4 +794,44 @@ describe('DEFAULT_RETRY_CONFIG', () => {
     expect(vectors).toHaveLength(1);
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
+
+  it('caps a hostile Retry-After instead of sleeping for a day (iteration 433)', async () => {
+    // A 429 carrying `Retry-After: 86400` used to sleep 86,400,000 ms while holding a
+    // metered embedding batch and its billing ledger. The chat wrapper was capped in
+    // iteration 432; the embedding provider carries the same traffic and must match it.
+    const sleeps: number[] = [];
+    let callCount = 0;
+    const mockFetch = vi.fn().mockImplementation(() => {
+      callCount++;
+      if (callCount === 1) {
+        return Promise.resolve(
+          new Response('Rate limited', {
+            status: 429,
+            headers: { 'Retry-After': '86400' },
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse(mockEmbeddingResponse([[1, 0, 0, 0]])));
+    });
+    const p = new ApiEmbeddingProvider({
+      ...DIM_4_CONFIG,
+      retry: {
+        maxAttempts: 3,
+        initialDelayMs: 10,
+        backoffMultiplier: 2.0,
+        retryableStatuses: [429],
+        maxRetryDelayMs: 30_000,
+      },
+    });
+    p._setFetch(mockFetch);
+    p._setSleep(async (ms: number) => {
+      sleeps.push(ms);
+    });
+
+    const result = await p.embed(['service-a']);
+    expect(callCount).toBe(2);
+    expect(sleeps).toHaveLength(1);
+    expect(sleeps[0]).toBeLessThanOrEqual(30_000);
+    expect(result.vectors).toHaveLength(1);
+  });
 });

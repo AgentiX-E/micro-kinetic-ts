@@ -200,11 +200,17 @@ function parseChannel(raw: unknown, line: number): ChannelFingerprint {
     throw new Error(`channel rate on line ${line} is outside [0, 1]: ${rate}`);
   const onset =
     channel.onset === undefined ? undefined : finiteAt(channel.onset, `channel onset`, line);
+  const low = finiteAt(band[0], `channel band[0]`, line);
+  const high = finiteAt(band[1], `channel band[1]`, line);
+  // An empty or inverted band makes `insideBand` always false, so every claim citing this channel
+  // passes the "removed candidate is inside its band" check unconditionally — fabricated
+  // eliminations scored as wins. Reject it at the boundary. Iteration 433.
+  if (low > high) throw new Error(`channel band on line ${line} has low > high: [${low}, ${high}]`);
   const parsed: ChannelFingerprint = {
     label: channel.label,
     pre: finiteAt(channel.pre, `channel pre`, line),
     post: finiteAt(channel.post, `channel post`, line),
-    band: [finiteAt(band[0], `channel band[0]`, line), finiteAt(band[1], `channel band[1]`, line)],
+    band: [low, high],
     rate,
     ...(onset === undefined ? {} : { onset }),
   };
@@ -293,13 +299,25 @@ export function parseFingerprintDump(text: string): FingerprintRecord[] {
       throw new Error(`candidates on line ${lineNumber} is not an array`);
     }
     const published = parsePublished(record.published, lineNumber);
+    const candidates = record.candidates.map((candidate: unknown) =>
+      parseCandidate(candidate, lineNumber),
+    );
+    // The candidate doc promises to refuse a rank that would make two candidates share a position,
+    // but parseCandidate only checks the range. A duplicate rank makes applyClaims' tie-break
+    // (`a.rank - b.rank`) return 0, leaving the leader to array order — two dumps with the same
+    // data but different order yield different arms. Refuse repeats at the record boundary.
+    // Iteration 433.
+    const seenRanks = new Set<number>();
+    for (const candidate of candidates) {
+      if (seenRanks.has(candidate.rank))
+        throw new Error(`duplicate candidate rank ${candidate.rank} on line ${lineNumber}`);
+      seenRanks.add(candidate.rank);
+    }
     records.push({
       datapack: record.datapack,
       faultType: record.faultType,
       injectTimeMs: finiteAt(record.injectTimeMs, `injectTimeMs`, lineNumber),
-      candidates: record.candidates.map((candidate: unknown) =>
-        parseCandidate(candidate, lineNumber),
-      ),
+      candidates,
       census: parseCensus(record.census, lineNumber),
       ...(published === undefined ? {} : { published }),
     });
