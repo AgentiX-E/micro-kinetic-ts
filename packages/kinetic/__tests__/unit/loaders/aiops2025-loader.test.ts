@@ -391,6 +391,34 @@ describe('AIOps2025Loader', () => {
       expect(loader.loadCase(dir).logs[0]!.service).toBe('svc-a');
     });
 
+    it('parses a quoted CSV cell containing commas as one field', () => {
+      const dir = caseDir('l');
+      // A JSON log message embedded in a log cell legitimately contains commas. RFC 4180 quotes it;
+      // a naive split(',') cuts the message at the first inner comma and shifts every later column.
+      writeText(
+        path.join(dir, 'logs.csv'),
+        'timestamp,service,message,level\n10,svc-a,"a,b,c",error',
+      );
+
+      const log = loader.loadCase(dir).logs[0]!;
+
+      expect(log.message).toBe('a,b,c');
+      expect(log.level).toBe('ERROR');
+    });
+
+    it('parses a quoted CSV cell containing an embedded newline as one record', () => {
+      const dir = caseDir('l');
+      writeText(
+        path.join(dir, 'logs.csv'),
+        'timestamp,service,message,level\n10,svc-a,"line1\nline2",info',
+      );
+
+      const logs = loader.loadCase(dir).logs;
+
+      expect(logs).toHaveLength(1);
+      expect(logs[0]!.message).toBe('line1\nline2');
+    });
+
     it('defaults absent CSV columns instead of emitting undefined', () => {
       const dir = caseDir('l');
       writeText(path.join(dir, 'logs.csv'), ['service', 'svc-a'].join('\n'));

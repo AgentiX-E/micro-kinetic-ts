@@ -546,7 +546,13 @@ async function classifyByLLM(
     const category = String(parsed.category ?? '')
       .toUpperCase()
       .trim();
-    const confidence = Math.min(1, Math.max(0, Number(parsed.confidence) || 0.5));
+    // Only a missing or non-finite confidence defaults to 0.5. An explicit 0 is a legitimate
+    // value inside [0,1] and must survive; `Number(x) || 0.5` used to inflate it to mid-range.
+    const rawConfidence = Number(parsed.confidence);
+    const confidence = Math.min(
+      1,
+      Math.max(0, Number.isFinite(rawConfidence) ? rawConfidence : 0.5),
+    );
 
     const validCategories = new Set([
       'CPU',

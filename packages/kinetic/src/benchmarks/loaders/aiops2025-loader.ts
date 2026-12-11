@@ -25,6 +25,7 @@ import type {
   TimeSeries,
 } from '@agentix-e/micro-kinetic-core';
 import { compareCasePaths } from '../case-order.js';
+import { readCsvRecords } from './csv-records.js';
 
 import type {
   AIOps2025Case,
@@ -512,14 +513,17 @@ export class AIOps2025Loader {
   }
 
   private parseCSV(content: string): Record<string, string>[] {
-    const lines = content.trim().split('\n');
-    if (lines.length < 2) return [];
+    // Use the RFC 4180 reader shared with the RCAEval loader: the AIOps2025 logs.csv and traces.csv
+    // carry JSON log messages whose cells legitimately contain quoted commas and embedded newlines.
+    // A naive split(',') / split('\n') cut such a cell at the first inner delimiter and shifted every
+    // later column, silently distorting every log-derived signal.
+    const records = readCsvRecords(Buffer.from(content, 'utf8'));
+    const header = records.next();
+    if (header.done) return [];
+    const headers = header.value.map((h) => h.trim());
 
-    const headers = lines[0]!.split(',').map((h) => h.trim());
     const rows: Record<string, string>[] = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const values = lines[i]!.split(',').map((v) => v.trim());
+    for (const values of records) {
       const row: Record<string, string> = {};
       for (let j = 0; j < headers.length; j++) {
         row[headers[j]!] = values[j] ?? '';

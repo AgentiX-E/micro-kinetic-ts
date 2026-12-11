@@ -3644,8 +3644,16 @@ function preInjectionWindow(
  * @internal
  */
 function detectBaselineStrategy(values: Float64Array, n: number): 'q25' | 'sliding-window' {
-  const minVal = Math.min(...values.slice(0, n));
-  const maxVal = Math.max(...values.slice(0, n));
+  // Indexed scan, not Math.min(...values.slice(0, n)): spreading more than ~125k typed-array
+  // elements as function arguments throws RangeError and aborts the whole RCA on a long metric
+  // series (a production-scale latency/metric trace). O(n) with no argument-count ceiling.
+  let minVal = Number.POSITIVE_INFINITY;
+  let maxVal = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < n; i++) {
+    const v = values[i]!;
+    if (v < minVal) minVal = v;
+    if (v > maxVal) maxVal = v;
+  }
   if (maxVal === minVal) return 'sliding-window';
 
   const spikeThreshold = maxVal * 0.8;

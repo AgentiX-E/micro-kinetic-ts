@@ -376,13 +376,19 @@ export function normalizeTraceStartTime(
   timestamp: string | undefined,
 ): number {
   if (startTimeMillis !== undefined && startTimeMillis !== '') {
-    return parseInt(startTimeMillis, 10);
+    const ms = parseInt(startTimeMillis, 10);
+    if (!Number.isFinite(ms) || ms <= 0) return 0;
+    return ms;
   }
   if (startTime !== undefined && startTime !== '') {
-    return Math.floor(parseInt(startTime, 10) / 1000);
+    const us = parseInt(startTime, 10);
+    if (!Number.isFinite(us) || us <= 0) return 0;
+    return Math.floor(us / 1000);
   }
   if (startTimeSnake !== undefined && startTimeSnake !== '') {
-    return Math.floor(parseInt(startTimeSnake, 10) / 1000);
+    const us = parseInt(startTimeSnake, 10);
+    if (!Number.isFinite(us) || us <= 0) return 0;
+    return Math.floor(us / 1000);
   }
   if (timestamp !== undefined && timestamp !== '') {
     const ts = parseInt(timestamp, 10);

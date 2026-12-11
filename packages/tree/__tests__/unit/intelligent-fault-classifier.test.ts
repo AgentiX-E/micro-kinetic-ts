@@ -294,6 +294,20 @@ describe('IntelligentFaultClassifier — Tier 3 (LLM)', () => {
     expect(result.source).toBe('llm');
   });
 
+  it('keeps an explicit LLM confidence of 0 instead of lifting it to 0.5', async () => {
+    // `Number(parsed.confidence) || 0.5` conflated a legitimate zero (already inside the
+    // [0,1] range via Math.max) with a missing/invalid value, inflating the least confident
+    // classification to mid-range. A missing confidence must still default to 0.5.
+    const classifier = createClassifier({
+      llmProvider: makeMockLLM('{"category": "F1", "confidence": 0, "reasoning": "no evidence"}'),
+    });
+    const metrics = [flatTS('generic_metric', 0, 300_000, 50, 0.5)];
+
+    const result = await classifier.classify(metrics);
+    expect(result.category).toBe('F1');
+    expect(result.confidence).toBe(0);
+  });
+
   it('gracefully handles LLM provider failure', async () => {
     const classifier = createClassifier({
       llmProvider: {

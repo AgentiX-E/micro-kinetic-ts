@@ -2241,6 +2241,24 @@ describe('buildTopologyFaultGraph — Velocity Tier & Baseline Strategy', () => 
     expect(result.anomalyScores.get('svc-a')).toBeDefined();
   });
 
+  it('handles a long series under the default auto strategy without a call-stack overflow', () => {
+    // A 200k two-level series: first half ~10, second half ~20, small jitter. Its mean is ~15 with
+    // std ~5, so no sample exceeds mean + 1.5*std (22.5) — no change point — and the tail stays high
+    // (non-transient). The default 'auto' strategy therefore reaches detectBaselineStrategy, which
+    // used Math.min(...values.slice(0, n)). Spreading >125k typed-array elements throws RangeError.
+    const long = new Float64Array(200_000);
+    for (let i = 0; i < long.length; i++) long[i] = (i < 100_000 ? 10 : 20) + (i % 3);
+    const graph = makeCallGraph(['svc-a', 'svc-b'], [{ from: 'svc-a', to: 'svc-b' }]);
+    const metrics = makeMetrics([
+      ['svc-a', [makeTimeSeries('cpu', long)]],
+      ['svc-b', [makeTimeSeries('cpu', long)]],
+    ]);
+
+    expect(() => buildTopologyFaultGraph(graph, metrics)).not.toThrow();
+    const result = buildTopologyFaultGraph(graph, metrics);
+    expect(result.anomalyScores.size).toBe(2);
+  });
+
   it('uses a fixed decayAlpha when adaptiveDecay is disabled', () => {
     const graph = makeCallGraph(['svc-a', 'svc-b'], [{ from: 'svc-a', to: 'svc-b' }]);
     const metrics = makeMetrics([

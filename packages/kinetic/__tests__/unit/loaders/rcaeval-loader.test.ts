@@ -2608,6 +2608,16 @@ describe('normalizeTraceStartTime', () => {
     expect(normalizeTraceStartTime(undefined, undefined, undefined, '-1')).toBe(0);
   });
 
+  it('returns 0 for a malformed named timestamp cell, not NaN', () => {
+    // The bare-timestamp branch guards NaN/<=0, but the three named columns returned parseInt
+    // verbatim. A 'N/A' cell yielded NaN, and `startTimeMs < injectTimeMs` is always false on NaN,
+    // so every span was silently reclassified as post-injection.
+    expect(normalizeTraceStartTime('N/A', undefined, undefined, undefined)).toBe(0);
+    expect(normalizeTraceStartTime(undefined, 'N/A', undefined, undefined)).toBe(0);
+    expect(normalizeTraceStartTime(undefined, undefined, 'not-a-time', undefined)).toBe(0);
+    expect(normalizeTraceStartTime('-5', undefined, undefined, undefined)).toBe(0);
+  });
+
   it('reads a bare `ts` column, which is how a converted corpus exports its clock', () => {
     // End to end through the loader, because the cell-name list and the ladder are two
     // halves of one behaviour: the RCABench conversion wrote `ts`, no branch read it,
