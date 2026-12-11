@@ -172,6 +172,37 @@ describe('TreeRCAEngine', () => {
       expect(() => engine.analyze(tree, anomalyScores, new Float64Array(0), [], -1)).toThrow();
     });
 
+    // Iteration 432: the docblock promises "anomalyScores must cover all nodes in the tree",
+    // and the two sibling preconditions are enforced at the boundary. A node present in the
+    // tree but absent from anomalyScores used to reach confidence estimation as `undefined`
+    // and fail with a misleading "got NaN" deep in the score layer. The refusal must name
+    // the offending node and the missing score at the input boundary.
+    it('refuses a tree node whose anomaly score is missing, naming the node', () => {
+      const engine = new TreeRCAEngine();
+      const tree = makePrunedTree(['A', 'B'], [], new Map<string, number>([['A', 0.5]]));
+      // Deliberately drop 'B' from the score map although it is a tree node.
+      const scores = new Map<string, number>([['A', 0.5]]);
+      expect(() => engine.analyze(tree, scores, new Float64Array(0), [], 2)).toThrow(
+        /anomalyScores/,
+      );
+      try {
+        engine.analyze(tree, scores, new Float64Array(0), [], 2);
+      } catch (error) {
+        const message = (error as Error).message;
+        expect(message).toContain('B');
+        expect(message).not.toMatch(/got NaN/);
+      }
+    });
+
+    it('refuses a tree node whose anomaly score is non-finite', () => {
+      const engine = new TreeRCAEngine();
+      const tree = makePrunedTree(['A'], [], new Map<string, number>([['A', 0.5]]));
+      const scores = new Map<string, number>([['A', Number.NaN]]);
+      expect(() => engine.analyze(tree, scores, new Float64Array(0), [], 1)).toThrow(
+        /anomalyScores/,
+      );
+    });
+
     it('handles zero anomaly scores', () => {
       const engine = new TreeRCAEngine();
       const anomalyScores = new Map<string, number>([

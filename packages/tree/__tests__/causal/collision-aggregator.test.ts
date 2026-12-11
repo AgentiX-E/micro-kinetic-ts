@@ -420,3 +420,45 @@ describe('aggregateFaultEnergy (end-to-end)', () => {
     expect(result.get('B')!.collisionType).toBe('chain');
   });
 });
+
+// Iteration 432: FaultGraphEdge.weight is documented as ∈ [0, 1], but the public
+// computeBoltzmannCollisionGain applied no domain enforcement. A negative weight made
+// `1 - weight*energy > 1`, so baseGain went negative and `phi * baseGain^(1/phi)` became
+// NaN for every amplified collision type. The clamp degrades an out-of-contract factor to
+// "no contribution" without changing any in-contract weight.
+describe('out-of-contract edge weights', () => {
+  it('does not produce NaN for a negative weight on an amplified collision type', () => {
+    const edge = makeEdge('a', 'b', -1);
+    const parents = new Map<string, number>([['a', 1]]);
+    for (const type of ['fan-in', 'bottleneck', 'cycle'] as const) {
+      const gain = computeBoltzmannCollisionGain([edge], parents, type);
+      expect(Number.isFinite(gain)).toBe(true);
+      expect(gain).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('keeps aggregateFaultEnergy finite for a negative-weight edge', () => {
+    const node: CollisionNode = {
+      serviceId: 'b',
+      localScore: 0.5,
+      incomingEdges: [makeEdge('a', 'b', -1)],
+      cycleCount: 0,
+      processed: false,
+    };
+    const parents = new Map<string, number>([['a', 1]]);
+    const result = aggregateCollisionEnergy(node, parents, {
+      alpha: 0.4,
+      bottleneckCapacity: 0.5,
+      fanInThreshold: 3,
+    });
+    expect(Number.isFinite(result.totalEnergy)).toBe(true);
+    expect(Number.isFinite(result.collisionGain)).toBe(true);
+  });
+
+  it('is bit-identical for in-contract weights', () => {
+    const edge = makeEdge('a', 'b', 0.6);
+    const parents = new Map<string, number>([['a', 0.8]]);
+    const expected = 1.2 * Math.pow(1 - (1 - 0.6 * 0.8), 1 / 1.2);
+    expect(computeBoltzmannCollisionGain([edge], parents, 'fan-in')).toBeCloseTo(expected, 12);
+  });
+});

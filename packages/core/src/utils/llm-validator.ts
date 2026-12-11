@@ -81,21 +81,28 @@ export function validateTopologyResponse(
     const item = raw[i] as RawLLMEdge;
     const prefix = `Edge[${i}]`;
 
+    // Trim the endpoint identifiers once at the boundary, then validate and emit the trimmed
+    // value. A whitespace-only string has length > 0 and previously passed the "non-empty"
+    // check, becoming a node/edge id that can never match a real service; leading/trailing
+    // whitespace on an otherwise valid id was likewise baked into the graph verbatim.
+    const from = typeof item.from === 'string' ? item.from.trim() : '';
+    const to = typeof item.to === 'string' ? item.to.trim() : '';
+
     // Validate 'from' field
-    if (typeof item.from !== 'string' || item.from.length === 0) {
+    if (from.length === 0) {
       errors.push(`${prefix}: 'from' must be a non-empty string, got ${typeof item.from}`);
       continue;
     }
 
     // Validate 'to' field
-    if (typeof item.to !== 'string' || item.to.length === 0) {
+    if (to.length === 0) {
       errors.push(`${prefix}: 'to' must be a non-empty string, got ${typeof item.to}`);
       continue;
     }
 
     // Self-loops are suspicious but not invalid
-    if (item.from === item.to) {
-      errors.push(`${prefix}: self-loop detected (${item.from} → ${item.to}) — skipping`);
+    if (from === to) {
+      errors.push(`${prefix}: self-loop detected (${from} → ${to}) — skipping`);
       continue;
     }
 
@@ -130,7 +137,7 @@ export function validateTopologyResponse(
     }
 
     // Add nodes if not already known
-    for (const svcId of [item.from, item.to]) {
+    for (const svcId of [from, to]) {
       if (!nodes.has(svcId)) {
         nodes.set(svcId, {
           id: svcId,
@@ -143,8 +150,8 @@ export function validateTopologyResponse(
 
     // Add edge with LLM confidence
     edges.push({
-      from: item.from,
-      to: item.to,
+      from,
+      to,
       type: method as CallEdge['type'],
       callRate: 100 * confidence, // Scale confidence to call rate
       p99Latency: 10 / Math.max(0.1, confidence), // Inverse confidence for latency

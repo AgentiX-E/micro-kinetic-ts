@@ -227,7 +227,16 @@ export function computeBoltzmannCollisionGain(
   for (const edge of incomingEdges) {
     const parentEnergy = parentEnergies.get(edge.from);
     if (parentEnergy !== undefined && parentEnergy > 0) {
-      product *= 1 - edge.weight * parentEnergy;
+      // Q(f,f) is a probability that AT LEAST ONE incoming fault triggers: each parent contributes
+      // `1 - w·E ∈ [0, 1]` when weight and energy are in contract. FaultGraphEdge.weight is documented
+      // ∈ [0, 1], but this is a public API and no caller-side validation exists; an out-of-contract
+      // weight (e.g. a negative correlation that skipped Math.abs, or a float artifact just above 1)
+      // made the factor leave [0, 1], driving baseGain negative and `phi * baseGain^(1/phi)` to NaN
+      // for every amplified collision type. Clamp the factor to its physical domain: in-contract
+      // inputs are bit-identical, out-of-contract inputs degrade to "no contribution" instead of a
+      // NaN that silently poisons the ranking. Iteration 432.
+      const survival = Math.min(1, Math.max(0, 1 - edge.weight * parentEnergy));
+      product *= survival;
       effectiveParentCount++;
     }
   }

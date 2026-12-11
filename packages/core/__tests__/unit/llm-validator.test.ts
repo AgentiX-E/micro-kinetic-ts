@@ -197,6 +197,79 @@ describe('validateTopologyResponse', () => {
       expect(result.errors[0]).toContain('to');
     });
 
+    // Iteration 432: a whitespace-only identifier has length > 0, so it passed the
+    // "non-empty string" check and was emitted as a node/edge id that can never match
+    // a real service. Trim at the boundary; a whitespace-only name is empty after trim.
+    it('should reject a non-string from identifier via the trimmed boundary', () => {
+      // The boundary trims with `typeof === 'string' ? trim() : ''`; a non-string must take
+      // the empty branch and be refused by name, not crash on `.trim()`.
+      const result = validateTopologyResponse(
+        [
+          {
+            from: 42,
+            to: 'checkout',
+            method: 'REST',
+            confidence: 0.9,
+            reasoning: 'non-string from identifier must be rejected as empty',
+          },
+        ],
+        [],
+      );
+      expect(result.valid).toBe(false);
+      expect(result.errors[0]).toContain('from');
+    });
+
+    it('should reject a non-string to identifier via the trimmed boundary', () => {
+      const result = validateTopologyResponse(
+        [
+          {
+            from: 'checkout',
+            to: 42,
+            method: 'REST',
+            confidence: 0.9,
+            reasoning: 'non-string to identifier must be rejected as empty',
+          },
+        ],
+        [],
+      );
+      expect(result.valid).toBe(false);
+      expect(result.errors[0]).toContain('to');
+    });
+
+    it('should reject a whitespace-only service identifier', () => {
+      const result = validateTopologyResponse(
+        [
+          {
+            from: '   ',
+            to: 'checkout',
+            method: 'REST',
+            confidence: 0.9,
+            reasoning: 'whitespace from identifier must be rejected as empty',
+          },
+        ],
+        [],
+      );
+      expect(result.valid).toBe(false);
+      expect(result.errors[0]).toContain('from');
+    });
+
+    it('should reject a whitespace-only to identifier', () => {
+      const result = validateTopologyResponse(
+        [
+          {
+            from: 'checkout',
+            to: '  \t ',
+            method: 'REST',
+            confidence: 0.9,
+            reasoning: 'whitespace to identifier must be rejected as empty',
+          },
+        ],
+        [],
+      );
+      expect(result.valid).toBe(false);
+      expect(result.errors[0]).toContain('to');
+    });
+
     it('should reject self-loop edges', () => {
       const result = validateTopologyResponse(
         [

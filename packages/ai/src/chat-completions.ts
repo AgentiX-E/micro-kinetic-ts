@@ -90,6 +90,15 @@ export interface ChatClientOptions {
   readonly maxAttempts?: number;
   /** Base of the exponential backoff, in milliseconds. */
   readonly backoffMs?: number;
+  /**
+   * Cap on a server-supplied `Retry-After`, in milliseconds.
+   *
+   * The retry loop has an attempt bound but no wall clock over the waits: a `429` carrying
+   * `Retry-After: 86400` used to sleep 86,400,000 ms, parking a metered dispatch for a day while
+   * holding the key and the billing ledger. A hostile or misconfigured endpoint must not be able
+   * to dictate an unbounded wait. The endpoint's own backoff is still honoured below this cap.
+   */
+  readonly maxRetryDelayMs?: number;
   /** Injected delay, so a test of the retry path costs microseconds instead of seconds. */
   readonly sleep?: (ms: number) => Promise<void>;
   /**
@@ -111,6 +120,7 @@ export const DEFAULT_CHAT_LIMITS = {
   timeoutMs: 20_000,
   maxAttempts: 4,
   backoffMs: 250,
+  maxRetryDelayMs: 30_000,
 } as const;
 
 /** A client bound to one endpoint, one model and one key. */
@@ -229,8 +239,15 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
   if (options.backoffMs !== undefined && !Number.isFinite(options.backoffMs)) {
     throw new Error('backoffMs must be a finite number');
   }
+  if (
+    options.maxRetryDelayMs !== undefined &&
+    (!Number.isFinite(options.maxRetryDelayMs) || options.maxRetryDelayMs < 0)
+  ) {
+    throw new Error('maxRetryDelayMs must be a finite non-negative number');
+  }
   const maxAttempts = Math.max(1, options.maxAttempts ?? DEFAULT_CHAT_LIMITS.maxAttempts);
   const backoffMs = Math.max(0, options.backoffMs ?? DEFAULT_CHAT_LIMITS.backoffMs);
+  const maxRetryDelayMs = options.maxRetryDelayMs ?? DEFAULT_CHAT_LIMITS.maxRetryDelayMs;
   const sleep = options.sleep ?? realSleep;
   const responseFormat = options.responseFormat ?? 'json';
   const headers = {
@@ -282,7 +299,10 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
               attempt,
             );
             if (!RETRYABLE.has(response.status) || attempt >= maxAttempts) throw last;
-            const advised = retryAfterMs(response.headers.get('retry-after'), Date.now());
+            const advised = Math.min(
+              retryAfterMs(response.headers.get('retry-after'), Date.now()),
+              maxRetryDelayMs,
+            );
             await sleep(advised > 0 ? advised : backoffMs * 2 ** (attempt - 1));
             continue;
           }

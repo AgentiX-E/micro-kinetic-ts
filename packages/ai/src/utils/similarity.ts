@@ -77,6 +77,15 @@ export function normalizeL2(vec: readonly number[] | Float32Array): Float32Array
   for (let i = 0; i < len; i++) {
     // Dense-array contract: `vec` is a plain `number[]` or `Float32Array`.
     const val = vec[i]!;
+    // A single non-finite component poisons the whole vector: `sumSquares` becomes Infinity,
+    // `norm` becomes Infinity, and every `val / norm` is then NaN (or 0). `ApiEmbeddingProvider`
+    // normalizes by default and its response parser checks only length/dimension, so such a
+    // vector reached semantic alignment as a NaN confidence that no threshold could resolve.
+    // Refuse the corrupt input at the boundary rather than emit a plausible-looking zero
+    // vector. Every legitimate embedding is finite. Iteration 432.
+    if (!Number.isFinite(val)) {
+      throw new Error(`normalizeL2: component ${i} is not finite (${String(val)})`);
+    }
     sumSquares += val * val;
   }
   const norm = Math.sqrt(sumSquares);

@@ -220,6 +220,42 @@ describe('createChatClient', () => {
     expect(slept).toEqual([2000, 20]);
   });
 
+  // Iteration 432: retryAfterMs honoured the full finite value, so a 429 with
+  // `Retry-After: 3600` slept 3,600,000 ms — parking a metered dispatch for an hour
+  // while holding the key and the billing ledger. A named, validated cap bounds the
+  // wait without changing ordinary advice (0 s and 2 s) that existing tests assert.
+  it('caps a hostile Retry-After so a metered dispatch cannot be parked', async () => {
+    const endpoint = await endpointWith(async (_request, _body, index) =>
+      index === 0
+        ? { status: 429, headers: { 'retry-after': '3600' }, body: '{"error":"slow down"}' }
+        : { status: 200, body: completion },
+    );
+    const slept: number[] = [];
+    const client = createChatClient({
+      apiKey: KEY,
+      model: 'm',
+      endpoint: endpoint.endpoint,
+      maxRetryDelayMs: 30_000,
+      sleep: async (ms) => {
+        slept.push(ms);
+      },
+    });
+    expect((await client.complete({ system: 's', user: 'u' })).attempts).toBe(2);
+    expect(slept).toHaveLength(1);
+    expect(slept[0]!).toBeLessThanOrEqual(30_000);
+  });
+
+  it('refuses a non-finite Retry-After cap at construction', () => {
+    expect(() =>
+      createChatClient({
+        apiKey: KEY,
+        model: 'm',
+        endpoint: 'http://localhost',
+        maxRetryDelayMs: Number.NaN,
+      }),
+    ).toThrow(/maxRetryDelayMs/);
+  });
+
   it('does not retry an answer that will not change', async () => {
     const endpoint = await endpointWith(async () => ({
       status: 401,

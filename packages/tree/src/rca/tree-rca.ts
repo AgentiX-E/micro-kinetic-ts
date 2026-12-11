@@ -145,6 +145,7 @@ export class TreeRCAEngine {
     invariant(tree.nodes.size > 0, 'tree must have at least one node');
     invariantPositiveInt(k, 'topK');
     assertEdgeEndpointsAreNodes(tree);
+    assertAnomalyScoresCoverNodes(tree, anomalyScores);
 
     // Step 1: Build graph structure
     const { reverseAdj, forwardAdj, inDegree } = buildTreeStructure(tree.edges, tree.nodes);
@@ -352,6 +353,42 @@ function assertEdgeEndpointsAreNodes(tree: PrunedTree): void {
       sourceIsNode && targetIsNode,
       `tree edge ${edge.from}→${edge.to} must connect two nodes of tree.nodes, but ` +
         `${sourceIsNode ? `target "${edge.to}"` : `source "${edge.from}"`} is not one`,
+    );
+  }
+}
+
+/**
+ * Assert that anomalyScores carries a finite score for every node in the tree.
+ *
+ * ## Why a guard and not the non-null assertions at the two read sites
+ *
+ * The docblock of {@link TreeRCAEngine.analyze} states "anomalyScores must cover all nodes in the
+ * tree", and the two sibling preconditions above are enforced at the boundary — but the two reads
+ * used `anomalyScores.get(nodeId)!`. A node present in `tree.nodes` and absent from the score map
+ * therefore arrived as `undefined`; the accumulation multiplied it into `NaN`, the sort comparator
+ * returned `NaN` for every comparison touching that row, and confidence estimation threw
+ * "Expected score in [0, 1], got NaN" — blaming a score the caller never supplied, from deep
+ * inside the score layer instead of at the input. A non-finite score (NaN/Infinity) corrupted the
+ * ranking the same way while technically being "present".
+ *
+ * This is the third seam of the same precondition family. Refuse it at the boundary, naming the
+ * node, so the error points to what the caller can fix. Every in-tree caller builds the score map
+ * from the node set, so no published measurement moves.
+ *
+ * @param tree - The tree whose nodes must all carry a score.
+ * @param anomalyScores - The per-node score map supplied by the caller.
+ * @throws KineticValidationError naming the offending node when a score is missing or non-finite.
+ * @internal
+ */
+function assertAnomalyScoresCoverNodes(
+  tree: PrunedTree,
+  anomalyScores: ReadonlyMap<ServiceId, number>,
+): void {
+  for (const nodeId of tree.nodes.keys()) {
+    const score = anomalyScores.get(nodeId);
+    invariant(
+      typeof score === 'number' && Number.isFinite(score),
+      `anomalyScores must carry a finite score for tree node "${nodeId}", got ${String(score)}`,
     );
   }
 }
