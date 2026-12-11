@@ -30,7 +30,7 @@
 import * as np from 'numpy-ts';
 
 import type { TimeSeries } from '@agentix-e/micro-kinetic-core';
-import { invariant, invariantNonEmpty } from '@agentix-e/micro-kinetic-core';
+import { invariant, invariantFinite, invariantNonEmpty } from '@agentix-e/micro-kinetic-core';
 
 /** Connection pool detection result. */
 export interface ConnectionPoolResult {
@@ -231,6 +231,11 @@ export class ConnectionPoolDetector {
    * plus a 10% buffer.
    */
   estimatePoolCapacity(values: readonly number[]): number {
+    // Math.max(...[]) is -Infinity, which would make the utilization ratio a meaningless
+    // 1 - x/(-Infinity). An empty sample has no capacity to estimate: answer 0. A non-finite
+    // cell (NaN/Infinity) would poison Math.max and the ratio, so reject it at the boundary.
+    if (values.length === 0) return 0;
+    for (const value of values) invariantFinite(value, 'pool capacity sample');
     const maxObserved = Math.max(...values);
     return Math.ceil(maxObserved * 1.1);
   }
@@ -243,6 +248,15 @@ export class ConnectionPoolDetector {
       ts.timestamps.length >= 3,
       'Need at least 3 data points for exponential curve fitting',
     );
+    // Presence and length checks alone let a NaN/Infinity cell through: the log-linear fit then
+    // returns initialAvailable = values[0] = NaN and the pool capacity/ratio become NaN, which a
+    // caller cannot threshold. Reject non-finite samples at the boundary (iteration 436).
+    for (let i = 0; i < ts.values.length; i++) {
+      invariantFinite(ts.values[i]!, `TimeSeries.values[${i}]`);
+    }
+    for (let i = 0; i < ts.timestamps.length; i++) {
+      invariantFinite(ts.timestamps[i]!, `TimeSeries.timestamps[${i}]`);
+    }
   }
 }
 

@@ -173,6 +173,10 @@ export class DegradationCurveAnalyzer {
   /** Fit linear model: f(t) = a₀ + a₁ × t */
   fitLinear(t: readonly number[], y: readonly number[]): CurveFitResult | null {
     if (t.length < 2) return null;
+    // The two axes come from one TimeSeries in `analyze`, but this is a public method that accepts
+    // independent arrays. A length mismatch makes polyfit emit NaN coefficients and rmse = 0/0,
+    // which selectBestModel could score as a valid fit. Refuse it at the boundary like a short series.
+    if (t.length !== y.length) return null;
 
     const tArr = np.array([...t]);
     const yArr = np.array([...y]);
