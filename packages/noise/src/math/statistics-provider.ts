@@ -60,7 +60,10 @@ export class StatisticsProvider implements IStatistics {
     for (let i = 0; i < resultLen; i++) {
       const window = Array.from(data.slice(i, i + windowSize));
       const m = ss.mean(window);
-      const v = ss.sampleVariance(window);
+      // sampleVariance requires at least two points; a windowSize of 1 is legal
+      // (invariantPositiveInt allows it) and must report zero dispersion, matching
+      // the repository's `count < 2 -> variance 0` convention. Iteration 439.
+      const v = window.length > 1 ? ss.sampleVariance(window) : 0;
       mean[i] = m;
       variance[i] = v;
       stddev[i] = Math.sqrt(v);

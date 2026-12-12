@@ -73,7 +73,12 @@ export function jaccardSimilarity(a: readonly string[], b: readonly string[]): n
  */
 export function normalizeL2(vec: readonly number[] | Float32Array): Float32Array {
   const len = vec.length;
-  let sumSquares = 0;
+  // Two-pass scaled sum: find the largest absolute component first, then divide
+  // by it before squaring. A naive `sumSquares += val*val` overflows to Infinity
+  // for large-but-finite components (e.g. 1e200 => 1e400), making norm=Infinity
+  // and every normalized component 0 -- a silent zero vector that zeroes all
+  // downstream cosine similarity. Iteration 439.
+  let maxAbs = 0;
   for (let i = 0; i < len; i++) {
     // Dense-array contract: `vec` is a plain `number[]` or `Float32Array`.
     const val = vec[i]!;
@@ -86,15 +91,21 @@ export function normalizeL2(vec: readonly number[] | Float32Array): Float32Array
     if (!Number.isFinite(val)) {
       throw new Error(`normalizeL2: component ${i} is not finite (${String(val)})`);
     }
-    sumSquares += val * val;
+    const abs = Math.abs(val);
+    if (abs > maxAbs) maxAbs = abs;
   }
-  const norm = Math.sqrt(sumSquares);
   const result = new Float32Array(len);
-  if (norm === 0) {
+  if (maxAbs === 0) {
     return result; // zero vector → return zeros
   }
+  let scaledSumSquares = 0;
   for (let i = 0; i < len; i++) {
-    result[i] = vec[i]! / norm;
+    const scaled = vec[i]! / maxAbs; // in [-1, 1], squares cannot overflow
+    scaledSumSquares += scaled * scaled;
+  }
+  const scaledNorm = Math.sqrt(scaledSumSquares); // in [1, sqrt(len)]
+  for (let i = 0; i < len; i++) {
+    result[i] = vec[i]! / maxAbs / scaledNorm;
   }
   return result;
 }

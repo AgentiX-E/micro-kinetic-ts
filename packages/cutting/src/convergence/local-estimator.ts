@@ -2,7 +2,7 @@
  * LocalErrorEstimator — kinetic energy-based local error bounds for
  * each cutting window.
  *
- * ## Theoretical Background (邓煜切割算法)
+ * ## Theoretical Background (Deng's cutting algorithm)
  *
  * In Deng Yu's kinetic theory, each cutting window [t_j, t_{j+1}]
  * has an associated local error estimate that bounds the maximum
@@ -307,6 +307,12 @@ export function computeExponentialErrorBound(
 ): number {
   invariantFinite(rate, 'rate');
   invariantFinite(durationHours, 'durationHours');
+
+  // lambda -> 0 is a removable singularity: the analytic limit of
+  // r*(exp(lambda*delta) - lambda*delta - 1)/lambda^2 is r*delta^2/2, exactly
+  // the linear bound. Without this guard x=0 enters the Taylor branch with
+  // taylor=0 and returns 0/(0*0) = NaN. Iteration 439.
+  if (lambda === 0) return computeLinearErrorBound(rate, durationHours, scale);
 
   const x = lambda * durationHours;
 
