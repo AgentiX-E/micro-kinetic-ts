@@ -1,0 +1,67 @@
+name: Probe — embedding quota vs rate limit
+
+# One-shot diagnostic dispatched by an operator. Answers a single question with a current,
+# authoritative payload: is the configured embedding endpoint refusing us for BALANCE/quota
+# (provider code 1113, "Insufficient balance or no resource package") or for RATE LIMITING
+# (HTTP 429 with no 1113, often a Retry-After header)?
+#
+# The two are acted on differently. Balance exhaustion needs a recharge and retrying only burns
+# time; rate limiting needs lower client concurrency and backoff. Progress notes 12-12e/f
+# mislabelled a 429 as quota exhaustion without a fresh payload; this probe closes that with evidence.
+#
+# The key is read from the repository secret into a header only. It is never printed, never
+# interpolated into a message, and only the response body (truncated) is logged. Manual dispatch
+# only — no scheduled or push trigger, so it spends no tokens unless an operator asks.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: One embedding call, report the exact refusal verbatim (key never logged)
+        env:
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          ZHIPU_ENDPOINT: ${{ vars.ZHIPU_EMBEDDING_ENDPOINT || 'https://open.bigmodel.cn/api/paas/v4/embeddings' }}
+          ZHIPU_MODEL: ${{ vars.ZHIPU_EMBEDDING_MODEL || 'embedding-3' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.error, urllib.request
+
+          key = os.environ.get('ZHIPU_API_KEY', '')
+          endpoint = os.environ['ZHIPU_ENDPOINT']
+          model = os.environ['ZHIPU_MODEL']
+          if not key:
+              print('RESULT: NO_KEY — the repository secret ZHIPU_API_KEY is empty; cannot probe.')
+              raise SystemExit(0)
+
+          body = json.dumps({'model': model, 'input': ['probe', 'probe-fleet']}).encode()
+          request = urllib.request.Request(
+              endpoint,
+              data=body,
+              headers={'content-type': 'application/json', 'authorization': 'Bearer ' + key},
+              method='POST',
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=60) as response:
+                  payload = json.loads(response.read())
+                  data = payload.get('data') if isinstance(payload, dict) else None
+                  count = len(data) if isinstance(data, list) else 0
+                  print(f'RESULT: OK — HTTP 200, {count} vectors returned, model={payload.get("model") if isinstance(payload, dict) else "?"}')
+                  print('VERDICT: endpoint healthy; quota and rate limit are both currently clear.')
+          except urllib.error.HTTPError as error:
+              raw = error.read(400).decode(errors='replace')
+              retry_after = error.headers.get('Retry-After')
+              print(f'RESULT: HTTP {error.code}  Retry-After={retry_after!r}')
+              print(f'BODY: {raw}')
+              if '1113' in raw or 'Insufficient balance' in raw or 'no resource package' in raw.lower():
+                  print('VERDICT: BALANCE/QUOTA exhaustion (provider code 1113). Recharge required; retry cannot fix.')
+              elif error.code == 429:
+                  print('VERDICT: RATE LIMIT (HTTP 429, no 1113). Lower client concurrency + honour Retry-After.')
+              else:
+                  print('VERDICT: other provider error; inspect BODY.')
+          except Exception as error:  # noqa: BLE001 - diagnostics must report transport failures too
+              print(f'RESULT: TRANSPORT ERROR — {type(error).__name__}: {str(error)[:200]}')
+          PY

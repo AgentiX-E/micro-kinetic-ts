@@ -113,6 +113,16 @@ export interface ApiEmbeddingConfig {
   /** Maximum batch size (texts per API call). Filled by `resolveApiEmbeddingConfig`. */
   readonly maxBatchSize: number;
   /**
+   * Maximum number of API requests in flight at once. Filled by `resolveApiEmbeddingConfig`.
+   *
+   * `embed()` splits a large text set into chunks of `maxBatchSize`. Without a bound it dispatches
+   * every chunk concurrently, so a single alignment call fires N POSTs at one endpoint and manufactures
+   * its own 429 rate-limit even with ample quota — a client-side cause that retry/backoff cannot cure.
+   * Default 4 keeps throughput while staying under typical shared-endpoint concurrency limits.
+   * Iteration 442.
+   */
+  readonly maxConcurrency: number;
+  /**
    * Custom request body mapper.
    *
    * Only used when format = "custom". Takes an array of input texts
@@ -148,6 +158,7 @@ export type ApiEmbeddingConfigInput = Pick<ApiEmbeddingConfig, 'endpoint' | 'mod
       | 'retry'
       | 'normalize'
       | 'maxBatchSize'
+      | 'maxConcurrency'
       | 'mapRequest'
       | 'mapResponse'
     >
@@ -176,12 +187,24 @@ export function resolveApiEmbeddingConfig(input: ApiEmbeddingConfigInput): ApiEm
       `maxBatchSize must be a positive integer, got ${String(overrides.maxBatchSize)}`,
     );
   }
+  // The concurrency bound gates how many chunks hit the endpoint at once. A non-positive or
+  // fractional value would either dispatch nothing (permanent hang) or make the worker count
+  // nonsensical; refuse it at the boundary like maxBatchSize. Iteration 442.
+  if (
+    overrides.maxConcurrency !== undefined &&
+    (!Number.isInteger(overrides.maxConcurrency) || overrides.maxConcurrency < 1)
+  ) {
+    throw new Error(
+      `maxConcurrency must be a positive integer, got ${String(overrides.maxConcurrency)}`,
+    );
+  }
   return {
     format: 'openai-compatible',
     timeoutMs: 30000,
     retry: DEFAULT_RETRY_CONFIG,
     normalize: true,
     maxBatchSize: 32,
+    maxConcurrency: 4,
     headers: input.headers,
     ...overrides,
   };

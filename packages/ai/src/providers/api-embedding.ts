@@ -133,12 +133,26 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
       chunks.push(texts.slice(i, i + maxBatch));
     }
 
-    // Process chunks concurrently
-    const chunkResults = await Promise.all(chunks.map((chunk) => this.embedChunk(chunk)));
+    // Bounded-concurrency worker pool. A plain `Promise.all(chunks.map(...))` fires every chunk at
+    // once: one alignment call with a large text set becomes N simultaneous POSTs to a single shared
+    // endpoint, which triggers the provider's QPS limiter (a 429) even with ample resource packages.
+    // Retry/backoff cannot fix a self-inflicted fan-out; the cap can. Each worker pulls the next
+    // chunk index from a shared cursor, so at most `maxConcurrency` chunks are in flight, and results
+    // land in a pre-sized slot so the output order still matches the input order. Iteration 442.
+    const results = new Array<Float32Array[]>(chunks.length);
+    const workerCount = Math.min(this.config.maxConcurrency, chunks.length);
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (next < chunks.length) {
+        const index = next++;
+        results[index] = await this.embedChunk(chunks[index]!);
+      }
+    };
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
     // Reassemble in order
     const vectors: Float32Array[] = [];
-    for (const result of chunkResults) {
+    for (const result of results) {
       vectors.push(...result);
     }
 
