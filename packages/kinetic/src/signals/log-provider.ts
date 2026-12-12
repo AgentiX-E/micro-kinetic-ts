@@ -221,9 +221,13 @@ export class LogSignalProvider implements ISignalProvider {
 
     // Score: error count × burst bonus × recency bonus
     const scores = new Map<string, number>();
-    // `logs` is non-empty: `analyze` filters to ERROR/WARN before calling us.
-    const maxTimestamp = Math.max(...logs.map((l) => l.timestamp));
-    const minTimestamp = Math.min(...logs.map((l) => l.timestamp));
+    // `logs` is non-empty and already sorted ascending by timestamp (analyze sorts before
+    // calling us). Spreading every timestamp into Math.max/Math.min overflows the V8 argument
+    // stack above ~125k entries, crashing on a realistic high-volume log stream. The extrema
+    // of an ascending array are its endpoints, so read them directly — O(1), no spread, and
+    // identical to the min/max of the full array.
+    const maxTimestamp = logs[logs.length - 1]!.timestamp;
+    const minTimestamp = logs[0]!.timestamp;
     const timeRange = maxTimestamp - minTimestamp || 1;
 
     for (const [svc, stats] of svcStats) {

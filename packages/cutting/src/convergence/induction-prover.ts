@@ -115,7 +115,13 @@ export class InductionProver implements IConvergenceProver {
       invariantFinite(errorSequence[i]!, `errorSequence[${i}]`);
     }
 
-    const maxError = Math.max(...errorSequence);
+    // Spreading a large sequence into Math.max overflows the V8 argument stack above ~125k
+    // entries, masking the established maxProofSteps timeout contract with a RangeError. A loop
+    // computes the same bound in O(n) at any length; finiteness was already validated above.
+    let maxError = -Infinity;
+    for (const err of errorSequence) {
+      if (err > maxError) maxError = err;
+    }
     const windowCount = errorSequence.length;
 
     // Estimate window duration as normalized unit (1/N)
