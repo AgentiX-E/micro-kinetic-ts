@@ -62,7 +62,16 @@ export interface ModelPrice {
  * @returns Micro-dollars, rounded to the nearest integer.
  */
 export function tokenCost(tokens: number, pricePerMillion: number): number {
-  return Math.round(tokens * pricePerMillion);
+  // A token count is an untrusted provider report, not a trusted local arithmetic operand. A
+  // negative report is a defective meter, not a refund: clamping it to zero keeps a bad meter from
+  // crediting money back into the ledger (which would release unbounded paid calls). A non-finite
+  // report is refused outright: NaN would make every subsequent gate comparison false, silently
+  // disabling the cap. This is the same convention already used for provider usage in
+  // providers/semantic-alignment.ts (iteration 428) and chat-completions.ts.
+  if (!Number.isFinite(tokens)) {
+    throw new RangeError('tokenCost: token count must be finite');
+  }
+  return Math.round(Math.max(0, tokens) * pricePerMillion);
 }
 
 /**
@@ -76,11 +85,18 @@ export function roundCost(
   tokens: { readonly input: number; readonly output: number },
   price: ModelPrice,
 ): RoundCost {
+  // Validate both counts before any arithmetic so a non-finite input fails loud (a NaN here would
+  // otherwise propagate into `tokens` and poison the ledger). Negatives are clamped to zero by
+  // tokenCost, matching the meter-integrity convention; the reported total uses the same clamped
+  // values so the token gate and the dollar gate stay consistent with each other.
+  if (!Number.isFinite(tokens.input) || !Number.isFinite(tokens.output)) {
+    throw new RangeError('roundCost: token counts must be finite');
+  }
+  const input = Math.max(0, tokens.input);
+  const output = Math.max(0, tokens.output);
   return {
-    tokens: tokens.input + tokens.output,
-    microUsd:
-      tokenCost(tokens.input, price.inputPerMillion) +
-      tokenCost(tokens.output, price.outputPerMillion),
+    tokens: input + output,
+    microUsd: tokenCost(input, price.inputPerMillion) + tokenCost(output, price.outputPerMillion),
   };
 }
 
@@ -175,6 +191,18 @@ export class AgentBudget {
    * @returns The gate that would be crossed, or `null` when the round fits.
    */
   admits(cost: RoundCost): GateTrip | null {
+    // The ledger is the last line of defence against a malformed meter. A negative cost would
+    // reduce recorded spend and release budget without bound; a non-finite cost would make every
+    // comparison below false and disable the gate silently. Both are refused here rather than
+    // clamped, because reaching this layer with a bad cost means the upstream meter contract is
+    // already broken and silently repairing it would hide the defect. `record` calls `admits`, so
+    // this guard covers both entry points.
+    if (!Number.isFinite(cost.tokens) || cost.tokens < 0) {
+      throw new RangeError('agentic budget cost tokens must be finite and non-negative');
+    }
+    if (!Number.isFinite(cost.microUsd) || cost.microUsd < 0) {
+      throw new RangeError('agentic budget cost microUsd must be finite and non-negative');
+    }
     if (this.#spend.rounds + 1 > this.limits.rounds) return 'rounds';
     if (this.#spend.tokens + cost.tokens > this.limits.tokens) return 'tokens';
     if (this.#spend.microUsd + cost.microUsd > this.limits.microUsd) return 'usd';

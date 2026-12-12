@@ -302,7 +302,11 @@ export class CorrelationDecay {
     _correlationValues: Float64Array,
   ): DecayCurve {
     const maxT = timePoints[n - 1]!;
-    const defaultTau = maxT / 3;
+    // A zero-span window (all events stamped at t=0, or an uninitialised clock) makes maxT 0 and
+    // hence defaultTau 0, so `Math.exp(-t / 0)` is NaN for t=0 and 0 for t>0 — the fallback would
+    // emit a non-finite curve with no error. The time constant must stay strictly positive; use the
+    // smallest meaningful positive span (1 ms in this module's units). Normal spans are unchanged.
+    const defaultTau = maxT > 0 ? maxT / 3 : 1;
     const values = new Float64Array(n);
 
     for (let i = 0; i < n; i++) {
