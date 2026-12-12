@@ -64,6 +64,10 @@ export class ConfidenceEstimator {
   constructor(options?: Partial<ConfidenceOptions>) {
     this.options = { ...DEFAULT_CONFIDENCE_OPTIONS, ...options };
     invariantRange(this.options.alpha, 0, 1, 'alpha');
+    // depthPenalty = 1/(1 + c*ln(depth+1)) is a penalty (<= 1) only for c >= 0. A negative
+    // coefficient turns it into an amplifier that pushes confidence up to the clamp ceiling,
+    // inverting the BBGKY decay semantics. Validate at construction (0 = no penalty is legal).
+    invariantRange(this.options.depthPenaltyCoeff, 0, Infinity, 'depthPenaltyCoeff');
   }
 
   /**

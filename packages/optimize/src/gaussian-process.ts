@@ -153,6 +153,14 @@ export class GaussianProcess {
 
   /** Predict posterior at test point x* */
   predict(xStar: Float64Array): GPPrediction {
+    // addObservation validates its inputs, but predict() previously did not. A non-finite or
+    // wrong-dimension x* made computeKernel() read `x2[i] === undefined` past the vector end,
+    // propagating NaN into mean/variance/std; acquireUCB() then ranked candidates by NaN.
+    // Validate at the boundary so a malformed query fails loud instead of silently poisoning the
+    // posterior. This is the same finite/dimension contract addObservation enforces.
+    if (xStar.length !== this.dim || !Array.from(xStar).every(Number.isFinite)) {
+      throw new Error('GaussianProcess: prediction input must be finite and match the dimension');
+    }
     if (this.X.length === 0) {
       return {
         mean: 0.6, // Optimistic prior for RCA accuracy

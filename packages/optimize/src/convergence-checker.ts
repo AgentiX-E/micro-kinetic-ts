@@ -73,6 +73,14 @@ export class ConvergenceChecker {
     accuracy: number,
     iteration: number,
   ): boolean {
+    // An empty test-point set carries no variance/mean information. Without this guard,
+    // `avgMean = 0/0 = NaN` was appended to meanHistory, making every later mean-stability
+    // comparison NaN and silently disabling convergence detection for the rest of the run.
+    // Reject before any state mutation.
+    if (predictions.length === 0) {
+      throw new Error('ConvergenceChecker: predictions must not be empty');
+    }
+
     // Update best tracking
     if (accuracy > this.state.bestAccuracy) {
       this.state = {

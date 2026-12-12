@@ -98,7 +98,16 @@ export class LogTimingProvider implements ITimingProvider {
     const allTimestamps = points.map((p) => p.firstAnomalyMs).filter((t) => t > 0);
     if (allTimestamps.length < 2) return 0.2;
 
-    const range = Math.max(...allTimestamps) - Math.min(...allTimestamps);
+    // A spread call (`Math.max(...ts)`) overflows the V8 argument stack above ~125k entries,
+    // crashing this public method on a legitimate large log dataset. A linear scan has no
+    // argument-count limit and is O(n), so compute both extrema in one pass instead.
+    let minTimestamp = Infinity;
+    let maxTimestamp = -Infinity;
+    for (const t of allTimestamps) {
+      if (t < minTimestamp) minTimestamp = t;
+      if (t > maxTimestamp) maxTimestamp = t;
+    }
+    const range = maxTimestamp - minTimestamp;
     const spreadConfidence = range > 1000 ? 0.8 : (range / 1000) * 0.8;
 
     return Math.min(0.9, 0.3 * countWeight + 0.7 * spreadConfidence);
