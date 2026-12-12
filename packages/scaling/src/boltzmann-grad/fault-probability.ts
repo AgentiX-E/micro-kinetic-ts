@@ -194,8 +194,16 @@ function computeP0(rho: number): number {
  */
 function computeA(rho: number): number {
   // A(ρ) = a₀ × ρ × (1-ρ)  — peaks at ρ=0.5
+  // The Boltzmann-Grad scaling holds ρ = Nd² at O(1); this finite-size
+  // correction is only defined on ρ ∈ [0,1]. Beyond ρ=1 the raw polynomial
+  // ρ(1-ρ) flips sign and grows without bound (e.g. ρ=9 → A=-86.4), which
+  // drives first/second-order probability toward 0 in the dense regime where
+  // cascading is inevitable (P0 → 1). Clamp rho to the scaling domain so A
+  // peaks at ρ=0.5 and decays to a small constant (0) for ρ ≥ 1. Behavior on
+  // ρ ∈ [0,1] is unchanged.
+  const scalingRho = Math.min(1, Math.max(0, rho));
   const maxBoundaryEffect = 0.3;
-  return maxBoundaryEffect * rho * (1 - rho) * 4;
+  return maxBoundaryEffect * scalingRho * (1 - scalingRho) * 4;
 }
 
 /**
@@ -208,9 +216,14 @@ function computeA(rho: number): number {
  * Typically |B| < |A| by a factor of ~0.1.
  */
 function computeB(a: number, rho: number): number {
-  // B scales with A and diminishes with density
+  // B scales with A and diminishes with density. As with computeA, the
+  // density factor is defined on the Boltzmann-Grad scaling domain ρ ∈ [0,1];
+  // for ρ > 1 the term (1-ρ²) flips sign and, combined with an already-clamped
+  // A, could still yield |B| > |A| or a sign inconsistent with the documented
+  // pair-correction contract. Clamp rho to keep B bounded and subordinate.
+  const scalingRho = Math.min(1, Math.max(0, rho));
   const scaleFactor = 0.05;
-  const densityFactor = 1 - rho * rho;
+  const densityFactor = 1 - scalingRho * scalingRho;
   return a * scaleFactor * densityFactor;
 }
 
