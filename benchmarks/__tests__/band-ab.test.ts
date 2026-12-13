@@ -118,19 +118,23 @@ describe('assertBandOnlyDifference', () => {
   });
 });
 
-/** A fake process: records the arms it ran and answers the files they would have written. */
+/** A fake process: records the arms it ran, answers their transcripts, and records what was written. */
 function pair(
   controlLine: string,
   bandLine: string,
 ): {
   input: Parameters<typeof runBandAb>[0];
   ran: string[];
+  written: Map<string, string>;
 } {
   const [control, band] = bandAbArms('re1');
   const ran: string[] = [];
-  const files = new Map<string, string>([
-    [control.results, `Data: /tmp\n${controlLine}\n`],
-    [band.results, `Data: /tmp\n${bandLine}\n`],
+  const written = new Map<string, string>();
+  const transcripts = new Map<string, string>([
+    [control.name, `Data: /tmp\n${controlLine}\n`],
+    [band.name, `Data: /tmp\n${bandLine}\n`],
+  ]);
+  const terms = new Map<string, string>([
     // The control answers `cart` and the band answers `api`, so the table must show one gained case.
     [control.terms, `${dumpRow('cart')}\n`],
     [band.terms, `${dumpRow('api')}\n`],
@@ -138,13 +142,21 @@ function pair(
   const arms: readonly [BandAbArm, BandAbArm] = [control, band];
   return {
     ran,
+    written,
     input: {
       arms,
+      // The transcript is the arm's RETURN value: the runner writes it to stdout and to no file, and the
+      // first dispatch of this instrument failed on exactly that assumption (`ENOENT
+      // rcaeval-re1-bandcontrol-results.txt`, run 49125888155).
       run: (arm) => {
         ran.push(arm.name);
+        return transcripts.get(arm.name)!;
+      },
+      write: (path, text) => {
+        written.set(path, text);
       },
       read: (path) => {
-        const found = files.get(path);
+        const found = terms.get(path);
         if (found === undefined) throw new Error(`unexpected read ${path}`);
         return found;
       },
@@ -154,10 +166,14 @@ function pair(
 
 describe('runBandAb', () => {
   it('runs both arms and pairs them case by case', () => {
-    const { input, ran } = pair(line('absent'), line('measured(corpus)'));
+    const { input, ran, written } = pair(line('absent'), line('measured(corpus)'));
     const report = runBandAb(input);
 
     expect(ran).toEqual(['control', 'band']);
+    // Each arm's transcript is written to its own artifact path, which is what keeps the configuration line
+    // joined to the dumps it explains.
+    expect(written.get(bandAbArms('re1')[0].results)).toContain('signals:');
+    expect(written.get(bandAbArms('re1')[1].results)).toContain('measured(corpus)');
     expect(report.controlLine).toBe(line('absent'));
     expect(report.bandLine).toBe(line('measured(corpus)'));
     expect(report.rows).toHaveLength(1);

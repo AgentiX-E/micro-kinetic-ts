@@ -57,13 +57,13 @@ the same band.
 
 ## 5. The instrument
 
-| file | role |
-| --- | --- |
+| file                                                        | role                                                                                                                                          |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/kinetic/src/benchmarks/loaders/rcaeval-loader.ts` | `loadMetricSnapshot` — the two fields a band is estimated from (series + resolved anchor), built by the same converter `toBenchmarkCase` uses |
-| `benchmarks/src/cell-band.ts` | `buildCellBands` — one band per cell, streamed one case at a time, with the three refusals; `formatBandCoverage` |
-| `benchmarks/src/band-ab.ts` | the paired A/B: builds both arms, **refuses to pair them unless their configuration lines differ in exactly one token** — the band's |
-| `benchmarks/src/run-band-ab.ts` | the entry point: two processes, then the table |
-| `.github/workflows/benchmark-rcaeval.yml` | job `rcaeval-re1-band`, dispatch-only: one invocation, both arms, one artifact |
+| `benchmarks/src/cell-band.ts`                               | `buildCellBands` — one band per cell, streamed one case at a time, with the three refusals; `formatBandCoverage`                              |
+| `benchmarks/src/band-ab.ts`                                 | the paired A/B: builds both arms, **refuses to pair them unless their configuration lines differ in exactly one token** — the band's          |
+| `benchmarks/src/run-band-ab.ts`                             | the entry point: two processes, then the table                                                                                                |
+| `.github/workflows/benchmark-rcaeval.yml`                   | job `rcaeval-re1-band`, dispatch-only: one invocation, both arms, one artifact                                                                |
 
 The single-token refusal is the part worth reading twice. The `signals:` line is 1 200 characters and the difference
 between the arms is one word in it; an A/B read by eye across two artifacts cannot tell "the band moved this cell"
@@ -98,3 +98,42 @@ this corpus `loadCase` also parses 17 000 log rows and 10 000 spans per case tha
 Whether `pin(stratify(score))` is the right published function (`docs/pass-ledger.md`); whether the flow pass's 18/17
 losses on FSE'26 have a single mechanism; and whether the label prior's `tail` jurisdiction should be armed on RE1 at
 all — the prior is a separate axis with its own history, and this experiment moves the band only.
+
+## 8. The first reading, and the second silence it exposed
+
+Run `49125888155` job `rcaeval-re1-band` measured both arms on commit `8e0f678`. The band was built and read:
+
+```
+Fault-free band (per cell): OnlineBoutique:RE1 125c/125a 14svc/84ch/124w,
+                            SockShop:RE1 125c/125a 15svc/62ch/125w,
+                            TrainTicket:RE1 125c/125a 64svc/241ch/125w
+signals: … containmentExcursions=absent          (control)
+signals: … containmentExcursions=measured(corpus) (band arm)
+```
+
+and the two term dumps are **byte-identical** (`8cc645a7b6…`, the same hash as the published anchored RE1 dump). So the
+falsifier in §6 fired: 0 moved, on 387 published channels, with the band demonstrably reaching the engine.
+
+**But the falsifier's interpretation was wrong, and the reason is a second defect.** `latencyExcursions` reads a channel
+only if `isLatencyChannel(label)` is true, and that predicate knew FSE'26's two names for a request's elapsed time
+(`http.server.request.duration`, `hubble_http_request_duration_*`). RCAEval spells the same quantity `latency`,
+`latency-50`, `latency-90`. On this corpus the predicate therefore answered **false for every channel**, the
+excursion map came back empty, and the pass returned the fused order unchanged — for the second time, for a different
+reason, and the two silences look identical from outside: an empty map.
+
+What made them distinguishable is the coverage line. An empty excursion map has two possible producers — no profile, or
+no channel the pass can read — and the band arm eliminated the first by printing 387 channels over 93 services. The
+second was then a claim about the predicate, checkable in one line.
+
+**The fix, and why it cannot move an FSE'26 number.** `isLatencyChannel` now ORs in `isLatencyMetric`, the predicate the
+latency term has used on RCAEval all along (`label.startsWith('latency')`), imported rather than re-spelled. The union
+is inert on FSE'26 by measurement, not by argument: the FSE'26 profile this repository has on disk carries **54 channel
+labels and not one begins with `latency`** — and the excursion can only read a channel the profile carries, so the
+union changes no FSE'26 excursion. Both halves are asserted in `containment-order.test.ts`.
+
+**A harness defect found by the same run.** The wrapper demanded each arm's transcript from a FILE
+(`rcaeval-re1-bandcontrol-results.txt`) that the runner has never written: the runner prints to stdout and the
+workflow's own steps wrap it in `tee`, which the wrapper did not do. The step failed on `ENOENT` _after both arms had
+completed_ — the dumps reached the artifact and the transcripts stayed in the job log, which is how this section could
+still be written from the artifact. The contract is now `run(arm): transcript`, written beside the dumps, and the test
+fixture asserts the write.

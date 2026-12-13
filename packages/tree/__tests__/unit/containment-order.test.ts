@@ -104,6 +104,31 @@ describe('isLatencyChannel', () => {
       expect(isLatencyChannel(label)).toBe(false);
     }
   });
+
+  it('accepts the RCAEval vocabulary, which is the corpus the golden cells are measured on', () => {
+    // Until iteration 457 this answered `false` for every one of these, so `latencyExcursions` was empty on
+    // RCAEval whatever band the run carried — the pass's SECOND silence, beside the missing profile. The
+    // labels are the corpus's own: `docs/transient-guard-window.md` §4 names a caller's `latency-90` at 25.89×,
+    // and the bare `latency` is what the pod-network family carries on SockShop.
+    for (const label of ['latency', 'latency-50', 'latency-90', 'latency-95', 'latency-99']) {
+      expect(isLatencyChannel(label), label).toBe(true);
+    }
+  });
+
+  it('does not widen the FSE’26 reading while adding the RCAEval one', () => {
+    // The union is only safe if the second arm is false on the first corpus's labels. Asserted rather than
+    // argued, because an FSE'26 excursion changing silently would move a +2.95 pp reading nobody re-measured.
+    for (const label of [
+      'http.server.request.duration',
+      'hubble_http_request_duration_p50_seconds',
+      'hubble_http_request_duration_max',
+    ]) {
+      expect(isLatencyChannel(label), label).toBe(true);
+    }
+    for (const label of ['container.cpu.usage', 'node_network_receive_bytes', 'k8s.pod.cpu']) {
+      expect(isLatencyChannel(label), label).toBe(false);
+    }
+  });
 });
 
 // ── latencyExcursions ─────────────────────────────────────
@@ -112,6 +137,18 @@ describe('latencyExcursions', () => {
   it('is empty without a profile', () => {
     const metrics = new Map([['a', [series(LATENCY, [1, 1, 1, 1, 1, 9, 9, 9, 9, 9])]]]);
     expect(excursionsOf(metrics, undefined).size).toBe(0);
+  });
+
+  it('measures an RCAEval-shaped case, so the pass can speak on the golden corpus', () => {
+    // The whole chain, on the vocabulary that corpus actually ships: a `latency-90` channel that rises by
+    // sixteen band widths after the anchor must produce an excursion, or the pass is silent on RCAEval even
+    // when a band is supplied — which is what iteration 457's first band arm measured and this test prevents
+    // from recurring.
+    const metrics = new Map([
+      ['ts-order-service', [series('latency-90', [1, 1, 1, 1, 1, 14, 14, 14, 14, 14])]],
+    ]);
+    const profile = profileOf([['ts-order-service', 'latency-90', 5, 1]]);
+    expect(excursionsOf(metrics, profile).get('ts-order-service')).toBeCloseTo(1, 12);
   });
 
   it('is empty when the profile holds nothing', () => {

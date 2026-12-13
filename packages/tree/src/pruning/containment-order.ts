@@ -39,7 +39,11 @@
 
 import type { MetricMap, ServiceId } from '@agentix-e/micro-kinetic-core';
 
-import { injectionSplitIndex, medianOfRange } from '../causal/topology-fault-graph.js';
+import {
+  injectionSplitIndex,
+  isLatencyMetric,
+  medianOfRange,
+} from '../causal/topology-fault-graph.js';
 import { DEFAULT_FAULT_FREE_SIGMA, type FaultFreeProfile } from './fault-free-profile.js';
 
 /**
@@ -90,13 +94,29 @@ const LATENCY_CHANNEL_PATTERNS: readonly string[] = [
  *
  * Substring rather than exact-label matching on purpose: the Hubble family is emitted at six quantiles
  * (`p50`, `p90`, `p95`, `p99`, `max`, and the bare histogram) and a new quantile must not silently drop out of
- * the excursion. The two patterns are the two instruments, so a label matching neither is not a latency
- * channel whatever else it measures.
+ * the excursion.
+ *
+ * ## Two corpora, two vocabularies, one quantity
+ *
+ * The two patterns above are FSE'26's names for a request's elapsed time. RCAEval — the corpus the golden nine
+ * cells are measured on — spells the same quantity `latency`, `latency-50`, `latency-90`. Until iteration 457
+ * this function knew only the first vocabulary, so on RCAEval it answered `false` for EVERY channel the corpus
+ * carries: `latencyExcursions` then returned an empty map, `containmentOrdered` returned the fused order
+ * unchanged, and the pass was silent for a reason that had nothing to do with the band this repository had also
+ * never built. Two causes, one symptom, and only one of them was in the register.
+ *
+ * The second arm is `isLatencyMetric`, which the latency term has used for that corpus all along — imported
+ * rather than re-spelled, because a third copy of "what does this corpus call a latency channel" is exactly the
+ * defect this paragraph exists to record. It is not a widening of the FSE'26 reading: that corpus's labels are
+ * `http.server.request.duration*` and `hubble_http_request_duration_*`, none of which begins with `latency`, so
+ * the union changes no FSE'26 excursion — a claim `containment-order.test.ts` holds by asserting both
+ * vocabularies on the labels each corpus actually uses.
  *
  * @param label - The channel label as the case spells it.
  * @returns `true` when the channel measures elapsed time of a request.
  */
 export function isLatencyChannel(label: string): boolean {
+  if (isLatencyMetric(label)) return true;
   for (const pattern of LATENCY_CHANNEL_PATTERNS) {
     if (label.includes(pattern)) return true;
   }

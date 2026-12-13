@@ -155,9 +155,21 @@ export interface BandAbReport {
 /** What {@link runBandAb} needs from its caller, so a test can run it without a corpus. */
 export interface BandAbInput {
   readonly arms: readonly [BandAbArm, BandAbArm];
-  /** Executes one arm; must throw when the arm fails, or the pair would be half-measured. */
-  readonly run: (arm: BandAbArm) => void;
-  /** Reads a text artifact. */
+  /**
+   * Executes one arm and returns its console transcript; must throw when the arm fails, or the pair would
+   * be half-measured.
+   *
+   * Returns the transcript rather than a status, because the runner writes its transcript to STDOUT and
+   * nowhere else: the workflow's own steps wrap it in `tee`, and the first version of this interface assumed
+   * a file the runner has never written. The dispatch that found it (`rcaeval-re1-band`, run `49125888155`)
+   * measured both arms and then failed on `ENOENT rcaeval-re1-bandcontrol-results.txt` — the arms' dumps
+   * were on the artifact and the transcripts were only in the job log, which is the shape of a harness that
+   * assumed its own convention.
+   */
+  readonly run: (arm: BandAbArm) => string;
+  /** Writes a transcript to its artifact path, so the configuration line is kept beside the dumps. */
+  readonly write: (path: string, text: string) => void;
+  /** Reads a text artifact — the term dumps, and nothing else. */
   readonly read: (path: string) => string;
 }
 
@@ -171,10 +183,15 @@ export interface BandAbInput {
  */
 export function runBandAb(input: BandAbInput): BandAbReport {
   const [control, band] = input.arms;
-  input.run(control);
-  input.run(band);
-  const controlLine = configurationLine(input.read(control.results));
-  const bandLine = configurationLine(input.read(band.results));
+  // The transcript is CAPTURED, written beside the dumps, and read for the configuration line — one text,
+  // three uses, so the line the report quotes and the line the artifact keeps cannot disagree.
+  const transcripts = input.arms.map((arm) => {
+    const text = input.run(arm);
+    input.write(arm.results, text);
+    return text;
+  });
+  const controlLine = configurationLine(transcripts[0]!);
+  const bandLine = configurationLine(transcripts[1]!);
   assertBandOnlyDifference(controlLine, bandLine);
   const rows = diffArms(
     parseTermsDump(input.read(control.terms)),

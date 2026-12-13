@@ -12139,16 +12139,16 @@ vector and every published position are the same file. The boundary-free arm (`i
 regimes, and the count of cases that moved is zero in both.**
 
 **Why nothing moved — measured, not argued.** Take the transitive closure of each arm's case graph and diff it: on
-**245 of 245 TrainTicket cases** the closure is *identical*, not merely equal on non-entry pairs. The graph was already
+**245 of 245 TrainTicket cases** the closure is _identical_, not merely equal on non-entry pairs. The graph was already
 connected enough — via ring and the other declared edges — that the entry reaches the same nodes either way; restoring
 its direct fan-out changes which edge a path starts with, not which nodes are reachable from which. Every instrument
 in the engine, including `containmentOrder`, reads reachability. **An edit that leaves the closure fixed cannot move a
 ranking**, and this one does not: direct edges change, reachability does not.
 
-**The first explanation I reached for was wrong, and the record says so.** Traces *would* subsume the restored edges on
+**The first explanation I reached for was wrong, and the record says so.** Traces _would_ subsume the restored edges on
 `RE2`/`RE3`, whose graphs are pruned to observed edges (218 → 41): the augmentation is `augmentFromTraces: true` and the
 runner prunes unobserved edges. But `RE1` ships **no traces at all** (`[trace] No trace data available for 125 cases`,
-all three systems), so on that suite the alias's edges *are* in the graph the engine ranks, and the cells still do not
+all three systems), so on that suite the alias's edges _are_ in the graph the engine ranks, and the cells still do not
 move. An explanation that requires traces to be present cannot explain the suite that has none; the closure is the
 explanation that covers all three.
 
@@ -12211,7 +12211,7 @@ the passes" — is not established, so its `−23` (RCAEval) and `+71` (FSE'26) 
 not measured contributions. Its §3 attribution is corrected in place too: it claimed the flow pass ships OFF
 (`DEFAULT_FAILURE_CONTAINMENT = false`); the constant is `true`, and every artifact says `failureContainment=true`.
 
-**Pre-registered next, ¥0 and no dispatch, in this order.** (1) *Done this iteration:* the engine's own contract is now
+**Pre-registered next, ¥0 and no dispatch, in this order.** (1) _Done this iteration:_ the engine's own contract is now
 pinned by `ranking-monotonicity.test.ts` — monotone `finalScore` with both passes off, monotone at shipped defaults
 without inputs, and a named head so a tie cannot pass. It is green, so the reordering is not the sort itself.
 (2) Localise the residual between `analyze` and the artifact: the two remaining candidates are the term MASK (a masked
@@ -12228,7 +12228,7 @@ defect in how a dump's baseline is read, which affects the ledger on every corpu
 
 §397 left one thing open: 31 of `RE1`'s 375 cases published an order their own printed scores did not explain,
 while neither pass could act. It pre-registered two localisations (a masked term rendered as counted; a defect in
-the capture) and named a falsifier — a case whose printed `score` equals the sum of its printed terms *and* whose
+the capture) and named a falsifier — a case whose printed `score` equals the sum of its printed terms _and_ whose
 order that sum does not explain. That case exists in 31 rows, so the mask was already excluded by §397's own
 arithmetic, and the capture was excluded by reading `BenchmarkRunner`. What was left was not a defect at all.
 
@@ -12253,14 +12253,14 @@ candidate's triples, rebuilds both transforms (importing `orderWithEmissionJuris
 than re-implementing them), and refuses three shapes: no terms, a null score, and a `Σ weight × slope` that does not
 reproduce the published score. `run-order-reconciliation.ts` runs it over the six recorded dumps:
 
-| arm | cases | terms explain | pass moved | refused | jurisdiction moves |
-| --- | --- | --- | --- | --- | --- |
-| `RE1` anchored | 375 | **375** | 0 | 0 | 26 |
-| `RE1` boundary-free | 375 | **375** | 0 | 0 | 43 |
-| `RE2` anchored | 270 | **270** | 0 | 0 | 14 |
-| `RE2` boundary-free | 270 | **270** | 0 | 0 | 25 |
-| `RE3` anchored | 90 | **90** | 0 | 0 | 14 |
-| `RE3` boundary-free | 90 | **90** | 0 | 0 | 29 |
+| arm                 | cases | terms explain | pass moved | refused | jurisdiction moves |
+| ------------------- | ----- | ------------- | ---------- | ------- | ------------------ |
+| `RE1` anchored      | 375   | **375**       | 0          | 0       | 26                 |
+| `RE1` boundary-free | 375   | **375**       | 0          | 0       | 43                 |
+| `RE2` anchored      | 270   | **270**       | 0          | 0       | 14                 |
+| `RE2` boundary-free | 270   | **270**       | 0          | 0       | 25                 |
+| `RE3` anchored      | 90    | **90**        | 0          | 0       | 14                 |
+| `RE3` boundary-free | 90    | **90**        | 0          | 0       | 29                 |
 
 **1 470 of 1 470**, residual exactly zero, nothing refused. On the same instrument the two FSE'26 arms answer
 `1029 / 1422` and `1068 / 1422` explained with `393` and `354` pass-moved — so the reconstruction is not a control
@@ -12270,12 +12270,12 @@ by construction.
 **What that does to the ledger.** `pass-ledger.ts` now takes its control from the reconstruction, and prints the
 proxy count and the jurisdiction footprint on every row. Corrected readings, same artifacts:
 
-| population | published | control | gave | cost | net | jurisdiction |
-| --- | --- | --- | --- | --- | --- | --- |
-| RCAEval, anchored, 735 | 666 | 666 | 0 | 0 | **0** | 54 |
-| RCAEval, boundary-free, 735 | 617 | 617 | 0 | 0 | **0** | 94 |
-| FSE'26 arm B, 1 422 | 1 184 | 1 073 | 129 | 18 | **+111** | 133 |
-| FSE'26 arm C, 1 422 | 1 176 | 1 073 | 120 | 17 | **+103** | 76 |
+| population                  | published | control | gave | cost | net      | jurisdiction |
+| --------------------------- | --------- | ------- | ---- | ---- | -------- | ------------ |
+| RCAEval, anchored, 735      | 666       | 666     | 0    | 0    | **0**    | 54           |
+| RCAEval, boundary-free, 735 | 617       | 617     | 0    | 0    | **0**    | 94           |
+| FSE'26 arm B, 1 422         | 1 184     | 1 073   | 129  | 18   | **+111** | 133          |
+| FSE'26 arm C, 1 422         | 1 176     | 1 073   | 120  | 17   | **+103** | 76           |
 
 The `−23` this repository had been quoting on RCAEval was 54 cases of `sort(score)` disagreeing with two
 jurisdictions the run had ON; both passes moved **zero** cases there, which is what "no traces and no band" means
@@ -12332,3 +12332,44 @@ control's numbers under a line that says the band was measured.
 **What is NOT claimed yet.** No number from the experiment is in this entry. The prediction (up on TrainTicket, the
 cell where the topology is largest) and the falsifier (0 / 0 on every cell with the band demonstrably read) are on the
 record in `docs/cell-band.md` §6 so that the reading cannot be written after the fact.
+
+## §400 Iteration 457 — the pass was silent twice, and the band said which silence was left
+
+§399 built the band and pre-registered the reading. Run `49125888155`, job `rcaeval-re1-band`, answered on commit
+`8e0f678`, and the answer was 0/0 — with a band that was demonstrably built and read:
+
+| cell                 | cases / anchored | services | channels | resolution (max windows) |
+| -------------------- | ---------------- | -------- | -------- | ------------------------ |
+| `OnlineBoutique:RE1` | 125 / 125        | 14       | 84       | 124                      |
+| `SockShop:RE1`       | 125 / 125        | 15       | 62       | 125                      |
+| `TrainTicket:RE1`    | 125 / 125        | 64       | 241      | 125                      |
+
+and two term dumps that are **byte-identical** (`8cc645a7b6…`, the published anchored RE1 hash) while their
+configuration lines differ in exactly one token, `containmentExcursions=absent` → `measured(corpus)`. The falsifier
+§399 named has fired.
+
+**It fired on a defect, not on the pass.** `latencyExcursions` reads a channel only when `isLatencyChannel(label)`
+holds, and that predicate knew FSE'26's two names for the quantity — `http.server.request.duration` and
+`hubble_http_request_duration_*` — while RCAEval spells it `latency`, `latency-50`, `latency-90`. So on this corpus
+the predicate answered `false` for EVERY channel, the map came back empty, and the pass returned the fused order
+unchanged. The pass had two silences and this repository had registered one; an empty map looks the same from
+outside, and the coverage line is what separated them: 387 channels over 93 services is not "no profile".
+
+**The two owners of one question, and the union.** `isLatencyMetric` in `causal/topology-fault-graph.ts` has answered
+the RCAEval vocabulary since the latency term was built (`startsWith('latency')`); `containment-order.ts` carried its
+own, narrower copy. The fix imports the wider one and ORs it in. It cannot move an FSE'26 reading, and that is
+measured rather than argued: the FSE'26 profile on disk carries **54 channel labels, none of which begins with
+`latency`**, and the excursion can only read labels the profile carries. `containment-order.test.ts` asserts both
+directions — the RCAEval family is accepted, the FSE'26 family is unchanged, and an RCAEval-shaped case with a band
+produces a 1-band-width excursion through the whole chain.
+
+**A harness defect the same run found.** `run-band-ab` read each arm's transcript from a file the runner never writes
+(the runner prints to stdout; the workflow's steps wrap it in `tee`), so the step failed on `ENOENT` after both arms
+had already completed. The dumps were on the artifact and the transcripts were in the job log, which is why the
+reading above exists at all. The contract is now `run(arm): transcript` + `write(path, text)`, and the fixture asserts
+the write rather than assuming it.
+
+**What is NOT claimed.** No cell moved with the band supplied and unreadable, and no claim is made about what the pass
+is worth until an arm exists whose vocabulary can read the channels the band carries. That arm is the next dispatch,
+and the pre-registration stands unchanged: up on TrainTicket, 0/0 across the nine cells would now retire the pass
+rather than the band.
