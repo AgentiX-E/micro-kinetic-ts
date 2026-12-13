@@ -12122,3 +12122,49 @@ so net rises from −23 toward 0 and `RE2:TrainTicket` (−6) moves first. **Fal
 fall, or a fall in `gave` at least as large — either refutes the mechanism, and the pass keeps reading ring edges.
 A corpus-name flag is explicitly NOT the mechanism: a parameter keyed on the benchmark it is measured on is the
 definition of fitting to the test set, while an edge's provenance is the same fact on both corpora.
+
+## §396 Iteration 454 — the graph edit that changed 35 edges and no answer
+
+§394 closed on a projection — 7 594 restored edges, no cell walked — and left the A/B as its falsifier. This entry
+is that A/B, read on the artifacts both arms uploaded: one commit (`631a0c0`), one corpus, one set of weights, one
+knob. The control arm reproduces the published cells exactly (666/735, 90.61 %), which is what makes it a control.
+
+**What is closed: the assumption that TrainTicket's error is an edge-coverage problem.** The rule restores the entry's
+fan-out — on `rcaeval-re1_re1tt_ts-order-service_delay_4` the case graph goes 82 → 109 edges, 35 pairs added, 8
+dropped, provenance 51 exact + 31 ring-connect → 82 exact + 27 ring-connect — and **not one of the 735 case answers
+moves**: `gave` 0, `cost` 0 on all nine cells, 666 = 666, `reachChg` 0 on TrainTicket. The two dumps are not merely
+equal in accuracy, they are **byte-identical** (`md5 8cc645a7…` `RE1`, `5a1544ec…` `RE2`, `db2a0224…` `RE3`), so the term
+vector and every published position are the same file. The boundary-free arm (`inject_time` off) is identical too
+(465 of 465 cases measured so far, 81.72 % = 81.72 %), so the boundary is not hiding an effect either.
+
+**Why nothing moved — measured, not argued.** Take the transitive closure of each arm's case graph and diff it: on
+**245 of 245 TrainTicket cases** the closure is *identical*, not merely equal on non-entry pairs. The graph was already
+connected enough — via ring and the other declared edges — that the entry reaches the same nodes either way; restoring
+its direct fan-out changes which edge a path starts with, not which nodes are reachable from which. Every instrument
+in the engine, including `containmentOrder`, reads reachability. **An edit that leaves the closure fixed cannot move a
+ranking**, and this one does not: direct edges change, reachability does not.
+
+**The first explanation I reached for was wrong, and the record says so.** Traces *would* subsume the restored edges on
+`RE2`/`RE3`, whose graphs are pruned to observed edges (218 → 41): the augmentation is `augmentFromTraces: true` and the
+runner prunes unobserved edges. But `RE1` ships **no traces at all** (`[trace] No trace data available for 125 cases`,
+all three systems), so on that suite the alias's edges *are* in the graph the engine ranks, and the cells still do not
+move. An explanation that requires traces to be present cannot explain the suite that has none; the closure is the
+explanation that covers all three.
+
+**Why no test caught it.** No test could: nothing was broken. The rule is correct — the graph it builds is the graph the
+topology declares — and the edge census that measured it was correct too. What was missing was an instrument that
+prices an edit in ANSWERS rather than in edges, and a corpus that lets a paired read be taken. `benchmarks/src/arm-diff.ts`
+is that instrument (four-way split, two reachability columns, four refusals); the A/B's own record is
+`arm-diff.md`, and this entry is its first reading.
+
+**What remains OPEN, and is not claimed.** Whether `containmentOrder` reads closure or direct edges. If closure, this
+entry is the whole explanation. If direct edges, the edit did reach its inputs and the order still did not move, which
+means the pairs it reorders never involve the entry — a different fact needing its own evidence. Pre-registered next:
+replay the pass from each arm's graph over the 155 recorded `RE1`+`RE3` TrainTicket candidate lists and compare the
+permutations. Predicted direction: identical on all 155. **Falsifier:** a case whose permutation differs — the pass
+then reads direct edges, and my model of it is wrong.
+
+**Named and NOT opened here:** the SockShop `reachChg` (2 in `RE1`, 1 in `RE2`) is not the knob — the alias cannot
+touch a system whose entry already matches, and a test pins the no-op. It is the **semantic alignment service**,
+resolved independently by each arm through the embedding API. That is the one place in a paired read where "the arms
+differ in exactly one thing" is an assumption rather than a measurement, and it is recorded rather than smoothed.

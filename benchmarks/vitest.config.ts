@@ -81,6 +81,11 @@ export default defineConfig({
         // it". Every branch is asserted on a fixture built so the two readings disagree in exactly one way, and
         // the tied-head and unjudged counts are asserted on the two shapes that make a row unreadable.
         'src/pass-ledger.ts',
+        // Added with the module: the paired diff of two arms. Registered for the ledger's reason — the four-way
+        // split is the measurement, and the two reachability columns exist to stop a retrieval change being read as
+        // a ranking change. Every branch is asserted on a fixture where the arms disagree in exactly one way, plus
+        // the three refusals (dropped case, invented case, edited truth) and the empty population.
+        'src/arm-diff.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',
