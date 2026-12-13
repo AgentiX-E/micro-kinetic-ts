@@ -59,6 +59,12 @@ DECLARED = {
     'artifact': 45,
     'synthetic': 15,
     'rcaeval-re1': 60,
+    # The band A/B: TWO RE1 runs in one job (control, then `--fault-free-band corpus`), which is the RE1 job's
+    # pair of runs plus the band's own metric pass over the same 375 cases. 120 rather than the RE1 job's 60
+    # because the estimator reads a second copy of every case's `metrics.json` before the first case is ranked,
+    # and a bound that forced the job to be split would leave the two arms on two runners — the one thing this
+    # job exists to prevent.
+    'rcaeval-re1-band': 120,
     'rcaeval-re2': 60,
     'rcaeval-re3': 60,
     # The three ablation jobs moved when the CORPUS did: `ablation-re2` measured **54.3 min** at RE2's capped
