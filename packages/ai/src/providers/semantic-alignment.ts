@@ -58,6 +58,15 @@ interface LlmCacheEntry {
   timestamp: number;
 }
 
+/**
+ * Upper bound on cached embedding batches for one provider instance.
+ *
+ * A long-running service sees unbounded distinct span/topology combinations;
+ * an unbounded `Map` keyed on their text is a memory leak. Beyond this cap the
+ * oldest batch (Map insertion order) is evicted. Iteration 444.
+ */
+const EMBEDDING_BATCH_CACHE_MAX = 256;
+
 // ── Provider Implementation ──────────────────────────────
 
 /**
@@ -97,6 +106,19 @@ export class SemanticAlignmentProvider {
 
   /** LLM result cache (serviceName → cache entry). */
   private readonly llmCache = new Map<string, LlmCacheEntry>();
+
+  /**
+   * Embedding batch cache (canonical text-batch key → vectors).
+   *
+   * The primary embedding phase is billed on a metered provider and the exact
+   * same `[...spans, ...topologyQueries]` batch recurs across align() calls (a
+   * fixed topology, repeated span aliases). Keying on the full ordered text
+   * batch is content-addressed: a hit returns precisely the vectors a fresh
+   * embed would produce, so this is scoring-neutral. Unlike the LLM cache it
+   * carries no TTL — identical text yields identical vectors for a fixed
+   * provider, and the LRU-style cap below bounds memory. Iteration 444.
+   */
+  private readonly embeddingBatchCache = new Map<string, readonly Float32Array[]>();
 
   /**
    * @param embeddingProvider - Primary embedding provider (e.g., TF-IDF).
@@ -200,10 +222,11 @@ export class SemanticAlignmentProvider {
   }
 
   /**
-   * Reset the LLM result cache.
+   * Reset the LLM result cache and the embedding batch cache.
    */
   clearCache(): void {
     this.llmCache.clear();
+    this.embeddingBatchCache.clear();
   }
 
   /**
@@ -236,9 +259,23 @@ export class SemanticAlignmentProvider {
     // Build enriched query strings for topology descriptors
     const topologyQueries = topologyServices.map((t) => this.buildDescriptorQuery(t));
 
-    // Generate embeddings in a single batch
+    // Content-addressed batch key: the full ordered text list. JSON.stringify
+    // preserves order and is unambiguous for service names/queries, so a hit
+    // is exactly the batch that produced the cached vectors.
     const allTexts = [...spanServices, ...topologyQueries];
-    const { vectors } = await this.embeddingProvider.embed(allTexts);
+    const batchKey = JSON.stringify(allTexts);
+
+    let vectors = this.embeddingBatchCache.get(batchKey);
+    if (!vectors) {
+      ({ vectors } = await this.embeddingProvider.embed(allTexts));
+      this.embeddingBatchCache.set(batchKey, vectors);
+      // Evict the oldest batch once the cap is exceeded (Map preserves insertion order).
+      // With size > MAX >= 1 there is always at least one key to evict.
+      if (this.embeddingBatchCache.size > EMBEDDING_BATCH_CACHE_MAX) {
+        const oldest = this.embeddingBatchCache.keys().next().value!;
+        this.embeddingBatchCache.delete(oldest);
+      }
+    }
 
     const spanVectors = vectors.slice(0, spanServices.length);
     const topoVectors = vectors.slice(spanServices.length);

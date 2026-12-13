@@ -432,6 +432,20 @@ const FAULT_TYPE_PROTOTYPES: ReadonlyArray<{
 ];
 
 /**
+ * Cache of prototype embeddings, keyed by the provider instance.
+ *
+ * `FAULT_TYPE_PROTOTYPES` is a module constant and the provider is fixed for a
+ * classifier's lifetime, so its vectors are identical on every call. Re-embedding
+ * the eleven descriptions per `classify()` bills eleven identical texts on a
+ * metered API for no information gain (iteration 444). A `WeakMap` keys by
+ * provider identity — two providers (different models/dimensions) must never
+ * share vectors — and lets a garbage-collected provider release its entry. Only
+ * successful embeddings are stored: a transient failure must be retried on the
+ * next call, not cached as a poisoned value.
+ */
+const PROTOTYPE_EMBEDDING_CACHE = new WeakMap<object, readonly Float64Array[]>();
+
+/**
  * Classify fault type by comparing metric behaviour description
  * against known fault type prototypes using embedding similarity.
  *
@@ -448,8 +462,12 @@ async function classifyByEmbedding(
 
   try {
     const queryEmbedding = (await embeddingProvider.embed([metricSummary]))[0]!;
-    const protoTexts = FAULT_TYPE_PROTOTYPES.map((p) => p.description);
-    const protoEmbeddings = await embeddingProvider.embed(protoTexts);
+    let protoEmbeddings = PROTOTYPE_EMBEDDING_CACHE.get(embeddingProvider);
+    if (!protoEmbeddings) {
+      const protoTexts = FAULT_TYPE_PROTOTYPES.map((p) => p.description);
+      protoEmbeddings = await embeddingProvider.embed(protoTexts);
+      PROTOTYPE_EMBEDDING_CACHE.set(embeddingProvider, protoEmbeddings);
+    }
 
     let bestIdx = -1;
     let bestSim = -1;
