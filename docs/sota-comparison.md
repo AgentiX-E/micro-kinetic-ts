@@ -153,6 +153,16 @@ reads 88.0 there against our 90.4, two cases of 125).**
 > (`cpu`, `mem`), because its answer token is the fault name and `latency-50` is not `latency`: every cell in this
 > document is the **service** panel, which is unaffected — `docs/rcaeval-indicator-protocol.md`, register §402.
 
+> **The second instrument — comparing the pair in milliseconds — was built, dispatched and refused (iteration
+> 460).** The excursion divides each service's departure by its **own** band width, so a 5 ms service that added
+> 3 ms reads further out than a 500 ms service that added 30 ms, and the pass then yields the head to the small
+> service. `--containment-scale absolute` compares the two departures instead and recovers exactly those pairs:
+> OnlineBoutique and SockShop return to their no-band counts (113, 119) having lost nothing. It gives up six on
+> TrainTicket, and the seven head-crossing pairs on which the two units disagree split **4–3** — a coin flip, not a
+> discriminator. So `666/735` stands again, now with **two** instruments measured and withheld rather than one
+> missing, and the axis is closed with a reading: the magnitude of a pair's two latency movements carries no
+> information about which end is the source. `docs/cell-band.md` §12, register §405.
+
 That last clause is the correction of 2026-10-29 and it is worth stating how it was missed. Every previous reading of
 that reference compared **overall** figures: its `L0` 85.4 against our RE1, which read **327/375 = 87.20 %** before
 the boundary gate, **330/375 = 88.00 %** after it and **344/375 = 91.73 %** now — and which this document had left
