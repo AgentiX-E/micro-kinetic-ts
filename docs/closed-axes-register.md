@@ -12293,3 +12293,9 @@ WOULD read once `RE1` has a band.
 **Named and NOT opened here.** The reconstruction says nothing about whether `pin(stratify(score))` is the right
 function; it says what it is. Two questions follow and stay open: the flow's `18 / 17` losses on FSE'26 need a
 mechanism, and `docs/arm-diff.md` §6's band for `RE1` is still unbuilt — the next dispatch is still a band.
+
+**Reproduced by a run, not by a re-read.** The push that carried the instrument also started the repository's
+`Benchmark — RCAEval Full Dataset` workflow (`benchmarks/src/**` is one of its trigger paths). The six dumps it
+produced answer the same two readings to the case: **1 470 of 1 470** `terms-explain` with the identical
+jurisdiction counts (26 / 43, 14 / 25, 14 / 29), and the ledger's **666 / 735** with `gave 0 / cost 0` on every cell
+— so the number is reproducible against artifacts the change itself caused to exist.

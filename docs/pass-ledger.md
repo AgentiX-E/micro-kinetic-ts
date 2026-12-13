@@ -70,6 +70,13 @@ Two facts make that pair a check on the instrument rather than a pair of numbers
 the terms produce is the same, which is exactly what a control must be. And **the published count differs by 8**
 while the control does not move, which is the passes' effect stated in the only way the artifact can state it.
 
+**Reproduced on artifacts this commit produced.** The push that carried this instrument started the repository's
+own `Benchmark — RCAEval Full Dataset` workflow (`benchmarks/src/**` is one of its trigger paths), so the six
+recorded dumps above were re-measured by an unchanged engine *after* the change. The fresh artifacts answer the
+same two readings to the case: `terms-explain` on **1 470 of 1 470** with the identical jurisdiction counts
+(26 / 43, 14 / 25, 14 / 29), and the ledger's `345 / 249 / 72 = 666` with `gave 0 / cost 0` on every cell.
+Reproducibility here is a re-run, not a re-read.
+
 Four facts are worth pulling out:
 
 1. **On RCAEval the passes are worth 0, not −23.** The published order equals the terms' order on all 735 cases of
