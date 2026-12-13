@@ -23,7 +23,7 @@
 
 import type { ContainmentDecision } from '../../packages/tree/src/index.js';
 
-import { STANDING_CRITERION, type GateCriterion } from './containment-gate.js';
+import { STANDING_CRITERION, formatGateCriterion, type GateCriterion } from './containment-gate.js';
 import type { VetoReading, VetoVerdict } from './containment-veto-study.js';
 
 /** The reasons, in the order the report prints them. */
@@ -115,7 +115,10 @@ export function formatVetoReading(
     // cost — a number about the shipped walk that no artifact could confirm or refuse.
     `  control   ${REASONS.map((reason) => `${reason}=${reading.control[reason]}`).join(' ')}`,
     `  ceiling at-second=${reading.ceiling.atSecond} reachable=${reading.ceiling.reachable} unreachable=${reading.ceiling.unreachable} shipped=${reading.ceiling.shipped} veto=${reading.ceiling.veto}`,
-    `  criterion: gains>=${criterion.gains} losses<=${criterion.losses} top1>${criterion.shippedTop1}`,
+    // The bar the verdict will use, not the one this function was handed: on a corpus whose shipped arm answers
+    // more than the record, the two differ, and a line printing the archived number beside a verdict read against
+    // the corpus's own is the shape that let a no-op arm pass for a win.
+    formatGateCriterion(reading, criterion),
   ];
 }
 

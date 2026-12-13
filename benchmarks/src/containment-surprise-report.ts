@@ -16,7 +16,7 @@
 
 import type { ContainmentDecision } from '../../packages/tree/src/index.js';
 
-import { STANDING_CRITERION, type GateCriterion } from './containment-gate.js';
+import { STANDING_CRITERION, formatGateCriterion, type GateCriterion } from './containment-gate.js';
 import type { SurpriseReading, SurpriseVerdict } from './containment-surprise-study.js';
 
 /** The reasons, in the order the report prints them. */
@@ -89,7 +89,7 @@ export function formatSurpriseReading(
     armLine('surprise', reading.arms.surprise),
     `  decisions ${REASONS.map((reason) => `${reason}=${reading.decisions[reason]}`).join(' ')}`,
     `  opened    ${REASONS.map((reason) => `${reason}=${reading.opened[reason]}`).join(' ')}`,
-    `  criterion: gains>=${criterion.gains} losses<=${criterion.losses} top1>${criterion.shippedTop1}`,
+    formatGateCriterion(reading, criterion),
   ];
   return lines;
 }

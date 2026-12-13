@@ -31,7 +31,7 @@
 
 import type { ContainmentDecision } from '../../packages/tree/src/index.js';
 
-import { STANDING_CRITERION, judgeArm, type GateCriterion } from './containment-gate.js';
+import { STANDING_CRITERION, gateBar, judgeArm, type GateCriterion } from './containment-gate.js';
 import { headOf, replayAgrees, replayCase } from './containment-replay.js';
 import type { ContainmentCaseRow } from './containment-rows.js';
 
@@ -188,6 +188,17 @@ export function readSurprise(
 export type SurpriseVerdict = 'pass' | 'fail' | 'unmeasured';
 
 /**
+ * What a verdict reads, as opposed to what a report prints.
+ *
+ * The three counts that decide whether the arm can be read at all, plus the two arms the bar is made of. A verdict
+ * handed a whole reading could be given a census and a score from different runs and would have no way to say so.
+ */
+export type SurpriseJudgeInput = Pick<
+  SurpriseReading,
+  'cases' | 'replayable' | 'unmeasurable' | 'disagreements' | 'arms'
+>;
+
+/**
  * Judge the reading.
  *
  * `unmeasured` is reserved for the three instrument failures — no walkable row, the shipped replay disagreeing with
@@ -199,7 +210,7 @@ export type SurpriseVerdict = 'pass' | 'fail' | 'unmeasured';
  * @returns The verdict and the sentence that says why.
  */
 export function surpriseVerdict(
-  reading: SurpriseReading,
+  reading: SurpriseJudgeInput,
   criterion: GateCriterion = STANDING_CRITERION,
 ): { verdict: SurpriseVerdict; reason: string } {
   if (reading.replayable === 0) {
@@ -217,6 +228,6 @@ export function surpriseVerdict(
       reason: `${reading.disagreements} rows do not replay the published top-1, so the walk is not the decision`,
     };
   }
-  const judged = judgeArm(reading.arms.surprise, criterion);
+  const judged = judgeArm(reading.arms.surprise, gateBar(reading, criterion));
   return { verdict: judged.verdict, reason: judged.reason };
 }

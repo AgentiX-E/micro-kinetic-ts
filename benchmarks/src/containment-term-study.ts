@@ -25,6 +25,7 @@
 
 import {
   foldOf,
+  gateBar,
   judgeArm,
   otherFold,
   priorsFor,
@@ -376,6 +377,17 @@ export function sweepTerm(
 }
 
 /**
+ * What a verdict reads, as opposed to what a report prints.
+ *
+ * `unordered` is part of it, because a case whose candidate has no finite score is a case this arm declined to
+ * order — an artifact statement rather than a pass or a failure.
+ */
+export type TermJudgeInput = Pick<
+  TermReading,
+  'cases' | 'replayable' | 'disagreements' | 'unordered' | 'arms'
+>;
+
+/**
  * The pre-registered verdict for the term arm.
  *
  * The same three numbers as the gate, applied by the same {@link judgeArm}, because the point of the comparison
@@ -388,7 +400,7 @@ export function sweepTerm(
  * @returns `'pass'`, `'fail'`, or `'unmeasured'` with the reason.
  */
 export function termVerdict(
-  reading: TermReading,
+  reading: TermJudgeInput,
   criterion: GateCriterion = STANDING_CRITERION,
 ): { readonly verdict: 'pass' | 'fail' | 'unmeasured'; readonly reason: string } {
   if (reading.replayable === 0) {
@@ -415,5 +427,5 @@ export function termVerdict(
       reason: `${reading.unordered} case(s) carry a candidate with no finite score, so the arm declined to order them`,
     };
   }
-  return judgeArm(reading.arms.graded, criterion);
+  return judgeArm(reading.arms.graded, gateBar(reading, criterion));
 }

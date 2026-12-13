@@ -29,7 +29,13 @@
 
 import type { ContainmentDecision } from '../../packages/tree/src/index.js';
 
-import { judgeArm, priorsFor, STANDING_CRITERION, type GateCriterion } from './containment-gate.js';
+import {
+  gateBar,
+  judgeArm,
+  priorsFor,
+  STANDING_CRITERION,
+  type GateCriterion,
+} from './containment-gate.js';
 import { headOf, replayAgrees, replayCase } from './containment-replay.js';
 import type { ContainmentCaseRow } from './containment-rows.js';
 
@@ -67,6 +73,16 @@ export interface ExcursionLicenseReading {
 
 /** The two ways the artifact cannot be read, and the two ways it can. */
 export type LicenseVerdict = 'pass' | 'fail' | 'unmeasured';
+
+/**
+ * What a verdict reads, as opposed to what a report prints.
+ *
+ * The two counts that decide whether the arm can be walked on this artifact, and the two arms the bar is made of.
+ */
+export type LicenseJudgeInput = Pick<
+  ExcursionLicenseReading,
+  'cases' | 'replayable' | 'disagreements' | 'arms'
+>;
 
 /** The empty census, as a value so a missing key is a compile error rather than a silent zero. */
 function emptyCensus(): Record<ContainmentDecision, number> {
@@ -162,7 +178,7 @@ export function readExcursionLicense(
  * a statement about the artifact, not a pass or a failure of the arm. Only then does the arm meet the bar.
  */
 export function licenseVerdict(
-  reading: ExcursionLicenseReading,
+  reading: LicenseJudgeInput,
   criterion: GateCriterion = STANDING_CRITERION,
 ): { readonly verdict: LicenseVerdict; readonly reason: string } {
   if (reading.replayable === 0) {
@@ -183,5 +199,5 @@ export function licenseVerdict(
       reason: `${reading.disagreements} case(s) did not reproduce the recorded top-1, so the chain is incomplete`,
     };
   }
-  return judgeArm(reading.arms.licensed, criterion);
+  return judgeArm(reading.arms.licensed, gateBar(reading, criterion));
 }

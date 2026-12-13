@@ -133,12 +133,16 @@ describe('formatVetoReading', () => {
       '  control   inverted=117 record-silent=0 no-failed-interface=458 unmeasured=12 callee-in-band=0 not-larger=238 excursion-licensed=0 prior-absent=0 prior-below=0',
     );
     expect(lines[8]).toBe('  ceiling at-second=36 reachable=31 unreachable=5 shipped=15 veto=29');
-    expect(lines[9]).toBe('  criterion: gains>=15 losses<=0 top1>1156');
+    // The bar binds to this corpus, and the line says which of the two numbers it printed.
+    expect(lines[9]).toBe('  criterion: gains>=15 losses<=0 top1>1156 (recorded)');
   });
 
   it('carries the criterion it was given rather than the standing one', () => {
     const lines = formatVetoReading(reading(), { gains: 2, losses: 4, shippedTop1: 9 });
-    expect(lines.at(-1)).toBe('  criterion: gains>=2 losses<=4 top1>9');
+    // A caller's 9 cannot lower the bar under this corpus's own shipped arm of 1 156, and the line says so.
+    expect(lines.at(-1)).toBe(
+      "  criterion: gains>=2 losses<=4 top1>1156 (raised from the recorded 9 to this corpus's own arm)",
+    );
   });
 
   it('omits the delta on an arm that has none, so a baseline does not read as a measurement', () => {

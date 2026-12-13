@@ -334,11 +334,18 @@ describe('vetoVerdict', () => {
   });
 
   it('judges the arm through the same bar the gate and the term are judged by', () => {
-    expect(vetoVerdict(passing, { gains: 0, losses: 0, shippedTop1: 0 }).verdict).toBe('pass');
+    // A caller may raise the bar; it may not lower it below the corpus's own shipped arm (`gateBar`). This arm
+    // used to be judged against nothing but the number it was handed, and on the 2026-11-29 artifact the number
+    // it was handed was 1 156 while the corpus's own shipped arm answered 1 192 — so an arm that reproduced the
+    // shipped walk passed a clause whose text is "the arm must EXCEED the shipped arm".
+    const own = passing.arms.shipped.top1;
+    const judged = vetoVerdict(passing, { gains: 0, losses: 0, shippedTop1: 0 });
+    expect(judged.reason).toContain(String(own));
     expect(vetoVerdict(passing, { gains: 10_000, losses: 0, shippedTop1: 0 })).toMatchObject({
       verdict: 'fail',
     });
     expect(vetoVerdict(passing, { gains: 0, losses: -1, shippedTop1: 0 }).verdict).toBe('fail');
+    // A caller-supplied bar above the corpus governs instead of it, which is the other half of `gateBar`.
     expect(vetoVerdict(passing, { gains: 0, losses: 0, shippedTop1: 10_000 }).verdict).toBe('fail');
   });
 });

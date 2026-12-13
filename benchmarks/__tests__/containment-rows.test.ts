@@ -161,6 +161,59 @@ describe('formatContainmentRow', () => {
   });
 });
 
+describe('the fields that are written only when a run states them', () => {
+  it('round-trips a row that states every optional field', () => {
+    // Four ternaries in the writer and four in the reader, and every one of them has a "present" side that the
+    // default fixture never reaches: `minCalleeExcursion`, `licenseByExcursion`, `depth` and `chain.scope` are
+    // all `undefined` in `row()`. The rule they implement is that the writer never fills a default in — a dump
+    // that did would be inventing a claim about the run — so the side that is only exercised when a run DOES
+    // state them is the side that proves the rule is a rule and not a deletion.
+    const stated = row({
+      minCalleeExcursion: 0.5,
+      licenseByExcursion: true,
+      chain: chain({ scope: 'global-measured' }),
+    });
+    const [parsed] = parseContainmentRows(formatContainmentRow(stated));
+    expect(parsed).toEqual(stated);
+    expect(parsed?.minCalleeExcursion).toBe(0.5);
+    expect(parsed?.licenseByExcursion).toBe(true);
+    expect(parsed?.chain?.scope).toBe('global-measured');
+  });
+
+  it('keeps the engine default out of the artifact, which is why the field is optional at all', () => {
+    // The other side of the same rule, asserted beside it: a row that states nothing must write nothing.
+    const written = JSON.parse(formatContainmentRow(row())) as Record<string, unknown>;
+    expect(written).not.toHaveProperty('minCalleeExcursion');
+    expect(written).not.toHaveProperty('licenseByExcursion');
+    expect((written.chain as Record<string, unknown>)['scope']).toBeUndefined();
+  });
+
+  it('refuses a noise floor that is not a boolean, rather than reading it as absent', () => {
+    // A string `"true"` would coerce in a `Boolean(...)` read and silently widen the rule; the reader refuses it
+    // by line, the way it refuses every other field it cannot interpret.
+    const broken = { ...JSON.parse(formatContainmentRow(row())), licenseByExcursion: 'true' };
+    expect(() => parseContainmentRows(JSON.stringify(broken))).toThrow(
+      /licenseByExcursion on line 1 is not a boolean/,
+    );
+  });
+
+  it('refuses a misspelt containment scope, rather than replaying at the engine default', () => {
+    // `docs/gate-replay.md` §8: dropping an unreadable scope is not a smaller claim, it is a different run.
+    const written = JSON.parse(formatContainmentRow(row())) as { chain: Record<string, unknown> };
+    written.chain['scope'] = 'global-median';
+    expect(() => parseContainmentRows(JSON.stringify(written))).toThrow(
+      /chain.scope on line 1 is not a containment scope/,
+    );
+  });
+
+  it('refuses an ungated trace that is not an array, because absence is a measurement', () => {
+    const written = { ...JSON.parse(formatContainmentRow(row())), ungatedPairs: 'none' };
+    expect(() => parseContainmentRows(JSON.stringify(written))).toThrow(
+      /ungatedPairs on line 1 is not an array/,
+    );
+  });
+});
+
 describe('ContainmentRowDump', () => {
   it('truncates on construction so two runs cannot read as one population', () => {
     const path = join(scratch(), 'containment.ndjson');

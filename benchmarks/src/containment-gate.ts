@@ -356,6 +356,19 @@ export interface GateCriterion {
 export const STANDING_CRITERION: GateCriterion = { gains: 15, losses: 0, shippedTop1: 1_156 };
 
 /**
+ * The one thing a verdict has to read to bind the level clause: the corpus's own shipped arm.
+ *
+ * Narrower than `GateReading` on purpose. Four arms — the veto, the surprise, the graded term and the excursion
+ * licence — each own a different reading type, and the only field they share with the gate is this one. A verdict
+ * that demanded a full `GateReading` would force every arm to fabricate the gate's census fields, which is how the
+ * four of them came to be judged against the archived bar while only the gate was judged against the corpus: the
+ * cheap parameter was the wrong one, and the cheap parameter won.
+ */
+export interface CorpusArms {
+  readonly arms: { readonly shipped: { readonly top1: number } };
+}
+
+/**
  * The criterion as it applies to THIS corpus.
  *
  * `shippedTop1` records 1 156, the shipped arm's Top@1 on the archive the pre-registration was written against,
@@ -367,16 +380,41 @@ export const STANDING_CRITERION: GateCriterion = { gains: 15, losses: 0, shipped
  * better than the record is judged against itself. The two are equal on every healthy artifact, because the
  * disagreement check already guarantees the shipped arm reproduces the recorded number.
  *
- * @param reading - The gate's reading.
+ * @param reading - Any reading that carries the shipped arm's score: the gate's, or one of the four arms'.
  * @param criterion - The standing gate, or another one.
  * @returns The criterion with the level clause bound to the corpus.
  */
 export function gateBar(
-  reading: GateReading,
+  reading: CorpusArms,
   criterion: GateCriterion = STANDING_CRITERION,
 ): GateCriterion {
   const own = reading.arms.shipped.top1;
   return own > criterion.shippedTop1 ? { ...criterion, shippedTop1: own } : criterion;
+}
+
+/**
+ * The criterion as one line, stating which bar it printed.
+ *
+ * One owner for the string because five reports print it and a report that printed the ARCHIVED bar while the
+ * verdict used the corpus's own is indistinguishable, to a reader, from a verdict that passed on its merits. The
+ * suffix is the provenance: `(recorded)` when the record still governs, and the raised sentence when the corpus
+ * does.
+ *
+ * @param reading - The reading the verdict is about.
+ * @param criterion - The standing gate, or another one.
+ * @returns The line, without a trailing newline.
+ */
+export function formatGateCriterion(
+  reading: CorpusArms,
+  criterion: GateCriterion = STANDING_CRITERION,
+): string {
+  const bar = gateBar(reading, criterion);
+  return (
+    `  criterion: gains>=${bar.gains} losses<=${bar.losses} top1>${bar.shippedTop1}` +
+    (bar.shippedTop1 === criterion.shippedTop1
+      ? ' (recorded)'
+      : ` (raised from the recorded ${criterion.shippedTop1} to this corpus's own arm)`)
+  );
 }
 
 /**

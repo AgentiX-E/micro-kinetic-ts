@@ -12,7 +12,7 @@
 import {
   STANDING_CRITERION,
   compareEdgeKeys,
-  gateBar,
+  formatGateCriterion,
   type GateCriterion,
   type GateReading,
 } from './containment-gate.js';
@@ -122,13 +122,9 @@ export function formatGateReading(
       `excursion-licensed=${reading.decisions['excursion-licensed']} unmeasured=${reading.decisions.unmeasured}`,
   );
   // The criterion is printed before the verdict is, so a reader never has to hold the numbers against a bar
-  // quoted somewhere else — the same reason `formatDiscrimination` prints `bar=`.
-  const bar = gateBar(reading, criterion);
-  lines.push(
-    `  criterion: gains>=${bar.gains} losses<=${bar.losses} top1>${bar.shippedTop1}` +
-      (bar.shippedTop1 === criterion.shippedTop1
-        ? ` (recorded)`
-        : ` (raised from the recorded ${criterion.shippedTop1} to this corpus's own arm)`),
-  );
+  // quoted somewhere else — the same reason `formatDiscrimination` prints `bar=`. The string has one owner
+  // (`formatGateCriterion`) because the other four arms print it too, and one of them used to print the archived
+  // number while its verdict used the corpus's.
+  lines.push(formatGateCriterion(reading, criterion));
   return lines;
 }

@@ -44,6 +44,7 @@ import type { ContainmentDecision } from '../../packages/tree/src/index.js';
 
 import {
   foldOf,
+  gateBar,
   judgeArm,
   priorsFor,
   STANDING_CRITERION,
@@ -135,6 +136,15 @@ function correct(answer: string | null, accepted: readonly string[]): boolean | 
 export type VetoVerdict = 'pass' | 'fail' | 'unmeasured';
 
 /**
+ * What a verdict reads, as opposed to what a report prints.
+ *
+ * Four fields rather than the whole reading: `cases`, `replayable` and `disagreements` decide whether the arm can
+ * be read at all, and `arms` carries the two numbers the bar is made of. A verdict that asked for the census would
+ * be a verdict that could be handed a reading whose census and whose arms came from different runs.
+ */
+export type VetoJudgeInput = Pick<VetoReading, 'cases' | 'replayable' | 'disagreements' | 'arms'>;
+
+/**
  * The pre-registered verdict for this arm.
  *
  * The unmeasured branches are the same three the gate and the surprise arms use, and they fire in the same order:
@@ -147,7 +157,7 @@ export type VetoVerdict = 'pass' | 'fail' | 'unmeasured';
  * @returns The verdict and its sentence.
  */
 export function vetoVerdict(
-  reading: VetoReading,
+  reading: VetoJudgeInput,
   criterion: GateCriterion = STANDING_CRITERION,
 ): { readonly verdict: VetoVerdict; readonly reason: string } {
   if (reading.replayable === 0) {
@@ -168,7 +178,10 @@ export function vetoVerdict(
       reason: `${reading.disagreements} case(s) did not reproduce the recorded top-1, so the chain is incomplete`,
     };
   }
-  const judged = judgeArm(reading.arms.veto, criterion);
+  // The bar the corpus sets, not the one the archive recorded. The four arms read this reading type and only the
+  // gate had ever bound its level clause to the corpus, so the same 2026-11-29 dump was judged against 1 192 for
+  // the gate and 1 156 for the veto — and the veto, which reproduces the shipped walk exactly, passed.
+  const judged = judgeArm(reading.arms.veto, gateBar(reading, criterion));
   return { verdict: judged.verdict, reason: judged.reason };
 }
 

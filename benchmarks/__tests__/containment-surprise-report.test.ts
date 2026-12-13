@@ -117,12 +117,17 @@ describe('formatSurpriseReading', () => {
   });
 
   it('states the criterion it will be judged by, so the verdict line is not the only place it appears', () => {
-    expect(formatSurpriseReading(reading())[7]).toBe('  criterion: gains>=15 losses<=0 top1>1156');
+    expect(formatSurpriseReading(reading())[7]).toBe(
+      '  criterion: gains>=15 losses<=0 top1>1156 (recorded)',
+    );
   });
 
   it('prints a criterion it was given rather than the standing one', () => {
     const lines = formatSurpriseReading(reading(), { gains: 1, losses: 2, shippedTop1: 3 });
-    expect(lines[7]).toBe('  criterion: gains>=1 losses<=2 top1>3');
+    // 3 cannot lower the bar under this corpus's own shipped arm, which the fixture puts at 8.
+    expect(lines[7]).toBe(
+      "  criterion: gains>=1 losses<=2 top1>8 (raised from the recorded 3 to this corpus's own arm)",
+    );
   });
 });
 

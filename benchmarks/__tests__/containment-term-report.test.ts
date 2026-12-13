@@ -128,7 +128,14 @@ describe('formatTermSweep', () => {
     expect(lines[0]).toBe('  lambda sweep:');
     expect(lines[1]).toBe('    lambda=0.25  top1=1137 +6/-10 moved=55 fail');
     expect(lines[2]).toBe('    lambda=4     top1=1137 +6/-10 moved=55 fail');
-    expect(lines[3]).toBe('  criterion: gains>=15 losses<=0 top1>1156');
+    expect(lines[3]).toBe('  criterion: gains>=15 losses<=0 top1>1156 (recorded)');
+  });
+
+  it('refuses a sweep with no lambda rather than printing a floor of zero', () => {
+    // `?? { arms: { shipped: { top1: 0 } } }` was the first shape of this line, and it would have printed
+    // `top1>0` — a bar no corpus can fail — for a population that does not exist. An empty sweep is a caller
+    // error and is named as one.
+    expect(() => formatTermSweep([])).toThrow(/no lambda has no bar/);
   });
 
   it('prints the criterion the caller supplied, so a changed bar is visible in the output', () => {
@@ -141,7 +148,10 @@ describe('formatTermSweep', () => {
       },
     });
     const lines = formatTermSweep([clean], { gains: 1, losses: 0, shippedTop1: 1_100 });
-    expect(lines.at(-1)).toBe('  criterion: gains>=1 losses<=0 top1>1100');
+    // The corpus's own shipped arm is 1 156, so a 1 100 floor is raised to it — and the line states both numbers.
+    expect(lines.at(-1)).toBe(
+      "  criterion: gains>=1 losses<=0 top1>1156 (raised from the recorded 1100 to this corpus's own arm)",
+    );
     // And the verdict follows that bar rather than the standing one.
     expect(lines[1]).toContain('pass');
     expect(STANDING_CRITERION.gains).toBe(15);

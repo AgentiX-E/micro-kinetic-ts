@@ -24,7 +24,7 @@ byte-identical**, because the terms that could speak read an input map that is e
 
 ## 2. Why no weight can express it
 
-Every term in the fusion scores **one candidate at a time**. The statement that has to be made is *relational*:
+Every term in the fusion scores **one candidate at a time**. The statement that has to be made is _relational_:
 
 > this pair is inverted, because the lower one's own latency left the band it occupied when nothing was wrong and
 > the upper one's did not.
@@ -44,14 +44,14 @@ The band is the corpus artifact the engine already builds (`build-fault-free-pro
 **precise** rather than merely comparative, and the difference was measured by a screening formula over the
 presented five:
 
-| rule | swaps | gains | losses | net |
-| --- | ---: | ---: | ---: | ---: |
-| `ratio(callee) > ratio(caller)` (no band) | 24 | 24 | 0 | +24 |
-| `excursion(callee) > excursion(caller)` (σ = 3 band) | 41 | 41 | 0 | **+41** |
+| rule                                                 | swaps | gains | losses |     net |
+| ---------------------------------------------------- | ----: | ----: | -----: | ------: |
+| `ratio(callee) > ratio(caller)` (no band)            |    24 |    24 |      0 |     +24 |
+| `excursion(callee) > excursion(caller)` (σ = 3 band) |    41 |    41 |      0 | **+41** |
 
 > **Those two rows are a screening quantity, not this module's.** The screen computed `maxdep` as the largest
 > normalised departure over **every** channel a candidate carries. The shipped module restricts the excursion to
-> the *latency* channels (§3.1), because a claim about inherited response time should be made on the channel that
+> the _latency_ channels (§3.1), because a claim about inherited response time should be made on the channel that
 > carries response time. The two quantities agree often and not always, and the difference is exactly what §4's
 > in-engine readback records: the module measures **+47 / −5**, not 41 / 0. The screen's rows are kept because
 > they are what selected the band over the ratio, and they are labelled because they are not the shipment's number.
@@ -63,7 +63,7 @@ candidates) and the Hubble family `hubble_http_request_duration_{p50,p90,p95,p99
 **maximum** over the family, which is why the rule is not silent on four cases in five.
 
 The restriction is not cosmetic. A counter channel (page faults, restarts, socket allocations) departs its band
-under a *source* fault far more sharply than any latency channel does, so an all-channel excursion inverts a
+under a _source_ fault far more sharply than any latency channel does, so an all-channel excursion inverts a
 source/callee pair on the wrong instrument — and the caller is often the source. Restricting the quantity to
 durations is what keeps the rule about inheritance.
 
@@ -72,41 +72,41 @@ durations is what keeps the rule about inheritance.
 Two dispatches of `.github/workflows/benchmark-agentic.yml` over all 1 422 cases, differing only in
 `containment_order`, read back per case from each run's own `per-case.ndjson`:
 
-| | cases | Top@1 |
-| --- | ---: | ---: |
-| shipped | 1 073 | **75.457 %** |
+|                       |     cases |        Top@1 |
+| --------------------- | --------: | -----------: |
+| shipped               |     1 073 | **75.457 %** |
 | shipped + containment | **1 115** | **78.411 %** |
-| Δ | **+42** | **+2.95 pp** |
+| Δ                     |   **+42** | **+2.95 pp** |
 
-**47 gains, 5 losses.** The five are the reason the pass ships off (§7), and they are *not* what the screening
+**47 gains, 5 losses.** The five are the reason the pass ships off (§7), and they are _not_ what the screening
 formula predicted — a zero-loss screen is a property of the all-channel quantity, not of this one.
 
 Split by the fixed hash of the case name (odd/even of the byte sum), so a gain that exists only in one sample
 shows up as a gap between halves:
 
-| half | cases | shipped | with the pass | Δ |
-| --- | ---: | ---: | ---: | ---: |
-| even | 709 | 532 | 557 | **+25** |
-| odd | 713 | 541 | 558 | **+17** |
+| half | cases | shipped | with the pass |       Δ |
+| ---- | ----: | ------: | ------------: | ------: |
+| even |   709 |     532 |           557 | **+25** |
+| odd  |   713 |     541 |           558 | **+17** |
 
 By fault family (the families §286 identified as the headroom):
 
-| family | n in population | before | after | Δ |
-| --- | ---: | ---: | ---: | ---: |
-| HTTPRequestDelay | 88 | 57 | 67 | **+10** |
-| HTTPResponseDelay | 89 | 56 | 66 | **+10** |
-| NetworkPartition | 97 | 64 | 71 | **+7** |
-| NetworkCorrupt | 46 | 31 | 37 | +6 |
-| NetworkLoss | 48 | 29 | 34 | +5 |
-| HTTPRequestReplaceMethod | 190 | 125 | 130 | +5 |
-| NetworkBandwidth | 42 | 20 | 22 | +2 |
-| **HTTPResponseReplaceCode** | 231 | 162 | 160 | **−2** |
-| **HTTPResponseAbort** | 44 | 34 | 33 | **−1** |
-| resource faults (ContainerKill, JVMMemoryStress, PodFailure, PodKill) | 294 | 294 | 294 | 0 |
-| every other family (12 of them, incl. both body rewrites and `HTTPRequestAbort`) | 253 | 201 | 201 | 0 |
+| family                                                                           | n in population | before | after |       Δ |
+| -------------------------------------------------------------------------------- | --------------: | -----: | ----: | ------: |
+| HTTPRequestDelay                                                                 |              88 |     57 |    67 | **+10** |
+| HTTPResponseDelay                                                                |              89 |     56 |    66 | **+10** |
+| NetworkPartition                                                                 |              97 |     64 |    71 |  **+7** |
+| NetworkCorrupt                                                                   |              46 |     31 |    37 |      +6 |
+| NetworkLoss                                                                      |              48 |     29 |    34 |      +5 |
+| HTTPRequestReplaceMethod                                                         |             190 |    125 |   130 |      +5 |
+| NetworkBandwidth                                                                 |              42 |     20 |    22 |      +2 |
+| **HTTPResponseReplaceCode**                                                      |             231 |    162 |   160 |  **−2** |
+| **HTTPResponseAbort**                                                            |              44 |     34 |    33 |  **−1** |
+| resource faults (ContainerKill, JVMMemoryStress, PodFailure, PodKill)            |             294 |    294 |   294 |       0 |
+| every other family (12 of them, incl. both body rewrites and `HTTPRequestAbort`) |             253 |    201 |   201 |       0 |
 
 The families that gain are the ones that **propagate**: delays, link faults, corruptions. The resource families are
-untouched at 100 % — they do not need the rule. The two that fall are the ones where the *victim* is a closer
+untouched at 100 % — they do not need the rule. The two that fall are the ones where the _victim_ is a closer
 neighbour than the source: a response-code rewrite makes every downstream callee of the injected service look
 worse on duration, and the pass then promotes one of them past it.
 
@@ -118,7 +118,6 @@ excursion than `T`, one scan takes `[T, A, B, C]` to `[A, B, C, T]`. In the 1 42
 rank-2 truth reaching rank 1, and 4 of the 5 losses are a rank-1 truth falling to rank 2 — but one falls to rank
 3, which is that cascade and not a re-sort.
 
-
 ### 4.2 A second measurement, on a fixed engine and a differently-built profile
 
 The table above was read from the agentic workflow, which builds its own profile from the full corpus. After the
@@ -126,10 +125,10 @@ phase-coupling fix in §288b — the excursion map is a measurement of the case 
 supplied, while the switch is read in `analyze` — the pass was measured again on the `waveB2` half (711 cases)
 with a profile fitted on that same half, under the shipped signal vector, one graph per case:
 
-| arm | Top@1 | % | gains | losses |
-| --- | ---: | ---: | ---: | ---: |
-| shipped | 484 | 68.073 | — | — |
-| **+ containment** | **518** | **72.855** | **34** | **0** |
+| arm               |   Top@1 |          % |  gains | losses |
+| ----------------- | ------: | ---------: | -----: | -----: |
+| shipped           |     484 |     68.073 |      — |      — |
+| **+ containment** | **518** | **72.855** | **34** |  **0** |
 
 **Zero losses again, on a different corpus, a different profile and a fixed engine.** The families it repairs are
 the same ones: `HTTPResponseDelay` 11, `HTTPRequestDelay` 10, `NetworkPartition` 7, `NetworkBandwidth` 2,
@@ -149,13 +148,13 @@ margin is a RELATIVE gap between two measurements on one case, the floor is whet
 Measured on the 711-case half whose 1 422-case results this document quotes (`waveB2`, with a profile built from
 that half), against the pass off:
 
-| margin (band widths) | Top@1 | gains | losses |
-| --- | ---: | ---: | ---: |
-| off | 484 (68.07 %) | — | — |
-| **0** | **518 (72.86 %)** | **34** | **0** |
-| 0.1 | 517 (72.71 %) | 33 | 0 |
-| 0.25 | 509 (71.59 %) | 25 | 0 |
-| 0.5 | 504 (70.89 %) | 20 | 0 |
+| margin (band widths) |             Top@1 |  gains | losses |
+| -------------------- | ----------------: | -----: | -----: |
+| off                  |     484 (68.07 %) |      — |      — |
+| **0**                | **518 (72.86 %)** | **34** |  **0** |
+| 0.1                  |     517 (72.71 %) |     33 |      0 |
+| 0.25                 |     509 (71.59 %) |     25 |      0 |
+| 0.5                  |     504 (70.89 %) |     20 |      0 |
 
 `0` is the maximum of a monotone family, and it is a real equality rather than a threshold somebody picked: both
 numbers are the same case in the same unit against the same band. Everything above it buys nothing and costs gains.
@@ -187,6 +186,7 @@ A dump records the floor it ran under (`minCalleeExcursion`) beside its margin, 
 pre-fix dump is replayed under floor 0, the behavior it was written under, so its own verdicts still reproduce.
 EOF
 echo done
+
 ## 6. What the pass refuses to do
 
 - **No profile → no pass.** The excursion map is not built; `analyze` returns the fusion's own array by identity.
@@ -230,16 +230,15 @@ future iteration can write the discriminator that refuses them without guessing.
 The promotion path is therefore:
 
 1. build the profile in the benchmark workflow from the corpus it is about to rank (a derived path, never a
-   dispatch input — the census rule is about *naming* a path, not about *deriving* one);
+   dispatch input — the census rule is about _naming_ a path, not about _deriving_ one);
 2. revise that census entry so the check matches its own rationale;
 3. find the discriminator for the five (a property of the case, not a margin — §5 rules the margin out);
 4. flip `DEFAULT_CONTAINMENT_ORDER` to `true` and re-read all four cells.
 
-
 ## 8. Prior art, and what is and is not claimed
 
 The mechanism is **not novel** and this document does not claim it is. **TD-RCA** (IWQoS 2026,
-`10.1109/IWQoS70441.2026.11661074`) names it *Cascade Confusion* — "synchronous blocking RPC can amplify upstream
+`10.1109/IWQoS70441.2026.11661074`) names it _Cascade Confusion_ — "synchronous blocking RPC can amplify upstream
 anomaly signals and cause victim services to exhibit stronger symptoms than the true root cause" — and solves it
 with a Dual-Perspective Decoupling module that models incoming pressure and outgoing propagation, reporting
 HR@1 93.9 % on TrainTicket and 94.3 % on SocialNetwork under a VAE-GNN.
@@ -284,12 +283,12 @@ same shape.
 
 On the 711-case half, 82 cases publish the truth SECOND behind its own caller. Opening every one of those pairs:
 
-| why the pair is not repaired | cases |
-| --- | ---: |
+| why the pair is not repaired                                                     |  cases |
+| -------------------------------------------------------------------------------- | -----: |
 | the containment signature fires (callee outside its band, caller at or below it) | **34** |
-| BOTH candidates are inside their bands — nothing was delayed | **41** |
-| the two candidates have no direct edge | 5 |
-| the callee is not further outside its band than the caller | 2 |
+| BOTH candidates are inside their bands — nothing was delayed                     | **41** |
+| the two candidates have no direct edge                                           |      5 |
+| the callee is not further outside its band than the caller                       |      2 |
 
 The 34 are the pass's own gains, exactly. The 41 are the reason a delay instrument cannot go further: the
 classic error-shaped fault — a replaced status code, an aborted request, a rewritten path — moves no latency
@@ -320,12 +319,12 @@ unit, strictly. No margin exists to tune and none is offered.
 
 One graph per case, the shipped signal vector, the pass as an engine option rather than as a replay of the dump:
 
-| arm | Top@1 | % | gains | losses |
-| --- | ---: | ---: | ---: | ---: |
-| shipped | 484 | 68.07 | — | — |
-| `containmentOrder` (§4) | 518 | 72.86 | 34 | 0 |
-| **`failureContainment`** | **538** | **75.67** | **54** | **0** |
-| both | **560** | **78.76** | **76** | **0** |
+| arm                      |   Top@1 |         % |  gains | losses |
+| ------------------------ | ------: | --------: | -----: | -----: |
+| shipped                  |     484 |     68.07 |      — |      — |
+| `containmentOrder` (§4)  |     518 |     72.86 |     34 |      0 |
+| **`failureContainment`** | **538** | **75.67** | **54** |  **0** |
+| both                     | **560** | **78.76** | **76** |  **0** |
 
 Split into halves by case index, which is the only hold-out this corpus allows: `failureContainment` gains
 **31/0** on one and **23/0** on the other, the union **41/0** and **35/0**. The two instruments overlap on 12
@@ -359,12 +358,12 @@ number somebody picked.
 
 Two other guards were measured and refused for cost, both recorded here rather than dropped:
 
-| guard | gains | losses |
-| --- | ---: | ---: |
-| none | 72 | 1 |
-| self-anomaly corroboration (`selfAnomaly(v) ≥ selfAnomaly(u)`) | 22 | 0 |
-| callee has ≥ 2 failing callers | 12 | 0 |
-| **the three-site degeneracy test** | **54** | **0** |
+| guard                                                          |  gains | losses |
+| -------------------------------------------------------------- | -----: | -----: |
+| none                                                           |     72 |      1 |
+| self-anomaly corroboration (`selfAnomaly(v) ≥ selfAnomaly(u)`) |     22 |      0 |
+| callee has ≥ 2 failing callers                                 |     12 |      0 |
+| **the three-site degeneracy test**                             | **54** |  **0** |
 
 ### 10.5 The third instrument, measured and refused
 
@@ -373,13 +372,13 @@ metric first moved, which is the collision-source-at-`t₀` + propagation-`τ` m
 the loss case correctly — `food-service` moves 2 338 ms after injection, `travel-service` 25 768 ms — and it
 still fails as a rule:
 
-| arbiter | gains | losses |
-| --- | ---: | ---: |
-| onset only | 45 | **18** |
-| delay only | 34 | 0 |
-| flow only (unguarded) | 72 | 1 |
-| onset, then delay, then flow | 53 | **18** |
-| flow, then onset, then delay | 75 | **19** |
+| arbiter                      | gains | losses |
+| ---------------------------- | ----: | -----: |
+| onset only                   |    45 | **18** |
+| delay only                   |    34 |      0 |
+| flow only (unguarded)        |    72 |      1 |
+| onset, then delay, then flow |    53 | **18** |
+| flow, then onset, then delay |    75 | **19** |
 
 The dominant metric an onset is measured on is often not the metric the fault drives, so the ordering is noisy in
 both directions. It is refused: an instrument that costs eighteen cases to fix one is not an instrument, and the
@@ -417,11 +416,11 @@ datapacks, shows why that split cannot work, and measures the premise that does.
 
 `ts0-ts-basic-service-request-replace-method-88h72r`, edge `ts-basic-service → ts-price-service`:
 
-| window | method | calls | status |
-| --- | --- | ---: | ---: |
-| pre-injection | GET | 304 | 200 |
-| pre-injection | POST | 248 | 200 |
-| post-injection | POST | **2 963** | **405** |
+| window         | method |     calls |  status |
+| -------------- | ------ | --------: | ------: |
+| pre-injection  | GET    |       304 |     200 |
+| pre-injection  | POST   |       248 |     200 |
+| post-injection | POST   | **2 963** | **405** |
 
 The datapack's own `display_config` states the injection: `{"injection_point":{"app_name":"ts-basic-service",
 "method":"GET","route":"/api/v1/priceservice/prices/*/DongCheOne"},"replace_method":"POST"}`. The CALLER rewrote
@@ -433,14 +432,14 @@ about the RESPONSE; this case needs a fact about the REQUEST.
 
 That fact is in the span the callee recorded. `span_name` is
 `POST /api/v1/priceservice/prices/{routeId}/{trainType}` for all 2 963 rejected calls, and that `(route, method)`
-pair **never occurs on that edge in the pre-injection window**. So the premise is: *a failed call whose request
-shape the edge has never carried is a request the caller corrupted, and is therefore evidence about the caller.*
+pair **never occurs on that edge in the pre-injection window**. So the premise is: _a failed call whose request
+shape the edge has never carried is a request the caller corrupted, and is therefore evidence about the caller._
 
 ### 11.2 The flow becomes a 2×2
 
-|  | shape the edge had carried | shape it had never carried |
-| --- | --- | --- |
-| edge `c → v` | `knownIn(v)` — v's interface failing | `novelIn(v)` — c sent a corrupted request |
+|              | shape the edge had carried            | shape it had never carried                 |
+| ------------ | ------------------------------------- | ------------------------------------------ |
+| edge `c → v` | `knownIn(v)` — v's interface failing  | `novelIn(v)` — c sent a corrupted request  |
 | edge `v → d` | `knownOut(v)` — v's own calls failing | `novelOut(v)` — v sent a corrupted request |
 
 ```
@@ -460,26 +459,26 @@ an empty one, and none of its shapes may be called novel.
 
 Five datapacks per family, read raw with the bridge's own shape expression:
 
-| family | novel-shape failures | known-shape failures |
-| --- | ---: | ---: |
-| `request-replace-method` | 431 – 7 099 | 583 – 7 527 |
-| `request-replace-path` | 106 – 2 009 | 521 – 2 150 |
-| `response-replace-code` | **0** in 6 of 6 | 250 – 1 484 |
-| `response-replace-body` | **0** in 6 of 6 | 308 – 1 921 |
-| `response-abort` | **0** in 6 of 6 | 251 – 1 427 |
-| `exception` | 0 in 5 of 5 | 812 – 5 289 |
-| `container-kill`, `corrupt`, `partition`, `pod-failure`, `loss`, `delay`, `stress` | 0 in 30 of 30 | 1 – 316 |
+| family                                                                             | novel-shape failures | known-shape failures |
+| ---------------------------------------------------------------------------------- | -------------------: | -------------------: |
+| `request-replace-method`                                                           |          431 – 7 099 |          583 – 7 527 |
+| `request-replace-path`                                                             |          106 – 2 009 |          521 – 2 150 |
+| `response-replace-code`                                                            |      **0** in 6 of 6 |          250 – 1 484 |
+| `response-replace-body`                                                            |      **0** in 6 of 6 |          308 – 1 921 |
+| `response-abort`                                                                   |      **0** in 6 of 6 |          251 – 1 427 |
+| `exception`                                                                        |          0 in 5 of 5 |          812 – 5 289 |
+| `container-kill`, `corrupt`, `partition`, `pod-failure`, `loss`, `delay`, `stress` |        0 in 30 of 30 |              1 – 316 |
 
 On the corpus itself, through the re-cut cache (1 422 cases):
 
-| | cases | novel mass | rise mass | share |
-| --- | ---: | ---: | ---: | ---: |
-| all cases | 203 of 1 422 | 210 681 | 1 013 406 | 20.8 % |
-| `HTTPRequestReplaceMethod` | 127 | 171 321 | 382 009 | 44.8 % |
-| `HTTPRequestReplacePath` | 39 | 34 895 | 76 394 | 45.7 % |
-| `HTTPResponseReplaceCode` | 10 | 758 | 56 434 | 1.3 % |
-| `JVMReturn` | 3 | 3 359 | 25 069 | 13.4 % |
-| every other family | 24 | 348 | — | — |
+|                            |        cases | novel mass | rise mass |  share |
+| -------------------------- | -----------: | ---------: | --------: | -----: |
+| all cases                  | 203 of 1 422 |    210 681 | 1 013 406 | 20.8 % |
+| `HTTPRequestReplaceMethod` |          127 |    171 321 |   382 009 | 44.8 % |
+| `HTTPRequestReplacePath`   |           39 |     34 895 |    76 394 | 45.7 % |
+| `HTTPResponseReplaceCode`  |           10 |        758 |    56 434 |  1.3 % |
+| `JVMReturn`                |            3 |      3 359 |    25 069 | 13.4 % |
+| every other family         |           24 |        348 |         — |      — |
 
 The instrument speaks on 14.3 % of the corpus, and 98 % of what it says is about the two families whose fault IS a
 rewritten request. It is not perfectly silent outside them: `JVMReturn` shows 3 359 novel counts in three cases,
@@ -492,11 +491,11 @@ mass, and it is the reason §11.5 will not promote on this measurement alone.
 Three arms, one cache, one graph per case, the shipped signal vector. Halves are by case index — the only hold-out
 this corpus allows.
 
-| arm | Top@1 (full) | % | gains | losses | half A | half B |
-| --- | ---: | ---: | ---: | ---: | --- | --- |
-| shipped | 1 073 | 75.457 | — | — | — | — |
-| `failureContainment` + `attribution=counts` (§10) | 1 138 | 80.028 | 67 | **2** | 54/0 | 13/**2** |
-| `failureContainment` + `attribution=shape` | **1 141** | **80.239** | **68** | **0** | 55/0 | 13/0 |
+| arm                                               | Top@1 (full) |          % |  gains | losses | half A | half B   |
+| ------------------------------------------------- | -----------: | ---------: | -----: | -----: | ------ | -------- |
+| shipped                                           |        1 073 |     75.457 |      — |      — | —      | —        |
+| `failureContainment` + `attribution=counts` (§10) |        1 138 |     80.028 |     67 |  **2** | 54/0   | 13/**2** |
+| `failureContainment` + `attribution=shape`        |    **1 141** | **80.239** | **68** |  **0** | 55/0   | 13/0     |
 
 Two checks come before the delta:
 
@@ -520,21 +519,21 @@ shape reading keeps every one of them, so this is not a trade between families.
 The same statement, per family, on the re-cut cache — the acceptance condition is that no family may regress, so it is
 checked at the family grain rather than at the total:
 
-| family | n | shipped | `shape` | Δ |
-| --- | ---: | ---: | ---: | ---: |
-| `HTTPRequestReplaceMethod` | 190 | 125 | 137 | **+12** |
-| `HTTPRequestDelay` | 88 | 57 | 68 | **+11** |
-| `HTTPResponseDelay` | 89 | 56 | 67 | **+11** |
-| `HTTPResponseReplaceCode` | 231 | 162 | 171 | **+9** |
-| `HTTPResponseAbort` | 44 | 34 | 40 | **+6** |
-| `NetworkCorrupt` | 46 | 31 | 35 | **+4** |
-| `HTTPResponseReplaceBody` | 51 | 45 | 49 | **+4** |
-| `HTTPRequestAbort` | 60 | 46 | 49 | **+3** |
-| `JVMException` | 43 | 30 | 32 | **+2** |
-| `NetworkLoss` | 48 | 29 | 31 | **+2** |
-| `NetworkPartition` | 97 | 64 | 66 | **+2** |
-| `HTTPRequestReplacePath` | 39 | 38 | 39 | **+1** |
-| `NetworkBandwidth` | 42 | 20 | 21 | **+1** |
+| family                     |   n | shipped | `shape` |       Δ |
+| -------------------------- | --: | ------: | ------: | ------: |
+| `HTTPRequestReplaceMethod` | 190 |     125 |     137 | **+12** |
+| `HTTPRequestDelay`         |  88 |      57 |      68 | **+11** |
+| `HTTPResponseDelay`        |  89 |      56 |      67 | **+11** |
+| `HTTPResponseReplaceCode`  | 231 |     162 |     171 |  **+9** |
+| `HTTPResponseAbort`        |  44 |      34 |      40 |  **+6** |
+| `NetworkCorrupt`           |  46 |      31 |      35 |  **+4** |
+| `HTTPResponseReplaceBody`  |  51 |      45 |      49 |  **+4** |
+| `HTTPRequestAbort`         |  60 |      46 |      49 |  **+3** |
+| `JVMException`             |  43 |      30 |      32 |  **+2** |
+| `NetworkLoss`              |  48 |      29 |      31 |  **+2** |
+| `NetworkPartition`         |  97 |      64 |      66 |  **+2** |
+| `HTTPRequestReplacePath`   |  39 |      38 |      39 |  **+1** |
+| `NetworkBandwidth`         |  42 |      20 |      21 |  **+1** |
 
 Thirteen families gain and **none loses** — the two `HTTPRequestReplaceMethod` losses §10.3 recorded are inside the
 +12. The families that do not appear are unchanged to the case.
@@ -542,10 +541,10 @@ Thirteen families gain and **none loses** — the two `HTTPRequestReplaceMethod`
 The shape reading's own increment over the counts arm is exactly three cases, and it is checked at the same grain
 because a total of +3 can hide a swap:
 
-| family | counts | `shape` | Δ |
-| --- | ---: | ---: | ---: |
-| `HTTPRequestReplaceMethod` | 135 | 137 | **+2** |
-| `HTTPRequestReplacePath` | 38 | 39 | **+1** |
+| family                     | counts | `shape` |      Δ |
+| -------------------------- | -----: | ------: | -----: |
+| `HTTPRequestReplaceMethod` |    135 |     137 | **+2** |
+| `HTTPRequestReplacePath`   |     38 |      39 | **+1** |
 
 Every other family is identical between the two readings: the KIND of evidence changes the answer only where a novel
 shape exists, which is what the census in §11.3 said it would do.
@@ -562,7 +561,7 @@ imposed are all closed:
    register carries.)
 2. ~~one dispatched readback on that cache has to reproduce 1 141 with `failure_containment=1`~~ — run
    `43818561923`: **Top@1 = 80.2 %**, `Cases = 1422`, `Top@3 = 86.4`, `Top@5 = 87.8`, `loadErrors=0
-   engineErrors=0 emptyGraphs=0`, and the guard row `placeable=1422/1422 injectTime=1422 **noSplit=0**`. The last
+engineErrors=0 emptyGraphs=0`, and the guard row `placeable=1422/1422 injectTime=1422 **noSplit=0**`. The last
    token is the one that matters: the shape column was present on every case, so the arm was not silently measured
    as the counts reading.
 3. ~~only then does `DEFAULT_FAILURE_CONTAINMENT` move~~ — it is `true`, and `failureContainment: false` is the
@@ -601,12 +600,12 @@ default, and whether the five losses that kept it switched off are still the sam
 Both arms were re-read locally on the released corpus (`rcabench-shape-v1`, converter digest `b7fca80e…`, all
 seven shards verified against the manifest), one case per line, from each run's own `--per-case-out`:
 
-| arm | `containmentOrder` | interface evidence | Top@1 | Δ vs shipped | gains | losses |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| shipped | off | — | **1 141** (80.239 %) | — | — | — |
-| A: excursion alone (§4's rule) | on | not read | 1 174 (82.560 %) | **+33** | 38 | **5** |
-| B: §12.1's rule | on | ledger rows | 1 156 (81.294 %) | +15 | 15 | **0** |
-| C: §12.1's rule, raw rows | on | raw rows | **1 156** (81.294 %) | **+15** | 15 | **0** |
+| arm                            | `containmentOrder` | interface evidence |                Top@1 | Δ vs shipped | gains | losses |
+| ------------------------------ | ------------------ | ------------------ | -------------------: | -----------: | ----: | -----: |
+| shipped                        | off                | —                  | **1 141** (80.239 %) |            — |     — |      — |
+| A: excursion alone (§4's rule) | on                 | not read           |     1 174 (82.560 %) |      **+33** |    38 |  **5** |
+| B: §12.1's rule                | on                 | ledger rows        |     1 156 (81.294 %) |          +15 |    15 |  **0** |
+| C: §12.1's rule, raw rows      | on                 | raw rows           | **1 156** (81.294 %) |      **+15** |    15 |  **0** |
 
 Arm A reproduces §4's mechanism exactly where it matters: the gains are the families that **propagate**
 (`NetworkPartition` +11, `NetworkBandwidth` +9, `NetworkLoss` +7, `HTTPResponseDelay` +3, `NetworkLoss`/`Corrupt`
@@ -617,7 +616,7 @@ one fault family at a time.
 ### 12.1 Why the pass needs an interface record, and which one
 
 An excursion is measured per **service**. Two candidates that both moved are therefore two independent
-measurements until the case says something passed *between* them. The five losses are exactly the pairs where
+measurements until the case says something passed _between_ them. The five losses are exactly the pairs where
 nothing did: reading the raw `failedTraceEdges` of those five cases gives **0 failing records in all five**, while
 **32 of the 38 gains** sit on a pair whose interface did carry failed calls (1–27 each).
 
@@ -647,16 +646,16 @@ the one with the larger number: **+33 with five losses** is not shippable under 
 fault family with n ≥ 20 may lose a case the shipped run answered — while **+15 against zero** clears it, gains in
 seven families and loses in none:
 
-| family | n | shipped | with the pass | Δ |
-| --- | ---: | ---: | ---: | ---: |
-| NetworkPartition | 97 | 66 | 72 | **+6** |
-| NetworkLoss | 48 | 31 | 33 | **+2** |
-| NetworkBandwidth | 42 | 21 | 23 | **+2** |
-| HTTPRequestReplaceMethod | 190 | 137 | 139 | **+2** |
-| HTTPRequestDelay | 88 | 68 | 69 | +1 |
-| HTTPResponseDelay | 89 | 67 | 68 | +1 |
-| NetworkCorrupt | 46 | 35 | 36 | +1 |
-| every other family (18) | — | — | — | 0 |
+| family                   |   n | shipped | with the pass |      Δ |
+| ------------------------ | --: | ------: | ------------: | -----: |
+| NetworkPartition         |  97 |      66 |            72 | **+6** |
+| NetworkLoss              |  48 |      31 |            33 | **+2** |
+| NetworkBandwidth         |  42 |      21 |            23 | **+2** |
+| HTTPRequestReplaceMethod | 190 |     137 |           139 | **+2** |
+| HTTPRequestDelay         |  88 |      68 |            69 |     +1 |
+| HTTPResponseDelay        |  89 |      67 |            68 |     +1 |
+| NetworkCorrupt           |  46 |      35 |            36 |     +1 |
+| every other family (18)  |   — |       — |             — |      0 |
 
 The pass is inert without a profile, so it changes nothing on the golden half, and it is inert on a case with no
 failed-call channel at all. Both are properties of the same rule and neither is a special case in the code.
@@ -688,12 +687,12 @@ inversion cancelled a later one leaves a trace of the cancellation rather than o
 The same single sweep, with its reasons kept. `applyContainmentOrder` is now literally
 `inspectContainmentOrder(input).order`, so the observation cannot drift from the decision it observes.
 
-| decision | meaning | the pair's excursions |
-| --- | --- | --- |
-| `inverted` | the callee was further outside its band and every gate passed | both, measured |
-| `no-failed-interface` | the pair's own interface carried no failed call | both, measured |
-| `unmeasured` | the profile could not speak about one or both sides | only the ones measured |
-| `not-larger` | both measured, callee not further out by more than the margin | both, measured |
+| decision              | meaning                                                       | the pair's excursions  |
+| --------------------- | ------------------------------------------------------------- | ---------------------- |
+| `inverted`            | the callee was further outside its band and every gate passed | both, measured         |
+| `no-failed-interface` | the pair's own interface carried no failed call               | both, measured         |
+| `unmeasured`          | the profile could not speak about one or both sides           | only the ones measured |
+| `not-larger`          | both measured, callee not further out by more than the margin | both, measured         |
 
 Four refusals rather than one, because they are four different statements and only the last two are about the
 pair's own measurements. A single `refused` would make a corpus with no evidence indistinguishable from one
@@ -787,11 +786,11 @@ about nothing and there is no claim to check.
 
 Two consequences, both of which have to be in the record before the gate is read:
 
-| marginals | perfect co-movement (both = min(p,q)) | ρ |
-| --- | --- | ---: |
-| p = q = 0.5 | joint = 0.5 | **0.25** |
-| p = q = 0.9 | joint = 0.9 | **0.09** |
-| p = q = 1 | joint = 1 | **0** |
+| marginals   | perfect co-movement (both = min(p,q)) |        ρ |
+| ----------- | ------------------------------------- | -------: |
+| p = q = 0.5 | joint = 0.5                           | **0.25** |
+| p = q = 0.9 | joint = 0.9                           | **0.09** |
+| p = q = 1   | joint = 1                             |    **0** |
 
 So an edge whose two ends are out of band in **every** observation — the most propagation-like measurement the
 corpus can produce — scores **zero** on the pre-registered statistic, while an edge whose ends moved together half
@@ -857,10 +856,10 @@ construction** — the sweep only acts when the callee is further out, which for
 
 Re-read over the EXAMINED pairs, on the same artifact and with no new corpus walk:
 
-| arm | edges | observations | edges at n ≥ 10 | gains | losses | scored | AUC(ρ) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| ungated | 64 | 809 | 16 | 45 | 3 | 36 / 2 | **0.8611** |
-| gated | 64 | 786 | 16 | 41 | 0 | 33 / 0 | N/A (one class empty) |
+| arm     | edges | observations | edges at n ≥ 10 | gains | losses | scored |                AUC(ρ) |
+| ------- | ----: | -----------: | --------------: | ----: | -----: | -----: | --------------------: |
+| ungated |    64 |          809 |              16 |    45 |      3 | 36 / 2 |            **0.8611** |
+| gated   |    64 |          786 |              16 |    41 |      0 | 33 / 0 | N/A (one class empty) |
 
 The top edges are the ones the mechanism predicts — `ts-route-plan-service ↔ ts-travel-plan-service`
 (ρ = 0.1995, n = 191), `ts-preserve-service ↔ ts-travel-service` (ρ = 0.1629, n = 37), `ts-travel-plan-service ↔
@@ -933,12 +932,12 @@ and "this case had an empty one" stay distinguishable — the same rule the excu
 
 ### 15.3 Four arms, because "no requirement" and "no pass" are different arms
 
-| arm | what it is | why it exists |
-| --- | --- | --- |
-| `off` | no sweep at all; the fusion order goes straight to the flow pass | the **baseline** every ± in §4 and §12 is read against — 1 141 before the pass |
-| `ungated` | the excursion rule and nothing else | the arm §12 refused (`+33 / −5`), kept as the control the interface record is priced against |
-| `shipped` | the excursion rule AND the failed-interface record | the 1 156 the criterion must be exceeded |
-| `prior` | the excursion rule AND a residual fitted outside this case | H2's proposal |
+| arm       | what it is                                                       | why it exists                                                                                |
+| --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `off`     | no sweep at all; the fusion order goes straight to the flow pass | the **baseline** every ± in §4 and §12 is read against — 1 141 before the pass               |
+| `ungated` | the excursion rule and nothing else                              | the arm §12 refused (`+33 / −5`), kept as the control the interface record is priced against |
+| `shipped` | the excursion rule AND the failed-interface record               | the 1 156 the criterion must be exceeded                                                     |
+| `prior`   | the excursion rule AND a residual fitted outside this case       | H2's proposal                                                                                |
 
 The first two are one line apart in the code and a whole mechanism apart in meaning, and conflating them would
 credit the gate with decisions the fusion had already made. `off` therefore records **no verdicts at all**: a
@@ -982,11 +981,11 @@ residual row beneath it describes a walk the run never took. That case is `unmea
 
 Three refusals, each with its own sentence, and none of them a red build for a scientific reason:
 
-| state | when | exit |
-| --- | --- | --- |
-| `unmeasured` | no row carries a chain, or only some do, or the replay disagrees with the record | 3 |
-| `fail` | measured, and the arm misses the ± or the Top@1 | 0 |
-| `pass` | measured, and it clears both | 0 |
+| state        | when                                                                             | exit |
+| ------------ | -------------------------------------------------------------------------------- | ---- |
+| `unmeasured` | no row carries a chain, or only some do, or the replay disagrees with the record | 3    |
+| `fail`       | measured, and the arm misses the ± or the Top@1                                  | 0    |
+| `pass`       | measured, and it clears both                                                     | 0    |
 
 A reading over the rows that happened to be walkable would be a population the run never declared, compared
 against a whole-corpus number — worse than no reading, so a partial chain refuses.
@@ -1194,7 +1193,7 @@ next arm on this axis, and the statistic it needs is the one this section built.
 
 ## 17. The residual as a TERM (iteration 298) — refused, and the reason is locality
 
-§16 closed the objection that the gate's threshold was never *tested*, and answered it in the way that did not
+§16 closed the objection that the gate's threshold was never _tested_, and answered it in the way that did not
 rescue the gate: a stricter test does not repair a causal blind spot, it shrinks the population that pays for it.
 What §16 could not answer is the other objection — that a binary licence on an edge is the wrong **shape**. A step
 spends the same amount whether the fusion led by 0.01 or by 4, so the three losses it took were not a problem of
@@ -1205,13 +1204,13 @@ The refusal is worth more than either pass would have been, because it names wha
 
 ### 17.1 What was built
 
-| module | what it holds |
-| --- | --- |
-| `benchmarks/src/containment-term.ts` | `asymmetryOf`, `termTransfers`, `phiByEdge`, `fusionPairs`, `gradeByTerm` — the arithmetic of one pair and of one order |
-| `benchmarks/src/containment-term-study.ts` | `readTerm`, `sweepTerm`, `termVerdict` — the cross-fitted reading, four arms, the reach census |
-| `benchmarks/src/containment-term-report.ts` | the argument parser and the report, on the gate's layout so the two read as one column set |
-| `benchmarks/src/run-containment-term.ts` | the CLI, exit 3 on an artifact it cannot walk |
-| `benchmarks/src/containment-replay.ts` | a FIFTH arm, `graded`, so every arm is walked by one implementation |
+| module                                      | what it holds                                                                                                           |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `benchmarks/src/containment-term.ts`        | `asymmetryOf`, `termTransfers`, `phiByEdge`, `fusionPairs`, `gradeByTerm` — the arithmetic of one pair and of one order |
+| `benchmarks/src/containment-term-study.ts`  | `readTerm`, `sweepTerm`, `termVerdict` — the cross-fitted reading, four arms, the reach census                          |
+| `benchmarks/src/containment-term-report.ts` | the argument parser and the report, on the gate's layout so the two read as one column set                              |
+| `benchmarks/src/run-containment-term.ts`    | the CLI, exit 3 on an artifact it cannot walk                                                                           |
+| `benchmarks/src/containment-replay.ts`      | a FIFTH arm, `graded`, so every arm is walked by one implementation                                                     |
 
 `containment-residual.ts` gained `countObservations`: the term fits on the fusion order's own adjacencies and the
 gate fits on a sweep's, and a second corpus walk with its own counting loop would have been free to disagree with
@@ -1285,11 +1284,11 @@ a step bounds which pairs can move at all.**
 
 Every case whose published head changed is bucketed by the rank the promoted candidate held in the fusion order:
 
-| λ | rank 2 | rank 3 | rank 4 | rank 5 |
-| --- | --- | --- | --- | --- |
-| 0.25 | **+2 / −0** (100 %) | +0 / −1 (0 %) | — | — |
-| 1 | **+4 / −0** (100 %) | +2 / −5 (29 %) | +0 / −2 (0 %) | +0 / −3 (0 %) |
-| 4 | +11 / −3 (79 %) | +17 / −7 (71 %) | +0 / −11 (0 %) | +0 / −9 (0 %) |
+| λ    | rank 2              | rank 3          | rank 4         | rank 5        |
+| ---- | ------------------- | --------------- | -------------- | ------------- |
+| 0.25 | **+2 / −0** (100 %) | +0 / −1 (0 %)   | —              | —             |
+| 1    | **+4 / −0** (100 %) | +2 / −5 (29 %)  | +0 / −2 (0 %)  | +0 / −3 (0 %) |
+| 4    | +11 / −3 (79 %)     | +17 / −7 (71 %) | +0 / −11 (0 %) | +0 / −9 (0 %) |
 
 **Ranks 4 and 5 are 0 for 20 at every λ.** Rank 2 is perfect at λ = 1 and still 79 % at four times it. The term's
 precision is not a property of the residual; it is a property of the distance.
@@ -1297,17 +1296,17 @@ precision is not a property of the residual; it is a property of the distance.
 And the losers are not a scatter — they are one class of node. At λ = 1 all ten are the same mechanism, and the
 edges that paid them are the corpus's most coupled:
 
-| case | truth | promoted | edge that paid it | φ |
-| --- | --- | --- | --- | --- |
-| `ts1-ts-basic-service-request-replace-method-hz96t6` | `ts-basic-service` | `ts-route-plan-service` | `ts-travel-plan → ts-route-plan` | 0.839 |
-| `ts1-ts-basic-service-response-replace-code-5pdcrx` | `ts-basic-service` | `ts-travel2-service` | `ts-travel-plan → ts-travel2` | 0.753 |
-| `ts1-ts-route-service-latency-vhk7dz` | `ts-route-service` | `ts-basic-service` | `ts-travel → ts-basic` | **1.000** |
-| `ts2-mysql-delay-d427wn` | `ts-route-service` | `ts-basic-service` | `ts-travel → ts-basic` | **1.000** |
-| `ts3-ts-seat-service-request-delay-79xhc2` | `ts-seat-service` | `ts-travel-service` | `ts-travel-plan → ts-travel` | 0.749 |
+| case                                                 | truth              | promoted                | edge that paid it                | φ         |
+| ---------------------------------------------------- | ------------------ | ----------------------- | -------------------------------- | --------- |
+| `ts1-ts-basic-service-request-replace-method-hz96t6` | `ts-basic-service` | `ts-route-plan-service` | `ts-travel-plan → ts-route-plan` | 0.839     |
+| `ts1-ts-basic-service-response-replace-code-5pdcrx`  | `ts-basic-service` | `ts-travel2-service`    | `ts-travel-plan → ts-travel2`    | 0.753     |
+| `ts1-ts-route-service-latency-vhk7dz`                | `ts-route-service` | `ts-basic-service`      | `ts-travel → ts-basic`           | **1.000** |
+| `ts2-mysql-delay-d427wn`                             | `ts-route-service` | `ts-basic-service`      | `ts-travel → ts-basic`           | **1.000** |
+| `ts3-ts-seat-service-request-delay-79xhc2`           | `ts-seat-service`  | `ts-travel-service`     | `ts-travel-plan → ts-travel`     | 0.749     |
 
 `ts-basic-service` and `ts-travel-service` are the corpus's downstream hubs, and they carry **φ = 1.000**: they
 co-move with their callers in every observation. That is not an accident of the statistic — it is what containment
-*is*. A caller's latency contains its callee's, so a callee moves whenever its caller does, and the node with the
+_is_. A caller's latency contains its callee's, so a callee moves whenever its caller does, and the node with the
 most callers has the most reasons to move. **The term pays most to the node that co-moves most, and the node that
 co-moves most is the furthest downstream.** §15.9 measured this once, as three cases on one edge; a global spend
 makes it the dominant failure mode.
@@ -1321,27 +1320,27 @@ measurement of a **constrained move whose constraint happened to match the stati
 Two consequences, and the second is the uncomfortable one:
 
 - **The AUC of 0.8611 (§14.7) measures a discrimination that no global spend can convert.** Ranking gains against
-  losses by ρ says the statistic knows which pairs are real; it says nothing about which *candidates* those pairs
+  losses by ρ says the statistic knows which pairs are real; it says nothing about which _candidates_ those pairs
   are about, and a term is asked the second question.
 - **The `+27 / −3` is not evidence that a better statistic would do better.** It is evidence that the step's
   structure — a licence on one edge, spent on that edge's own adjacency — is doing most of the work. Anything
-  proposed to replace the step has to be measured against *that*, and this arm is the first measurement that says
+  proposed to replace the step has to be measured against _that_, and this arm is the first measurement that says
   so out loud.
 
 ### 17.8 The sweep, whole, and its ratio
 
-| λ | Top@1 | ± vs fusion | moved |
-| --- | ---: | --- | ---: |
-| 0.25 | 1 142 | +2 / −1 | 13 |
-| 0.5 | 1 139 | +4 / −6 | 32 |
-| 1 | 1 137 | +6 / −10 | 55 |
-| 2 | 1 141 | +18 / −18 | 98 |
-| 4 | 1 139 | +28 / −30 | 139 |
+| λ    | Top@1 | ± vs fusion | moved |
+| ---- | ----: | ----------- | ----: |
+| 0.25 | 1 142 | +2 / −1     |    13 |
+| 0.5  | 1 139 | +4 / −6     |    32 |
+| 1    | 1 137 | +6 / −10    |    55 |
+| 2    | 1 141 | +18 / −18   |    98 |
+| 4    | 1 139 | +28 / −30   |   139 |
 
 The curve is not flat, which rules out the "inert" falsifier, and it is not non-monotone in sign, which rules out
 the "noise" one. It is **one-to-one**. Gains and losses grow together over a 16-fold range: at λ = 4 the arm buys
 28 cases and sells 30. The marginal precision of a further unit of spend is ~50 % at every scale, which is the
-precise sense in which the residual's *marginal* value in this shape is zero — and why the arm is refused not for
+precise sense in which the residual's _marginal_ value in this shape is zero — and why the arm is refused not for
 being below a bar but for having no slope.
 
 ### 17.9 The price is starvation, again
@@ -1359,11 +1358,11 @@ distance where it is precise.** That is a union — invert when the interface fa
 clears the gap at rank 2 — and it can be priced on the same artifact before it is built. It was, as an exploratory
 probe and labelled as one (no pre-registration, so it is a bound and not a reading):
 
-| λ | both fix it | shipped only | term-at-rank-2 only | union Top@1 |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 3 | 12 | 1 | 1 157 |
-| 2 | 4 | 11 | 1 | 1 157 |
-| 4 | 9 | 6 | 2 | 1 158 |
+| λ   | both fix it | shipped only | term-at-rank-2 only | union Top@1 |
+| --- | ----------: | -----------: | ------------------: | ----------: |
+| 1   |           3 |           12 |                   1 |       1 157 |
+| 2   |           4 |           11 |                   1 |       1 157 |
+| 4   |           9 |            6 |                   2 |       1 158 |
 
 Over the 279 cases the fusion misses, the residual restricted to its only reliable distance adds **one** case at
 λ = 1 and two at λ = 4, against the shipped arm's fifteen. The union clears 1 156 by one case, and the cost of
@@ -1374,7 +1373,7 @@ one-case return.
 So the honest reading is not "build the union". It is: **the residual axis is exhausted.** As a gate it loses the
 argument (§15.9); as a term it has no slope (§17.8); restricted to where it is precise it adds one case (§17.10).
 The 18 cases §15.9 called headroom are real and are not reachable from this axis: they need a term that is
-*evidence about the candidate*, not a weight on the edge, which is what H6 was hoped to be and is not.
+_evidence about the candidate_, not a weight on the edge, which is what H6 was hoped to be and is not.
 
 ### 17.11 The debts this does not pay
 
@@ -1389,11 +1388,11 @@ The 18 cases §15.9 called headroom are real and are not reachable from this axi
 
 ## 18. The pass reading every channel (iteration 299) — the rule held fixed, the measurement swapped
 
-§17 closed the residual axis and named what the next arm had to be: a quantity that is *evidence about the
-candidate*. Every containment arm before this one priced the **rule** — the interface record (§12), the residual as
+§17 closed the residual axis and named what the next arm had to be: a quantity that is _evidence about the
+candidate_. Every containment arm before this one priced the **rule** — the interface record (§12), the residual as
 a requirement (§15.9), the residual as a term (§17) — while §289 named the other ceiling in one sentence: the pass
 reads `latencyExcursions`, one channel family. Nothing had swapped the measurement while the rule stood still,
-because the pass takes a plain `ReadonlyMap<ServiceId, number>` and the swap needed a second map *in the artifact*
+because the pass takes a plain `ReadonlyMap<ServiceId, number>` and the swap needed a second map _in the artifact_
 before the arm could be walked at all.
 
 ### 18.1 The quantity
@@ -1412,9 +1411,9 @@ Three properties, and each is a decision rather than a detail:
 - **Per candidate.** The pass compares two numbers; this is one of them. No relation is invented that the case
   does not carry, which is exactly what §17.8 said the residual could not manage.
 - **Dimensionless.** Nats, so one channel's milliseconds and another's byte counts share an axis — the reason the
-  profile adopted a *counting* estimator in the first place (`pruning/fault-free-profile.ts`).
+  profile adopted a _counting_ estimator in the first place (`pruning/fault-free-profile.ts`).
 - **Zero, not absent, for a measured-clean window.** The pass requires both sides to be measured; a candidate whose
-  channel set was read and stayed inside its bands is a measurement of *no* excursion, while a candidate the
+  channel set was read and stayed inside its bands is a measurement of _no_ excursion, while a candidate the
   profile cannot speak about is an absence. Substituting one for the other is the move `latencyExcursions` refuses
   and this module refuses identically.
 
@@ -1455,7 +1454,7 @@ row whose chain carries no surprise map.
 ### 18.5 The debts this does not pay
 
 - **One channel set, one null.** The price of a fire is the corpus's rate for that channel; nothing here says the
-  rate is stable across the corpus's fault types, and a channel that fires rarely *because* its service is rarely
+  rate is stable across the corpus's fault types, and a channel that fires rarely _because_ its service is rarely
   the source is a confound this arm cannot separate from evidence.
 - **The margin is still zero and still underived.** The two numbers are on the same axis now, which is what makes a
   strict comparison exact, but the pass still has no error bar on either side.
@@ -1510,9 +1509,9 @@ further out, and the record's refusal was **correct**, because no call on that e
 
 Those two halves are the same absence read two ways:
 
-- the case recorded failed calls *somewhere*, and this edge is not among them. A call passed between these two and
+- the case recorded failed calls _somewhere_, and this edge is not among them. A call passed between these two and
   completed. That is evidence the failure did not travel over it. It is a **veto**.
-- the case recorded no failed call *at all*. The record is silent about the case, which is a fact about the
+- the case recorded no failed call _at all_. The record is silent about the case, which is a fact about the
   recording and says nothing about this pair. Treating it as a veto is what discards the eighteen.
 
 The shipped rule cannot tell them apart, at no cost, because it never needs to: under a rule that requires the
@@ -1570,7 +1569,7 @@ on this axis is read against the number of cases it is spending rather than agai
 ### 19.5 The debts this does not pay
 
 - **The silence is one bit.** A case with no record anywhere is treated as uniformly informative about nothing.
-  There is no reading of *why* it is silent — a fault that corrupts a response code generates errors its callers
+  There is no reading of _why_ it is silent — a fault that corrupts a response code generates errors its callers
   log, and a fault that corrupts a method may generate none — and that difference is exactly the `ReplaceCode` /
   `ReplaceMethod` mass §301 identified.
 - **One prior, one threshold, still underived.** The residual's threshold is `0`, which is a statement that any
@@ -1595,7 +1594,7 @@ inverts **242**. A relaxation cannot be stricter, so the walk was not the walk.
 
 It was not. `inspectContainmentOrder` consulted `prior` after the record check, so a pair the record **licensed**
 was then asked whether its two ends co-move. That is the correlation statistic sitting on top of the causal one —
-precisely the conjunction §299 refused when it priced the residual as a *replacement*, reintroduced in a narrower
+precisely the conjunction §299 refused when it priced the residual as a _replacement_, reintroduced in a narrower
 scope where it looked like diligence. The condition is now `prior !== undefined && !licensed`.
 
 Two failures of the test suite let it through, and both are worth recording because they are the same failure:
@@ -1634,13 +1633,13 @@ callee below it. The silence was never the constraint. **The measurement was.**
 
 So the axis closes on a number rather than a verdict:
 
-| population | cases |
-| --- | ---: |
-| fusion misses (1 422 − 1 141) | 281 |
-| … with the accepted answer at position 1 of the recorded order | 43 |
-| … whose pair the rule can physically qualify | **21** |
-| … the shipped pass converts | **15** |
-| … any other arm on this axis converts | **0** (the veto's 6 candidates are refused because the case's record exists and does not include the edge) |
+| population                                                     |                                                                                                      cases |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------: |
+| fusion misses (1 422 − 1 141)                                  |                                                                                                        281 |
+| … with the accepted answer at position 1 of the recorded order |                                                                                                         43 |
+| … whose pair the rule can physically qualify                   |                                                                                                     **21** |
+| … the shipped pass converts                                    |                                                                                                     **15** |
+| … any other arm on this axis converts                          | **0** (the veto's 6 candidates are refused because the case's record exists and does not include the edge) |
 
 Twenty-one is the ceiling of every arm on this axis, shipped or not, and it is a property of the sweep's geometry
 rather than of any statistic. The shipped pass already converts **71 %** of it. The remaining six are exactly the
@@ -1652,7 +1651,7 @@ here that a rule can reach.
 
 `inverted=117` is the veto walk's own census. **The shipped walk's census was never printed** — the H2 arm printed
 the gate's, H7 the surprise's, H8 the veto's, and the control every one of them is read against had no line. §301
-quoted `242` for it, and that number was a *derivation* (the gate's 198 plus the 44 pairs the residual stopped)
+quoted `242` for it, and that number was a _derivation_ (the gate's 198 plus the 44 pairs the residual stopped)
 rather than a reading, valid only if the two walks shared a cascade — which they do not, because inverting one pair
 changes every adjacency below it. A control with no census of its own is the reason a claim about it could not be
 checked.
@@ -1733,3 +1732,104 @@ command line carries.** The fault-free profile is the first input of this projec
 rather than as a flag, and the artifact had a rule for flags that did not extend to it. The rule is now stated
 where the exclusion is made (`fse26-run-config.ts`), and the digest is the mechanism: an input you cannot
 serialise into the record, you still identify in it.
+
+## 21. The bar the corpus outgrew (iteration 449)
+
+Two runs of the same 1 422-case corpus, seventeen days apart, printed two verdicts for the same no-op arm.
+
+```
+  run 44113097089 (iteration 300)              run 46275532424 (2026-11-29)
+  arm=shipped   top1=1156 +15/-0               arm=shipped   top1=1192 +21/-0
+  arm=veto      top1=1156 +15/-0               arm=veto      top1=1192 +21/-0
+  H8-veto: FAIL — Top@1 1156 does not          H8-veto: PASS — Top@1 1192 > 1156
+    exceed the shipped 1156                      at +21 / −0
+```
+
+The arm did not change between those two lines. **The engine did**: it went from 1 156 to 1 192 correct answers,
+and every one of the 36 extra cases fell to the shipped walk, not to the veto. The veto is a distinct
+configuration — its census differs from the shipped walk's on 202 pairs — and it still converts exactly the same
+15 cases §19.7 counted. So the second line is not a weaker result. It is the same result, read against a bar the
+corpus had already cleared.
+
+### 21.1 The mechanism: one repair applied to one arm of five
+
+`STANDING_CRITERION` pins `shippedTop1: 1_156`. That number is not a rule; it is _the shipped arm's Top@1 on the
+archive the pre-registration was written against_, and the clause it serves says the arm must **exceed the shipped
+arm**. Iteration 402 noticed the difference and added `gateBar`, which raises the level clause to whichever is
+higher — the record or this corpus's own shipped arm. It was wired into `gateVerdict` and into nothing else.
+
+Four other arms read the same bar. On the 2026-11-29 artifact:
+
+| arm                | own Top@1 | shipped Top@1 | bar it was judged by | verdict           |
+| ------------------ | --------: | ------------: | -------------------: | ----------------- |
+| H2 gate (`prior`)  |     1 185 |         1 192 |            **1 192** | FAIL, `+14 < 15`  |
+| H6 term (`graded`) |     1 170 |         1 192 |                1 156 | FAIL, `25 losses` |
+| H7 surprise        |     1 191 |         1 192 |                1 156 | FAIL, `6 losses`  |
+| H8 veto            |     1 192 |         1 192 |                1 156 | **PASS**          |
+
+Three of the four failed anyway — on the movement clauses, not on the level — so the defect cost one verdict, and
+it cost it on the only arm that had no movement at all. That is the shape to notice: **a bar that is wrong in the
+permissive direction is invisible until an arm does nothing**, because an arm that moves also changes the two
+numbers that decide it.
+
+Recomputed from the same recorded arm scores — no re-run, because the verdict is a pure function of them — the
+second line now reads:
+
+```
+  criterion: gains>=15 losses<=0 top1>1192 (raised from the recorded 1156 to this corpus's own arm)
+  H8-veto: FAIL — Top@1 1192 does not exceed the shipped 1192
+```
+
+### 21.2 The second half: `gains` is measured against `fusion`, not against `shipped`
+
+Every arm's `gains`/`losses` count the cases where it is right and the **no-pass baseline** is wrong. For the
+shipped arm that is the only sensible reading — it _is_ the baseline's delta. For every other arm it means an arm
+that reproduces the shipped walk reports the shipped walk's own numbers, and `judgeArm`'s failure sentence quotes
+them back: _"Top@1 1192 > 1156 at +21 / −0"_. A reader has to hold two arm lines side by side to see that the 21
+is not the veto's.
+
+This document does not change that arithmetic — the pre-registration is in terms of gains over the baseline, and a
+re-registration to "over shipped" would be a different experiment. What changes is that the level clause can no
+longer be satisfied by a number the corpus supplies for free, so `+21 / −0` beside a 1 192 arm that equals the
+shipped 1 192 now fails on the level, where it belongs.
+
+### 21.3 What changed
+
+| thing                        | before                                       | after                                                                          |
+| ---------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `gateBar`'s parameter        | `GateReading` — the gate's type only         | `CorpusArms`: `{ arms: { shipped: { top1 } } }`                                |
+| verdicts bound to the corpus | 1 of 5                                       | **5 of 5**                                                                     |
+| the criterion line           | four reports printed `criterion.shippedTop1` | `formatGateCriterion` — one owner, prints the **bound** bar and its provenance |
+| a verdict's parameter        | the whole reading                            | `Pick<…>` of the four fields it reads                                          |
+
+`CorpusArms` is the reason this was possible at all. The four arms each own a different reading type, and the only
+field they share with the gate is `arms.shipped.top1`; demanding a full `GateReading` would have forced every arm
+to fabricate the gate's census fields. The narrow type is not tidiness — it is the difference between a repair that
+can be applied four more times and one that cannot.
+
+The `Pick<>` parameter types follow from the same idea. A verdict reads `cases`, `replayable`, `disagreements` (plus
+one arm-specific count) and `arms`; nothing else. Handing it the report's reading would let a verdict be judged on a
+census from one run and scores from another, and the verdict would have no way to say so.
+
+### 21.4 The falsification
+
+`benchmarks/__tests__/containment-bar-binding.test.ts` asserts the relation rather than the number:
+
+- an arm that reproduces the shipped walk **fails**, for each of the four arms, on a corpus whose shipped arm is
+  above the record;
+- an arm one case **above** the shipped walk passes — the bar moved, it did not close;
+- an arm that gains five and loses one still fails, so the movement clauses survive the level repair;
+- `gateBar` leaves the criterion untouched at or below the record and raises only the level clause above it;
+- `formatGateCriterion` prints `(recorded)` or the raised sentence, so no report can print a bar its verdict did
+  not use.
+
+### 21.5 What this does not claim
+
+- **Not that the veto is worthless.** Its ceiling work stands: 15 of the 21 cases any arm on this axis can
+  convert, at zero losses, on both artifacts. What is refuted is a _pass_, which was never the veto's claim to
+  make.
+- **Not that the pre-registration was wrong.** It was written against an archive; the corpus has since improved by
+  36 cases under the same code. A fixed absolute floor cannot distinguish "the arm added cases" from "the engine
+  added cases", and the fix is to bind the floor, not to re-register it.
+- **Not that the other three arms were misjudged.** They failed on losses, which no bar can supply. The repair
+  changes what they would have been judged against, not what they concluded.

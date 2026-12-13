@@ -10,7 +10,7 @@
  * @module benchmarks/containment-term-report
  */
 
-import { STANDING_CRITERION, type GateCriterion } from './containment-gate.js';
+import { STANDING_CRITERION, formatGateCriterion, type GateCriterion } from './containment-gate.js';
 import { termVerdict, type TermReading } from './containment-term-study.js';
 
 /** What the command line asked for. */
@@ -159,8 +159,13 @@ export function formatTermSweep(
       `    lambda=${String(reading.lambda).padEnd(5)} top1=${reading.arms.graded.top1} ${signed(reading)} moved=${reading.moved} ${verdict}`,
     );
   }
-  lines.push(
-    `  criterion: gains>=${criterion.gains} losses<=${criterion.losses} top1>${criterion.shippedTop1}`,
-  );
+  // The sweep prints one bar for every λ, and it is the corpus's: the arms in a sweep share a shipped walk, so a
+  // bar that moved between rows would be reading one population against two floors. An empty sweep has no bar to
+  // print, and a defaulted zero would print `top1>0` — a floor no corpus can fail, printed for a population that
+  // does not exist.
+  const [first] = readings;
+  if (first === undefined)
+    throw new Error('formatTermSweep: a sweep with no lambda has no bar to print');
+  lines.push(formatGateCriterion(first, criterion));
   return lines;
 }
