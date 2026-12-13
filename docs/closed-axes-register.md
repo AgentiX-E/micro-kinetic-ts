@@ -9374,13 +9374,13 @@ duration against status. This iteration tested it, and the test failed for a rea
 
 ### 329.1 The census: 87 families, 4 336 262 records, zero status-like
 
-| reading                      | value                                                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
-| label families               | **87**                                                                                                    |
-| series records               | **4 336 262**                                                                                             |
-| families matching a status   | **0**                                                                                                     |
-| the only error-shaped family | `http.response.error_rate` (42 695 records), classified **symptom**                                        |
-| HTTP latency families        | `http.server.request.duration` 42 714, `.max` 39 935, `http.client.request.duration.max` 18 510            |
+| reading                      | value                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| label families               | **87**                                                                                          |
+| series records               | **4 336 262**                                                                                   |
+| families matching a status   | **0**                                                                                           |
+| the only error-shaped family | `http.response.error_rate` (42 695 records), classified **symptom**                             |
+| HTTP latency families        | `http.server.request.duration` 42 714, `.max` 39 935, `http.client.request.duration.max` 18 510 |
 
 The duration/status split is therefore **not available as a new column**. What is available is a channel this corpus
 already publishes, which turns the axis from "return when the data arrives" into "the evidence is insufficient here
@@ -9401,23 +9401,23 @@ file from 328 cannot be read as a quiet symptom.
 
 ### 329.3 The conditioned rule is refused, and the separability check let it through
 
-| reading                            |                                          value |
-| ---------------------------------- | ---------------------------------------------: |
-| population at `κ = 750`            |                 **74 reachable / 150 at risk** |
+| reading                              |                                          value |
+| ------------------------------------ | ---------------------------------------------: |
+| population at `κ = 750`              |                 **74 reachable / 150 at risk** |
 | precision at every floor of the grid | **0.750** (3 reachable ∧ condition, 1 at risk) |
-| separable under the registered 0.68 |                                        **YES** |
-| every cell of the 30-cell sweep    |                              **648 / 641 (+3 / −1)** |
-| selected cell, both folds          |                              `κ 30 / φ 0.0001` |
-| held out                           |                          **+3 / −1** — REFUSED |
-| in-sample maximum                  |                         **1 289** (never claimed) |
+| separable under the registered 0.68  |                                        **YES** |
+| every cell of the 30-cell sweep      |                        **648 / 641 (+3 / −1)** |
+| selected cell, both folds            |                              `κ 30 / φ 0.0001` |
+| held out                             |                          **+3 / −1** — REFUSED |
+| in-sample maximum                    |                      **1 289** (never claimed) |
 
 Priced on **both** artifacts — because a refusal that holds on one file is a reading and a refusal that holds on two is
 a statement:
 
-| artifact             | sha256             | its own answers | shipped   | held out  | delta     | in-sample max | verdict |
-| -------------------- | ------------------ | --------------: | --------- | --------- | --------- | ------------: | ------- |
-| run B `45032153035`  | `993e181f67a9565e` | 1 285 (90.37 %) | 644 / 641 | 648 / 640 | **+4 / −1** | 1 288 | REFUSED |
-| run R1 `45040043777` | `572952e8ab856422` | 1 287 (90.51 %) | 645 / 642 | 648 / 641 | **+3 / −1** | 1 289 | REFUSED |
+| artifact             | sha256             | its own answers | shipped   | held out  | delta       | in-sample max | verdict |
+| -------------------- | ------------------ | --------------: | --------- | --------- | ----------- | ------------: | ------- |
+| run B `45032153035`  | `993e181f67a9565e` | 1 285 (90.37 %) | 644 / 641 | 648 / 640 | **+4 / −1** |         1 288 | REFUSED |
+| run R1 `45040043777` | `572952e8ab856422` | 1 287 (90.51 %) | 645 / 642 | 648 / 641 | **+3 / −1** |         1 289 | REFUSED |
 
 Two findings about the instrument, both reusable. **A precision criterion is gameable by a rare condition**: the
 condition here fires on 4 of 224 cases, so 3-to-1 clears 0.68 while meaning nothing — and it reads 0.750 on R1 against
@@ -9430,10 +9430,10 @@ the smallest floor, and the floor coordinate is perfectly flat across all thirty
 Everything above is arithmetic. This is the mechanism, and it is why no bar on this channel can work as a resolver.
 Over the 34 gated `HTTPResponseReplaceCode` cases:
 
-| population      | error rate rises above zero | median rise |
-| --------------- | --------------------------: | ----------: |
-| the **truth**   |                  **34 / 34** |  **9.867 %** |
-| the **answer**  |                   **0 / 34** |          0 % |
+| population     | error rate rises above zero | median rise |
+| -------------- | --------------------------: | ----------: |
+| the **truth**  |                 **34 / 34** | **9.867 %** |
+| the **answer** |                  **0 / 34** |         0 % |
 
 The corpus is not quiet — the **answer** is, and it must be: the gate settled on that service because it was loud in
 another channel, and a deep service that returns no errors is precisely a service whose error rate cannot rise. **A
@@ -9446,11 +9446,11 @@ repair), `HTTPRequestAbort` (1, repair) and `HTTPResponseAbort` (1, repair).
 
 Three diagnostics at ¥0 on artifacts already in hand, three different questions:
 
-| question                                                                                        | reading                                                                                            |
-| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| is the LOUDEST error rate the truth?                                                             | **no** — 12 of 160 on the gated population (7.5 %); the loudest is `loadgenerator` or the dashboard |
-| is the **deepest** rising service, by distance from the entry, the truth?                        | **36 of 39** where the answer is wrong (92.3 %), **1 of 52** where it is right (1.9 %) — precision **0.407** on 91 speaks |
-| is the deepest rising service across the resource **and** symptom channels the truth?            | **no** — 26 / 74 reachable at a 300 bar (35.1 %), and **0 / 74** at a 30 bar                        |
+| question                                                                              | reading                                                                                                                   |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| is the LOUDEST error rate the truth?                                                  | **no** — 12 of 160 on the gated population (7.5 %); the loudest is `loadgenerator` or the dashboard                       |
+| is the **deepest** rising service, by distance from the entry, the truth?             | **36 of 39** where the answer is wrong (92.3 %), **1 of 52** where it is right (1.9 %) — precision **0.407** on 91 speaks |
+| is the deepest rising service across the resource **and** symptom channels the truth? | **no** — 26 / 74 reachable at a 300 bar (35.1 %), and **0 / 74** at a 30 bar                                              |
 
 The error rate rises on the path from the entry down to the source and **stops there**, so the deepest rising service
 is a bound from above on where the source sits. That is a property of the generator and it is the first candidate in
@@ -9463,13 +9463,13 @@ that is defined by already knowing the answer is wrong. 330 pre-registers the qu
 328's log recorded the shipped surface at **644 / 641**; the census log recorded **645 / 642**. A two-case shift in the
 comparison column of a published number is chased to ground rather than waved through:
 
-| check                                                         | reading                                                  |
-| ------------------------------------------------------------- | -------------------------------------------------------- |
-| caused by the new symptom column?                             | **no** — 328's 3-slot profiles padded to five reproduce it byte for byte |
-| does re-resolution move the artifact?                         | **no** — **0 of 1 422** answers move, on **both** artifacts |
-| what does the artifact say its own surface is?                 | `agent Top@1 1285` on B, `1287` on R1, in their own logs  |
-| which runs are these?                                          | 328 priced **run B**, the census priced **run R1** — `327.4` |
-| how wide is that band?                                         | **±2 cases**, measured over three runs                   |
+| check                                          | reading                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------ |
+| caused by the new symptom column?              | **no** — 328's 3-slot profiles padded to five reproduce it byte for byte |
+| does re-resolution move the artifact?          | **no** — **0 of 1 422** answers move, on **both** artifacts              |
+| what does the artifact say its own surface is? | `agent Top@1 1285` on B, `1287` on R1, in their own logs                 |
+| which runs are these?                          | 328 priced **run B**, the census priced **run R1** — `327.4`             |
+| how wide is that band?                         | **±2 cases**, measured over three runs                                   |
 
 Both files were then downloaded and priced: B's sha256 `993e181f67a9565e` reads **644 / 641 = 1 285** and reproduces
 328's sweep **cell for cell** (638/643, 642/642, 644/645, 644/644, 641/644, 640/644, pooled +0/+4, at-risk **153**);
@@ -9486,13 +9486,13 @@ the dispatch; the reachable half is defined by the answer being wrong and the ga
 
 ### 329.7 What ships, and what is closed
 
-| item                                    | state                                                                                  |
-| --------------------------------------- | -------------------------------------------------------------------------------------- |
-| `ENTRY_PRIOR_TRAFFIC_KAPPA`             | `null` — unchanged since 328                                                            |
-| `ENTRY_PRIOR_SYMPTOM_FLOOR`             | `null` — the axis ships disabled, so the rule is byte-for-byte 324–328 behaviour        |
-| surface                                 | **1 286.3 (90.46 %)**, three runs — unchanged                                          |
-| model spend                             | **¥0** — no arm ran; the census dispatch buys no paid arm and the guard was verified    |
-| instrument                              | census, 5-slot profile file, separability check, conditioned sweep, surface reading with digest, re-resolution invariant |
+| item                        | state                                                                                                                    |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `ENTRY_PRIOR_TRAFFIC_KAPPA` | `null` — unchanged since 328                                                                                             |
+| `ENTRY_PRIOR_SYMPTOM_FLOOR` | `null` — the axis ships disabled, so the rule is byte-for-byte 324–328 behaviour                                         |
+| surface                     | **1 286.3 (90.46 %)**, three runs — unchanged                                                                            |
+| model spend                 | **¥0** — no arm ran; the census dispatch buys no paid arm and the guard was verified                                     |
+| instrument                  | census, 5-slot profile file, separability check, conditioned sweep, surface reading with digest, re-resolution invariant |
 
 **Closed**: the axis is refused on both of its readings — the column does not exist as a new column (§329.1) and the
 conditioning that replaces it repairs 3 and breaks 1 against a requirement of 7 per fold (§329.3). The publishable
@@ -9508,26 +9508,26 @@ the axis would have been.
 
 ### 330.1 The population is now triple-confirmed, and that is what makes the refutation clean
 
-| reading at the priced bar (750)   | run R1 (1 287) | run B (1 285) | 328 / 329 recorded |
-| --------------------------------- | -------------: | ------------: | -----------------: |
-| cases the front door addresses    |        **224** |       **227** |           224 / — |
-| … the answer gets wrong           |         **74** |        **74** |                 74 |
-| … the answer gets right           |        **150** |       **153** |            153 / 150 |
-| the rung exists on                |            219 |           222 |                 — |
-| **the rung IS the truth** (wrong) |          **0** |         **0** |  329's instrument read 36 of 39 |
+| reading at the priced bar (750)   | run R1 (1 287) | run B (1 285) |             328 / 329 recorded |
+| --------------------------------- | -------------: | ------------: | -----------------------------: |
+| cases the front door addresses    |        **224** |       **227** |                        224 / — |
+| … the answer gets wrong           |         **74** |        **74** |                             74 |
+| … the answer gets right           |        **150** |       **153** |                      153 / 150 |
+| the rung exists on                |            219 |           222 |                              — |
+| **the rung IS the truth** (wrong) |          **0** |         **0** | 329's instrument read 36 of 39 |
 
 Three instruments, three dispatches, one population. **The population was never the disagreement; the rule always
 was**, and that is now a measured statement rather than a hope.
 
 ### 330.2 The predictions, and the one that held while damning the rule
 
-| prediction                                        | predicted      | read (R1 / B)                  | verdict |
-| ------------------------------------------------- | -------------- | ------------------------------ | ------- |
-| P1 the rung is the truth where the answer is wrong | ≥ 30 / 39      | **0 / 74** and 0 / 74          | **FALSIFIED** |
-| P2 the law silences it where the answer is right   | ≤ 10 breaks    | **104 / 106 breaks**           | **FALSIFIED** |
-| P3 it fires where the answer is wrong              | ≥ 15           | **60 / 60**                    | **MET** |
-| P4 held out ≥ +7 on each fold                      | +7 / +7        | **−55 / −49** and −57 / −49    | **FALSIFIED** |
-| P5 the relation beats the randomised control       | control ≤ 0    | rule **−55 / −49**, control **−41 / −39** → difference **−24** | **FALSIFIED, inverted** |
+| prediction                                         | predicted   | read (R1 / B)                                                  | verdict                 |
+| -------------------------------------------------- | ----------- | -------------------------------------------------------------- | ----------------------- |
+| P1 the rung is the truth where the answer is wrong | ≥ 30 / 39   | **0 / 74** and 0 / 74                                          | **FALSIFIED**           |
+| P2 the law silences it where the answer is right   | ≤ 10 breaks | **104 / 106 breaks**                                           | **FALSIFIED**           |
+| P3 it fires where the answer is wrong              | ≥ 15        | **60 / 60**                                                    | **MET**                 |
+| P4 held out ≥ +7 on each fold                      | +7 / +7     | **−55 / −49** and −57 / −49                                    | **FALSIFIED**           |
+| P5 the relation beats the randomised control       | control ≤ 0 | rule **−55 / −49**, control **−41 / −39** → difference **−24** | **FALSIFIED, inverted** |
 
 P3 held and it is the reason the axis dies: the bound does fire on 60 of 74 wrong answers, and it is wrong about where
 to send them **60 times out of 60**.
@@ -9543,10 +9543,10 @@ member is the one node the answer can least plausibly be an ancestor of.
 
 ### 330.4 The reach reading, and why it is reported rather than hidden
 
-| population                                   | fires | repairs | breaks |  delta |
-| -------------------------------------------- | ----: | ------: | -----: | -----: |
-| the front door's population (`addressed`)     |   164 |       0 |    104 | −55/−49 |
-| every case, premise or not (`all`)            |   878 |       9 |    779 | −386/−384 |
+| population                                | fires | repairs | breaks |     delta |
+| ----------------------------------------- | ----: | ------: | -----: | --------: |
+| the front door's population (`addressed`) |   164 |       0 |    104 |   −55/−49 |
+| every case, premise or not (`all`)        |   878 |       9 |    779 | −386/−384 |
 
 The relation is not a whole-corpus statement either. The premise does not create the harm; it bounds it to 224 cases,
 which is the difference between an axis that fails and an axis that destroys the surface.
@@ -9575,10 +9575,10 @@ depth is a property of the case, not of our answer: the call graph is in `contai
 
 | depth | cases | correct | misses |   share |
 | ----: | ----: | ------: | -----: | ------: |
-|     0 |   186 |     120 |     66 |  64.52 % |
-|     1 |   707 |     665 |     42 |  94.06 % |
-|     2 |   517 |     491 |     26 |  94.97 % |
-|     3 |    12 |      11 |      1 |  91.67 % |
+|     0 |   186 |     120 |     66 | 64.52 % |
+|     1 |   707 |     665 |     42 | 94.06 % |
+|     2 |   517 |     491 |     26 | 94.97 % |
+|     3 |    12 |      11 |      1 | 91.67 % |
 
 The slice the ¥40–80 was reserved for holds **one miss**, i.e. `0.07 pp` of the surface. The instrument now exists so
 the number cannot be re-proposed from memory: `benchmarks/src/causal-depth-slice.ts` (14 tests,
@@ -9587,8 +9587,8 @@ the number cannot be re-proposed from memory: `benchmarks/src/causal-depth-slice
 **What the join returns instead is the axis worth buying, and it is also ¥0.** The 66 misses at depth 0 are all
 injections on the entry itself, and their answers split by arm with no ambiguity at all:
 
-| answered by | correct | cases | share |
-| ----------- | ------: | ----: | ----: |
+| answered by | correct | cases |  share |
+| ----------- | ------: | ----: | -----: |
 | `entry`     |      69 |    69 |  100 % |
 | `interface` |      39 |    39 |  100 % |
 | `prior`     |       9 |    35 | 25.7 % |
@@ -9609,16 +9609,16 @@ Full audit: `docs/cost-audit-334-335.md`.
 
 ## 331 The head-precedence rule: a loud head is what a conduit looks like (iteration 331)
 
-Pre-registered in `docs-repository:preregistration-331.md` and priced at **¥0** on both artifacts. The rule — *a
-resolver may not take an answer away from a head that is itself loud* — was refuted on its mechanism, not on its
+Pre-registered in `docs-repository:preregistration-331.md` and priced at **¥0** on both artifacts. The rule — _a
+resolver may not take an answer away from a head that is itself loud_ — was refuted on its mechanism, not on its
 margin, and the refutation is a proof rather than a measurement.
 
-| reading | prediction | run R1 (`572952e8ab856422`, 1 287) | run B (`993e181f67a9565e`, 1 285) |
-| ------- | ---------- | ---------------------------------: | -------------------------------: |
-| P1: of the wrong overrides, the head is loud at κ=300 | ≥ 8 of 10 | **1** | **0** |
-| P2: of the right overrides, the head is loud at κ=300 | ≤ 20 % | **37.2 %** (81/218) | 36.7 % (80/218) |
-| P3: held-out gain | ≥ +7 each fold | −13 / −4, best cell on the grid corner | −14 / −6 |
-| P4: model answers touched | 0 | **0** | 0 |
+| reading                                               | prediction     |     run R1 (`572952e8ab856422`, 1 287) | run B (`993e181f67a9565e`, 1 285) |
+| ----------------------------------------------------- | -------------- | -------------------------------------: | --------------------------------: |
+| P1: of the wrong overrides, the head is loud at κ=300 | ≥ 8 of 10      |                                  **1** |                             **0** |
+| P2: of the right overrides, the head is loud at κ=300 | ≤ 20 %         |                    **37.2 %** (81/218) |                   36.7 % (80/218) |
+| P3: held-out gain                                     | ≥ +7 each fold | −13 / −4, best cell on the grid corner |                          −14 / −6 |
+| P4: model answers touched                             | 0              |                                  **0** |                                 0 |
 
 ### 331.1 Why it cannot fire, in one sentence and then in numbers
 
@@ -9634,7 +9634,7 @@ definition.
 
 `ts4-ts-inside-payment-service-stress-gc2kcm`: head `ts-inside-payment-service` at departure **5 596**, `priorSurprise`
 5 596, `rawAnswer` `ts-order-service` at departure **250** — and the front door renamed **the model's** answer, not the
-head. The resolver's premise is applied to *the last answer in the chain*, which is the model's whenever the model
+head. The resolver's premise is applied to _the last answer in the chain_, which is the model's whenever the model
 spoke; the guard was pointed at a service the resolver never examined. A rule that polices this rename must be stated
 over the answer the resolver is about to replace. That is pre-registered as 332 and is not a re-reading of this one.
 
@@ -9655,20 +9655,20 @@ the reading existed; priced at **¥0** on both artifacts.
 > **When the only failing boundary of a case is the door's inbound edge, the answer is the door** — no child of the
 > door reports an error, no measured edge below the door failed, and requests failed on the way in by more than 50.
 
-| reading | prediction | run R1 (`572952e8ab856422`, 1 287) | run B (`993e181f67a9565e`, 1 285) |
-| ------- | ---------- | ---------------------------------: | -------------------------------: |
-| chosen cell, both folds | interior | **50 / 50** | **50 / 50** |
-| held-out gain, fold 0 / fold 1 | ≥ +7 each | **+10 / +11** | **+9 / +11** |
-| precision at the chosen cell | ≥ 0.75 | **0.800** | **0.763** |
-| firings outside the population | 0 | **0** | **0** |
-| whole-corpus delta | — | **+21** → 1 308 (**91.98 %**) | **+20** → 1 305 (91.77 %) |
+| reading                        | prediction | run R1 (`572952e8ab856422`, 1 287) | run B (`993e181f67a9565e`, 1 285) |
+| ------------------------------ | ---------- | ---------------------------------: | --------------------------------: |
+| chosen cell, both folds        | interior   |                        **50 / 50** |                       **50 / 50** |
+| held-out gain, fold 0 / fold 1 | ≥ +7 each  |                      **+10 / +11** |                      **+9 / +11** |
+| precision at the chosen cell   | ≥ 0.75     |                          **0.800** |                         **0.763** |
+| firings outside the population | 0          |                              **0** |                             **0** |
+| whole-corpus delta             | —          |      **+21** → 1 308 (**91.98 %**) |         **+20** → 1 305 (91.77 %) |
 
 ### 332.1 The population, which is the larger finding
 
-| | cases | already right | door is the truth | rule fires |
-| - | ----: | ------------: | ----------------: | ---------: |
-| nothing below the door fails (`entryChildErrors = 0`, `belowFails = false`) | **318** | 231 | **145** | 58 |
-| everything else | 1 104 | 1 056 | — | 0 |
+|                                                                             |   cases | already right | door is the truth | rule fires |
+| --------------------------------------------------------------------------- | ------: | ------------: | ----------------: | ---------: |
+| nothing below the door fails (`entryChildErrors = 0`, `belowFails = false`) | **318** |           231 |           **145** |         58 |
+| everything else                                                             |   1 104 |         1 056 |                 — |          0 |
 
 The premise **alone** loses 86 cases (64 repairs against 150 breaks, precision 0.30): it cannot tell a door-self fault
 from a **leaf fault the request path never exercised** — `ts-consign-service`, `ts-cancel-service`,
@@ -9681,9 +9681,9 @@ because the rest of the system is still working through it), and the conduit tes
 
 ### 332.2 Why this is not the coefficient §320 refused
 
-§320.4 refused every form of *"make the entry point's own numbers louder"*, and for a measured reason: the entry sits
-18–45 metric ranks below the winner, a log-space gap of 0.18–0.45 against a term bounded by 0.005 — *"a tie-break
-bounded by one step cannot close a thirty-rank gap."* This rule does not touch the score, does not promote the entry in
+§320.4 refused every form of _"make the entry point's own numbers louder"_, and for a measured reason: the entry sits
+18–45 metric ranks below the winner, a log-space gap of 0.18–0.45 against a term bounded by 0.005 — _"a tie-break
+bounded by one step cannot close a thirty-rank gap."_ This rule does not touch the score, does not promote the entry in
 any ranking, and does not read the entry's numbers; it reads the case's **failure boundary** and overrides the answer
 of every channel when the failure provably never crossed the door. The two statements are compatible, which is why
 §320 could be right and this can still pay.
@@ -9712,13 +9712,13 @@ reading, with the five buckets, the residual and the falsifiers, is `cost-audit-
 > **A surface whose changed rows are named by the case, and whose unchanged rows run the same program on the same
 > input, is replayed rather than re-dispatched.**
 
-| bucket | R1 | B | does producing this answer read a model? |
-| ------ | -: | -: | ---------------------------------------- |
-| repaired (moved to the door, wrong before) | 28 | 29 | no |
-| broken (moved to the door, right before) | 7 | 9 | no |
-| moved to a door that is not the truth | 2 | 0 | no |
-| moved inside a multi-service truth set | 0 | 0 | no |
-| untouched (the paid answer stands) | **1 385** | **1 384** | already paid for |
+| bucket                                     |        R1 |         B | does producing this answer read a model? |
+| ------------------------------------------ | --------: | --------: | ---------------------------------------- |
+| repaired (moved to the door, wrong before) |        28 |        29 | no                                       |
+| broken (moved to the door, right before)   |         7 |         9 | no                                       |
+| moved to a door that is not the truth      |         2 |         0 | no                                       |
+| moved inside a multi-service truth set     |         0 |         0 | no                                       |
+| untouched (the paid answer stands)         | **1 385** | **1 384** | already paid for                         |
 
 ### 333.1 What makes the 37 rows free
 
@@ -9749,7 +9749,7 @@ Process-level evidence is **¥2.94** if a venue requires full transcripts, and z
 
 ### 333.5 A counting correction in the runner's table
 
-The per-bar table counted *"the paid answer was wrong"* as a repair, which credits the two rows moved to a door that is
+The per-bar table counted _"the paid answer was wrong"_ as a repair, which credits the two rows moved to a door that is
 not the truth with a gain they did not earn — 30/7 at bar 50 where the instrument reads 28/7. The table now reads
 `replaySurface`, so the table and the surface line cannot disagree. The register's **+21** was always right: it came
 from the instrument, and the table was the only place the wrong count appeared.
@@ -9763,13 +9763,13 @@ The queue behind 91.98 % had two items — the retrieval block (74 cases whose t
 resolver-scope question. Both were read at **¥0**, and the reading split the misses into four populations that every
 earlier plan had averaged into one number. The full reading is `retrieval-block-334.md`.
 
-| class | cases | what a budget would buy |
-| ----- | ----: | ----------------------- |
-| hit | 1 287 | — |
-| lost at the rank one | 20 | precedence |
-| seen but lost (truth in the seed) | 41 | reasoning |
-| **retrieval block (truth never shown)** | **74** | **breadth** |
-| absent (truth not a candidate) | **0** | pool |
+| class                                   |  cases | what a budget would buy |
+| --------------------------------------- | -----: | ----------------------- |
+| hit                                     |  1 287 | —                       |
+| lost at the rank one                    |     20 | precedence              |
+| seen but lost (truth in the seed)       |     41 | reasoning               |
+| **retrieval block (truth never shown)** | **74** | **breadth**             |
+| absent (truth not a candidate)          |  **0** | pool                    |
 
 **Zero absent** closes the pool direction outright: the engine's candidate set is complete on this corpus. Breadth
 buys visibility and nothing else — width 5 / 10 / 22 / 44 makes 61 / 75 / 99 / 135 misses visible — and the two bars a
@@ -9777,10 +9777,10 @@ deployed pipeline could read are both refuted here.
 
 ### 335.1 Two refutations
 
-* **The engine's own indecision does not identify a block.** The gap between its first two candidates reaches the
+- **The engine's own indecision does not identify a block.** The gap between its first two candidates reaches the
   block at precision 0.115–0.170 (§`retrieval-block-334.md` §3); a widening rule keyed on it would spend most of its
   tokens on hits.
-* **No single term ranks the block.** Its truth is stronger on `stability` in 64 of 74 cases and on `temporal` in
+- **No single term ranks the block.** Its truth is stronger on `stability` in 64 of 74 cases and on `temporal` in
   43 of 65 — a source against a conduit — but ranking by either term localises 5.4 % and 6.8 % of the block. A
   difference of means is not a decision rule, and this is the third time this register has measured the distinction.
 
@@ -9810,11 +9810,11 @@ that is not a function of the scores, and the two orders disagree on **83 of 1 4
 closed here at **¥0**, and the rule ships: **1 308 → 1 328 / 1 422 (91.98 % → 93.39 %)**, held out **+10 / +10** at
 precision **1.000 / 1.000** on both artifacts. The full reading is `engine-certainty-336.md`.
 
-| closure | how it was closed | what it cost |
-| ------- | ----------------- | ------------ |
-| the pair | the margin is `score(published[0]) − score(published[1])`, so a negative margin is a real configuration rather than a corrupt row | ¥0 |
-| the column | `per-case.ndjson` gains `top1Score` / `top2Score`, and a local engine re-run reproduces the shipped order on **1 422 of 1 422** cases | ¥0 (15 m 56 s, no endpoint) |
-| the two sources | `worst \\|score − Σ w·slope\\| = 0.000e+0` over **69 688** candidates, so the dump's score IS the engine's `finalScore` | ¥0 |
+| closure         | how it was closed                                                                                                                     | what it cost                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| the pair        | the margin is `score(published[0]) − score(published[1])`, so a negative margin is a real configuration rather than a corrupt row     | ¥0                          |
+| the column      | `per-case.ndjson` gains `top1Score` / `top2Score`, and a local engine re-run reproduces the shipped order on **1 422 of 1 422** cases | ¥0 (15 m 56 s, no endpoint) |
+| the two sources | `worst \\                                                                                                                             | score − Σ w·slope\\         | = 0.000e+0`over **69 688** candidates, so the dump's score IS the engine's`finalScore` | ¥0  |
 
 **It ships inside `applyResolver`, applied last**, with `ENGINE_CERTAINTY_MARGIN = 1.5` as both the product switch and
 the ablation switch (`null` restores 335 byte for byte) and `engineMargin` recorded on every arm row so an artifact can
@@ -9840,12 +9840,12 @@ that could have bought them. The full reading, with the digests of the four inpu
 
 ### 337.1 The ledger, read from the artifact rather than from a configuration
 
-| class | cases | channel split (model / prior / interface / entry) |
-| ----- | ----: | ------------------------------------------------ |
-| engine-was-right | 9 | 6 / — / — / 3 |
-| seen-not-taken | 37 | 17 / 19 / — / 1 |
-| breadth | 48 | 28 / 19 / — / 1 |
-| absent | 0 | — |
+| class            | cases | channel split (model / prior / interface / entry) |
+| ---------------- | ----: | ------------------------------------------------- |
+| engine-was-right |     9 | 6 / — / — / 3                                     |
+| seen-not-taken   |    37 | 17 / 19 / — / 1                                   |
+| breadth          |    48 | 28 / 19 / — / 1                                   |
+| absent           |     0 | —                                                 |
 
 The boundaries are the engine's own `truthRank` — its rank among **all** candidates — so rank 1 is precedence, 2–5 is
 reasoning, 6 and beyond is breadth, and an unranked truth is a pool failure. **Absent is zero again**, on a better
@@ -9859,12 +9859,12 @@ number the next plan has to be written against.
 
 ### 337.3 Four promotion scopings, four negative prices
 
-| rule | fires | repairs | breaks | delta | precision |
-| ---- | ----: | ------: | -----: | ----: | --------: |
-| model agrees with the engine → publish the engine | 62 | 1 | 59 | −58 | 0.017 |
-| engine over the model's channel | 78 | 6 | 60 | −54 | 0.091 |
-| engine over any channel | 205 | 9 | 181 | −172 | 0.047 |
-| engine over a quiet answer | 83 | 1 | 77 | −76 | 0.013 |
+| rule                                              | fires | repairs | breaks | delta | precision |
+| ------------------------------------------------- | ----: | ------: | -----: | ----: | --------: |
+| model agrees with the engine → publish the engine |    62 |       1 |     59 |   −58 |     0.017 |
+| engine over the model's channel                   |    78 |       6 |     60 |   −54 |     0.091 |
+| engine over any channel                           |   205 |       9 |    181 |  −172 |     0.047 |
+| engine over a quiet answer                        |    83 |       1 |     77 |   −76 |     0.013 |
 
 The engine alone is right on **1 156** and the pipeline on **1 328**: the channels earn **+172** by moving away from the
 engine, and the nine residues are that trade's price. This is the fourth precedence family refused (§331 loudness, §332
@@ -9895,17 +9895,17 @@ runs CIE's theorem against our pool. Full reading: `term-marginal-338.md`.
 ### 338.1 The ledger: two terms carry 541 of 1 073 decisions, eleven are inert
 
 `benchmarks/src/term-marginal.ts` (33 tests, coverage 100 / 100 / 100 / 100) removes one term from every sum, re-orders
-every pool and reports the change in Top-1, with the count of *ties* the removal created printed beside it.
+every pool and reports the change in Top-1, with the count of _ties_ the removal created printed beside it.
 
-| term | marginal | ties | role |
-| ---- | -------: | ---: | ---- |
-| `log` (binary evidence) | **−341** | 6 | load-bearing |
-| `podState` (8.0, 100 % precision on 294 cases) | **−200** | 2 | load-bearing |
-| `selfAnomalyLog1p` (the kinetic onset term) | **+5** | **60** | **tie-maker** |
-| `lat` | −58 | 2 | load-bearing |
-| `failedEdge` | −42 | 0 | load-bearing |
-| `dualFamily`, `stability`, `pool` | 0 | 0–2 | decorative |
-| six terms at weight 0 and five never measured | 0 | 0 | inert |
+| term                                           | marginal |   ties | role          |
+| ---------------------------------------------- | -------: | -----: | ------------- |
+| `log` (binary evidence)                        | **−341** |      6 | load-bearing  |
+| `podState` (8.0, 100 % precision on 294 cases) | **−200** |      2 | load-bearing  |
+| `selfAnomalyLog1p` (the kinetic onset term)    |   **+5** | **60** | **tie-maker** |
+| `lat`                                          |      −58 |      2 | load-bearing  |
+| `failedEdge`                                   |      −42 |      0 | load-bearing  |
+| `dualFamily`, `stability`, `pool`              |        0 |    0–2 | decorative    |
+| six terms at weight 0 and five never measured  |        0 |      0 | inert         |
 
 Two readings are new and both are uncomfortable.
 
@@ -9913,7 +9913,7 @@ Two readings are new and both are uncomfortable.
    the top, and the tie is settled by the pool's arrival order — the engine's published order. Its whole range is
    `log1p(1) = 0.6931`, smaller than a single binary `log` bonus (`1.0`) and one ninth of a `podState` bonus (`8.0`).
 2. **Where the deviation is the only thing in the pool, it does not identify the root.** Partitioning the corpus by
-   whether *any* candidate carries a non-zero evidence term: **1 072 / 1 368 (78.36 %)** where something was observed,
+   whether _any_ candidate carries a non-zero evidence term: **1 072 / 1 368 (78.36 %)** where something was observed,
    **1 / 54 (1.85 %)** where only the deviation was. The partition is structural — drawn on the pool, not on the
    winner — so it is not a function of the outcome it explains.
 
@@ -9928,7 +9928,7 @@ new module on real data; like §336's `NaN`, it was in the instrument and not in
 
 ### 338.3 The sum's order is not the engine's order, and the register must say which it quotes
 
-Two relational passes reorder the list *after* scoring, so the engine publishes **1 156** correct first choices while
+Two relational passes reorder the list _after_ scoring, so the engine publishes **1 156** correct first choices while
 the written sum's maximum is right on **1 073** — **83** cases of difference. Every marginal above is a property of
 the sum. The runner prints both numbers with the count of disagreements on the same line, so neither can be quoted as
 the other.
@@ -9938,19 +9938,19 @@ the other.
 Three modes of the conjunction (minimum of the normalised axes, product of the normalised axes, raw product) were
 measured under **four specifications of the external axis**, all printed by `run-conjunctive.ts` from the same dump:
 
-| external axis | normMin | normProduct | product |
-| ------------- | ------: | ----------: | ------: |
-| the eight external channels, shipped weights | 800 | 800 | 800 |
-| the same eight, at their measured values | **492** | 499 | 499 |
-| propagated failure only (`rise`, `temporal`, `collision`) | 193 | 199 | 199 |
-| downstream `rise` only | 190 | 201 | 201 |
+| external axis                                             | normMin | normProduct | product |
+| --------------------------------------------------------- | ------: | ----------: | ------: |
+| the eight external channels, shipped weights              |     800 |         800 |     800 |
+| the same eight, at their measured values                  | **492** |         499 |     499 |
+| propagated failure only (`rise`, `temporal`, `collision`) |     193 |         199 |     199 |
+| downstream `rise` only                                    |     190 |         201 |     201 |
 
 Additive reference: 1 073. Refused under every specification, on every mode and on both folds.
 
 The structural reason is the finding worth keeping: **the external axis carries weight `0` in the shipped vector on
 this corpus.** Six propagation terms are inert (§338.1), so the axis reduces to `lat` (14.5 % of candidates) and
 `failedEdge` (5.6 %); the conjunction then ranks the 15 % that carry it and discards the rest. Rebuilding the axis from
-the *unweighted* values does not help, and not because it stays sparse — **53 893 of 69 688** candidates carry a
+the _unweighted_ values does not help, and not because it stays sparse — **53 893 of 69 688** candidates carry a
 positive external deviation once the values are read. The trend across the four specifications is monotone in how much
 of the external axis the conjunction is handed (800 → 492 → 193 → 190), which is the opposite of what a theorem about
 that axis predicts. Separately, adding `rise`, `temporal` or `collision` to the additive score at any non-zero weight
@@ -9975,17 +9975,17 @@ see. **Axes this opens.** None from CIE; the next opening is elsewhere.
 Nine local runs (¥0, no endpoint, ~16 min each) moved one weight and re-ran the whole corpus. The baseline reproduces
 the published artifact **byte for byte** (`sha256 da336800ec7c0ce1…`), so every delta is the flag's.
 
-| configuration | Top@1 | delta | repairs / breaks |
-| ------------- | ----: | ----: | ---------------: |
-| shipped | **1 156** | — | — |
-| `--self-anomaly-weight 0.5` | **1 159** | **+3** | 5 / 2 |
-| `--self-anomaly-weight 0` | 1 158 | +2 | 16 / 14 |
-| `--pod-state-weight 4` | 1 155 | −1 | 0 / 1 |
-| `--dual-family-weight 0 --stability-weight 0` | 1 156 | 0 | 6 / 6 |
-| `--log-weight 2` | 1 148 | −8 | 4 / 12 |
-| `--self-anomaly-weight 2` | 1 119 | −37 | 0 / 37 |
-| `--failed-edge-weight 0` | 1 110 | −46 | 0 / 46 |
-| `--lat-weight 0` | 1 086 | −70 | 3 / 73 |
+| configuration                                 |     Top@1 |  delta | repairs / breaks |
+| --------------------------------------------- | --------: | -----: | ---------------: |
+| shipped                                       | **1 156** |      — |                — |
+| `--self-anomaly-weight 0.5`                   | **1 159** | **+3** |            5 / 2 |
+| `--self-anomaly-weight 0`                     |     1 158 |     +2 |          16 / 14 |
+| `--pod-state-weight 4`                        |     1 155 |     −1 |            0 / 1 |
+| `--dual-family-weight 0 --stability-weight 0` |     1 156 |      0 |            6 / 6 |
+| `--log-weight 2`                              |     1 148 |     −8 |           4 / 12 |
+| `--self-anomaly-weight 2`                     |     1 119 |    −37 |           0 / 37 |
+| `--failed-edge-weight 0`                      |     1 110 |    −46 |           0 / 46 |
+| `--lat-weight 0`                              |     1 086 |    −70 |           3 / 73 |
 
 `lat` and `failedEdge` lose cases in one direction only (3/73 and 0/46): a term whose removal is near-pure loss is
 doing work no other term does — the opposite of what a marginal over the sum said about `lat`, and the defect §338.2
@@ -10004,7 +10004,7 @@ reproduction commands. This entry is the register's summary of it, not a substit
 
 The register carried the closest competitor — DeCoR / RICE-CM, `DOI 10.1186/s13677-026-01009-x`, which **assumes a
 known fault-onset time** and is therefore the one external method whose premise matches `detectMADOnset` — behind the
-sentence *"its metric is Avg@5, ours is Acc@1, so the numbers are not comparable directly"*. That sentence was wrong.
+sentence _"its metric is Avg@5, ours is Acc@1, so the numbers are not comparable directly"_. That sentence was wrong.
 `Avg@5` is `(1/k) Σ_{j=1..k} AC@j` by its own abbreviations table, every term is an indicator on one integer, and the
 census this repository writes after every RCAEval run carries that integer (`truthRank`) and the pool it was ranked in
 (`pool`). The gap was a missing **column**, not a missing population, and `benchmarks/src/cutoff-accuracy.ts` supplies
@@ -10013,18 +10013,18 @@ it as a module (`37` tests, `100/100/100/100`) rather than as a paragraph.
 **The nine cells** (census of run `45314745837` at `9588dda4`, digests `62dd882e…` / `b126a462…` / `3118005c…`,
 byte-identical to the previous full run's):
 
-| cell | n | AC@1 | AC@3 | AC@5 | Avg@5 | floor |
-| ---- | -: | ---: | ---: | ---: | ----: | ----: |
-| RE1:OnlineBoutique | 125 | 90.4 % | 96.0 % | 100 % | 96.2 % | 56.5 % |
-| RE1:SockShop | 123 | 96.7 % | 100 % | 100 % | 99.0 % | 30.3 % |
-| RE1:TrainTicket | 125 | 90.4 % | 96.8 % | 99.2 % | 95.7 % | 4.7 % |
-| RE2:OnlineBoutique | 87 | 96.6 % | 97.7 % | 100 % | 98.2 % | 39.5 % |
-| RE2:SockShop | 89 | 100 % | 100 % | 100 % | 100 % | 25.7 % |
-| RE2:TrainTicket | 90 | 84.4 % | 87.8 % | 90.0 % | 88.0 % | 4.4 % |
-| RE3:OnlineBoutique | 27 | 96.3 % | 96.3 % | 96.3 % | 96.3 % | 34.6 % |
-| RE3:SockShop | 30 | 80.0 % | 93.3 % | 93.3 % | 89.3 % | 23.4 % |
-| RE3:TrainTicket | 30 | 73.3 % | 83.3 % | 86.7 % | 81.3 % | 4.4 % |
-| **pooled** | 726 | 91.7 % | 95.9 % | 97.7 % | **95.4 %** | 26.5 % |
+| cell               |   n |   AC@1 |   AC@3 |   AC@5 |      Avg@5 |  floor |
+| ------------------ | --: | -----: | -----: | -----: | ---------: | -----: |
+| RE1:OnlineBoutique | 125 | 90.4 % | 96.0 % |  100 % |     96.2 % | 56.5 % |
+| RE1:SockShop       | 123 | 96.7 % |  100 % |  100 % |     99.0 % | 30.3 % |
+| RE1:TrainTicket    | 125 | 90.4 % | 96.8 % | 99.2 % |     95.7 % |  4.7 % |
+| RE2:OnlineBoutique |  87 | 96.6 % | 97.7 % |  100 % |     98.2 % | 39.5 % |
+| RE2:SockShop       |  89 |  100 % |  100 % |  100 % |      100 % | 25.7 % |
+| RE2:TrainTicket    |  90 | 84.4 % | 87.8 % | 90.0 % |     88.0 % |  4.4 % |
+| RE3:OnlineBoutique |  27 | 96.3 % | 96.3 % | 96.3 % |     96.3 % | 34.6 % |
+| RE3:SockShop       |  30 | 80.0 % | 93.3 % | 93.3 % |     89.3 % | 23.4 % |
+| RE3:TrainTicket    |  30 | 73.3 % | 83.3 % | 86.7 % |     81.3 % |  4.4 % |
+| **pooled**         | 726 | 91.7 % | 95.9 % | 97.7 % | **95.4 %** | 26.5 % |
 
 `abs` is zero on all nine cells: every miss on this corpus is a **depth** miss, which is the shape the 1 422-case
 ledger prices as breadth.
@@ -10054,8 +10054,8 @@ artifact the two columns agree to the case on every cell (`passes 0`), which is 
 `truthRank` is a position in the published order — and the `+83` reordering stays visible only on the 1 422-case
 surface, whose dump keeps the sum's order beside the published one.
 
-**Axes this closes.** One, and it is a hedge rather than a hypothesis: *"`Avg@5` competitors cannot be compared with
-this system"* is closed — the protocol is now identical and the comparison is a command. **Axes this opens.** Two, both
+**Axes this closes.** One, and it is a hedge rather than a hypothesis: _"`Avg@5` competitors cannot be compared with
+this system"_ is closed — the protocol is now identical and the comparison is a command. **Axes this opens.** Two, both
 priced: **RICE-CM as a method** (the protocol is comparable, the four components are not reproduced — a build, not a
 reading), and **`AC@3` on TrainTicket** (`4.2 pp` pooled between the first and third cut, `10 pp` on
 `RE3:TrainTicket`), which is headroom a scoring change can reach without widening the presentation.
@@ -10066,7 +10066,7 @@ reports that on microservice benchmarks retrieval is "nearly solved (98–100 %)
 nine cells, measured by a different instrument. Two consequences: the remaining ceiling is a **reranker** question and
 no candidate-construction change can move `AC@1`; and their largest published effect (`+7 … +18`) is a **hand-written**
 description, not the derived brief arm T already measured at `+1` (`1 166` vs `1 165`). The open item is therefore not
-"run the system-description arm" but "settle whether *purpose* is derivable from this corpus", at ¥0.
+"run the system-description arm" but "settle whether _purpose_ is derivable from this corpus", at ¥0.
 
 ## 340 The queue's last two 「¥21」 items were never ¥21: a weight is a local run and a join (iteration 340)
 
@@ -10085,8 +10085,8 @@ and the price of a width is zero by construction.
 withheld the weight because "the arm's answers were produced from the shipped engine, so the published 1 328 cannot be
 verified without a dispatch". The arm does not read the engine's ranking, and three places say so in the same words —
 `benchmarks/src/query-agent.ts`'s module doc, this register at §327.2's neighbourhood (the `docs/closed-axes-register`
-line quoted in 3067's vicinity), and `docs/free-investigation.md:156`: *"Seeding is a SEPARATE arm and is off here, so
-the free arm means free."* Its artifact agrees: five retrieval tools over the case's own telemetry, with `engineRank`
+line quoted in 3067's vicinity), and `docs/free-investigation.md:156`: _"Seeding is a SEPARATE arm and is off here, so
+the free arm means free."_ Its artifact agrees: five retrieval tools over the case's own telemetry, with `engineRank`
 written BESIDE the answer as a comparison rather than read by the loop. A weight cannot move an answer the weight never
 entered, so the published surface is a **join** — two artifacts that change with the weight (`per-case`, `terms`) onto
 two that do not (`answers`, corpus walk).
@@ -10119,11 +10119,11 @@ how much of the corpus it could see, or a reading becomes a claim about a popula
 and the same corpus walk, with the guard census reporting `evaluated on 1422 / 1422 cases, margin measured on every
 one` on both sides:
 
-| surface | shipped | `--self-anomaly-weight 0.5` | delta | repairs / breaks |
-| ------- | ------: | --------------------------: | ----: | ---------------: |
-| arm answers | 1 287 | 1 287 | +0 | 0 / 0 |
-| + first hop | 1 308 | 1 308 | +0 | 0 / 0 |
-| **shipped (with the guard)** | **1 328 (93.39 %)** | **1 328 (93.39 %)** | **+0** | **0 / 0** |
+| surface                      |             shipped | `--self-anomaly-weight 0.5` |  delta | repairs / breaks |
+| ---------------------------- | ------------------: | --------------------------: | -----: | ---------------: |
+| arm answers                  |               1 287 |                       1 287 |     +0 |            0 / 0 |
+| + first hop                  |               1 308 |                       1 308 |     +0 |            0 / 0 |
+| **shipped (with the guard)** | **1 328 (93.39 %)** |         **1 328 (93.39 %)** | **+0** |        **0 / 0** |
 
 The engine moved `+5 / −2 = +3`, and the case-by-case cross-reference names where each movement went: **four of the
 five repairs and both breaks are MASKED** — a case the arm already answers correctly cannot be repaired again, because
@@ -10170,13 +10170,13 @@ $ jq -r .seeded /tmp/art328/query-agent.ndjson | sort | uniq -c
    1422 false
 ```
 
-— so `SEED_WIDTH` is a width an *experiment* would set and the class names describe the **pipeline's** reach. Measured
+— so `SEED_WIDTH` is a width an _experiment_ would set and the class names describe the **pipeline's** reach. Measured
 against the arm's own `calls` column instead: **of the 94 shipped misses, 74 (78.72 %) never queried the causal service
 at all**; 20 queried it and still missed. On the arm's own answers the same split is 102 / 135 (75.56 %). Against the
 corpus the first is **5.20 pp**, the second **1.41 pp** — so the reasoning residue the queue carried as "37 cases,
 ≈¥21" is 20 cases, and the largest remaining block was not in the queue at all.
 
-Four facts make those 74 a *reach* population rather than a hard one, and each is a file, not an opinion: the culprit is
+Four facts make those 74 a _reach_ population rather than a hard one, and each is a file, not an opinion: the culprit is
 a key of the case's own `metrics` map **and** an endpoint of its own `traceEdges` in **all 74** (51 of 74 also carry log
 lines for it); the arm stops with **4.99** of its **ten** tool calls spent and **1.888** distinct services queried, in a
 corpus that carries ~50 services a case; in **40** of the 74 the culprit's id is already somewhere in the recorded
@@ -10231,7 +10231,7 @@ side: ours has no SOP at all and still looks in the wrong place, because a budge
 CARE-PO (`arXiv:2611.12125`) finds 82.8 % of agent trajectories carrying a removable call and 68.0 % of calls
 removable. **Corrected in 342:** this entry first read that as "the unspent half of our budget is the normal state of
 the art", and the arm has no unspent half — six rounds execute five calls and the artifact carries 4.99 of them. What
-CARE-PO prices here is not slack but *choice*: if most calls are removable, then which five are spent IS the policy,
+CARE-PO prices here is not slack but _choice_: if most calls are removable, then which five are spent IS the policy,
 and a schedule is the cheapest way to change it. SRE-1
 (ResolveAI, 18 Nov 2026) puts a process-scored competitor in production: 38.8 % single / 71 % five-run ensemble pass on
 49 live cases at −37 % cost against the strongest frontier model, over 400+ tools and a citation-bearing causal chain —
@@ -10240,33 +10240,33 @@ a column this corpus still cannot score.
 **342 — the schedule is not the seed, and the budget the arm spends is five.** Two corrections and one instrument; the
 full record is `schedule-not-seed-342.md`, and the withdrawal it supersedes is noted in `arm-reach-341.md`.
 
-*The budget.* `DEFAULT_QUERY_BUDGET` states `maxRounds: 6, maxToolCalls: 10`, and the second number never binds: the
+_The budget._ `DEFAULT_QUERY_BUDGET` states `maxRounds: 6, maxToolCalls: 10`, and the second number never binds: the
 loop's last turn is answer-only, so **five** calls are executable and the shipped artifact carries 4.99 of them
 (`jq -r .toolCalls` → `1 416 × 5, 6 × 4`). The 341 entry's "4.99 of ten, half unspent" is wrong and is withdrawn; the
 zero-cost width of a schedule is therefore **five**, not ten. `usableCallsOf(budget) = min(maxToolCalls, maxRounds − 1)`
 is the one place that arithmetic lives, and a test pins it to the loop's own `forcing` condition.
 
-*The mechanism.* 341's mystery — a seeded prompt losing to a free arm (§318) — is not a mystery once the two objects are
+_The mechanism._ 341's mystery — a seeded prompt losing to a free arm (§318) — is not a mystery once the two objects are
 separated: a **seed** prints the order, which invites re-ranking a prior (priced at chance, `z = −9.26` over 5 335
 claims), while a **schedule** keeps the order in the harness and serves one service per call. The arm's own artifact
 says which the model responds to: the 20 misses that queried the culprit had it at engine **median position 2** and the
 74 that did not at **9**, on 1.888 distinct services out of five calls — the model looks where the engine points and
 stops after fewer than two services.
 
-*The two prices.* `TOOL next` plus `--schedule none|engine` ship the route; `run-schedule-reading.ts` prices it on
+_The two prices._ `TOOL next` plus `--schedule none|engine` ship the route; `run-schedule-reading.ts` prices it on
 artifacts already paid for. At the authorised five calls the ceiling is **29 of the 74 (2.04 pp)** and the point
 estimate, at the 98.33 % conversion measured on the 1 198 investigations that did query the culprit, is **2.01 pp**; at
 ten calls (`--max-rounds 11`, 2× model calls, ≈ ¥0.029/case) it is **40 (2.81 pp)** and **2.77 pp**. Two widths, two
 prices, one flag apart — the 341 number was the second one quoted as if it were free.
 
-*The second axis.* The same corpus's `Retrieval@5` split by the arm's own record is **99.25 %** on the population it
+_The second axis._ The same corpus's `Retrieval@5` split by the arm's own record is **99.25 %** on the population it
 investigated and **26.79 %** on the population it did not (`reach-decomposition.ts`, `--split-at 5`), so DecompRCA v2's
 "retrieval nearly solved (98–100 %)" is one split of two and the pooled 87.83 % averages a solved problem with an
 unsolved one. `Retrieval@1` inside the queried split is 88.23 % against 7.14 % outside it, which is the mechanism: the
 arm looks where the engine points, so the misses it never investigated are the ones the engine ranked third to fifth —
 exactly the slots a five-call schedule adds.
 
-*The instrument.* `benchmarks/src/investigation-schedule.ts`, 36 tests, `100/100/100/100`, plus
+_The instrument._ `benchmarks/src/investigation-schedule.ts`, 36 tests, `100/100/100/100`, plus
 `query-agent-schedule.test.ts` over the directive and the loop: three disjoint miss populations (`queriedMisses +
 unqueriedMisses + unrecordedMisses = misses`), `null` for a truth the pool never held rather than "infinitely far", and
 a test that fails if the ceiling is ever printed as the estimate. `formatConversion`'s `cases === 0` guard was removed
@@ -10288,7 +10288,7 @@ schedule had already been refuted (it had not — a seed had).
 
 ## 343 The shortlist inside the fleet read, and the census that makes an arm readable (iteration 343)
 
-*The correction 342b's own artifact forced.* `TRACE_CHARS = 2 000` is a record of the END of an investigation, and
+_The correction 342b's own artifact forced._ `TRACE_CHARS = 2 000` is a record of the END of an investigation, and
 **532 of 532** rows in both arms of the 342b sample begin `[earlier results elided]`, keeping **4.11** of 5 executed
 directives (free arm **4.05** on the same ids). So a per-tool table computed from a `trace` is a table of the tail:
 `TOOL fleet` and `TOOL services` are **0.000 in both arms** — they are the calls an investigation makes FIRST, and the
@@ -10298,18 +10298,18 @@ next` is a statement about the last four calls, since a `next` issued first is i
 is the tail's composition — `TOOL logs` **73.7 % → 25.2 %**, `TOOL edges` **60.5 % → 97.4 %**, both arms eliding the same
 number of blocks — and every outcome column (184 vs 266, retention 52.26 %).
 
-*The instrument.* `QueryOutcome.tools` / `QueryOutcome.nextServed`, written into the artifact as row fields and printed
+_The instrument._ `QueryOutcome.tools` / `QueryOutcome.nextServed`, written into the artifact as row fields and printed
 by the job log as a `census:` line, count directives **as they run**, so neither a 2 000-character cap nor elision can
 reach them; a refused tool is counted because a refused tool is still what the arm reached for. Ten tests in
 `query-agent-shortlist.test.ts` were written before the code, plus one wiring test for `query_fleet_order`.
 
-*The arm.* `--fleet-order none|engine` prints the pipeline's own first `PIPELINE_LINES = 5` candidates **inside `TOOL
+_The arm._ `--fleet-order none|engine` prints the pipeline's own first `PIPELINE_LINES = 5` candidates **inside `TOOL
 fleet`**, names only, after the two surprise sections. It is neither a seed nor a schedule: the instruction is
 byte-identical to the published one (asserted in a test), no call is spent, no round is added, and no prompt token is
 charged. That property is the whole design — 342b's −43 pp came from four appended prompt lines whose advertised tool was
 never demonstrably called, so the next intervention changes what an investigation can SEE and not what it is TOLD.
 
-*Pre-registered before the artifact exists, and refused by its own measurement* (run **45437298998**, the same 532 ids
+_Pre-registered before the artifact exists, and refused by its own measurement_ (run **45437298998**, the same 532 ids
 as 342b, ¥7.17): **H1 passes** — `TOOL fleet` is called in **532 / 532** cases, 1.00 per case, so 342b's 0.5 % fleet
 figure was elision and nothing else; **H2 fails** — agent Top@1 **209** against the free arm's **414** (−205 cases,
 **−38.53 pp**) and against the bar of 425; **H3 fails, and is the veto** — **160 / 266 = 60.15 %** of the engine's
@@ -10317,14 +10317,14 @@ correct answers retained; **H4 passes and sizes the 342b defect** — the tail a
 tools called LAST (`logs` 44.2 % both, `services` 0 % both) and understates the ones called FIRST (`fleet` 0.0 % →
 **100 %**, `failed` 69.9 % → 95.1 %, `metric` 79.3 % → 100 %).
 
-*The mechanism is substitution, measured on the answers.* On the 266 cases the engine has right, the arm answers its
+_The mechanism is substitution, measured on the answers._ On the 266 cases the engine has right, the arm answers its
 rank 1 in **158** cases against the free arm's **261**, and answers a **sibling of the printed five** in **44**
 instead of 1 — 140 siblings over the whole sample against 64. The section does not make the model follow the engine; it
 makes it **choose from** the engine, and its choice is worse than either ranker: fewer distinct services investigated
 (1.615 against 1.895), less agreement (37.2 % of answers are the engine's rank 1, against 67.5 %), and 39.29 % against
 77.82 %. Two rankings in one context, and the model reconciles them into a third that is the worst of the three.
 
-*Three presentations, three losses.* Seed (§318, printed in the prompt) **81.08 %** against the free arm's 93.39 %;
+_Three presentations, three losses._ Seed (§318, printed in the prompt) **81.08 %** against the free arm's 93.39 %;
 schedule (342b, one name per call) **52.26 %** retention; shortlist (this, a five-name section in `TOOL fleet`)
 **60.15 %**. Full record: `fleet-shortlist-343.md`. **Closed:** "show the arm the engine's order" in all three known
 forms — the text-free form, which should have been the strongest, is refused hardest on retention. **Open:** raising
@@ -10333,13 +10333,13 @@ run because every dispatch went to a presentation.
 
 ## 344 Early convergence priced: 40 % of the shortlist's loss, and a conversion rate read on the wrong stratum (iteration 344)
 
-*The question 343 left asserted.* 343 named **substitution** as the mechanism of its −38.53 pp and did not price it.
+_The question 343 left asserted._ 343 named **substitution** as the mechanism of its −38.53 pp and did not price it.
 The same 532 paired ids, at ¥0, split by (is the engine right) × (did the investigation query the culprit) × (is the
 answer correct): **414 − 209 = 205** decomposes into **−107** (engine hits, queried: the free arm queries the culprit in
 246 of 266, the shortlist arm in 161 — **85 fewer per-service queries**, which is the whole of `distinct` 1.895 → 1.615),
 **+6** (engine hits, did not query), **−3** (engine misses, queried) and **−101** (engine misses, did not query).
 
-*Convergence is the smaller half, and the shape of the other half rules out every budget knob.* The `−107` block is worth
+_Convergence is the smaller half, and the shape of the other half rules out every budget knob._ The `−107` block is worth
 at most **83 cases (40 %)** at the free arm's 98.0 % conversion — 74 (36 %) under an independent reweighting, so the two
 estimates bracket it at **36–40 %**. The `−101` block is not convergence at all: on the engine's MISSES neither arm
 queries the culprit (48 vs 43 of 266), and with **no** query the free arm still answers **115 / 218 = 52.8 %** while the
@@ -10349,14 +10349,14 @@ this block, because the block is where the arm did NOT act** — so the "log evi
 different premise rather than on a weight: iteration 345 appends the service's first `ERROR`/`FATAL` offset and count to
 each `TOOL metric` line (`docs/onset-channel-345.md`), which is the one thing the block can plausibly be short of.
 
-*341's reach ceiling was overstated by a fifth.* The published **98.33 %** conversion is the **hits** stratum's number:
+_341's reach ceiling was overstated by a fifth._ The published **98.33 %** conversion is the **hits** stratum's number:
 on a hit the culprit IS the engine's rank 1, so "queried the culprit" and "agreed with the engine" are one event, and the
 hits supply 246 of the 294 culprits the rate is computed over (83.7 %). Reach cases are **misses** by definition, and the
 misses stratum converts at **79.2 %**. Restated where the ceiling applies: **1.61 pp** at width 5 and **2.23 pp** at width
 10, not 2.01 and 2.77. Second time this programme used a blended rate on a stratified question, and the first time the
 blend was caught before a dispatch rather than after one.
 
-*What ships.* Two guards, written before the code they fence. `benchmarks/__tests__/engine-order-surface.test.ts` —
+_What ships._ Two guards, written before the code they fence. `benchmarks/__tests__/engine-order-surface.test.ts` —
 `ENGINE_ORDER_SURFACES` names the **two** surfaces through which the engine's order may enter a model's context
 (`schedule`, `shortlist`), each call site carries an `ENGINE-ORDER SURFACE:` fence, the count of `scheduleNames(` uses
 must equal the list's length, and an arm carrying neither prints nothing from the order. A fourth presentation now fails
@@ -10365,7 +10365,7 @@ in the suite on the day it is written. `benchmarks/__tests__/budget-surface.test
 empty string, and **no `packages/*/src` file knows the vocabulary** (`maxToolCalls`, `transcriptChars`, `usableCallsOf`,
 `QUERY_BUDGET`). The round ceiling is a measurement knob and this is what "evaluation side only" means to the build.
 
-*Withdrawn.* 342b's v2 prompt (the one that no longer claims ten calls) is **not** dispatched. It repairs wording, and
+_Withdrawn._ 342b's v2 prompt (the one that no longer claims ten calls) is **not** dispatched. It repairs wording, and
 the presentation it repairs retains 52.26 % of the engine's correct answers — a 47-point deficit that no sentence about
 how many calls exist can close. Keeping it as a pending arm would re-open a closed axis on a cosmetic pretext. Full
 record: `early-convergence-344.md`. **Open:** a wider investigation with **no** order shown (`--max-rounds 11`, ¥14,
@@ -10373,38 +10373,38 @@ re-priced here from 2.77 pp to 2.23 pp) — the only arm on this axis never run.
 
 ## 346 A 236-case drift between two days, and three published signs that flip (iteration 346)
 
-*The mistake that found it.* 345 dispatched an arm whose flag never reached the loop — `runQueryAgent` had gained an
+_The mistake that found it._ 345 dispatched an arm whose flag never reached the loop — `runQueryAgent` had gained an
 eleventh parameter and its call site still passed ten — so the run that came back was a **plain free arm**. Its artifact
 says so: `err=` appears in **0 of 532** transcripts.
 
-*What that arm measured.* On the same 532 ids as every arm since 342b: free **414** (11-23 09:21), schedule **184**
+_What that arm measured._ On the same 532 ids as every arm since 342b: free **414** (11-23 09:21), schedule **184**
 (11-24 14:27), shortlist **209** (11-24 16:27), free **178** (11-24 23:36). The first and last are the same arm, and
 McNemar on the paired cases gives **245 discordant one way and 9 the other (Δ −236, p < 0.001)**. Same prompt (fenced by
 a test), same corpus (same `converterDigest`), same 532 ids. Nothing in a row recorded which day it was from.
 
-*The signs, re-read against the same day's control.* shortlist **209 vs 178 = +31 (+5.8 pp, 16 vs 47, p < 0.001)**;
+_The signs, re-read against the same day's control._ shortlist **209 vs 178 = +31 (+5.8 pp, 16 vs 47, p < 0.001)**;
 schedule **184 vs 178 = +6 (15 vs 21, p = 0.405)**; shortlist vs schedule **+25 (11 vs 36, p < 0.001)**. So "three
 presentations, three losses" is **withdrawn**: against a control of the same day, the section inside `TOOL fleet` is the
 only arm in this line with a measured **positive** effect, and the schedule is indistinguishable from free. **Open
 again:** the presentation axis, with its strongest form now the one 343 published as the worst.
 
-*The standing is not comparable.* 1 328 / 1 422 = **93.39 %** is an 11-23 measurement by the arm that scores **33.46 %**
+_The standing is not comparable._ 1 328 / 1 422 = **93.39 %** is an 11-23 measurement by the arm that scores **33.46 %**
 on the 532-case sample today. Unless §5.2 of `model-drift-346.md` fires, no current dispatch can reproduce it, and every
 number in `sota-comparison.md` is a comparison between a measurement and a memory. **Cause: unverified** — the supplier's
 model behind the name, supplier-side routing, or an unfenced change here; the first is the only one invisible to every
 run in this repository, because every run records the model's **name**.
 
-*What ships.* `<artifact>.meta.json` (`startedAt`/`endedAt`/`durationSeconds`/`model`/`budget`/`arms` as one string);
+_What ships._ `<artifact>.meta.json` (`startedAt`/`endedAt`/`durationSeconds`/`model`/`budget`/`arms` as one string);
 `agent-runner-wiring.test.ts`, which asserts the call site and the signature agree on the **count** of arguments and
 reports the missing **name**; and the rule this session earned — **an arm's control is the free arm dispatched in the
 same batch, never the free arm in the file**.
 
-*The repeat, and the level it establishes.* A free arm dispatched at 00:35 on 11-25 returned **170 / 532** against
+_The repeat, and the level it establishes._ A free arm dispatched at 00:35 on 11-25 returned **170 / 532** against
 345's **178** the night before: **Δ −8, McNemar 22 vs 14, p = 0.243** — no difference. Against 11-23's 414 the same arm
 is **Δ −244, 252 vs 8, p < 0.001**. So the drift is a **level around 174 ± 6 today**, not a stable 414 with a bad night,
 and §5.1 of `model-drift-346.md` fires while §5.2 does not.
 
-*The axis, re-read against that level.* shortlist **+39 cases (+7.33 pp, 11 vs 50, p < 0.001)** against the 11-25 control
+_The axis, re-read against that level._ shortlist **+39 cases (+7.33 pp, 11 vs 50, p < 0.001)** against the 11-25 control
 and **+31 (+5.83 pp, 16 vs 47, p < 0.001)** against the 11-24 one; schedule **+14 (p = 0.054)** and **+6 (p = 0.405)**.
 **The section inside `TOOL fleet` is the only intervention in this programme with a measured gain, under both controls.**
 The schedule is positive in sign and significant under neither, which on 532 cases is what a null with a small real
@@ -10416,7 +10416,7 @@ arm dispatched in the same batch.
 
 ### 347 The two files were never the same arm — a 244-case gap that is 186 configurations and 58 instructions
 
-**The reading that ends the drift.** 346 compared two artifacts it called *the free arm*. They ran different harnesses.
+**The reading that ends the drift.** 346 compared two artifacts it called _the free arm_. They ran different harnesses.
 The 2026-11-22 artifact (run `45085062340`, arm 00:26–00:58Z) ran `gate contrast, fallback engine, resolve edge-novel`
 and its own rows say **287 of its 532 sampled cases were answered by something other than the model** — 155 by the
 prior, 71 by the entry-prior rule, 61 by the interface witness. The 2026-11-25 artifact (run `45519251447`) ran all
@@ -10510,8 +10510,8 @@ structure is a token ratio and survives the correction; the money column does no
 ### 349 The model in every artifact is retired, the cache serves nothing, and the price was an estimate
 
 **Four requests of eight tokens, ¥0.001, and three answers.** `GET /v1/models` returns **two** models — `deepseek-flash`
-and `deepseek-v4-pro`. `deepseek-chat` is **not among them**: the alias was retired, and a request for it is *served
-anyway*, by `deepseek-flash`, which the response's own `model` field reports. Every artifact this programme wrote
+and `deepseek-v4-pro`. `deepseek-chat` is **not among them**: the alias was retired, and a request for it is _served
+anyway_, by `deepseek-flash`, which the response's own `model` field reports. Every artifact this programme wrote
 carries the name that was ASKED FOR, so **every one of them names a model that no longer exists**, including the
 93.39 % standing. What that changes is comparability across the retirement date and not the readings: the arm that ran
 ran, and the response named it.
@@ -10557,7 +10557,7 @@ hundredth of a corpus case instead of a day spent reading two files that disagre
 
 ### 351 The floor priced one rule and shipped another, and the correction is a per-case identity (iteration 351)
 
-**One rule priced, another shipped.** `--certainty-floor` was added as the first saving taken *before* the call, and it
+**One rule priced, another shipped.** `--certainty-floor` was added as the first saving taken _before_ the call, and it
 settled a skipped case on `priorTop ?? engine.top1`. The certainty guard — the rule the floor is a pre-call form of —
 settles on `engine.top1`, and `cost-model.skipAt`, the function that decided whether the floor was worth buying,
 credited a skipped case with `engineRight`, the **guard's** answer. So for one iteration this tree priced one rule and
@@ -10567,11 +10567,11 @@ quoted it.
 **Three disagreements, and the third hid the first.** (1) the answer: `priorTop ?? engine.top1` against `engine.top1`;
 (2) the boundary: `margin >= floor` against `engineCertainty`'s `margin > bar`; (3) the stratum: `answeredBy: 'prior'`
 against `'certainty'`. The third is what made it invisible — the stratified bill in `cost-structure-348.md` showed a
-`certainty` stratum of 20 cases (the guard's, applied *after* the call) and a `prior` stratum of 516 that silently
+`certainty` stratum of 20 cases (the guard's, applied _after_ the call) and a `prior` stratum of 516 that silently
 contained every floored case, so a floored case and a refused one were merged into one row of one table.
 
 **It was latent, and that is stated rather than excused.** The run both rules were read on ships `--fallback engine`,
-so `priorTop` *is* `engineWinner`: **1 422 of 1 422 cases agree** on the acceptance artifact. Both rules shipped the
+so `priorTop` _is_ `engineWinner`: **1 422 of 1 422 cases agree** on the acceptance artifact. Both rules shipped the
 same name there; only the stratum and the boundary differed. A `--fallback seed` arm would have shipped a different
 answer, and no artifact in this tree was taken on one — so the fix is required by the rules and by the arithmetic, not
 merely by a reading.
@@ -10584,7 +10584,7 @@ highest at which it would have **repaired** one is **0.5707**. Between them the 
 offset it; above both it is inert — so 0.87 was never a frontier, only the first probe above the cliff.
 
 **1.5 is inherited, and the proof does not mention a corpus.** The default is `ENGINE_CERTAINTY_MARGIN`, for a reason
-that holds on any artifact: `applyResolver` applies the guard *last*, over `door ?? settled`, so for any case whose
+that holds on any artifact: `applyResolver` applies the guard _last_, over `door ?? settled`, so for any case whose
 engine margin exceeds that bar the shipped pipeline overwrites whatever the model said. A pre-call floor at the same
 bar therefore cannot change an answer; it can only stop paying for a turn that was going to be discarded. Two
 preconditions, both checkable in the artifact: the resolver is armed, and the arm settles on some name (a refusal
@@ -10614,7 +10614,7 @@ cache**. It has no stable prefix to hit.
 
 **The card has two columns and the old table was the dearer one.** Off-peak **1 / 4 / 0.02**, peak **2 / 8 / 0.04**,
 peak exactly double, weekdays 01:00–04:00 and 06:00–10:00 UTC. So the 2 / 8 every artifact in this tree was priced with
-is a real tariff — the *peak* one — and 349's "1.87x over-statement" was the USD card converted at 7.13 rather than the
+is a real tariff — the _peak_ one — and 349's "1.87x over-statement" was the USD card converted at 7.13 rather than the
 CNY card read. The acceptance run cost **1.69 CNY, 0.00119 a case**, against 7.77 with no cache and 15.55 at peak.
 
 **The lever flips.** Cache-miss input is now **84.6 %** of the bill, output 8.1 %, the cached system prompt 7.3 % — so
@@ -10636,7 +10636,7 @@ correctly since 352; the constant and the function never met.
 
 **Fixed by deleting the constant.** `billLine` composes the sentence from `costOf` — the function `auditCost` prices
 its strata and its total with — so the printed figure and the table can only disagree if the line stops being called.
-`billNote` prints the counterfactual (*with every prompt at the miss price the same run would read ¥7.77*) because
+`billNote` prints the counterfactual (_with every prompt at the miss price the same run would read ¥7.77_) because
 that is what every earlier report carried, and a silent correction is what makes a series untrustworthy.
 `QueryArmSummary.cacheHitTokens` carries the column, clamped per row and `null` — not zero — when no row declared it,
 because the runner could not price a cache whose count it never received.
@@ -10754,20 +10754,20 @@ it addresses, and the 5 breaks are its price.**
 engine's largest single FSE'26 gain is `failedTraceEdges`, so the sentence has stood in the record since 355 as a
 warning about a channel. Read at source this iteration, both halves of the premise changed.
 
-**The paper is a finding over two implementations.** Its abstract says *"Across 24 methods (20 metric-based, two
-trace-based, and two multi-source)"*. So the failure is 2 of 2 trace METHODS, not a property of trace DATA, and it
+**The paper is a finding over two implementations.** Its abstract says _"Across 24 methods (20 metric-based, two
+trace-based, and two multi-source)"_. So the failure is 2 of 2 trace METHODS, not a property of trace DATA, and it
 cannot separate "traces do not carry root cause on an inference stack" from "these two trace methods were built for a
 request-path topology". The paper motivated the census; it could not supply the number.
 
 **The number, measured on 1 422 cases at zero model calls, control asserted at the published 1 186 (83.40 %):**
 
-| arm | hits | Δ | lost | gained |
-| --- | ---: | ---: | ---: | ---: |
-| `baseline` | 1 186 | — | 0 | 0 |
-| `call-graph-edges` (`traceEdges: []`) | **1 186** | **+0.0 pp** | **0** | **0** |
-| `failed-edges` (`failedTraceEdges: []`) | 1 031 | **−10.9 pp** | 155 | 0 |
-| `edge-latency` (`traceEdgeLatency: []`) | 1 114 | −5.1 pp | 74 | 2 |
-| `all-trace` | 966 | **−15.5 pp** | 222 | 2 |
+| arm                                     |      hits |            Δ |  lost | gained |
+| --------------------------------------- | --------: | -----------: | ----: | -----: |
+| `baseline`                              |     1 186 |            — |     0 |      0 |
+| `call-graph-edges` (`traceEdges: []`)   | **1 186** |  **+0.0 pp** | **0** |  **0** |
+| `failed-edges` (`failedTraceEdges: []`) |     1 031 | **−10.9 pp** |   155 |      0 |
+| `edge-latency` (`traceEdgeLatency: []`) |     1 114 |      −5.1 pp |    74 |      2 |
+| `all-trace`                             |       966 | **−15.5 pp** |   222 |      2 |
 
 **The zero is the finding, and it is a claim about what kind of method this is.** Removing every observed
 `[caller, callee]` pair the bridge recorded changes **not one case in 1 422**, on any fault type. The call graph is
@@ -10780,7 +10780,7 @@ topology channel to fail; it can only reach it through the two measurement chann
 **The two measurement channels own disjoint fault families, which the loader's docblock asserted and nothing had
 measured.** `failed-edges` loses 74 of its 155 on the four network fault types (233 cases: `NetworkPartition` 29,
 `NetworkBandwidth` 18, `NetworkLoss` 14, `NetworkCorrupt` 13): a network fault makes a call fail or never complete,
-and the per-edge failure record is the only input that says *which* edge stopped carrying traffic — the containment
+and the per-edge failure record is the only input that says _which_ edge stopped carrying traffic — the containment
 order reads the same channel, so it loses both at once. `edge-latency` is the continuous counterpart and loses where
 nothing fails and everything slows: `NetworkDelay` 9 of 20, `JVMLatency` 3 of 6, both **42.9 %**. 155 + 74 = 229
 against a composite loss of 222, so the two overlap on only **seven cases**.
@@ -10806,14 +10806,14 @@ The axis this iteration's plan called P0 was the entry-side cut: shorten the too
 keep the trajectories. It ran — `45695839124`, 1 422 cases, 23 min 41 s of model time, success — and it is
 **refused, because it is not cheaper.**
 
-| | anchor `45595943761` | arm `45695839124` |
-| --- | ---: | ---: |
-| agent Top@1 | **1 327** | **1 327** |
-| prompt tokens | 7 636 769 | 6 232 574 (−18.4 %) |
-| cache hits | 6 204 875 (81.25 %) | 3 238 016 (51.95 %) |
-| **uncached prompt** | **1 431 894** | **2 994 558 (+109.1 %)** |
-| **bill, off-peak `1 / 4 / hit 0.02`** | **¥1.69** | **¥3.20 (+88.8 %)** |
-| per case | ¥0.00119 | ¥0.00225 |
+|                                       | anchor `45595943761` |        arm `45695839124` |
+| ------------------------------------- | -------------------: | -----------------------: |
+| agent Top@1                           |            **1 327** |                **1 327** |
+| prompt tokens                         |            7 636 769 |      6 232 574 (−18.4 %) |
+| cache hits                            |  6 204 875 (81.25 %) |      3 238 016 (51.95 %) |
+| **uncached prompt**                   |        **1 431 894** | **2 994 558 (+109.1 %)** |
+| **bill, off-peak `1 / 4 / hit 0.02`** |            **¥1.69** |      **¥3.20 (+88.8 %)** |
+| per case                              |             ¥0.00119 |                 ¥0.00225 |
 
 **The accuracy test passed and the ledger failed.** Not one case moved, so the cut really did delete observation
 text and nothing else. But a cache hit is **50×** cheaper than a miss on this card, and the cut removed 1.40 M
@@ -10845,12 +10845,12 @@ The code repository's `docs/sota-comparison.md` was **2 746 lines** against the 
 smaller was the obvious repair and it was wrong four times over, because in four places the **smaller copy was the
 newer one**:
 
-| what | code copy | record copy | right |
-| ---- | --------- | ----------- | ----- |
-| `§0`'s FSE'26 basis cell | "Re-anchored **THREE** times", names `§0p-ix` and `§314` | "Re-anchored **TWICE**", ends at `75.46 %` | code — the record's own line 544 prints `81.29 %`, so its basis explained a cell its own table no longer carried |
-| the note block under the table | "superseded by **`1156/1422 = 81.29%`** … (§0p-ix, register §314)" | stops at `1073/1422 = 75.46%` | code |
-| "**Retired since, in the same two forms**" | present — the paragraph the retired-reading assertion checks itself against | absent | code |
-| the `standing-anchor` marker | `config 7438373f894f` | `config 1fa9e7bca975` | code, and **computable**: `anchor-config-fingerprint.test.ts` derives the digest from `parseRCAEvalArgs([])`'s own `signals:` line, so the mirror carried a fingerprint of a configuration the engine stopped shipping |
+| what                                       | code copy                                                                   | record copy                                | right                                                                                                                                                                                                                  |
+| ------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `§0`'s FSE'26 basis cell                   | "Re-anchored **THREE** times", names `§0p-ix` and `§314`                    | "Re-anchored **TWICE**", ends at `75.46 %` | code — the record's own line 544 prints `81.29 %`, so its basis explained a cell its own table no longer carried                                                                                                       |
+| the note block under the table             | "superseded by **`1156/1422 = 81.29%`** … (§0p-ix, register §314)"          | stops at `1073/1422 = 75.46%`              | code                                                                                                                                                                                                                   |
+| "**Retired since, in the same two forms**" | present — the paragraph the retired-reading assertion checks itself against | absent                                     | code                                                                                                                                                                                                                   |
+| the `standing-anchor` marker               | `config 7438373f894f`                                                       | `config 1fa9e7bca975`                      | code, and **computable**: `anchor-config-fingerprint.test.ts` derives the digest from `parseRCAEvalArgs([])`'s own `signals:` line, so the mirror carried a fingerprint of a configuration the engine stopped shipping |
 
 The record copy is newer in every other respect — 12 standing rows against 11, the cost row re-priced from `¥0.029`
 to the measured `CNY 0.0012`, a newer agentic basis naming which of the two dispatches the price is taken from, and
@@ -10874,9 +10874,9 @@ Two facts about the field moved while this iteration was reading them, at CNY 0.
 
 **RCAtlas is one step further away than the record said.** `arXiv:2610.35767` §4 points at `ufile.io/5ww9iyfb`; the
 landing page still answers 200 and still names `rcatlas_release.tar.gz` at **51.3 KB**, and the file itself is now
-**Premium Access Only** — *"The hosting period for this file has now expired, only paid users can download it"* —
+**Premium Access Only** — _"The hosting period for this file has now expired, only paid users can download it"_ —
 with the page's own counter reading `1795609132` = **2026-11-25 20:18 CST**, eleven hours before this reading. The
-previous standing was *"an index and a label table, not the telemetry"*; today's is **not the index either**, and the
+previous standing was _"an index and a label table, not the telemetry"_; today's is **not the index either**, and the
 hypothesis that depended on it is not merely unpriced but unpriceable.
 
 **Cloud-OpsBench hands over the axis this programme could not score.** `arXiv:2603.00468` (v3) links
@@ -10884,12 +10884,12 @@ hypothesis that depended on it is not merely unpriced but unpriceable.
 baseline (`agents/cloudops_agent`, `agents/cloudops_skill_agent`, `benchmark/`, `cloudopsbench_mcp/`, `interact.py`)
 plus **`process-label/{boutique,trainticket}`** and **`golden-trajectory/{boutique,trainticket}`**. Its JRA is joint
 over root cause **and evidence closure** on **two of our own systems**, which turns the record's one unclosed metric
-axis from *invent a metric* into **adopt a competitor's labels**.
+axis from _invent a metric_ into **adopt a competitor's labels**.
 
 Twelve artefact tokens entered with the merge and had to be registered **in the same change**, because both fences
 are two-sided — a token named and not registered fails, and a row for a token the document no longer names fails
 too, so rows and merge cannot be split. They are now rows in **two** inventories, which is the point: availability
-asks *can a comparison be run*, population asks *on what cases*, and `10.5281/zenodo.14590730` answers
+asks _can a comparison be run_, population asks _on what cases_, and `10.5281/zenodo.14590730` answers
 `RESOLVES-WITHOUT-METHOD` and `OURS` at once. `56 / 56` named against registered; **no accuracy figure moved and no
 run was dispatched.**
 
@@ -10898,21 +10898,21 @@ run was dispatched.**
 §359 established that `arXiv:2603.00468` ships `process-label/{boutique,trainticket}`. This entry prices the
 adoption instead of proposing it: their format is now a module with tests, and it was run over the whole corpus.
 
-| | measured |
-| --- | ---: |
-| `milestone.json` files | **754** (`boutique` 550, `trainticket` 204) |
-| **refused by the parser** | **0** |
-| `fault_object` scoped to a **service** (`app/<name>`) | **659** (87.4 %) |
-| …`node` | 48 |
-| …`namespace` | 47 |
-| …an unseen prefix | **0** |
-| milestones | **2 478** (2: 95, 3: 392, 4: 223, 5: 44) |
-| milestones decidable from a tool **name** alone | **473 = 19.1 %** |
-| cases with EVERY milestone name-level | **76** |
-| …with SOME | 306 |
-| …with NONE | **372** |
-| admissible uses | 6 654 (473 argument-free, 6 181 with arguments, 1 098 carry `evidence_patterns`) |
-| distinct tools | **12** — `GetResources` 3 265, `DescribeResource` 1 487, `CheckServiceConnectivity` 390, `GetAppYAML` 379, `GetErrorLogs` 331, `GetClusterConfiguration` 248, `GetAlerts` 208, `GetSourceCode` 98, `ListCodeFiles` 98, `GetRecentLogs` 72, `CheckNodeServiceStatus` 50, `GetServiceDependencies` 28 |
+|                                                       |                                                                                                                                                                                                                                                                                            measured |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| `milestone.json` files                                |                                                                                                                                                                                                                                                         **754** (`boutique` 550, `trainticket` 204) |
+| **refused by the parser**                             |                                                                                                                                                                                                                                                                                               **0** |
+| `fault_object` scoped to a **service** (`app/<name>`) |                                                                                                                                                                                                                                                                                    **659** (87.4 %) |
+| …`node`                                               |                                                                                                                                                                                                                                                                                                  48 |
+| …`namespace`                                          |                                                                                                                                                                                                                                                                                                  47 |
+| …an unseen prefix                                     |                                                                                                                                                                                                                                                                                               **0** |
+| milestones                                            |                                                                                                                                                                                                                                                            **2 478** (2: 95, 3: 392, 4: 223, 5: 44) |
+| milestones decidable from a tool **name** alone       |                                                                                                                                                                                                                                                                                    **473 = 19.1 %** |
+| cases with EVERY milestone name-level                 |                                                                                                                                                                                                                                                                                              **76** |
+| …with SOME                                            |                                                                                                                                                                                                                                                                                                 306 |
+| …with NONE                                            |                                                                                                                                                                                                                                                                                             **372** |
+| admissible uses                                       |                                                                                                                                                                                                                    6 654 (473 argument-free, 6 181 with arguments, 1 098 carry `evidence_patterns`) |
+| distinct tools                                        | **12** — `GetResources` 3 265, `DescribeResource` 1 487, `CheckServiceConnectivity` 390, `GetAppYAML` 379, `GetErrorLogs` 331, `GetClusterConfiguration` 248, `GetAlerts` 208, `GetSourceCode` 98, `ListCodeFiles` 98, `GetRecentLogs` 72, `CheckNodeServiceStatus` 50, `GetServiceDependencies` 28 |
 
 **The root-cause half needs no metric and no fuzzy match.** `app/adservice` and this engine's accepted set
 `{adservice}` are the same object once the prefix is stripped, and 659 of 754 labels are in that form. The other
@@ -10940,40 +10940,40 @@ reading it as a miss.
 ### 361 The closure axis is not one field away: 0 of 754 cases lie inside a metric/log/edge surface, and the corpus's own replay covers 96.0 % of its labels (iteration 361)
 
 §360 priced the evidence-closure axis at **one recorded field** — the per-call argument — for **678 of 754 cases**. That price was
-measured on the *recording* and not on the *reach*, and this entry replaces it with the reach. It also corrects a number in
+measured on the _recording_ and not on the _reach_, and this entry replaces it with the reach. It also corrects a number in
 `docs/cloud-opsbench-connection.md` that had been carried since iteration 310, in the direction that understates what is comparable.
 
 **Three measurements, all ¥0, all from files the competitor published.** The census is a module
 (`benchmarks/src/cloudopsbench-census.ts` + `cloudopsbench-case.ts`), 100 % on all four coverage dimensions, and the runner
 `benchmarks/src/run-cloudopsbench-census.ts` prints the three tables below from a checkout.
 
-| | measured |
-| --- | ---: |
-| case directories under `benchmark/` | **754** (a `.DS_Store` beside them is a file, not a case) |
-| cases read / refused | **754 / 0** |
-| `process-label/…/milestone.json` parsed | **754 / 0 refused** |
-| cases carrying `tool_cache.json` | **754** |
-| cases carrying `raw_data/metrics.csv` | **170 (22.5 %)** |
-| …with an `alert.json` that states a window | 164 |
-| …whose labelled service is one of their own series | **166 (97.6 %)** |
-| rows per CSV / services per case | 46–53 / 15–51 |
+|                                                    |                                                  measured |
+| -------------------------------------------------- | --------------------------------------------------------: |
+| case directories under `benchmark/`                | **754** (a `.DS_Store` beside them is a file, not a case) |
+| cases read / refused                               |                                               **754 / 0** |
+| `process-label/…/milestone.json` parsed            |                                       **754 / 0 refused** |
+| cases carrying `tool_cache.json`                   |                                                   **754** |
+| cases carrying `raw_data/metrics.csv`              |                                          **170 (22.5 %)** |
+| …with an `alert.json` that states a window         |                                                       164 |
+| …whose labelled service is one of their own series |                                          **166 (97.6 %)** |
+| rows per CSV / services per case                   |                                             46–53 / 15–51 |
 
-| reach of a metric/log/edge arm | measured |
-| --- | ---: |
-| milestones | 2 478 |
-| reachable (some admissible use this surface can emit) | **472 = 19.0 %** |
-| cases with EVERY milestone reachable | **0** |
-| …with SOME | 363 |
-| …with NONE | **391** |
-| reachable uses by tool | `GetErrorLogs` 331, `GetResources` 245, `GetRecentLogs` 72, `GetServiceDependencies` 28 |
+| reach of a metric/log/edge arm                        |                                                                                measured |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------: |
+| milestones                                            |                                                                                   2 478 |
+| reachable (some admissible use this surface can emit) |                                                                        **472 = 19.0 %** |
+| cases with EVERY milestone reachable                  |                                                                                   **0** |
+| …with SOME                                            |                                                                                     363 |
+| …with NONE                                            |                                                                                 **391** |
+| reachable uses by tool                                | `GetErrorLogs` 331, `GetResources` 245, `GetRecentLogs` 72, `GetServiceDependencies` 28 |
 
-| the corpus against its own replay surface | measured |
-| --- | ---: |
-| admissible uses | 6 654 |
-| satisfiable by a call in `tool_cache.json` | **6 437 = 96.7 %** |
-| milestones closed by it | **2 379 = 96.0 %** |
-| cases fully / partly / not checkable | **655 / 99 / 0** |
-| unsatisfied uses | `GetSourceCode` 98, `GetRecentLogs` 72, `GetResources` 47 |
+| the corpus against its own replay surface  |                                                  measured |
+| ------------------------------------------ | --------------------------------------------------------: |
+| admissible uses                            |                                                     6 654 |
+| satisfiable by a call in `tool_cache.json` |                                        **6 437 = 96.7 %** |
+| milestones closed by it                    |                                        **2 379 = 96.0 %** |
+| cases fully / partly / not checkable       |                                          **655 / 99 / 0** |
+| unsatisfied uses                           | `GetSourceCode` 98, `GetRecentLogs` 72, `GetResources` 47 |
 
 **Why the field would have bought nothing.** A milestone is closed by a CALL, and the corpus's twelve tools read Kubernetes
 objects while this arm reads series, log tails and edges. Four of the twelve are producible here (`GetErrorLogs`,
@@ -11012,12 +11012,12 @@ this programme's favour.
 no anomaly window → **156 scored**. The four refusals are ordered and each case is charged to the FIRST it meets,
 so the counts sum to the corpus instead of overlapping it; `selectScorable` is the single owner of that order.
 
-| cell | cases | `CA@1` | `Top@3` | `Top@5` | `ranked` |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `boutique/performance` | 21 | **0.8095** | 0.9048 | 0.9524 | 1.0000 |
-| `trainticket/performance` | 47 | **0.6596** | 0.7447 | 0.8085 | 1.0000 |
-| `boutique/codedefect` | 88 | **0.3636** | 0.6364 | 0.8068 | 1.0000 |
-| all | 156 | **0.5128** | 0.7051 | 0.8269 | 1.0000 |
+| cell                      | cases |     `CA@1` | `Top@3` | `Top@5` | `ranked` |
+| ------------------------- | ----: | ---------: | ------: | ------: | -------: |
+| `boutique/performance`    |    21 | **0.8095** |  0.9048 |  0.9524 |   1.0000 |
+| `trainticket/performance` |    47 | **0.6596** |  0.7447 |  0.8085 |   1.0000 |
+| `boutique/codedefect`     |    88 | **0.3636** |  0.6364 |  0.8068 |   1.0000 |
+| all                       |   156 | **0.5128** |  0.7051 |  0.8269 |   1.0000 |
 
 **`ranked` is 1.0000 in every cell, and that is the finding.** The labelled service appears somewhere in every one
 of the 156 rankings. This is not a retrieval problem: the candidate set is right and the ORDER is wrong, so the
@@ -11028,12 +11028,12 @@ falsifiable against the pool sizes (15–51 services per case).
 **The ablation prices the alert window, and it is the largest single contributor measured on this corpus.** The same
 156 cases, with `--no-inject-time` so the engine receives no injection time at all:
 
-| cell | window forwarded | none | Δ |
-| --- | ---: | ---: | ---: |
-| `boutique/performance` | 0.8095 | 0.2857 | **−52.4 pp** |
-| `trainticket/performance` | 0.6596 | 0.1915 | **−46.8 pp** |
-| `boutique/codedefect` | 0.3636 | 0.3409 | −2.3 pp |
-| all | 0.5128 | 0.2885 | **−22.4 pp** |
+| cell                      | window forwarded |   none |            Δ |
+| ------------------------- | ---------------: | -----: | -----------: |
+| `boutique/performance`    |           0.8095 | 0.2857 | **−52.4 pp** |
+| `trainticket/performance` |           0.6596 | 0.1915 | **−46.8 pp** |
+| `boutique/codedefect`     |           0.3636 | 0.3409 |      −2.3 pp |
+| all                       |           0.5128 | 0.2885 | **−22.4 pp** |
 
 `boutique/codedefect` barely moves, and the reason is measured rather than supposed: in **87 of its 88 cases** the
 fleet's mean `success_rate` reaches its minimum BEFORE the alert window opens (median −105 s, on a series that spans
@@ -11046,12 +11046,12 @@ without saying so.
 estimator was registered with no free parameter — the first sample of the fleet mean `success_rate` below
 `median − 3 × 1.4826 × MAD` — and it moved **24 of 156** cases:
 
-| cell | alert window | MAD onset | Δ |
-| --- | ---: | ---: | ---: |
-| `boutique/codedefect` | 0.3636 | 0.3977 | +3.4 pp |
-| `boutique/performance` | 0.8095 | 0.7619 | **−4.8 pp** |
-| `trainticket/performance` | 0.6596 | 0.6383 | −2.1 pp |
-| all | 0.5128 | 0.5192 | +0.6 pp |
+| cell                      | alert window | MAD onset |           Δ |
+| ------------------------- | -----------: | --------: | ----------: |
+| `boutique/codedefect`     |       0.3636 |    0.3977 |     +3.4 pp |
+| `boutique/performance`    |       0.8095 |    0.7619 | **−4.8 pp** |
+| `trainticket/performance` |       0.6596 |    0.6383 |     −2.1 pp |
+| all                       |       0.5128 |    0.5192 |     +0.6 pp |
 
 A transfer that helps the cell it was invented for and costs three times as much in the cell it was not is a
 coincidence, not a mechanism. **Refused**, and the window stays the injection time. The refusal is recorded because
@@ -11060,8 +11060,7 @@ coincidence, not a mechanism. **Refused**, and the window stays the injection ti
 **What the misses look like, so the next iteration has a target rather than a hope.** 76 misses: **50.0 %**
 (38/76) have a top-1 that is a graph neighbour of the truth, **27.6 %** (21/76) put the truth at rank 2, and 64.4 %
 (49/76) place it inside the top five. By truth service, the four that dominate are `checkoutservice` (0.483 over
-29 cases), `frontend` (0.393 over 28), `productcatalogservice` (0.304 over 23) and `shippingservice` (0.375 over
-16) — the fan-in aggregator, the fan-out entry point, and two leaves. In-degree does not separate them
+29 cases), `frontend` (0.393 over 28), `productcatalogservice` (0.304 over 23) and `shippingservice` (0.375 over 16) — the fan-in aggregator, the fan-out entry point, and two leaves. In-degree does not separate them
 (`≥ 3`: 0.571 over 21 cases; `< 3`: 0.504 over 135), so "aggregators lose" is not the mechanism either.
 
 **The comparison this does NOT license.** The corpus's own `CA` is over **all** 550 Online Boutique and 204 Train
@@ -11107,11 +11106,11 @@ equals the published cells. A probe that disagreed there could not report a gain
 Poisson-binomial variate, not a binomial one, because each miss carries its own probability: the truth's share of its
 own graph. On the 76 misses:
 
-| reading | count | rate |
-| --- | ---: | ---: |
-| observed neighbour-led misses | **38** | 0.5000 |
-| null: a uniformly random wrong winner over the same graphs | **22.21** | 0.2923 |
-| exact two-sided Poisson-binomial p | | **0.0001** |
+| reading                                                    |     count |       rate |
+| ---------------------------------------------------------- | --------: | ---------: |
+| observed neighbour-led misses                              |    **38** |     0.5000 |
+| null: a uniformly random wrong winner over the same graphs | **22.21** |     0.2923 |
+| exact two-sided Poisson-binomial p                         |           | **0.0001** |
 
 So the engine's errors are shifted toward the truth's adjacency by 1.7× the graph's own base rate. **The signal is
 real and it is still not exploitable by this operator**, and the reason is the next table.
@@ -11123,15 +11122,15 @@ a signed rule has to be right per case; a global sign is guaranteed to be wrong 
 
 **The pre-registered sweep, on the same 156 cases at CNY 0.00:**
 
-| `α` | `boutique/codedefect` | `boutique/performance` | `trainticket/performance` | all | gained | lost | p |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **0** | **0.3636** | **0.8095** | **0.6596** | **0.5128** | — | — | — |
-| 0.05 | 0.3636 | 0.8095 | 0.5319 | 0.4744 | 0 | 6 | 0.0313 |
-| 0.10 | 0.3636 | 0.7619 | 0.4255 | 0.4359 | 0 | 12 | 0.0005 |
-| 0.20 | 0.3636 | 0.7619 | 0.3830 | 0.4231 | 0 | 14 | 0.0001 |
-| 0.30 | 0.3864 | 0.8095 | 0.3404 | 0.4295 | 4 | 17 | 0.0072 |
-| 0.50 | 0.1932 | 0.7143 | 0.1915 | 0.2628 | 3 | 42 | 0.0000 |
-| 1.00 | 0.0455 | 0.1905 | 0.0213 | **0.0577** | 5 | 76 | 0.0000 |
+|   `α` | `boutique/codedefect` | `boutique/performance` | `trainticket/performance` |        all | gained | lost |      p |
+| ----: | --------------------: | ---------------------: | ------------------------: | ---------: | -----: | ---: | -----: |
+| **0** |            **0.3636** |             **0.8095** |                **0.6596** | **0.5128** |      — |    — |      — |
+|  0.05 |                0.3636 |                 0.8095 |                    0.5319 |     0.4744 |      0 |    6 | 0.0313 |
+|  0.10 |                0.3636 |                 0.7619 |                    0.4255 |     0.4359 |      0 |   12 | 0.0005 |
+|  0.20 |                0.3636 |                 0.7619 |                    0.3830 |     0.4231 |      0 |   14 | 0.0001 |
+|  0.30 |                0.3864 |                 0.8095 |                    0.3404 |     0.4295 |      4 |   17 | 0.0072 |
+|  0.50 |                0.1932 |                 0.7143 |                    0.1915 |     0.2628 |      3 |   42 | 0.0000 |
+|  1.00 |                0.0455 |                 0.1905 |                    0.0213 | **0.0577** |      5 |   76 | 0.0000 |
 
 The neighbour-only baseline is **0.0577**, i.e. a hair above the 5.5 % a random order would score on these pools
 (§362's 15–51 candidates). So the strongest possible reading of "the ordering is propagation" is worth less than the
@@ -11141,15 +11140,15 @@ engine's own score, and the axis is refused at its first arm, never mind its sev
 the opposite operator is the one to price: a candidate whose partners are loud is a symptom, not a source. Same
 operator, negative `α`:
 
-| `α` | `boutique/codedefect` | `boutique/performance` | `trainticket/performance` | all | gained | lost | p |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **0** | **0.3636** | **0.8095** | **0.6596** | **0.5128** | — | — | — |
-| −0.05 | 0.3750 | 0.8095 | 0.6170 | 0.5064 | 1 | 2 | 1.0000 |
-| −0.10 | 0.4091 | 0.8095 | 0.5957 | **0.5192** | 6 | 5 | 1.0000 |
-| −0.15 | 0.4205 | 0.8095 | 0.4681 | 0.4872 | 7 | 11 | 0.4807 |
-| −0.20 | **0.4318** | 0.8095 | 0.4468 | 0.4872 | 8 | 12 | 0.5034 |
-| −0.30 | 0.4318 | 0.8095 | 0.4043 | 0.4744 | 8 | 14 | 0.2863 |
-| −0.50 | 0.4318 | 0.7619 | 0.3617 | 0.4551 | 9 | 18 | 0.1221 |
+|   `α` | `boutique/codedefect` | `boutique/performance` | `trainticket/performance` |        all | gained | lost |      p |
+| ----: | --------------------: | ---------------------: | ------------------------: | ---------: | -----: | ---: | -----: |
+| **0** |            **0.3636** |             **0.8095** |                **0.6596** | **0.5128** |      — |    — |      — |
+| −0.05 |                0.3750 |                 0.8095 |                    0.6170 |     0.5064 |      1 |    2 | 1.0000 |
+| −0.10 |                0.4091 |                 0.8095 |                    0.5957 | **0.5192** |      6 |    5 | 1.0000 |
+| −0.15 |                0.4205 |                 0.8095 |                    0.4681 |     0.4872 |      7 |   11 | 0.4807 |
+| −0.20 |            **0.4318** |                 0.8095 |                    0.4468 |     0.4872 |      8 |   12 | 0.5034 |
+| −0.30 |                0.4318 |                 0.8095 |                    0.4043 |     0.4744 |      8 |   14 | 0.2863 |
+| −0.50 |                0.4318 |                 0.7619 |                    0.3617 |     0.4551 |      9 |   18 | 0.1221 |
 
 **A clean crossing, and it is the finding.** `boutique/codedefect` gains monotonically to **+6.8 pp** (32 → 38 of 88)
 while `boutique/performance` never moves and `trainticket/performance` loses **21.3 pp** (31 → 21 of 47) by the same
@@ -11199,23 +11198,23 @@ reported an arm it had not earned.
 ### 364 The remaining 34.9 pp is inside the anomaly term: 80.3 % of the misses are decided by `selfAnomalyLog1p` (iteration 364)
 
 §363 closed the two structural explanations of the Hard bucket's ordering headroom — the call graph (worth **0 of
-156** cases) and neighbour propagation (refused at both signs) — and left one sentence: *the ordering is not
-structural, so it is inside the score*. This entry replaces that sentence with a count. The engine publishes a
+156** cases) and neighbour propagation (refused at both signs) — and left one sentence: _the ordering is not
+structural, so it is inside the score_. This entry replaces that sentence with a count. The engine publishes a
 `terms` breakdown per candidate whose rows sum exactly to its `finalScore`, so a miss decomposes into the differences
 between the winner's rows and the truth's, and the largest single contribution is a **named** cause.
 
 **The count, on the same 156 cases, at CNY 0.00:**
 
-| cell | cases | misses | decisive term | count | share | median δ |
-| --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `boutique/codedefect` | 88 | 56 | `selfAnomalyLog1p` | 47 | 0.8393 | 0.2235 |
-| `boutique/codedefect` | 88 | 56 | `dualFamily` | 9 | 0.1607 | 0.2500 |
-| `boutique/performance` | 21 | 4 | `dualFamily` | 2 | 0.5000 | 0.2500 |
-| `boutique/performance` | 21 | 4 | `selfAnomalyLog1p` | 2 | 0.5000 | 0.3130 |
-| `trainticket/performance` | 47 | 16 | `selfAnomalyLog1p` | 12 | 0.7500 | 0.0566 |
-| `trainticket/performance` | 47 | 16 | `dualFamily` | 4 | 0.2500 | 0.2500 |
-| **all** | **156** | **76** | `selfAnomalyLog1p` | **61** | **0.8026** | 0.1551 |
-| **all** | **156** | **76** | `dualFamily` | **15** | **0.1974** | 0.2500 |
+| cell                      |   cases | misses | decisive term      |  count |      share | median δ |
+| ------------------------- | ------: | -----: | ------------------ | -----: | ---------: | -------: |
+| `boutique/codedefect`     |      88 |     56 | `selfAnomalyLog1p` |     47 |     0.8393 |   0.2235 |
+| `boutique/codedefect`     |      88 |     56 | `dualFamily`       |      9 |     0.1607 |   0.2500 |
+| `boutique/performance`    |      21 |      4 | `dualFamily`       |      2 |     0.5000 |   0.2500 |
+| `boutique/performance`    |      21 |      4 | `selfAnomalyLog1p` |      2 |     0.5000 |   0.3130 |
+| `trainticket/performance` |      47 |     16 | `selfAnomalyLog1p` |     12 |     0.7500 |   0.0566 |
+| `trainticket/performance` |      47 |     16 | `dualFamily`       |      4 |     0.2500 |   0.2500 |
+| **all**                   | **156** | **76** | `selfAnomalyLog1p` | **61** | **0.8026** |   0.1551 |
+| **all**                   | **156** | **76** | `dualFamily`       | **15** | **0.1974** |   0.2500 |
 
 Two terms and no third. **80.3 % of the misses are decided by the engine's own anomaly measurement**, and every other
 term in the formula — `source`, `temporal`, `collision`, `topo`, `log`, `rise`, `trace`, `prism`, `failedEdge`,
@@ -11228,18 +11227,18 @@ than an argument.
 `DEFAULT_DUAL_FAMILY_WEIGHT = 0.25` — and every one of the 15 has δ = 0.2500 to four places. That makes it the only
 term here whose price can be moved with one number instead of a sweep, so it was moved:
 
-| `dualFamilyWeight` | `codedefect` | `boutique/performance` | `trainticket/performance` | all | gained | lost |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 | **0.3977** | 0.8095 | 0.6170 | **0.5192** | **5** | 4 |
-| 0.1 | 0.3750 | 0.8095 | 0.6383 | 0.5128 | 1 | 1 |
-| **0.25 (shipped)** | 0.3636 | 0.8095 | **0.6596** | 0.5128 | — | — |
-| 0.5 | 0.3523 | 0.7619 | 0.6596 | 0.5000 | 0 | 2 |
+| `dualFamilyWeight` | `codedefect` | `boutique/performance` | `trainticket/performance` |        all | gained | lost |
+| -----------------: | -----------: | ---------------------: | ------------------------: | ---------: | -----: | ---: |
+|                  0 |   **0.3977** |                 0.8095 |                    0.6170 | **0.5192** |  **5** |    4 |
+|                0.1 |       0.3750 |                 0.8095 |                    0.6383 |     0.5128 |      1 |    1 |
+| **0.25 (shipped)** |       0.3636 |                 0.8095 |                **0.6596** |     0.5128 |      — |    — |
+|                0.5 |       0.3523 |                 0.7619 |                    0.6596 |     0.5000 |      0 |    2 |
 
 **Refused, and the refusal is more informative than the gain.** Turning the term off repairs **5** cases (4
 `codedefect`, 1 TrainTicket) and breaks **4** (3 TrainTicket, 1 `codedefect`): +0.6 pp overall, **−3 cases on
 TrainTicket**, and `Top@5` falls from 0.8269 to 0.8141. The optimum is cell-dependent in both directions, so this is
 not a mispriced term — a mispriced term has one value that pays everywhere. **It is a mis-FIRED term**: the flag
-selects the wrong services on both sides of the ledger, and the next axis is therefore its *membership* rule, not its
+selects the wrong services on both sides of the ledger, and the next axis is therefore its _membership_ rule, not its
 weight. `dualFamilyGate` and `dualFamilyGateMode` already exist in the option surface for exactly that question and
 have never been priced on this corpus.
 
@@ -11260,8 +11259,8 @@ warnings, prettier clean, `nx typecheck` 15 projects green.
 
 ### 365 The flag's membership, not its price: it never once found the truth alone (iteration 365)
 
-§364 closed with a sentence it could not act on — *the 15 `dualFamily` misses are mis-FIRED, so the next axis is their
-membership rule, not their weight*. This iteration prices both halves of that sentence. The weight is refused in both
+§364 closed with a sentence it could not act on — _the 15 `dualFamily` misses are mis-FIRED, so the next axis is their
+membership rule, not their weight_. This iteration prices both halves of that sentence. The weight is refused in both
 signs, and the membership turns out to be wrong in a way no threshold can express: **on 76 misses the truth is paid
 without the winner exactly zero times**.
 
@@ -11271,12 +11270,12 @@ components at every price. Telling them apart needs the joint membership of the 
 off the ranking's own `dualFamily` row — the same array the correctness checks are counted from, never a second
 implementation of `min(Sⁱ, S⁵) ≥ gate × max`:
 
-| cell | cases | misses | both paid | winner only | **truth only** | neither | truth absent |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `boutique/codedefect` | 88 | 56 | 0 | **9** | **0** | 47 | 0 |
-| `boutique/performance` | 21 | 4 | 0 | **2** | **0** | 2 | 0 |
-| `trainticket/performance` | 47 | 16 | 1 | **4** | **0** | 11 | 0 |
-| **all** | **156** | **76** | **1** | **15** | **0** | **60** | **0** |
+| cell                      |   cases | misses | both paid | winner only | **truth only** | neither | truth absent |
+| ------------------------- | ------: | -----: | --------: | ----------: | -------------: | ------: | -----------: |
+| `boutique/codedefect`     |      88 |     56 |         0 |       **9** |          **0** |      47 |            0 |
+| `boutique/performance`    |      21 |      4 |         0 |       **2** |          **0** |       2 |            0 |
+| `trainticket/performance` |      47 |     16 |         1 |       **4** |          **0** |      11 |            0 |
+| **all**                   | **156** | **76** |     **1** |      **15** |          **0** |  **60** |        **0** |
 
 **The column of zeros is the finding.** `winnerOnly` is the cell where membership can cause a loss, and it holds
 exactly §364's 15. `truthOnly` — the cell the term exists for, where the flag paid the truth and not the symptom — is
@@ -11297,14 +11296,14 @@ Three properties of that population make the reading sharp rather than anecdotal
 **The weight, priced in both signs on that membership.** The engine's parameter is non-negative by contract, so the
 mirror arm is a reading rather than a configuration — and it is stated as such:
 
-| weight | all | gained | lost | exact McNemar p |
-| ---: | ---: | ---: | ---: | ---: |
-| **0.25 (shipped)** | **0.5128** | — | — | — |
-| 1 | 0.5000 | 0 | 2 | 0.5000 |
-| 0.5 | 0.5000 | 0 | 2 | 0.5000 |
-| 0 | 0.5192 | **5** | **4** | 1.0000 |
-| −0.25 | 0.4744 | 7 | **13** | 0.2632 |
-| −0.50 | 0.4231 | 7 | **21** | **0.0125** |
+|             weight |        all | gained |   lost | exact McNemar p |
+| -----------------: | ---------: | -----: | -----: | --------------: |
+| **0.25 (shipped)** | **0.5128** |      — |      — |               — |
+|                  1 |     0.5000 |      0 |      2 |          0.5000 |
+|                0.5 |     0.5000 |      0 |      2 |          0.5000 |
+|                  0 |     0.5192 |  **5** |  **4** |          1.0000 |
+|              −0.25 |     0.4744 |      7 | **13** |          0.2632 |
+|              −0.50 |     0.4231 |      7 | **21** |      **0.0125** |
 
 Every direction is refused, and the two ends fail for different reasons. **Upwards** the term only breaks cases (0
 gained, 2 lost at both 0.5 and 1.0): on a corpus where a member is usually a lone candidate, paying it more can only
@@ -11328,21 +11327,21 @@ was written to prevent, one level down.
 **The membership threshold, which IS the live axis.** `dualFamilyGate` says who is a member, and it has never been
 swept on this corpus. Both modes, thirteen shares, same 156 cases, CNY 0.00:
 
-| gate | `codedefect` | `boutique/performance` | `trainticket/performance` | all | `Top@3` | `Top@5` | gained | lost |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0.02 | 0.3636 | 0.8571 | 0.5532 | 0.4872 | 0.7179 | 0.8846 | 6 | 10 |
-| 0.05 | 0.3750 | 0.8571 | 0.6383 | 0.5192 | 0.7436 | 0.8654 | 8 | 7 |
-| **0.08** | **0.3750** | **0.8571** | **0.7447** | **0.5513** | **0.7564** | **0.8590** | **8** | **2** |
-| 0.10 | 0.3636 | 0.8571 | 0.7447 | 0.5449 | 0.7500 | 0.8462 | 7 | 2 |
-| 0.12 | 0.3523 | 0.8571 | 0.7447 | 0.5385 | 0.7372 | 0.8333 | 5 | 1 |
-| **0.15** | 0.3636 | **0.8571** | 0.7021 | 0.5321 | 0.7244 | 0.8205 | **3** | **0** |
-| 0.20 | 0.3636 | 0.8571 | 0.6809 | 0.5256 | 0.7179 | 0.8333 | **2** | **0** |
-| **0.25 (shipped)** | **0.3636** | **0.8095** | **0.6596** | **0.5128** | **0.7051** | **0.8269** | — | — |
-| 0.30 | 0.3750 | 0.8095 | 0.6383 | 0.5128 | 0.7179 | 0.8269 | 1 | 1 |
-| 0.40 | 0.3977 | 0.8095 | 0.5957 | 0.5128 | 0.7051 | 0.8141 | 3 | 3 |
-| 0.50 | 0.3977 | 0.8095 | 0.6170 | 0.5192 | 0.7051 | 0.8141 | 3 | 2 |
-| 0.75 | 0.4091 | 0.8095 | 0.6170 | 0.5256 | 0.7051 | 0.8141 | 5 | 3 |
-| 1.00 | 0.3977 | 0.8095 | 0.6170 | 0.5192 | 0.7051 | 0.8141 | 5 | 4 |
+|               gate | `codedefect` | `boutique/performance` | `trainticket/performance` |        all |    `Top@3` |    `Top@5` | gained |  lost |
+| -----------------: | -----------: | ---------------------: | ------------------------: | ---------: | ---------: | ---------: | -----: | ----: |
+|               0.02 |       0.3636 |                 0.8571 |                    0.5532 |     0.4872 |     0.7179 |     0.8846 |      6 |    10 |
+|               0.05 |       0.3750 |                 0.8571 |                    0.6383 |     0.5192 |     0.7436 |     0.8654 |      8 |     7 |
+|           **0.08** |   **0.3750** |             **0.8571** |                **0.7447** | **0.5513** | **0.7564** | **0.8590** |  **8** | **2** |
+|               0.10 |       0.3636 |                 0.8571 |                    0.7447 |     0.5449 |     0.7500 |     0.8462 |      7 |     2 |
+|               0.12 |       0.3523 |                 0.8571 |                    0.7447 |     0.5385 |     0.7372 |     0.8333 |      5 |     1 |
+|           **0.15** |       0.3636 |             **0.8571** |                    0.7021 |     0.5321 |     0.7244 |     0.8205 |  **3** | **0** |
+|               0.20 |       0.3636 |                 0.8571 |                    0.6809 |     0.5256 |     0.7179 |     0.8333 |  **2** | **0** |
+| **0.25 (shipped)** |   **0.3636** |             **0.8095** |                **0.6596** | **0.5128** | **0.7051** | **0.8269** |      — |     — |
+|               0.30 |       0.3750 |                 0.8095 |                    0.6383 |     0.5128 |     0.7179 |     0.8269 |      1 |     1 |
+|               0.40 |       0.3977 |                 0.8095 |                    0.5957 |     0.5128 |     0.7051 |     0.8141 |      3 |     3 |
+|               0.50 |       0.3977 |                 0.8095 |                    0.6170 |     0.5192 |     0.7051 |     0.8141 |      3 |     2 |
+|               0.75 |       0.4091 |                 0.8095 |                    0.6170 |     0.5256 |     0.7051 |     0.8141 |      5 |     3 |
+|               1.00 |       0.3977 |                 0.8095 |                    0.6170 |     0.5192 |     0.7051 |     0.8141 |      5 |     4 |
 
 **The gate trades populations, and `0.08` is the point where the trade goes one way.** Read the table as three
 quantities rather than one. `0.08` is the maximum of `CA@1` (+3.85 pp) and of `Top@3` (+5.1 pp), and it is the only arm
@@ -11364,12 +11363,12 @@ case (`0.15`: 3 gained / 0 lost; `0.20`: 2 gained / 0 lost).
 **The half-split, because "the peak is broad" is an argument and not a test.** The 156 cases split by sorted position
 into two disjoint halves; the shipped engine reads **0.4872 / 0.5385** on them:
 
-| gate | half A | half B | A gained / lost | B gained / lost |
-| ---: | ---: | ---: | ---: | ---: |
-| **0.25 (shipped)** | **0.4872** | **0.5385** | — | — |
-| 0.08 | **0.5128** | **0.5897** | 4 / 2 | 4 / 0 |
-| 0.10 | 0.4872 | 0.6026 | 2 / 2 | 5 / 0 |
-| 0.15 | **0.5128** | **0.5513** | 2 / 0 | 1 / 0 |
+|               gate |     half A |     half B | A gained / lost | B gained / lost |
+| -----------------: | ---------: | ---------: | --------------: | --------------: |
+| **0.25 (shipped)** | **0.4872** | **0.5385** |               — |               — |
+|               0.08 | **0.5128** | **0.5897** |           4 / 2 |           4 / 0 |
+|               0.10 |     0.4872 |     0.6026 |           2 / 2 |           5 / 0 |
+|               0.15 | **0.5128** | **0.5513** |           2 / 0 |           1 / 0 |
 
 **Both halves improve at 0.08 and at 0.15**, and neither half loses a single case at 0.15. `0.10` is the one point that
 fails this test — it moves everything into half B and leaves half A untouched — which is why the peak's neighbours are
@@ -11379,14 +11378,14 @@ property of the split.
 **The mechanism, measured rather than argued.** Re-running the census at gate 0.08 separates the two ways a lower
 threshold could help:
 
-| reading | gate 0.25 (shipped) | gate 0.08 |
-| --- | ---: | ---: |
-| empty families | 103 / 156 | **46 / 156** |
-| misses | 76 | **70** |
-| `bothIn` on misses | 1 | **6** |
-| `winnerOnly` on misses | 15 | **24** |
-| precision | 64.3 % | 69.6 % |
-| weight 0 arm | 5 gained / 4 lost | **7 gained / 12 lost** |
+| reading                | gate 0.25 (shipped) |              gate 0.08 |
+| ---------------------- | ------------------: | ---------------------: |
+| empty families         |           103 / 156 |           **46 / 156** |
+| misses                 |                  76 |                 **70** |
+| `bothIn` on misses     |                   1 |                  **6** |
+| `winnerOnly` on misses |                  15 |                 **24** |
+| precision              |              64.3 % |                 69.6 % |
+| weight 0 arm           |   5 gained / 4 lost | **7 gained / 12 lost** |
 
 Lowering the gate adds 57 non-empty families, and the misses fall by 6 **while the harmful cell grows by 9**. That
 combination has one explanation, and it is not "fewer symptoms paid": twenty cases leave `neither`, of which **nine
@@ -11430,11 +11429,11 @@ unrelated reversals and prices the property they share.
 **The shared property is measurable, and it is not the cell's identity.** The gap between the engine's first and
 second candidate, on the 156 cases:
 
-| cell | median `top1 − top2` | spread | cases with a gap below 0.05 |
-| --- | ---: | ---: | ---: |
-| `boutique/performance` | **0.5294** | 1.362 | 4.8 % |
-| `boutique/codedefect` | 0.1376 | 1.044 | 29.5 % |
-| `trainticket/performance` | **0.0102** | 0.644 | **74.5 %** |
+| cell                      | median `top1 − top2` | spread | cases with a gap below 0.05 |
+| ------------------------- | -------------------: | -----: | --------------------------: |
+| `boutique/performance`    |           **0.5294** |  1.362 |                       4.8 % |
+| `boutique/codedefect`     |               0.1376 |  1.044 |                      29.5 % |
+| `trainticket/performance` |           **0.0102** |  0.644 |                  **74.5 %** |
 
 `trainticket`'s 0.6596 is held by a head separated by **one hundredth of a point**, and three quarters of its cases
 are separated by less than 0.05. Any external term — a neighbour's mean (§363), an onset shift (§362), a membership
@@ -11446,12 +11445,12 @@ ten or fifty times as much. **A deployment knows this number and does not know i
 often each was the labelled root cause elsewhere in the same system, leave-one-out, reading no telemetry at all —
 scores
 
-| population | prior-only `CA@1` | prior-only `Top@3` | prior-only `Top@5` | engine `CA@1` | engine `Top@5` |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `boutique/codedefect` | 0.3068 | 0.8409 | **1.0000** | 0.3636 | 0.8068 |
-| `boutique/performance` | 0.0000 | 0.0000 | 0.0000 | 0.8095 | 0.9524 |
-| `trainticket/performance` | 0.0000 | 0.0000 | 0.0000 | 0.6596 | 0.8085 |
-| **all** | **0.1731** | 0.4744 | 0.5641 | **0.5128** | 0.8269 |
+| population                | prior-only `CA@1` | prior-only `Top@3` | prior-only `Top@5` | engine `CA@1` | engine `Top@5` |
+| ------------------------- | ----------------: | -----------------: | -----------------: | ------------: | -------------: |
+| `boutique/codedefect`     |            0.3068 |             0.8409 |         **1.0000** |        0.3636 |         0.8068 |
+| `boutique/performance`    |            0.0000 |             0.0000 |             0.0000 |        0.8095 |         0.9524 |
+| `trainticket/performance` |            0.0000 |             0.0000 |             0.0000 |        0.6596 |         0.8085 |
+| **all**                   |        **0.1731** |             0.4744 |             0.5641 |    **0.5128** |         0.8269 |
 
 against a uniform-random floor of 0.0525 on pools averaging 25.8 candidates. Two readings, and only one is
 comfortable. **The engine's 0.5128 is 33.9 pp above the prior**, so the two `performance` cells — whose labelled
@@ -11464,12 +11463,12 @@ found a real weakness rather than a rhetorical one.
 
 **Ungated, the prior is the sixth cell swap.** `score′ = score + β · log p`:
 
-| `β` | `codedefect` | `boutique/performance` | `trainticket/performance` | all | gained | lost |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 | 0.3636 | 0.8095 | 0.6596 | 0.5128 | — | — |
-| 0.05 | 0.5227 | 0.7619 | **0.2766** | 0.4808 | 15 | 20 |
-| 0.10 | **0.5682** | 0.7143 | **0.2340** | 0.4872 | 18 | 22 |
-| 0.20 | **0.5795** | 0.5238 | **0.1915** | 0.4551 | 19 | 28 |
+|  `β` | `codedefect` | `boutique/performance` | `trainticket/performance` |    all | gained | lost |
+| ---: | -----------: | ---------------------: | ------------------------: | -----: | -----: | ---: |
+|    0 |       0.3636 |                 0.8095 |                    0.6596 | 0.5128 |      — |    — |
+| 0.05 |       0.5227 |                 0.7619 |                **0.2766** | 0.4808 |     15 |   20 |
+| 0.10 |   **0.5682** |                 0.7143 |                **0.2340** | 0.4872 |     18 |   22 |
+| 0.20 |   **0.5795** |                 0.5238 |                **0.1915** | 0.4551 |     19 |   28 |
 
 **+21.6 pp on the cell it helps, −46.8 pp on the cell it breaks, at the same weight** — the largest single-cell gain
 and the largest single-cell loss this campaign has measured, in one arm. The mechanism is the margin table: β = 0.05
@@ -11477,15 +11476,15 @@ moves a score by up to 0.1, which is ten margins on `trainticket` and a fifth of
 
 **Gated by the engine's own margin, and the swaps stop.**
 
-| `β` | `τ` | scope | all | half A | half B | gained | lost | exact p | `codedefect` | `OB perf` | `TT perf` |
-| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **no prior (shipped engine)** | — | — | 0.5128 | 0.4872 | 0.5385 | — | — | — | 0.3636 | 0.8095 | 0.6596 |
-| 0.1 | 0.02 | system | **0.5769** | **0.5256** | **0.6282** | **11** | **1** | **0.0063** | 0.4886 | 0.7619 | **0.6596** |
-| 0.1 | 0.05 | system | 0.5641 | 0.5128 | 0.6154 | 9 | 1 | 0.0215 | 0.4659 | 0.7619 | **0.6596** |
-| 0.05 | 0.02 | system | 0.5577 | 0.5128 | 0.6026 | 7 | **0** | 0.0156 | 0.4432 | **0.8095** | **0.6596** |
-| 0.1 | 0.02 | cell | **0.5833** | 0.5256 | **0.6410** | 11 | **0** | **0.0010** | 0.4886 | **0.8095** | **0.6596** |
-| 0.1 | 0.05 | cell | 0.5705 | 0.5128 | 0.6282 | 9 | **0** | 0.0039 | 0.4659 | **0.8095** | **0.6596** |
-| 0.2 | 0.05 | cell | 0.5769 | 0.5128 | 0.6410 | 10 | **0** | 0.0020 | 0.4773 | **0.8095** | **0.6596** |
+|                           `β` |  `τ` | scope  |        all |     half A |     half B | gained |  lost |    exact p | `codedefect` |  `OB perf` |  `TT perf` |
+| ----------------------------: | ---: | ------ | ---------: | ---------: | ---------: | -----: | ----: | ---------: | -----------: | ---------: | ---------: |
+| **no prior (shipped engine)** |    — | —      |     0.5128 |     0.4872 |     0.5385 |      — |     — |          — |       0.3636 |     0.8095 |     0.6596 |
+|                           0.1 | 0.02 | system | **0.5769** | **0.5256** | **0.6282** | **11** | **1** | **0.0063** |       0.4886 |     0.7619 | **0.6596** |
+|                           0.1 | 0.05 | system |     0.5641 |     0.5128 |     0.6154 |      9 |     1 |     0.0215 |       0.4659 |     0.7619 | **0.6596** |
+|                          0.05 | 0.02 | system |     0.5577 |     0.5128 |     0.6026 |      7 | **0** |     0.0156 |       0.4432 | **0.8095** | **0.6596** |
+|                           0.1 | 0.02 | cell   | **0.5833** |     0.5256 | **0.6410** |     11 | **0** | **0.0010** |       0.4886 | **0.8095** | **0.6596** |
+|                           0.1 | 0.05 | cell   |     0.5705 |     0.5128 |     0.6282 |      9 | **0** |     0.0039 |       0.4659 | **0.8095** | **0.6596** |
+|                           0.2 | 0.05 | cell   |     0.5769 |     0.5128 |     0.6410 |     10 | **0** |     0.0020 |       0.4773 | **0.8095** | **0.6596** |
 
 Four results, in order of how much they are worth:
 
@@ -11502,7 +11501,7 @@ Four results, in order of how much they are worth:
   were run.
 
 **Why a prior that is 33.9 pp worse than the engine can improve it.** The two are wrong in uncorrelated ways: the
-prior knows *which services this system fails at* and nothing about *this incident*, and the engine knows the incident
+prior knows _which services this system fails at_ and nothing about _this incident_, and the engine knows the incident
 and nothing about the system's history. On the four-service `codedefect` answer set the prior's error is spread over
 the other 11–47 candidates while the engine's is concentrated at rank 2, which is why the pair is worth more than
 either. On `trainticket` the prior's modal share is 0.064 over 18 labelled services, so it carries almost no
@@ -11513,7 +11512,7 @@ the first was designed: it protects a fragile ranking, and it silences a prior t
 
 - **The prior is estimated from the same corpus's labels, leave-one-out.** That is the deployable analogue of "this
   system's past incidents" only if the past incidents are drawn from the same fault catalogue — true for a production
-  deployment, and *not* evidence that the gain transfers to a corpus with a different label distribution.
+  deployment, and _not_ evidence that the gain transfers to a corpus with a different label distribution.
   `boutique/codedefect` has four labelled services out of 11–51 candidates, which is what makes a lookup table worth
   1.0000 at `Top@5`; a corpus with 18 labels has no such concentration.
 - **No default moved, again.** The arm is a bench-side reading (`benchmarks/src/run-margin-prior.ts`); wiring it into
@@ -11526,7 +11525,7 @@ the first was designed: it protects a fragile ranking, and it silences a prior t
 **The gate, in the theory's terms, is a certainty measure.** A collision source at `t₀` propagates over `τ`, and the
 engine's own margin is the one place it states how much of the ordering is decision and how much is coincidence. Two
 candidates separated by 0.01 are not ranked; they are tied with a rounding convention. Gating an external prior on
-that margin is the first use in this programme of the theory's own vocabulary as a *measurable* quantity rather than
+that margin is the first use in this programme of the theory's own vocabulary as a _measurable_ quantity rather than
 as a motivation: the source is a prior over components, the propagation is the telemetry, and which of the two should
 decide is a function of how sharply the propagation has separated the field.
 
@@ -11551,16 +11550,16 @@ the term's strength a function of the system's size — a property of the deploy
 **The arm was refused once and then priced.** Three readings on the 156-case Hard bucket, all `CNY 0.00`, the last two
 on the ENGINE through `--label-prior-weight` / `--label-prior-margin-gate` rather than on a bench-side re-sort:
 
-| cell | cases | shipped (w = 0) | w = 0.1, τ = 0 | w = 0.1, τ = 0.02 | w = 0.05, τ = 0.02 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `boutique` / `codedefect` | 88 | 0.3636 | **0.5682** | 0.4886 | 0.4432 |
-| `boutique` / `performance` | 21 | 0.8095 | 0.7143 | 0.7619 | **0.8095** |
-| `trainticket` / `performance` | 47 | 0.6596 | **0.2340** | **0.6596** | **0.6596** |
-| **all** | **156** | **0.5128** | 0.4872 | **0.5769** | 0.5577 |
-| `Top@3` | | 0.7051 | 0.7500 | **0.7949** | 0.7628 |
-| `Top@5` | | 0.8269 | **0.8910** | 0.8846 | 0.8462 |
-| gained / lost | | — | 18 / 22 | **11 / 1** | **7 / 0** |
-| exact McNemar p | | — | 0.6358 | **0.0063** | **0.0156** |
+| cell                          |   cases | shipped (w = 0) | w = 0.1, τ = 0 | w = 0.1, τ = 0.02 | w = 0.05, τ = 0.02 |
+| ----------------------------- | ------: | --------------: | -------------: | ----------------: | -----------------: |
+| `boutique` / `codedefect`     |      88 |          0.3636 |     **0.5682** |            0.4886 |             0.4432 |
+| `boutique` / `performance`    |      21 |          0.8095 |         0.7143 |            0.7619 |         **0.8095** |
+| `trainticket` / `performance` |      47 |          0.6596 |     **0.2340** |        **0.6596** |         **0.6596** |
+| **all**                       | **156** |      **0.5128** |         0.4872 |        **0.5769** |             0.5577 |
+| `Top@3`                       |         |          0.7051 |         0.7500 |        **0.7949** |             0.7628 |
+| `Top@5`                       |         |          0.8269 |     **0.8910** |            0.8846 |             0.8462 |
+| gained / lost                 |         |               — |        18 / 22 |        **11 / 1** |          **7 / 0** |
+| exact McNemar p               |         |               — |         0.6358 |        **0.0063** |         **0.0156** |
 
 Ungated, the term gains 18 and loses 22 and `trainticket` collapses 42.6 pp. **That collapse is the gate's proof, not
 its motivation**: the two cells that move in opposite directions differ in nothing a deployment can observe except one
@@ -11607,26 +11606,26 @@ definition, both refusals, the margin table, the ceiling, and the two open tasks
 **What the 2026-11-26 sweep found, and the one gap it names.** Two searches, both kept because both change what the
 next step is rather than confirming what this one did.
 
-*On the term itself:* **nothing published does this.** The two closest 2026 references both call their input a
+_On the term itself:_ **nothing published does this.** The two closest 2026 references both call their input a
 "prior" and both mean a **structural** one — `BRCD` (ICML'26) learns a CPDAG before the fault and does Bayesian
 inference over interventional Markov equivalence classes, reporting MRR 0.57 on Petshop; `PRIM`
-(`arXiv:2605.08786`) meta-learns a prior over causal *models* and scores `Top@3` 0.79 on PetShop. Neither uses the
+(`arXiv:2605.08786`) meta-learns a prior over causal _models_ and scores `Top@3` 0.79 on PetShop. Neither uses the
 deployment's own **label frequency**, which is what this term is. That is a real distinction rather than a
 marketing one: a structural prior needs a graph and pre-fault data, a label prior needs neither, and the two answer
 different questions ("what could cause this" against "what has been the answer here").
 
-*On the gate — and this is the one that bites:* margin-gated external terms are an established pattern, and its
+_On the gate — and this is the one that bites:_ margin-gated external terms are an established pattern, and its
 strongest statement is **`p* = p_j + C_e / C_r`** (the veto frontier: escalate to an expensive judge only when the
 top-1 margin implies an error probability above that break-even). The same literature states the condition this
 repository has not met: **a raw margin is an ordinal, not a probability**, and a threshold placed on an uncalibrated
 margin is "a cost calculation whose terms are unknown". A second reference makes the same point at a smaller scale —
-a tie threshold set to `0.04` because that is *just under the ranker's own score-grid step*, i.e. the threshold is
+a tie threshold set to `0.04` because that is _just under the ranker's own score-grid step_, i.e. the threshold is
 read off the instrument's resolution rather than fitted.
 
 So the honest statement of this iteration's gate is narrower than "the gate works": **the gate works at 0.02 on
 this instrument, and 0.02 sits just above `trainticket`'s median margin (0.0102) rather than at a calibrated
 break-even.** Calibrating the margin — mapping it to the probability that the head is wrong — and then placing τ at
-the `p*` the cost asymmetry implies, is the next step (P2), and it is a *theorem to instantiate* rather than a
+the `p*` the cost asymmetry implies, is the next step (P2), and it is a _theorem to instantiate_ rather than a
 number to tune. That is a stronger position than the one this entry opened with.
 
 **State.** New modules `packages/tree/src/pruning/label-prior.ts`, `packages/core/src/types/label-prior.ts`,
@@ -11643,16 +11642,16 @@ rather than a second 38 GB pass — and both flags travel in `packed ranking_kno
 **Measured, four arms, one commit, one profile, one flag apart** (all at `--failure-containment-scope global-measured`,
 which reads 1 186 where the engine's default scope reads the standing table's 1 156):
 
-| arm | `Top@1` | `Top@3` | `Top@5` | gained / lost | exact p |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| shipped (β = 0) | **1 186 (83.40 %)** | 1 236 | 1 255 | — | — |
-| β = 0.1, τ = 0 | 1 184 | **1 260** | **1 279** | 20 / 22 | 0.878 |
-| β = 0.1, τ = 0.02 | 1 176 | 1 253 | 1 273 | 8 / 18 | 0.076 |
-| β = 0.05, τ = 0.02 | 1 182 | 1 242 | 1 267 | 3 / 7 | 0.344 |
+| arm                |             `Top@1` |   `Top@3` |   `Top@5` | gained / lost | exact p |
+| ------------------ | ------------------: | --------: | --------: | ------------: | ------: |
+| shipped (β = 0)    | **1 186 (83.40 %)** |     1 236 |     1 255 |             — |       — |
+| β = 0.1, τ = 0     |               1 184 | **1 260** | **1 279** |       20 / 22 |   0.878 |
+| β = 0.1, τ = 0.02  |               1 176 |     1 253 |     1 273 |        8 / 18 |   0.076 |
+| β = 0.05, τ = 0.02 |               1 182 |     1 242 |     1 267 |         3 / 7 |   0.344 |
 
 **REFUSED on that half**: the pre-registered criterion is conjunctive and `Top@1` falls in all three armed arms. Both
 pre-registered predictions were falsified — the ungated arm does NOT collapse here (it loses 2 of 1 422, p = 0.878),
-and the gated arm is *worse* than it (−10, p = 0.076 in the wrong direction).
+and the gated arm is _worse_ than it (−10, p = 0.076 in the wrong direction).
 
 **Why, and it is the finding.** The new census (`benchmarks/src/label-prior-reach.ts`, over the run's own term dump,
 reading the base `top1 − top2` the gate compares): the median margin on FSE'26 is **0.6277** against **0.0102** in the
@@ -11661,7 +11660,7 @@ gate on one corpus is a no-op on the other. And it could not have helped: the 42
 margin distribution on both sides (gained median 0.0142 / p90 0.0960; lost median 0.0531 / p90 0.1432), so every
 threshold shrinks the flip set proportionally rather than separating it (τ = 0.02 → 8 admitted / 18 lost; 0.20 → 2/1 on
 three cases). **`top1 − top2` measures how DECIDED the head is, not how CORRECT it is**, and this term's errors are
-about *which* label: it wins where the engine's head is a bystander (`ts-consign-service`, `loadgenerator`,
+about _which_ label: it wins where the engine's head is a bystander (`ts-consign-service`, `loadgenerator`,
 `ts-price-service`) and loses where the engine correctly named a rare one (`mysql`, `ts-config-service`,
 `ts-station-service`, `ts-route-service`, `ts-travel2-service`), most of the loss in one block — **`NetworkDelay` −7 of
 21** at both prices and both gates.
@@ -11687,14 +11686,14 @@ report WITHOUT the prior and lets the prior reorder positions 2..n, so position 
 **Measured, six arms, one commit, one profile** (all at `--failure-containment-scope global-measured`; A-D are §368's
 readings, E-F are new):
 
-| arm | `β` | `τ` | jurisdiction | `Top@1` | `Top@3` | `Top@5` | gained / lost | exact p |
-| --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| A — shipped | 0 | 0.02 | everywhere | **1 186 (83.40 %)** | 1 236 (86.92 %) | 1 255 (88.26 %) | — | — |
-| B — ungated | 0.1 | 0 | everywhere | 1 184 (83.26 %) | 1 260 (88.61 %) | 1 279 (89.94 %) | 20 / 22 | 0.878 |
-| C — gated | 0.1 | 0.02 | everywhere | 1 176 (82.70 %) | 1 253 (88.12 %) | 1 273 (89.52 %) | 8 / 18 | 0.076 |
-| D — price | 0.05 | 0.02 | everywhere | 1 182 (83.12 %) | 1 242 (87.34 %) | 1 267 (89.10 %) | 3 / 7 | 0.344 |
-| **E — pinned** | **0.1** | **0** | **tail** | **1 186 (83.40 %)** | **1 260 (88.61 %)** | **1 282 (90.15 %)** | **1 / 1** | **1.000** |
-| F — pinned, gated | 0.1 | 0.02 | tail | **1 186 (83.40 %)** | 1 252 (88.05 %) | 1 274 (89.59 %) | 1 / 1 | 1.000 |
+| arm               |     `β` |   `τ` | jurisdiction |             `Top@1` |             `Top@3` |             `Top@5` | gained / lost |   exact p |
+| ----------------- | ------: | ----: | ------------ | ------------------: | ------------------: | ------------------: | ------------: | --------: |
+| A — shipped       |       0 |  0.02 | everywhere   | **1 186 (83.40 %)** |     1 236 (86.92 %) |     1 255 (88.26 %) |             — |         — |
+| B — ungated       |     0.1 |     0 | everywhere   |     1 184 (83.26 %) |     1 260 (88.61 %) |     1 279 (89.94 %) |       20 / 22 |     0.878 |
+| C — gated         |     0.1 |  0.02 | everywhere   |     1 176 (82.70 %) |     1 253 (88.12 %) |     1 273 (89.52 %) |        8 / 18 |     0.076 |
+| D — price         |    0.05 |  0.02 | everywhere   |     1 182 (83.12 %) |     1 242 (87.34 %) |     1 267 (89.10 %) |         3 / 7 |     0.344 |
+| **E — pinned**    | **0.1** | **0** | **tail**     | **1 186 (83.40 %)** | **1 260 (88.61 %)** | **1 282 (90.15 %)** |     **1 / 1** | **1.000** |
+| F — pinned, gated |     0.1 |  0.02 | tail         | **1 186 (83.40 %)** |     1 252 (88.05 %) |     1 274 (89.59 %) |         1 / 1 |     1.000 |
 
 **The head is preserved and the depth gain is kept, at a criterion the summed arms failed.** E reads arm A's `Top@1`
 number to the case — `1 186`, `1/1`, `p = 1.000` — with `Top@3` **+24** (28/4, `p < 0.001`) and `Top@5` **+27** (30/3,
@@ -11741,12 +11740,12 @@ warnings, prettier clean, `nx typecheck` 15 projects green.
 the AND was unsatisfied "for want of a run rather than a disagreement about the corpus". The run exists now
 (`45859433294`), and it holds.
 
-| sub-conjunct | threshold | reading | verdict |
-| --- | --- | --- | --- |
-| 4a | no cell below baseline; total ≥ 666 | 666 → 666, cell for cell | pass |
-| 4b | no fault type down more than two | zero losses anywhere | pass |
-| 4c | nine-cell `Avg@5` mean strictly above 92.47 % | **94.48 %** (+2.01 pp) | pass |
-| 4d | no cell past its one-case floor | no cell below at all | pass |
+| sub-conjunct | threshold                                     | reading                  | verdict |
+| ------------ | --------------------------------------------- | ------------------------ | ------- |
+| 4a           | no cell below baseline; total ≥ 666           | 666 → 666, cell for cell | pass    |
+| 4b           | no fault type down more than two              | zero losses anywhere     | pass    |
+| 4c           | nine-cell `Avg@5` mean strictly above 92.47 % | **94.48 %** (+2.01 pp)   | pass    |
+| 4d           | no cell past its one-case floor               | no cell below at all     | pass    |
 
 Per cell: `RE1:TT` 95.7 → 97.4, `RE2:OB` 94.9 → 95.1, `RE2:TT` 88.0 → 92.4, `RE3:OB` 91.1 → 91.6, `RE3:SS` 88.8 →
 92.4, `RE3:TT` 81.2 → 88.9; `RE1:OB`, `RE1:SS`, `RE2:SS` unchanged. Six up, three flat, none down, and `AC@1` **666 of
@@ -11863,7 +11862,7 @@ above and no test was relaxed. §372's audit then added an eighth (9 425) withou
 
 **What is NOT claimed.** No number moved: this iteration changes no ranking, no baseline and no digest, and it is the
 only iteration in this register since §360 that can say that. Cloud-OpsBench has NOT been re-measured at the enrolled
-triple — the fix makes that run *statable* and *reproducible*, which is the precondition rather than the reading. The
+triple — the fix makes that run _statable_ and _reproducible_, which is the precondition rather than the reading. The
 metric published there is `CA@1`, which the pin cannot move by construction; the depth is the open measurement, and it
 stays open work (b) below.
 
@@ -11949,7 +11948,7 @@ each answers a question the other corpora could not:
 
 1. **The pin's contract is a property, verified on a third corpus.** `tail` clamps position 1 to the head of the order
    the engine would report without the prior, so no weight can move it. What had not been shown is that the
-   implementation does what the sentence says *after* the containment pass — §370(a) recorded that pass moving position
+   implementation does what the sentence says _after_ the containment pass — §370(a) recorded that pass moving position
    1 on 43 of 1 422 FSE'26 cases. Here it moves **none of 156**.
 2. **The enrolled arm strictly dominates the arm it replaced on this corpus** — equal at the head, better at both
    depths. The nine RCAEval cells could only establish invariance (666 → 666), because `cell-baseline` counts `AC@1`
@@ -11978,7 +11977,7 @@ Two refusals carry the weight, and both were written as failing tests first. A r
 (`at1 ≤ at3 ≤ at5`) is refused because no ranking can produce one, and every dominance claim would then be arithmetic
 on a fiction; an arm named twice is refused because the comparison is keyed on the name. **A population change
 THROWS** rather than reporting a movement: `80 → 74` across two denominators is precisely the conflation §8 of the
-connection document exists to prevent — *"0.5128 versus 0.88 is a denominator difference dressed as a capability one."*
+connection document exists to prevent — _"0.5128 versus 0.88 is a denominator difference dressed as a capability one."_
 
 **TDD, and then the harder half.** The module was written before its test file, which is the ordering this programme
 does not accept, so the evidence for the suite had to come from somewhere else: **four deliberate mutations, one at a
@@ -12007,7 +12006,7 @@ from telemetry at all — a question worth answering negatively rather than assu
 and the only one that changes the 20.7 %; (b) a CI job that fetches the 362 MB tarball and runs all four arms against
 the baseline, so the gate fires without an operator (the fetch recipe is now known to be one request); (c) the margin
 theorem — §12.2's third finding is exactly the question it is supposed to answer, and the answer is no longer abstract:
-*when is a head movement worth 6.4 pp here and −2 cases there?*; (d) `codedefect`'s head-versus-tail diagnostic.
+_when is a head movement worth 6.4 pp here and −2 cases there?_; (d) `codedefect`'s head-versus-tail diagnostic.
 
 **State.** `benchmarks/src/cloudopsbench-arm-baseline.ts` (new, 100/100/100/100),
 `benchmarks/baselines/cloudopsbench-arms.json` (new), `benchmarks/src/cloudopsbench-cli.ts` (`--arm-baseline`,
@@ -12073,5 +12072,53 @@ Pre-registered direction: TrainTicket cells move **up**, `RE3:TrainTicket` first
 moves down, or none that moves. The default flips only after the A/B, never on the projection.
 
 **Named and NOT opened here:** 25 of the 33 distinct unmatched TrainTicket ids are `-mongo`/`-mysql` datastore
-nodes and 8 are dataset-only components. Those are *dependencies* of a service, not aliases of one — a different
+nodes and 8 are dataset-only components. Those are _dependencies_ of a service, not aliases of one — a different
 edit, with the opposite direction (`service → datastore`), owed its own measurement.
+
+## §395 Iteration 453 — the pass that is worth +71 on one corpus and −23 on the other
+
+Every axis in this register is a question about a SIGNAL or a THRESHOLD. This one is a question about a **pass**,
+and the number it corrects is the project's own published one.
+
+**What is closed: the assumption that a pass fitted on one corpus is a pass.** The engine's answer is not the
+arg-max of its scores — `containmentOrder` permutes a finished list of adjacent candidates, reading instruments no
+term scores — so every published cell is a JOINT reading of the terms and the pass, and until now the two had never
+been separated on the RCAEval half. A dump carries every candidate's `score`, so re-sorting it reproduces the engine
+**without** the pass, and subtracting the two prices the pass on the artifact the run already uploaded, at ¥0.
+
+Measured (`benchmarks/src/run-pass-ledger.ts`, four artifacts; the record is `pass-ledger.md`):
+
+| corpus              | published | re-sorted | gained by the pass | lost to it | net     |
+| ------------------- | --------- | --------- | ------------------ | ---------- | ------- |
+| FSE'26, 1 422 cases | 1 157     | 1 086     | 91                 | 20         | **+71** |
+| RCAEval, 735 cases  | 666       | 689       | 7                  | 30         | **−23** |
+
+Six of the nine RCAEval cells are negative, one is positive (+1, `RE2:SockShop`) and two are exactly zero, so this
+is not one cell's accident. And the pass is not merely inert here: **the shipped configuration is 23 cases below its
+own term vector on the corpus the nine-cell table is taken from**, i.e. 90.61 % published against 93.74 % for the
+terms alone.
+
+**The same artifact also carries the corpus's floor.** Nine of the 735 cases name a truth their own `metrics.json`
+does not contain (`abs` in the ledger), so no reading of any method can answer them: the ceiling is **98.78 %**, and
+the published 666 is **91.74 % of the answerable 726**. That number had never been on the record either, for the
+same reason — the column did not exist, and an instrument that does not count a case reports it as a miss.
+
+**Why no test caught it.** Nothing was broken. The pass does what it was measured to do — it gains 91 on the corpus
+it was fitted to — and the repository's own docblock already warned that a weight screen's control reports the
+pre-pass engine. What was missing was the second corpus in that sentence: the same instrument had only ever been
+pointed at FSE'26, where the sign is the flattering one.
+
+**What remains OPEN, and is not claimed.** _Which_ half is wrong. The ledger prints the joint effect of "the passes"
+and refuses to attribute it to one of them; on the shipped configuration the failure flow is off
+(`DEFAULT_FAILURE_CONTAINMENT = false`), so the whole number is `containmentOrder`'s, but that is an inference from
+the configuration and not a measurement. The 93.74 % is **not** a result and must not be quoted as one: it is what
+the terms alone answer, not what the product answers.
+
+**Pre-registered next.** Restrict the pass to pairs joined by a topology-backed edge (an edge whose `source` is not
+`ring-connect`), as a default-off switch with its own arm. The hypothesis is that the pass is reading containment
+from a graph whose edges are partly fabricated — 263 of the 735 cases carry at least 40 % unmatched nodes, and 25 of
+TrainTicket's 33 unmatched ids are datastores. Predicted direction: the `cost` column falls faster than `gave` falls,
+so net rises from −23 toward 0 and `RE2:TrainTicket` (−6) moves first. **Falsifier:** a cell whose `cost` does not
+fall, or a fall in `gave` at least as large — either refutes the mechanism, and the pass keeps reading ring edges.
+A corpus-name flag is explicitly NOT the mechanism: a parameter keyed on the benchmark it is measured on is the
+definition of fitting to the test set, while an edge's provenance is the same fact on both corpora.

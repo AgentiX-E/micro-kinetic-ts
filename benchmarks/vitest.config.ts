@@ -75,6 +75,12 @@ export default defineConfig({
         // direct name, a decoration, a decoration with no target, a decoration whose target the case already
         // carries, a chain of two) is asserted by name, and the census is asserted on a population whose edges are
         // countable by hand.
+        // Added with the module: the ledger that prices the two relational passes on a recorded dump. It is in
+        // the population for the reason the census above is — the four-way split IS the measurement, and a split
+        // with one branch unread is a split that cannot tell "the pass cost this case" from "the terms never had
+        // it". Every branch is asserted on a fixture built so the two readings disagree in exactly one way, and
+        // the tied-head and unjudged counts are asserted on the two shapes that make a row unreadable.
+        'src/pass-ledger.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',
