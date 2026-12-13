@@ -341,15 +341,21 @@ describe('the two populations of a census', () => {
   });
 });
 
-describe('the as-scored population, which is the benchmark\'s own denominator', () => {
+describe("the as-scored population, which is the benchmark's own denominator", () => {
   // The real census carries nine rows whose `truthRank` column is ABSENT: their truth was never admitted to the
   // order, so no position exists to record. The evaluator this project quotes does not discard such a case — it
   // charges it as a miss at every cutoff, because `add_case` only ever sees a ranking and an answer. A table read
   // over the 726 measured rows alone therefore answers a different question from the one the benchmark asks, and
   // the two differ by 1.2 pp of retrieval on the last full census.
   const rows = [
-    parseCensusLine(JSON.stringify({ caseId: 'a', cell: 'X', truthRank: 1, pool: 5, correct: true }), 1),
-    parseCensusLine(JSON.stringify({ caseId: 'b', cell: 'X', truthRank: 2, pool: 5, correct: false }), 2),
+    parseCensusLine(
+      JSON.stringify({ caseId: 'a', cell: 'X', truthRank: 1, pool: 5, correct: true }),
+      1,
+    ),
+    parseCensusLine(
+      JSON.stringify({ caseId: 'b', cell: 'X', truthRank: 2, pool: 5, correct: false }),
+      2,
+    ),
     parseCensusLine(JSON.stringify({ caseId: 'c', cell: 'X', pool: 5, correct: false }), 3),
   ];
 
@@ -382,8 +388,14 @@ describe('the as-scored population, which is the benchmark\'s own denominator', 
 
 describe('the split must multiply to the accuracy printed beside it', () => {
   const rows = [
-    parseCensusLine(JSON.stringify({ caseId: 'a', cell: 'X', truthRank: 1, pool: 5, correct: true }), 1),
-    parseCensusLine(JSON.stringify({ caseId: 'b', cell: 'X', truthRank: 3, pool: 5, correct: false }), 2),
+    parseCensusLine(
+      JSON.stringify({ caseId: 'a', cell: 'X', truthRank: 1, pool: 5, correct: true }),
+      1,
+    ),
+    parseCensusLine(
+      JSON.stringify({ caseId: 'b', cell: 'X', truthRank: 3, pool: 5, correct: false }),
+      2,
+    ),
     parseCensusLine(JSON.stringify({ caseId: 'c', cell: 'X', pool: 5, correct: false }), 3),
   ];
 
@@ -398,15 +410,16 @@ describe('the split must multiply to the accuracy printed beside it', () => {
     // The measured population is the one a table used to be read over: same cells, two rows fewer.
     const measured = censusPopulations(rows).measured;
     expect(() =>
-      assertDecomposition(readCutoffs(censusPopulations(rows).all, 5), decompositionAt(measured, 5)),
+      assertDecomposition(
+        readCutoffs(censusPopulations(rows).all, 5),
+        decompositionAt(measured, 5),
+      ),
     ).toThrow(/does not multiply to its own total/);
   });
 
   it('reads an empty cutoff list as zero rather than as undefined', () => {
     const empty = { k: 5, cases: 0, ac: [], avg: 0, floor: 0, lift: 0, absent: 0 };
-    expect(() =>
-      assertDecomposition(empty, decompositionAt([], 5)),
-    ).not.toThrow();
+    expect(() => assertDecomposition(empty, decompositionAt([], 5))).not.toThrow();
     expect(() =>
       assertDecomposition(empty, { k: 5, cases: 2, retrieved: 2, retrieval: 1, rerank: 0.5 }),
     ).toThrow(/AC@1 undefined against 1 x 0.5 = 0.5/);
