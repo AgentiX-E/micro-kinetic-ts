@@ -349,32 +349,41 @@ export function findCoverageFiles(root: string): string[] {
  * @returns The domain label.
  */
 export function domainLabel(coverageFile: string): string {
-  let dir = resolve(coverageFile, '..');
-  for (let depth = 0; depth < 6; depth += 1) {
-    const manifest = join(dir, 'package.json');
-    if (existsSync(manifest)) {
-      try {
-        const name: unknown = JSON.parse(readFileSync(manifest, 'utf8')).name;
-        if (typeof name === 'string' && name.length > 0) return name.replace(/^@[^/]+\//, '');
-      } catch {
-        // A malformed manifest is not a label; fall through to the directory name.
-      }
-      break;
-    }
-    const parent = resolve(dir, '..');
-    if (parent === dir) break;
-    dir = parent;
+  const coverageDir = resolve(coverageFile, '..');
+  const parentName = coverageDir.slice(coverageDir.lastIndexOf(sep) + 1);
+
+  // The CI layout is checked FIRST, and that ordering is the whole repair. An artifact unpacked as
+  // `coverage-<name>/coverage-final.json` sits inside a container directory which sits inside the
+  // CHECKOUT — so a manifest walk that ran first would climb out of the artifact tree, find the
+  // repository's own `package.json`, and name all thirteen packages `micro-kinetic-root`. That happened
+  // on the first CI run of this gate: thirteen artifacts reported as ONE domain of 316 files at
+  // 99.55 / 98.46 / 99.47 / 99.68, i.e. the "one package hides a weak domain under a good average"
+  // failure the gate exists to prevent, wearing a green check.
+  if (parentName.startsWith('coverage-')) {
+    const stripped = parentName.slice('coverage-'.length);
+    if (stripped.length > 0) return stripped;
   }
-  // No manifest: derive the label from the artifact's own directory. `packages/<name>/coverage/` and
-  // `coverage-<name>/` are the two layouts a CI artifact can arrive in, and both must print `<name>`.
-  const parent = resolve(coverageFile, '..');
-  // `slice` at the last separator rather than `split().pop() ?? ''`: an absolute path always has a
-  // non-empty last segment, so the fallback arm of that expression could never be reached and would be an
-  // uncovered branch in a file that is itself held to 95%. Written this way the loop has no arm at all.
-  const parentName = parent.slice(parent.lastIndexOf(sep) + 1);
+
+  // The checkout layout: `packages/<name>/coverage/coverage-final.json`, named from the manifest one level
+  // above the coverage directory. One level, not a walk: the walk this replaces needed a depth bound, and
+  // both of its guards (`depth < 3`, `parent === dir`) were arms no fixture could reach — uncovered
+  // branches in the file that enforces branch coverage. A layout that is wrong here falls through to the
+  // directory fallback, which is the same answer the walk would have produced one step later.
+  const manifest = join(resolve(coverageDir, '..'), 'package.json');
+  if (existsSync(manifest)) {
+    try {
+      const name: unknown = JSON.parse(readFileSync(manifest, 'utf8')).name;
+      if (typeof name === 'string' && name.length > 0) return name.replace(/^@[^/]+\//, '');
+    } catch {
+      // A malformed manifest is not a label; fall through to the directory name.
+    }
+  }
+
+  // No manifest: derive the label from the artifact's own directory. `coverage/` is the only shape left,
+  // and the directory above it is the package's.
   const base =
     parentName === 'coverage'
-      ? resolve(parent, '..').slice(resolve(parent, '..').lastIndexOf(sep) + 1)
+      ? resolve(coverageDir, '..').slice(resolve(coverageDir, '..').lastIndexOf(sep) + 1)
       : parentName;
   const stripped = base.replace(/^coverage-/, '');
   return stripped.length > 0 ? stripped : 'unknown';
@@ -535,6 +544,11 @@ export function runGate(options: GateOptions): GateReport {
   }
   const domains = new Map<string, FileCoverage[]>();
   const failures: string[] = [];
+  // Which coverage DIRECTORIES each label absorbed. Two directories under one label means the label is not
+  // a function of the artifact's location, and a merge is exactly how thirteen domains became one on this
+  // gate's first CI run — so the condition is a FAILURE rather than a remark, checked independently of how
+  // the label was derived.
+  const sources = new Map<string, Set<string>>();
   for (const artifact of artifacts) {
     let files: FileCoverage[];
     try {
@@ -553,9 +567,23 @@ export function runGate(options: GateOptions): GateReport {
     for (const [label, bucket] of buckets) {
       const existing = domains.get(label);
       domains.set(label, existing ? [...existing, ...bucket] : [...bucket]);
+      const dirs = sources.get(label) ?? new Set<string>();
+      dirs.add(resolve(artifact, '..'));
+      sources.set(label, dirs);
     }
   }
   const verdict = judge(domains, options.threshold);
+  for (const [label, dirs] of [...sources.entries()].sort(([a], [b]) => compareCasePaths(a, b))) {
+    if (dirs.size > 1) {
+      failures.push(
+        `${label}: ${dirs.size} coverage directories share this label (${[...dirs]
+          .sort(compareCasePaths)
+          .join(
+            ', ',
+          )}) — a domain must be one artifact's population, or a weak domain hides under another`,
+      );
+    }
+  }
   return { rows: verdict.rows, failures: [...failures, ...verdict.failures] };
 }
 

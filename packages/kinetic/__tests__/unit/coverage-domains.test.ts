@@ -303,6 +303,25 @@ describe('discovery and labelling', () => {
     expect(domainLabel(artifact)).toBe('core');
   });
 
+  it('names a CI artifact by its `coverage-<name>` directory, not by the checkout it was unpacked into', () => {
+    // The exact layout `actions/download-artifact@v4` produces inside a checkout: a container directory
+    // holding one `coverage-<name>/` per artifact, with the repository's own manifest four levels up.
+    const root = scratch('label-ci');
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({ name: '@agentix-e/micro-kinetic-root' }),
+    );
+    const artifact = writeArtifact(
+      root,
+      'coverage-artifacts/coverage-core/coverage-final.json',
+      fileOf('/p/core/src/a.ts', [1], [[1, 1]]),
+    );
+    expect(domainLabel(artifact)).toBe('core');
+    const report = runGate({ root, mode: 'package', threshold: 95 });
+    expect(report.rows.map((row) => row.domain)).toEqual(['core']);
+    expect(report.failures).toEqual([]);
+  });
+
   it('strips the artifact prefix when the parent directory IS `coverage` and no manifest exists', () => {
     const root = scratch('label-plain');
     const artifact = writeArtifact(root, 'coverage/coverage-final.json', fileOf('/x/a.ts', [1]));
@@ -315,6 +334,23 @@ describe('discovery and labelling', () => {
     const root = scratch('label-empty');
     const artifact = writeArtifact(root, 'coverage-/coverage-final.json', fileOf('/x/a.ts', [1]));
     expect(domainLabel(artifact)).toBe('unknown');
+  });
+
+  it('falls through a manifest whose name is not a usable string', () => {
+    for (const manifest of ['{"name": ""}', '{"name": 42}', '{}']) {
+      const root = scratch('label-nameless');
+      // `noise/coverage/` — NOT `coverage-noise/`, which the CI-layout branch would answer before the
+      // manifest was ever read.
+      mkdirSync(join(root, 'noise'), { recursive: true });
+      writeFileSync(join(root, 'noise/package.json'), manifest);
+      const artifact = writeArtifact(
+        root,
+        'noise/coverage/coverage-final.json',
+        fileOf('/x/a.ts', [1], [[1, 1]]),
+      );
+      // The manifest exists and is valid JSON, but it cannot name a domain — so the directory does.
+      expect(domainLabel(artifact)).toBe('noise');
+    }
   });
 
   it('tolerates a malformed manifest by using the directory', () => {
@@ -410,10 +446,44 @@ describe('the verdict', () => {
     expect(report.rows[0]!.files).toBe(2);
   });
 
-  it('merges two artifacts that resolve to the same label instead of overwriting one', () => {
+  it('reports every shared label, in code-unit order, when more than one is colliding', () => {
+    const root = scratch('verdict-multi');
+    mkdirSync(join(root, 'packages/alpha'), { recursive: true });
+    writeFileSync(join(root, 'packages/alpha/package.json'), JSON.stringify({ name: '@x/alpha' }));
+    writeArtifact(
+      root,
+      'packages/zwave/coverage/coverage-final.json',
+      fileOf('/p/a.ts', [1], [[1, 1]]),
+    );
+    writeArtifact(
+      root,
+      'coverage-artifacts/coverage-zwave/coverage-final.json',
+      fileOf('/p/b.ts', [1], [[1, 1]]),
+    );
+    writeArtifact(
+      root,
+      'packages/alpha/coverage/coverage-final.json',
+      fileOf('/p/c.ts', [1], [[1, 1]]),
+    );
+    writeArtifact(
+      root,
+      'coverage-artifacts/coverage-alpha/coverage-final.json',
+      fileOf('/p/d.ts', [1], [[1, 1]]),
+    );
+    const shared = runGate({ root, mode: 'package', threshold: 95 }).failures.filter((line) =>
+      line.includes('coverage directories share this label'),
+    );
+    // Two labels collide, and the failures are ordered by code unit — `alpha` before `zwave` — so the
+    // report of a collapse is itself deterministic.
+    expect(shared.map((line) => line.slice(0, line.indexOf(':')))).toEqual(['alpha', 'zwave']);
+  });
+
+  it('REFUSES a label that absorbed two coverage directories, instead of merging them', () => {
+    // The fence for this gate's first CI run: thirteen artifacts were unpacked as `coverage-<name>/`, the
+    // label fallback climbed to the checkout's own manifest, and all thirteen became one domain of 316
+    // files at 99.55 — the "weak domain hides under a good average" failure, reported as a pass. The
+    // condition is now a failure in its own right, independent of how the label was derived.
     const root = scratch('verdict-merge');
-    // One package, two coverage runs (unit and integration targets both write `coverage/`): the manifest
-    // is what makes both artifacts resolve to ONE domain, and the row must pool them.
     mkdirSync(join(root, 'packages/dup'), { recursive: true });
     writeFileSync(join(root, 'packages/dup/package.json'), JSON.stringify({ name: '@x/dup' }));
     writeArtifact(
@@ -421,16 +491,20 @@ describe('the verdict', () => {
       'packages/dup/coverage/coverage-final.json',
       fileOf('/p/src/a.ts', [1], [[1, 1]]),
     );
+    // The CI copy of the same package, unpacked beside the checkout: `coverage-dup/` and
+    // `packages/dup/coverage/` both name themselves `dup`, and they are two different populations (one
+    // measured here, one measured on a runner). Pooling them is the collapse this fence refuses.
     writeArtifact(
       root,
-      'packages/dup/second/coverage/coverage-final.json',
+      'coverage-artifacts/coverage-dup/coverage-final.json',
       fileOf('/p/src/b.ts', [1, 0], [[1, 1]]),
     );
     const report = runGate({ root, mode: 'package', threshold: 95 });
-    const dup = report.rows.filter((row) => row.domain === 'dup');
-    expect(dup).toHaveLength(1);
-    expect(dup[0]!.files).toBe(2);
-    expect(dup[0]!.statements).toBe(66.66);
+    expect(
+      report.failures.filter((line) => line.includes('coverage directories share this label')),
+    ).toHaveLength(1);
+    // The row is still printed — a reader needs to see WHAT was pooled — but it does not pass.
+    expect(report.rows.filter((row) => row.domain === 'dup')).toHaveLength(1);
   });
 
   it('orders domains by CODE UNIT, so two machines print the same table', () => {
@@ -491,12 +565,8 @@ describe('the command line', () => {
   });
 
   it('treats a flag with no value as leaving the default in place, or fails loudly', () => {
-    // `--root` at the end of argv: the default stands, which is the only sensible reading and is a branch
-    // no other case reaches.
     expect(parseArgs(['--root']).root).toBe('.');
-    // `--mode` at the end is refused rather than defaulted: a typo must not pick an arm.
     expect(() => parseArgs(['--mode'])).toThrow(/--mode must be/);
-    // `--threshold` at the end becomes `NaN` and is refused by the range check.
     expect(() => parseArgs(['--threshold'])).toThrow(/percentage in \(0, 100\]/);
   });
 
