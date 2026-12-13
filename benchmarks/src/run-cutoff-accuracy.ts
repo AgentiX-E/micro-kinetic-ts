@@ -31,6 +31,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import {
+  assertDecomposition,
   censusPopulations,
   cutoffTable,
   decompositionAt,
@@ -38,6 +39,7 @@ import {
   formatDecomposition,
   parseCensusLine,
   publishedRate,
+  readCutoffs,
   type CensusRow,
 } from './cutoff-accuracy.js';
 
@@ -86,6 +88,11 @@ function rowsOf(path: string): CensusRow[] {
     .map((line, index) => parseCensusLine(line, index + 1));
 }
 
+/** A percentage at the one-decimal resolution every cell in the register is quoted at. */
+function pct(value: number): string {
+  return `${(100 * value).toFixed(1)} %`;
+}
+
 /** A share, so no cell implies more precision than the corpus carries. */
 function share(value: number, total: number): string {
   return total === 0 ? '(0.00 %)' : `(${((100 * value) / total).toFixed(2)} %)`;
@@ -115,16 +122,33 @@ function main(): void {
 
   console.log('');
   console.log(
-    `census ${String(kept.length)} rows; the ORDER metric is defined on ${String(split.measured.length)} ` +
-      `and ${String(split.unmeasured)} rows carry no truthRank at all`,
+    `census ${String(kept.length)} rows; ${String(split.unmeasured)} of them carry no truthRank at all ` +
+      `(the truth was never admitted to the order) and are scored as misses, which is what the evaluator does`,
   );
   console.log('');
-  console.log(formatCutoffs(cutoffTable(split.measured, args.k)));
+  console.log(formatCutoffs(cutoffTable(split.all, args.k)));
+
+  // The other denominator, printed rather than implied. Both are real questions and they are 1.2 pp apart on the
+  // last full census, so a reader who is handed only one of them cannot tell which question was answered.
+  const restricted = cutoffTable(split.measured, args.k);
+  console.log(
+    `restricted to the ${String(split.measured.length)} cases the order ranked: ` +
+      `AC@1 ${pct(restricted.pooled.ac[0] ?? 0)}, Avg ${pct(restricted.pooled.avg)}`,
+  );
 
   // The split the benchmark itself now prints (`--report-decomposition`), so this table and the field's own are
   // read in the same two numbers instead of the same one plus a translation the reader has to do.
   console.log('');
-  console.log(formatDecomposition(decompositionAt(split.measured, args.k)));
+  const splitAt = decompositionAt(split.all, args.k);
+  const asScored = readCutoffs(split.all, args.k);
+  // The split is an identity, not a second measurement: two numbers that do not multiply to the accuracy beside them
+  // would be a second instrument for one quantity.
+  assertDecomposition(asScored, splitAt);
+  console.log(formatDecomposition(splitAt));
+  console.log(
+    `as scored: AC@1 ${pct(asScored.ac[0] ?? 0)} = Retrieval@${String(args.k)} ${pct(splitAt.retrieval)} ` +
+      `x Rerank@1 ${pct(splitAt.rerank)}`,
+  );
 
   // The answer's own AC@1 beside the order's, per cell. They agree on this artifact — its `truthRank` is a position
   // in the PUBLISHED order — so the column that matters is `passes`, which must read 0 here and reads 83 on the

@@ -31,6 +31,10 @@ census with the same refusals every other reader in this repository makes.
 
 ## 2. The nine cells
 
+> **Read §11 first if you are comparing with a competitor.** The table below is the RESTRICTED reading — the 726
+> cases the order ranked — and it is 1.1 pp above the scored one on the pooled first cut. §11 gives the scored
+> population, which is the benchmark's own denominator.
+
 | cell                 |   n |  AC@1 |  AC@2 |  AC@3 |  AC@4 |  AC@5 |  Avg@5 | floor | abs |
 | -------------------- | --: | ----: | ----: | ----: | ----: | ----: | -----: | ----: | --: |
 | RE1:OnlineBoutique   | 125 | 90.4% | 95.2% | 96.0% | 99.2% |  100% |  96.2% | 56.5% |   0 |
@@ -228,3 +232,63 @@ suites.
 variant is a hand-written document that needs its own provenance argument. The next step is therefore `¥0`: read their
 released implementation and decide whether a **purpose-stating** description is derivable from the corpus at all — and
 if it is not, whether a hand-written one can be held to the same one-string-per-corpus guard arm T satisfied.
+
+## 11. The scored population, and the identity it makes visible
+
+§5 recorded two populations and treated the second as the only one every cutoff is «defined» on. That framing is
+wrong, and this section is the correction: a case whose truth is not in the order **was ranked**, and the ranking put
+somebody else first. The census writes no `truthRank` for it because there is no position to write — not because no
+order exists. The evaluator this project quotes agrees: `add_case` receives a ranking and an answer and nothing else,
+so such a case is counted as a miss at every cutoff and contributes a chance of `0`
+(`answer_in_candidates=False`). So every cutoff is defined on all **735** rows, nine of them zero.
+
+The reader now returns both populations and the runner prints the scored one, with the restricted reading disclosed
+beside it rather than instead of it:
+
+```
+census 735 rows; 9 of them carry no truthRank at all (the truth was never admitted to the order)
+                and are scored as misses, which is what the evaluator does
+cell                      n     AC@1     AC@2     AC@3     AC@4     AC@5      Avg   Chance     Lift  abs
+RE1:OnlineBoutique      125   90.4 %   95.2 %   96.0 %   99.2 %  100.0 %   96.2 %   56.5 %   39.7 %    0
+RE1:SockShop            125   95.2 %   96.8 %   98.4 %   98.4 %   98.4 %   97.4 %   29.8 %   67.7 %    2
+RE1:TrainTicket         125   90.4 %   99.2 %   99.2 %   99.2 %   99.2 %   97.4 %    4.7 %   92.8 %    0
+RE2:OnlineBoutique       90   93.3 %   94.4 %   95.6 %   95.6 %   96.7 %   95.1 %   38.2 %   56.9 %    3
+RE2:SockShop             90   98.9 %   98.9 %   98.9 %   98.9 %   98.9 %   98.9 %   25.5 %   73.4 %    1
+RE2:TrainTicket          90   84.4 %   91.1 %   93.3 %   95.6 %   97.8 %   92.4 %    4.4 %   88.0 %    0
+RE3:OnlineBoutique       30   86.7 %   86.7 %   86.7 %   86.7 %   90.0 %   87.3 %   31.2 %   56.2 %    3
+RE3:SockShop             30   80.0 %   90.0 %   93.3 %  100.0 %  100.0 %   92.7 %   23.4 %   69.2 %    0
+RE3:TrainTicket          30   73.3 %   83.3 %   93.3 %   93.3 %  100.0 %   88.7 %    4.4 %   84.3 %    0
+pooled                  735   90.6 %   95.0 %   96.3 %   97.4 %   98.4 %   95.5 %   26.2 %   69.3 %    9
+restricted to the 726 cases the order ranked: AC@1 91.7 %, Avg 96.7 %
+```
+
+Pooled `AC@1` now reads **90.6 %**, which is `666/735` — the same number the published panels quote, to the digit.
+
+**The decomposition, which is now the benchmark's own.** `main.py --report-decomposition K` splits `top@k` into
+`Retrieval@K` (the cause was somewhere in the first K) and `Rerank@1` (of what was retrieved, it was put first):
+
+```
+Retrieval@5 98.4 % (723 / 735 cases), Rerank@1 92.1 % (666 / 723 retrieved)
+as scored: AC@1 90.6 % = Retrieval@5 98.4 % x Rerank@1 92.1 %
+```
+
+and the runner now **asserts** that product against the accuracy printed beside it (`assertDecomposition`), because
+the split is an identity on one population rather than a second measurement — two numbers that do not multiply to
+their own total mean two populations were read, which is exactly the defect this section corrects.
+
+**What the split says about where the remaining 9.4 pp lives.** Retrieval is saturated: 723 of 735 cases have the truth
+inside the first five, and the 12 that do not are the nine absent ones plus three that sit at rank six or deeper. So
+**the entire recoverable gap is reranking**, and it is concentrated one step from the head — pooled `AC@2 − AC@1` is
+`4.4 pp` (32 cases at rank 2), against `1.3` for the next step and `1.1` for the one after. That is the same boundary
+the containment pass was measured on and lost (`docs/cell-band.md` §9: 4 up, 11 down, all of them 1↔2), which is why
+the next mechanism proposed there is a **pair** discriminator rather than another head-biased prior.
+
+## 12. Reproduce, as scored
+
+```bash
+npx tsx benchmarks/src/run-cutoff-accuracy.ts \
+  --census rcaeval-loss-census-re1.jsonl,rcaeval-loss-census-re2.jsonl,rcaeval-loss-census-re3.jsonl --k 5
+```
+
+Artifacts: run `49128946037` (`rcaeval-re1-results`, `rcaeval-re2-results`, `rcaeval-re3-results`), census digests
+`b67ff30af3fa48f4` / `2fd3d275c8e45ebe` / `8c01d0df2af71cdf`. ¥0, no LLM, no embedding.

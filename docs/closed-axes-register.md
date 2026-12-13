@@ -12454,3 +12454,39 @@ corpus actually carries.
 — that is the naming decision above, not an error); and that the Parquet copy hands methods the same family names, which
 the sandbox could not check because it reaches `api.github.com` and not `huggingface.co`. That check can only raise the
 ceiling, never lower it, for a method that emits what the copy hands it.
+
+## §403 Iteration 459 — a case the order does not contain is a miss, not an unmeasured row
+
+`docs/cutoff-accuracy-339.md` §5 read the census's nine `truthRank`-less rows as cases "the metric cannot reach" and
+restricted **every** cutoff to the other 726. That framing is wrong and it flattered the headline: a case whose truth
+is absent from the order **was ranked** — the order put somebody else first. The benchmark's own evaluator agrees, and
+its agreement is code rather than opinion: `Evaluator.add_case` receives a ranking and an answer and nothing else, so
+such a case is a miss at every cutoff and contributes `chance 0` (`answer_in_candidates=False`).
+
+**The repair is a population, not a formula.** `censusPopulations` now returns `all` beside `measured`, and the runner
+prints the scored table with the restricted reading disclosed beneath it. Pooled `AC@1` moves `91.7 % (666/726)` →
+**`90.6 % (666/735)`**, which is the published panel's number to the digit; nine cells' `AC@k` move with their
+denominators.
+
+| reading                        | pooled AC@1 | pooled Avg@5 | denominator        |
+| ------------------------------ | ----------: | -----------: | ------------------ |
+| restricted (726 ranked rows)   |      91.7 % |       96.7 % | 726 ranked rows    |
+| **scored (the benchmark's)**   |  **90.6 %** |   **95.5 %** | all 735 cases      |
+
+**What the corrected table then makes visible, and it is the reason this was worth an iteration.** With the standard
+denominator the field's own decomposition holds exactly: `AC@1 90.6 % = Retrieval@5 98.4 % (723/735) × Rerank@1 92.1 %
+(666/723)`. Retrieval is saturated — the 12 cases outside the first five are the nine absent ones plus **three that sit
+at rank 6** (`ts-travel-service` loss/socket on TrainTicket, pool 64-69) — so **the entire recoverable gap is
+reranking**, and it is concentrated one step from the head: `AC@2 − AC@1 = 4.4 pp` (32 cases at rank 2) against `1.3`
+for the next step and `1.1` for the one after. That is the same boundary the containment pass was measured on and lost
+(§401: 4 up, 11 down, every move a 1↔2), and it is why §401's reopening condition is a **pair** discriminator rather
+than another head-biased prior.
+
+**The identity is asserted, not assumed.** `assertDecomposition(reading, split)` throws when `AC@1 ≠ retrieval ×
+rerank`, because that product is an identity on one population and a failure means two populations were read — the
+defect this entry corrects. The guard is a module function with its own tests rather than a branch buried in a runner,
+and the module keeps **100 % statements / branches / functions / lines**.
+
+**What is NOT claimed.** That 90.6 % is a new accuracy (no engine change; the same 666 cases); that the restricted
+reading was worthless (it answers "of the cases the engine ranked, how often first", and it is still printed); and
+nothing about competitors' retrieval/rerank split, whose populations are theirs to state.

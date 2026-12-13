@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   acAt,
+  assertDecomposition,
   avgAt,
   censusPopulations,
   chanceAt,
@@ -337,6 +338,88 @@ describe('the two populations of a census', () => {
     const split = censusPopulations([measured, unmeasured]);
     expect(split.measured.map((one) => one.caseId)).toEqual(['a']);
     expect(split.unmeasured).toBe(1);
+  });
+});
+
+describe('the as-scored population, which is the benchmark\'s own denominator', () => {
+  // The real census carries nine rows whose `truthRank` column is ABSENT: their truth was never admitted to the
+  // order, so no position exists to record. The evaluator this project quotes does not discard such a case — it
+  // charges it as a miss at every cutoff, because `add_case` only ever sees a ranking and an answer. A table read
+  // over the 726 measured rows alone therefore answers a different question from the one the benchmark asks, and
+  // the two differ by 1.2 pp of retrieval on the last full census.
+  const rows = [
+    parseCensusLine(JSON.stringify({ caseId: 'a', cell: 'X', truthRank: 1, pool: 5, correct: true }), 1),
+    parseCensusLine(JSON.stringify({ caseId: 'b', cell: 'X', truthRank: 2, pool: 5, correct: false }), 2),
+    parseCensusLine(JSON.stringify({ caseId: 'c', cell: 'X', pool: 5, correct: false }), 3),
+  ];
+
+  it('carries every row, and puts the absent order at a null rank rather than dropping the case', () => {
+    const split = censusPopulations(rows);
+    expect(split.all).toHaveLength(3);
+    expect(split.all.map((one) => one.hitRank)).toEqual([1, 2, null]);
+    expect(split.measured).toHaveLength(2);
+    expect(split.unmeasured).toBe(1);
+  });
+
+  it('charges an absent order as a miss at every cutoff, and as no chance at all', () => {
+    const reading = readCutoffs(censusPopulations(rows).all, 5);
+    expect(reading.cases).toBe(3);
+    expect(reading.absent).toBe(1);
+    expect(reading.ac[0]).toBeCloseTo(1 / 3, 12);
+    // `min(j, 5)/5` for the two cases that were in a pool of five, nothing for the case that was not in it.
+    expect(reading.floor).toBeCloseTo(0.4, 12);
+  });
+
+  it('makes AC@1 the exact product of retrieval and rerank on that population', () => {
+    const split = censusPopulations(rows);
+    const reading = readCutoffs(split.all, 5);
+    const splitAt = decompositionAt(split.all, 5);
+    expect(splitAt.retrieval).toBeCloseTo(2 / 3, 12);
+    expect(splitAt.rerank).toBeCloseTo(1 / 2, 12);
+    expect(reading.ac[0]).toBeCloseTo(splitAt.retrieval * splitAt.rerank, 12);
+  });
+});
+
+describe('the split must multiply to the accuracy printed beside it', () => {
+  const rows = [
+    parseCensusLine(JSON.stringify({ caseId: 'a', cell: 'X', truthRank: 1, pool: 5, correct: true }), 1),
+    parseCensusLine(JSON.stringify({ caseId: 'b', cell: 'X', truthRank: 3, pool: 5, correct: false }), 2),
+    parseCensusLine(JSON.stringify({ caseId: 'c', cell: 'X', pool: 5, correct: false }), 3),
+  ];
+
+  it('accepts a split read over the population it is printed beside', () => {
+    const population = censusPopulations(rows).all;
+    expect(() =>
+      assertDecomposition(readCutoffs(population, 5), decompositionAt(population, 5)),
+    ).not.toThrow();
+  });
+
+  it('refuses a split from another population, which is the defect it exists for', () => {
+    // The measured population is the one a table used to be read over: same cells, two rows fewer.
+    const measured = censusPopulations(rows).measured;
+    expect(() =>
+      assertDecomposition(readCutoffs(censusPopulations(rows).all, 5), decompositionAt(measured, 5)),
+    ).toThrow(/does not multiply to its own total/);
+  });
+
+  it('reads an empty cutoff list as zero rather than as undefined', () => {
+    const empty = { k: 5, cases: 0, ac: [], avg: 0, floor: 0, lift: 0, absent: 0 };
+    expect(() =>
+      assertDecomposition(empty, decompositionAt([], 5)),
+    ).not.toThrow();
+    expect(() =>
+      assertDecomposition(empty, { k: 5, cases: 2, retrieved: 2, retrieval: 1, rerank: 0.5 }),
+    ).toThrow(/AC@1 undefined against 1 x 0.5 = 0.5/);
+  });
+
+  it('names both sides of the failure, so a reader does not have to recompute it', () => {
+    const split = decompositionAt(rows, 5);
+    expect(() =>
+      assertDecomposition(
+        { k: 5, cases: 3, ac: [0, 0, 0, 0, 0], avg: 0, floor: 0, lift: 0, absent: 3 },
+        split,
+      ),
+    ).toThrow(/AC@1 0 against 0/);
   });
 });
 

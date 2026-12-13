@@ -345,10 +345,21 @@ export function parseCensusLine(raw: string, line: number): CensusRow {
 export function censusPopulations(rows: readonly CensusRow[]): {
   readonly measured: readonly CutoffCase[];
   readonly unmeasured: number;
+  /**
+   * Every row, with a row whose order was never written carrying `hitRank: null`.
+   *
+   * This is the population the benchmark's own evaluator scores, and the distinction is worth 1.2 pp on the last
+   * full census: `add_case` receives a ranking and an answer and nothing else, so a case whose truth was never
+   * admitted is a MISS at every cutoff, not an absent row. `measured` stays because the order's own reading is a
+   * real question — "of the cases the engine ranked, how often was it right" — but a number meant to be compared
+   * with the field has to be over this one, and the two must therefore be named differently at every call site.
+   */
+  readonly all: readonly CutoffCase[];
 } {
   return {
     measured: rows.filter((one) => one.rankMeasured),
     unmeasured: rows.filter((one) => !one.rankMeasured).length,
+    all: rows,
   };
 }
 
@@ -448,6 +459,32 @@ export function decompositionAt(cases: readonly CutoffCase[], k: number): RankDe
     retrieval: n === 0 ? 0 : retrieved / n,
     rerank: retrieved === 0 ? 0 : hits / retrieved,
   };
+}
+
+/**
+ * Refuse a split that does not multiply to the accuracy printed beside it.
+ *
+ * `AC@1 = retrieval × rerank` is an identity on one population, so a pair that fails it is not a rounding
+ * difference — it means the two numbers were read over different populations. That is the exact defect this module
+ * was extended to stop repeating (the measured population and the scored one are 1.2 pp apart on the last census), so
+ * the check is a function a test can call rather than a guard buried in a runner.
+ *
+ * @param reading - The reading the split is printed beside.
+ * @param split - The split.
+ * @param tolerance - Absolute tolerance, in accuracy, at which the two are the same number.
+ */
+export function assertDecomposition(
+  reading: CutoffReading,
+  split: RankDecomposition,
+  tolerance = 1e-9,
+): void {
+  const product = split.retrieval * split.rerank;
+  if (Math.abs((reading.ac[0] ?? 0) - product) > tolerance) {
+    throw new Error(
+      `the decomposition does not multiply to its own total: AC@1 ${String(reading.ac[0])} against ` +
+        `${String(split.retrieval)} x ${String(split.rerank)} = ${String(product)}`,
+    );
+  }
 }
 
 /**
