@@ -150,6 +150,11 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the margin of that pass, in band widths, read only where the pass runs and shipped at 0: like the failed-edge bar it selects WHICH pairs qualify rather than how much any term weighs, so it is a dispatch axis on the same rule as the pass itself',
   minCalleeExcursion:
     "the callee's minimum resolvable excursion, shipped at 0.1 band widths: an ABSOLUTE noise floor on whether the callee left its band at all, not a coefficient on any ranking term, so a weight search moving it would be changing which pairs the axiom speaks about rather than how much a signal counts — a dispatch constant, like the margin beside it",
+  containmentScale:
+    'the UNIT the containment pass compares a pair in, shipped at `band`: band widths are a RELATIVE deviation and ' +
+    'channel units are the delay a call chain propagates, so the two are two claims about the same pair rather than ' +
+    'two settings of one coefficient — a continuous search interpolating between a ratio and a duration would be ' +
+    'averaging two orderings, which is why this is a dispatch axis like the scope fields above',
   licenseByExcursion:
     'the excursion LICENCE on the containment pass, shipped ON: it decides WHETHER a silent-interface pair may be inverted when the callee resolves above the floor — a discrete axiom on the same structural rule as the containment order, not a term magnitude, so a continuous search interpolating it would be averaging two populations of candidate pairs',
   failureContainment:

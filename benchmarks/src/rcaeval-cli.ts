@@ -44,6 +44,12 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import {
+  CONTAINMENT_SCALES,
+  DEFAULT_CONTAINMENT_SCALE,
+  isContainmentScale,
+  type ContainmentScale,
+} from '@agentix-e/micro-kinetic-tree';
 import type { TopoDiscountScope } from '../../packages/tree/src/causal/topology-fault-graph.js';
 import {
   DEFAULT_TOPO_DISCOUNT_SCOPE,
@@ -393,6 +399,18 @@ export interface CliOptions {
    * whose artifact could not say which produced it, and the runner refuses the pair.
    */
   faultFreeBand: BandMode;
+  /**
+   * The unit the containment pass compares an adjacent caller/callee pair in.
+   *
+   * `band` is the shipped reading and the one every published cell was taken in: both sides are measured in
+   * their own band widths, so the comparison is between two RELATIVE deviations. `absolute` compares the two
+   * departures in the channel's own units — milliseconds — which is the quantity a call chain propagates.
+   *
+   * This half can dispatch it because the pass is a MEASUREMENT of the case and a decision of the run; the
+   * profile's origin is the axis that cannot be dispatched, and `--fault-free-band corpus` is how this runner
+   * supplies one without naming a possibly stale file.
+   */
+  containmentScale: ContainmentScale;
   /** Which channel the term reads: `rarest` (the paper's aggregation) or `dominant` (this engine's own). */
   faultFreeSelection: FaultFreeSelection;
   /**
@@ -971,6 +989,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     faultFreeWeight: DEFAULT_FAULT_FREE_WEIGHT,
     faultFreeProfilePath: undefined,
     faultFreeBand: 'off',
+    containmentScale: DEFAULT_CONTAINMENT_SCALE,
     faultFreeSelection: 'rarest',
     selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
     selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
@@ -1130,6 +1149,15 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
       if (!isBandMode(value))
         throw new Error(`--fault-free-band must be one of ${BAND_MODES.join(', ')}, got ${value}`);
       opts.faultFreeBand = value;
+    } else if (args[i] === '--containment-scale' && hasValue(args, i + 1)) {
+      // Refused on an unknown word, on the rule every mode in this parser follows: a dispatch that asked to
+      // compare delays and silently compared band widths would publish the control's cells under the arm's name.
+      const value = args[++i]!;
+      if (!isContainmentScale(value))
+        throw new Error(
+          `--containment-scale must be one of ${CONTAINMENT_SCALES.join(', ')}, got ${value}`,
+        );
+      opts.containmentScale = value;
     } else if (args[i] === '--fault-free-selection' && hasValue(args, i + 1)) {
       // Fails rather than falls back, on the rule the FSE'26 half records: a run that asked for `dominant`
       // and silently read `rarest` would publish one aggregation's numbers under the other's name.

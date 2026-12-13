@@ -603,6 +603,20 @@ export interface FaultPropagationGraph {
    */
   readonly containmentExcursions?: ReadonlyMap<ServiceId, number>;
   /**
+   * Per-service LATENCY DEPARTURE in the channel's own units — how many milliseconds the post-injection median
+   * sat past its fault-free band's edge, taken from the channel that produced {@link containmentExcursions}'s
+   * value.
+   *
+   * The excursion is dimensionless and the departure is not, and the difference is not cosmetic: an excursion
+   * divides by each service's own band width, so a 5 ms service that added 3 ms reads 2.8 while a 500 ms service
+   * that added 30 ms reads 0.25. The pass's shipped comparison is in band widths; its measured alternative is in
+   * these units, which is the quantity a call chain actually carries.
+   *
+   * The SAME absence rule as the excursion map: a service the profile could not measure is absent rather than
+   * zero, and the field is absent (not empty) when the run had no profile at all.
+   */
+  readonly containmentDepartures?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-service FAULT-FREE SURPRISE in nats — how improbable the service's own post-injection window is under the
    * rate its channels fire at when nothing is wrong.
    *

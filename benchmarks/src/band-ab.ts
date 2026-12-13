@@ -223,6 +223,18 @@ export function formatBandAbReport(report: BandAbReport): string {
   ].join('\n');
 }
 
+/**
+ * The fields a spawn reads off an arm.
+ *
+ * Structural rather than `BandAbArm`, because the comparison-unit experiment runs three arms of the same shape and a
+ * nominal parameter type would force a second copy of the spawn — which is the boundary that cost this instrument
+ * two dispatches, and the last place a second copy belongs.
+ */
+export interface RunnableArm {
+  readonly name: string;
+  readonly args: readonly string[];
+}
+
 /** What a spawn reports, narrowed to the three fields the effects read. */
 export interface SpawnOutcome {
   readonly status: number | null;
@@ -262,9 +274,13 @@ export function bandAbEffects(
   // of exactly this kind — a default nobody exercised.
   spawn: SpawnArm = spawnSync as unknown as SpawnArm,
   echo: (text: string) => void = (text) => process.stdout.write(text),
-): Pick<BandAbInput, 'run' | 'write' | 'read'> {
+): {
+  readonly run: (arm: RunnableArm) => string;
+  readonly write: (path: string, text: string) => void;
+  readonly read: (path: string) => string;
+} {
   return {
-    run: (arm) => {
+    run: (arm: RunnableArm) => {
       const result = spawn('pnpm', ['exec', 'tsx', scriptPath, ...arm.args], {
         encoding: 'utf8',
         // Raised because RE1 prints a diagnostic block per case — about a megabyte at 375 cases — and a

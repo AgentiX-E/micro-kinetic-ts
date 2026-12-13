@@ -136,15 +136,40 @@ export interface LatencyExcursionInput {
 }
 
 /**
- * How far outside its fault-free band each service's post-injection latency median sits.
+ * One service's post-injection latency, in the two units the pass needs.
  *
- *   band(v, label) = [centre − σ·scale, centre + σ·scale]
- *   excursion(v)   = max over latency labels of (0 if post ∈ band else distance / band width)
+ * Both numbers come from the SAME channel — the one whose excursion is the largest — because they are one
+ * measurement of one quantity, not the maximum of a set of excursions beside the maximum of a set of
+ * departures. Pairing them across channels would let a wide channel contribute the departure and a narrow one
+ * the excursion, and the pair would then be a statement about neither.
+ */
+export interface LatencyMeasurement {
+  /** Distance past the band edge, in band widths. `0` is a measured no-excursion. */
+  readonly excursion: number;
+  /**
+   * The same distance in the channel's own units — milliseconds on every corpus this repository ranks.
+   *
+   * This is the quantity a call chain propagates: a caller waits for its callee, so the callee's added delay
+   * arrives in the caller's response time *at its own scale*, not rescaled by the caller's fault-free
+   * dispersion. Comparing two services' excursions compares two dimensionless ratios whose denominators are
+   * each service's own variability, which is why a 5 ms service that moved 3 ms reads further out than a 500 ms
+   * service that moved 30 ms.
+   */
+  readonly departureMs: number;
+}
+
+/**
+ * How far outside its fault-free band each service's post-injection latency median sits, in both units.
  *
- * The measurement is in BAND WIDTHS rather than in units of the metric, because one channel's milliseconds
- * are not another's and the pass compares across candidates of the same case. `0` is the honest value for a
- * candidate that is inside its band: it is a measurement of no excursion, not an absence of measurement — and
- * the distinction is what licenses the pairwise rule, which requires BOTH excursions to exist.
+ *   band(v, label)  = [centre − σ·scale, centre + σ·scale]
+ *   departure(v)    = 0 if post ∈ band else distance past the nearer edge
+ *   excursion(v)    = departure(v) / band width, maximised over the service's latency labels
+ *
+ * The excursion is in BAND WIDTHS because that is a significance statement about one service: `0` is the
+ * honest value for a candidate inside its band — a measurement of no excursion rather than an absence of
+ * measurement — and it is what licenses the pairwise rule, which requires BOTH sides to exist. The departure
+ * is in the channel's own units because that is a magnitude statement about two services, and the two are not
+ * interchangeable: see {@link LatencyMeasurement.departureMs}.
  *
  * A service is absent from the result when the profile cannot speak about it: no entry for the service, no
  * entry for any of its latency labels, no usable split of its series, a non-finite sample, or a degenerate
@@ -152,13 +177,15 @@ export interface LatencyExcursionInput {
  * rule would fire on the absence of evidence.
  *
  * @param input - Channels, profile, anchor and band width.
- * @returns Per-service excursion in band widths, for the services that could be measured.
+ * @returns Per-service measurements, for the services that could be measured.
  */
-export function latencyExcursions(input: LatencyExcursionInput): Map<ServiceId, number> {
-  const excursions = new Map<ServiceId, number>();
+export function latencyMeasurements(
+  input: LatencyExcursionInput,
+): Map<ServiceId, LatencyMeasurement> {
+  const measurements = new Map<ServiceId, LatencyMeasurement>();
   const { metrics, profile, injectTimeMs } = input;
-  if (profile === undefined || profile.size === 0) return excursions;
-  if (!(injectTimeMs > 0)) return excursions;
+  if (profile === undefined || profile.size === 0) return measurements;
+  if (!(injectTimeMs > 0)) return measurements;
   const sigma = input.sigma ?? DEFAULT_FAULT_FREE_SIGMA;
 
   for (const [serviceId, seriesList] of metrics) {
@@ -166,6 +193,7 @@ export function latencyExcursions(input: LatencyExcursionInput): Map<ServiceId, 
     if (published === undefined || published.size === 0) continue;
 
     let worst = Number.NEGATIVE_INFINITY;
+    let worstDeparture = 0;
     for (const series of seriesList) {
       if (!isLatencyChannel(series.label)) continue;
       const entry = published.get(series.label);
@@ -192,11 +220,90 @@ export function latencyExcursions(input: LatencyExcursionInput): Map<ServiceId, 
       const width = high - low;
       const departure = post < low ? low - post : post > high ? post - high : 0;
       const normalized = departure / width;
-      if (normalized > worst) worst = normalized;
+      if (normalized > worst) {
+        worst = normalized;
+        // The same channel, not the largest of another: see {@link LatencyMeasurement}.
+        worstDeparture = departure;
+      }
     }
-    if (Number.isFinite(worst)) excursions.set(serviceId, worst);
+    if (Number.isFinite(worst)) {
+      measurements.set(serviceId, { excursion: worst, departureMs: worstDeparture });
+    }
   }
-  return excursions;
+  return measurements;
+}
+
+/**
+ * The excursion column of a measurement map, as the shipped pass reads it.
+ *
+ * A projection rather than a second walk, so the two cannot disagree: the ranking artifact, the H2 residual
+ * and every published containment number read THIS quantity, and a second implementation of it would be a
+ * second definition of one measurement.
+ *
+ * @param measurements - The result of {@link latencyMeasurements}.
+ * @returns Per-service excursion in band widths.
+ */
+export function bandWidthsOf(
+  measurements: ReadonlyMap<ServiceId, LatencyMeasurement>,
+): Map<ServiceId, number> {
+  return new Map([...measurements].map(([service, one]) => [service, one.excursion]));
+}
+
+/**
+ * The departure column of a measurement map, as {@link ContainmentOrderInput.comparisonScale} reads it.
+ *
+ * @param measurements - The result of {@link latencyMeasurements}.
+ * @returns Per-service departure in the channel's own units.
+ */
+export function departuresOf(
+  measurements: ReadonlyMap<ServiceId, LatencyMeasurement>,
+): Map<ServiceId, number> {
+  return new Map([...measurements].map(([service, one]) => [service, one.departureMs]));
+}
+
+/**
+ * How far outside its fault-free band each service's post-injection latency median sits, in band widths.
+ *
+ * The excursion column of {@link latencyMeasurements}, kept as its own entry point because it is the shipped
+ * measurement: every artifact this repository has published reads this quantity, and the pass's own defaults
+ * are stated in it.
+ *
+ * @param input - Channels, profile, anchor and band width.
+ * @returns Per-service excursion in band widths, for the services that could be measured.
+ */
+export function latencyExcursions(input: LatencyExcursionInput): Map<ServiceId, number> {
+  return bandWidthsOf(latencyMeasurements(input));
+}
+
+/** The pair-comparison units the containment pass understands. */
+export const CONTAINMENT_SCALES = ['band', 'absolute'] as const;
+
+/**
+ * Which unit the pass compares two excursions in.
+ *
+ * - `band` — the shipped reading. Both sides are divided by their own band width, so the comparison is between
+ *   two relative deviations.
+ * - `absolute` — both sides are compared in the channel's own units, so the comparison is between two delays.
+ */
+export type ContainmentScale = (typeof CONTAINMENT_SCALES)[number];
+
+/**
+ * The comparator the pass ships: band widths.
+ *
+ * Not because it is the better reading — iteration 458 measured it losing 7 cases on RE1 — but because it is
+ * the reading every published cell was taken in, and a default that changed would silently re-price them. The
+ * common-unit arm is reachable by dispatch and measured beside it.
+ */
+export const DEFAULT_CONTAINMENT_SCALE: ContainmentScale = 'band';
+
+/**
+ * Is this word a comparison unit?
+ *
+ * @param value - A mode word from a CLI or a config line.
+ * @returns `true` for the two units above.
+ */
+export function isContainmentScale(value: string): value is ContainmentScale {
+  return (CONTAINMENT_SCALES as readonly string[]).includes(value);
 }
 
 /** One directed call edge, in the orientation the call graph uses (`from` calls `to`). */
@@ -264,6 +371,34 @@ export interface ContainmentOrderInput<T> {
    * a noise pair is named `callee-in-band` rather than disguised as `not-larger` or `prior-below`.
    */
   readonly minCalleeExcursion?: number | undefined;
+  /**
+   * The UNIT the two sides are compared in — the excursion in band widths, or the departure in the channel's
+   * own units.
+   *
+   * Absent means `'band'`, which is what every published containment number was measured under. The two are
+   * different statements rather than two settings of one:
+   *
+   * - `'band'` asks whether the callee moved further RELATIVE to its own fault-free variability. A 5 ms
+   *   service that added 3 ms is 2.8 band widths out while a 500 ms service that added 30 ms is 0.25, so this
+   *   reading yields the head to the small service — and on RE1 that is 11 demotions, every one of them a
+   *   caller whose own truth lost to its callee (`docs/cell-band.md` §9).
+   * - `'absolute'` asks whether the callee added more DELAY, which is the quantity a call chain propagates: a
+   *   caller waiting on a slow callee adds nothing of its own, so `departure(callee) > departure(caller)` is
+   *   the containment signature read in the unit the containment happens in.
+   *
+   * The floor ({@link minCalleeExcursion}) stays in band widths under either arm, because it asks a
+   * significance question about ONE service and significance is denominated by that service's own band.
+   */
+  readonly comparisonScale?: ContainmentScale | undefined;
+  /**
+   * Per-service departures in the channel's own units, from {@link departuresOf}.
+   *
+   * Required by `'absolute'` and ignored by `'band'`. A side missing from this map is refused as
+   * `unmeasured` rather than compared in band widths: a fallback would make the arm silently the shipped one
+   * on exactly the cases the caller forgot to measure, and the arm's reading would be a mix of two comparators
+   * under one configuration line.
+   */
+  readonly departures?: ReadonlyMap<ServiceId, number> | undefined;
   /**
    * Whether a resolvable callee excursion licenses an inversion whose own interface recorded no failed call.
    *
@@ -438,6 +573,7 @@ export function inspectContainmentOrder<T extends RankedService>(
   if (order.length < 2 || input.excursions.size === 0 || input.edges.length === 0)
     return { order, verdicts };
   const margin = input.margin ?? 0;
+  const comparisonScale = input.comparisonScale ?? DEFAULT_CONTAINMENT_SCALE;
   const failingEdges = input.failingEdges;
   // The recording window is read once, as a position bound, and clamped to the list: a window wider than the order
   // states nothing, and one narrower than two records nothing — which is the honest reading of "measure the head
@@ -501,8 +637,26 @@ export function inspectContainmentOrder<T extends RankedService>(
       continue;
     }
     if (!(lowerExcursion > upperExcursion + margin)) {
-      if (recording) verdicts.push({ ...pair, decision: 'not-larger' });
-      continue;
+      if (comparisonScale === 'band') {
+        if (recording) verdicts.push({ ...pair, decision: 'not-larger' });
+        continue;
+      }
+    }
+    // The common-unit arm, and the reason it is a separate branch rather than a second margin: under
+    // `'absolute'` the two numbers being compared are departures, so a pair that fails the band-width inequality
+    // is not thereby refused — it is re-asked in the unit the containment happens in. Placed BEFORE the record's
+    // licence and the prior so that both arms consult them on the same population of qualified pairs.
+    if (comparisonScale === 'absolute') {
+      const upperDeparture = input.departures?.get(upper.service);
+      const lowerDeparture = input.departures?.get(lower.service);
+      if (upperDeparture === undefined || lowerDeparture === undefined) {
+        if (recording) verdicts.push({ ...pair, decision: 'unmeasured' });
+        continue;
+      }
+      if (!(lowerDeparture > upperDeparture + margin)) {
+        if (recording) verdicts.push({ ...pair, decision: 'not-larger' });
+        continue;
+      }
     }
     // Last, and deliberately: everything above this line already refused the pair on its own measurements, so a
     // `prior-*` verdict below is a pair this case would have inverted. See `ContainmentOrderInput.prior`.

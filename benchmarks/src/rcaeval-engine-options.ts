@@ -62,6 +62,7 @@ import {
   DEFAULT_FAILURE_ATTRIBUTION,
   DEFAULT_FAILURE_CONTAINMENT,
   formatTopoEdgeRise,
+  type ContainmentScale,
 } from '../../packages/tree/src/index.js';
 
 import type { CliOptions } from './rcaeval-cli.js';
@@ -121,6 +122,13 @@ export interface RCAEvalSignalOptions {
    * would render identically.
    */
   readonly emissionWeight: number;
+  /**
+   * The unit the containment pass compares a pair in — see `CliOptions.containmentScale`.
+   *
+   * Required rather than optional, on the rule every field in this interface follows: an absent field inherits the
+   * pruner's default silently, and the shipped default is exactly what a dropped option produces.
+   */
+  readonly containmentScale: ContainmentScale;
   /** The internal/external symmetry mask — see `CliOptions.victimWeight`. */
   readonly victimWeight: number;
   /** The dual-family presence bonus — see `CliOptions.dualFamilyWeight`. */
@@ -366,6 +374,9 @@ export function buildRCAEvalEngineOptions(
       selfTimeScope: opts.selfTimeScope,
       stabilityScope: opts.stabilityScope,
       emissionWeight: opts.emissionWeight,
+      // A MODE rather than a magnitude, forwarded because this half CAN dispatch it: the pass is a measurement of
+      // the case and a decision of the run, and the axis this runner only lacks is the profile's origin.
+      containmentScale: opts.containmentScale,
       victimWeight: opts.victimWeight,
       dualFamilyWeight: opts.dualFamilyWeight,
       dualFamilyGate: opts.dualFamilyGate,
@@ -572,6 +583,9 @@ export function formatSignalLine(opts: CliOptions): string {
     // without one `latencyExcursions` returns an empty map and the sweep returns the ranking unchanged, silently.
     // On the FSE 26 corpus that state reads 1 141 against 1 156 Top@1, so the two are different configurations
     // and this line is the only place that can say which one produced a cell.
+    // Which UNIT that pass compares a pair in. Unconditional on the same rule as the fields above: `band` is the
+    // shipped reading and a line that omitted it would render the arm and the published run identically.
+    ` containmentScale=${opts.containmentScale}` +
     ` containmentExcursions=${
       // Three states, because the pass's silence has two causes and they are different configurations. A
       // run with no band at all is every artifact published before `--fault-free-band`; a run reading a

@@ -480,19 +480,29 @@ describe('the golden benchmark ships the per-case loss census', () => {
         `name: rcaeval-${stem}-results`,
       );
     }
-    // One declaration per artifact that carries a census or a diagnose dump — two per suite — plus the ONE
-    // artifact that carries the band A/B's pair, which is two arms and therefore two censuses in one upload.
-    // The `+ 1` is spelled rather than derived from the file list, because the band artifact is not a suite:
-    // deriving it would make a suite's census that went missing look like the band's.
+    // One declaration per artifact that carries a census or a diagnose dump — two per suite — plus the TWO
+    // A/B artifacts, which are not suites: the band pair (two arms, two censuses in one upload) and the
+    // comparison-unit triple (three arms, three censuses). The constants are spelled rather than derived from the
+    // file list, because neither artifact is a suite: deriving them would make a suite's census that went missing
+    // look like an arm's.
     const mustFail = uploadSteps(WORKFLOW).filter(
       (one) =>
-        // The band A/B's artifact is named rather than derived: its two censuses are not suite files (they are
-        // one arm each), so a filter built only from `CENSUS_ARG`'s list would leave the one artifact that
-        // carries TWO censuses out of the count that exists to notice exactly that.
+        // Both A/B artifacts are named rather than derived: their censuses are one arm each and therefore not
+        // suite files, so a filter built only from `CENSUS_ARG`'s list would leave the two artifacts that carry
+        // more than one census each out of the count that exists to notice exactly that.
         one.name.includes('band') ||
-        one.paths.some((p) => CENSUS_FILES.includes(p) || p.includes('rcaeval-diagnose-')),
+        one.name.includes('scale') ||
+        one.paths.some(
+          (p) =>
+            CENSUS_FILES.includes(p) ||
+            p.includes('rcaeval-diagnose-') ||
+            // An arm's census is written by ONE arm and is therefore not a suite file. Both A/B artifacts carry
+            // them, and a filter that only knew suite names would leave those artifacts out of the count that
+            // exists to notice a missing census.
+            p.endsWith('-census.jsonl'),
+        ),
     );
-    expect(mustFail.length).toBe(CENSUS_FILES.length * 2 + 1);
+    expect(mustFail.length).toBe(CENSUS_FILES.length * 2 + 2);
     expect((WORKFLOW.match(/if-no-files-found: error/g) ?? []).length).toBe(mustFail.length);
   });
 

@@ -197,21 +197,29 @@ export { orderFailedEdgeFirst, partitionFirst } from './pruning/failed-edge-orde
 export type { FailedEdgeFirstScope } from './pruning/pruner.js';
 
 export {
+  CONTAINMENT_SCALES,
+  DEFAULT_CONTAINMENT_SCALE,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
   applyContainmentOrder,
+  bandWidthsOf,
+  departuresOf,
   inspectContainmentOrder,
+  isContainmentScale,
   isLatencyChannel,
   latencyExcursions,
+  latencyMeasurements,
 } from './pruning/containment-order.js';
 export type {
   ContainmentDecision,
   ContainmentEdge,
   ContainmentOrderInput,
   ContainmentPrior,
+  ContainmentScale,
   ContainmentSweep,
   ContainmentVerdict,
   LatencyExcursionInput,
+  LatencyMeasurement,
 } from './pruning/containment-order.js';
 
 export {

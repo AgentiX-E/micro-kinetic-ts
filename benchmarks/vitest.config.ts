@@ -104,6 +104,11 @@ export default defineConfig({
         // field would publish a weight's effect under the band's name, and every field-count and field-name
         // shape of that refusal is asserted separately.
         'src/band-ab.ts',
+        // Added with the module: the three-arm A/B that prices the pass's comparison UNIT. Registered because the
+        // experiment is three configurations that must differ only in the tokens naming the axis — the band pair
+        // keeps the original single-token guard, and the no-band pair is held to an exact two-field set by name —
+        // so a drift in a weight is refused rather than published as the comparator's effect.
+        'src/containment-scale-ab.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',

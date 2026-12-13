@@ -65,6 +65,10 @@ DECLARED = {
     # and a bound that forced the job to be split would leave the two arms on two runners — the one thing this
     # job exists to prevent.
     'rcaeval-re1-band': 120,
+    # The comparison-unit A/B runs THREE arms of RE1 in one process, each of which is a full 375-case pass with a
+    # band built from the corpus. Two arms fitted the band job's 120 minutes with room; three is the ceiling that
+    # still leaves a diagnostic run time to fail loudly rather than be killed at the timeout.
+    'rcaeval-re1-scale': 120,
     'rcaeval-re2': 60,
     'rcaeval-re3': 60,
     # The three ablation jobs moved when the CORPUS did: `ablation-re2` measured **54.3 min** at RE2's capped

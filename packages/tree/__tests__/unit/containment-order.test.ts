@@ -25,10 +25,13 @@ import {
   DEFAULT_MIN_CALLEE_EXCURSION,
   TreePruner,
   applyContainmentOrder,
+  bandWidthsOf,
+  departuresOf,
   failureEdgeKey,
   inspectContainmentOrder,
   isLatencyChannel,
   latencyExcursions,
+  latencyMeasurements,
 } from '@agentix-e/micro-kinetic-tree';
 import { describe, expect, it } from 'vitest';
 
@@ -1675,5 +1678,185 @@ describe('licenseByExcursion', () => {
         licenseByExcursion: false,
       }).services[0],
     ).toBe('a');
+  });
+});
+
+// ── The unit the pair is compared in ──────────────────────
+//
+// The shipped comparison is in BAND WIDTHS, which is a dimensionless quantity: a service with a narrow fault-free
+// band collects a large excursion from a small absolute delay. Two services' excursions are therefore not two
+// measurements of one physical quantity, and the pass reads them as if they were. Iteration 458 priced that reading
+// on RE1: 11 demotions, every one of them a caller that yielded the head to its own callee. `comparisonScale:
+// 'absolute'` compares the two DEPARTURES — milliseconds past each band edge — which is the quantity a call chain
+// actually propagates.
+
+describe('latencyMeasurements', () => {
+  it('carries the departure in the channel’s own units beside its band-width excursion', () => {
+    const metrics: MetricMap = new Map([
+      ['a', [series(LATENCY, [500, 500, 500, 500, 500, 620, 620, 620, 620, 620])]],
+    ]);
+    const measured = latencyMeasurements({
+      metrics,
+      profile: profileOf([['a', LATENCY, 500, 10]]),
+      injectTimeMs: INJECT,
+    });
+    // Band is 500 ± 3·10, so its top edge is 530 and the median sits 90 ms above it: 90/60 = 1.5 band widths.
+    expect(measured.get('a')?.excursion).toBeCloseTo(90 / 60, 12);
+    expect(measured.get('a')?.departureMs).toBeCloseTo(90, 12);
+  });
+
+  it('takes the pair from ONE channel — the one that produced the excursion, not the largest departure', () => {
+    // The narrow channel is 0.5 band widths out at 3 ms (band ±3 of width 6); the wide one is a third of a band
+    // width out at 200 ms (band ±300 of width 600). Taking the largest departure would pair 3 ms with the wide
+    // channel's excursion, and the two numbers would then describe two different measurements.
+    const metrics: MetricMap = new Map([
+      [
+        'a',
+        [
+          series(LATENCY, [100, 100, 100, 100, 100, 106, 106, 106, 106, 106]),
+          series(
+            'hubble_http_request_duration_p50_seconds',
+            [1000, 1000, 1000, 1000, 1000, 1500, 1500, 1500, 1500, 1500],
+          ),
+        ],
+      ],
+    ]);
+    const measured = latencyMeasurements({
+      metrics,
+      profile: profileOf([
+        ['a', LATENCY, 100, 1],
+        ['a', 'hubble_http_request_duration_p50_seconds', 1000, 100],
+      ]),
+      injectTimeMs: INJECT,
+    });
+    expect(measured.get('a')?.excursion).toBeCloseTo(0.5, 12);
+    expect(measured.get('a')?.departureMs).toBeCloseTo(3, 12);
+  });
+
+  it('projects to exactly the excursion map the shipped pass reads', () => {
+    const metrics: MetricMap = new Map([
+      ['a', [series(LATENCY, [500, 500, 500, 500, 500, 620, 620, 620, 620, 620])]],
+      ['b', [series(LATENCY, [5, 5, 5, 5, 5, 9, 9, 9, 9, 9])]],
+      ['c', [series('container.cpu.usage', [1, 1, 1, 1, 1, 9, 9, 9, 9, 9])]],
+    ]);
+    const input = {
+      metrics,
+      profile: profileOf([
+        ['a', LATENCY, 500, 10],
+        ['b', LATENCY, 5, 0.2],
+        ['c', 'container.cpu.usage', 1, 0.1],
+      ]),
+      injectTimeMs: INJECT,
+    };
+    const projected = bandWidthsOf(latencyMeasurements(input));
+    const direct = latencyExcursions(input);
+    expect([...projected.entries()]).toEqual([...direct.entries()]);
+    // And `c` is still absent rather than zero: its only channel is not a latency channel.
+    expect(projected.has('c')).toBe(false);
+    expect(departuresOf(latencyMeasurements(input)).has('c')).toBe(false);
+  });
+});
+
+describe('comparisonScale', () => {
+  /** `u` calls `v`; the pair is adjacent and its own interface carried a failed call. */
+  function sweepPair(
+    upperPost: number,
+    upperProfile: readonly [number, number],
+    lowerPost: number,
+    lowerProfile: readonly [number, number],
+    options: {
+      readonly comparisonScale?: 'band' | 'absolute';
+      readonly dropDepartures?: boolean;
+    } = {},
+  ) {
+    const metrics: MetricMap = new Map([
+      [
+        'u',
+        [
+          series(LATENCY, [
+            ...Array<number>(5).fill(upperProfile[0]),
+            ...Array<number>(5).fill(upperPost),
+          ]),
+        ],
+      ],
+      [
+        'v',
+        [
+          series(LATENCY, [
+            ...Array<number>(5).fill(lowerProfile[0]),
+            ...Array<number>(5).fill(lowerPost),
+          ]),
+        ],
+      ],
+    ]);
+    const measured = latencyMeasurements({
+      metrics,
+      profile: profileOf([
+        ['u', LATENCY, upperProfile[0], upperProfile[1]],
+        ['v', LATENCY, lowerProfile[0], lowerProfile[1]],
+      ]),
+      injectTimeMs: INJECT,
+    });
+    return inspectContainmentOrder({
+      ranking: [{ service: 'u' }, { service: 'v' }],
+      edges: [{ from: 'u', to: 'v' }],
+      excursions: bandWidthsOf(measured),
+      ...(options.dropDepartures === true ? {} : { departures: departuresOf(measured) }),
+      failingEdges: new Map([[failureEdgeKey('u', 'v'), true]]),
+      ...(options.comparisonScale === undefined
+        ? {}
+        : { comparisonScale: options.comparisonScale }),
+    });
+  }
+
+  it('inverts a caller-fault pair in band widths, which is the reading iteration 458 measured', () => {
+    // `u` is a 500 ms service and moved 30 ms; `v` is a 5 ms service and moved 3.4 ms. In band widths the small
+    // service is 2.8 out and the large one 0.25, so the shipped comparison yields the head to the callee — the
+    // signature of the eleven demotions, and the reason the pass has to be read in a common unit.
+    const swept = sweepPair(590, [500, 20], 9, [5, 0.2]);
+    expect(swept.order.map((one) => one.service)).toEqual(['v', 'u']);
+    expect(swept.verdicts[0]?.decision).toBe('inverted');
+  });
+
+  it('refuses the same pair when the two departures are compared in milliseconds', () => {
+    const swept = sweepPair(590, [500, 20], 9, [5, 0.2], { comparisonScale: 'absolute' });
+    expect(swept.order.map((one) => one.service)).toEqual(['u', 'v']);
+    expect(swept.verdicts[0]?.decision).toBe('not-larger');
+    // Both measurements are still recorded — a refusal is evidence, not silence.
+    expect(swept.verdicts[0]?.upperExcursion).toBeCloseTo(30 / 120, 12);
+    expect(swept.verdicts[0]?.lowerExcursion).toBeCloseTo(3.4 / 1.2, 12);
+  });
+
+  it('inverts a callee-fault pair in either unit, because there the two readings agree', () => {
+    // `u` inside its band (0 ms past the edge) and `v` 570 ms past its own: no unit can make the caller the
+    // deeper measurement, which is what makes the axis a correction rather than a different rule.
+    for (const comparisonScale of ['band', 'absolute'] as const) {
+      const swept = sweepPair(520, [500, 20], 900, [300, 10], { comparisonScale });
+      expect(
+        swept.order.map((one) => one.service),
+        comparisonScale,
+      ).toEqual(['v', 'u']);
+      expect(swept.verdicts[0]?.decision, comparisonScale).toBe('inverted');
+    }
+  });
+
+  it('refuses a pair whose departures were not supplied rather than falling back to band widths', () => {
+    // A fallback would make the arm silently the shipped one on any case the caller forgot to measure, and the
+    // arm's whole reading would then be a mix of two comparators with one configuration line.
+    const swept = sweepPair(590, [500, 20], 9, [5, 0.2], {
+      comparisonScale: 'absolute',
+      dropDepartures: true,
+    });
+    expect(swept.order.map((one) => one.service)).toEqual(['u', 'v']);
+    expect(swept.verdicts[0]?.decision).toBe('unmeasured');
+  });
+
+  it('keeps the callee floor in band widths under either unit', () => {
+    // The floor asks whether the callee left its band at all — a significance question, and significance is
+    // denominated by the band. `v` moved 0.08 band widths: unresolvable in either arm.
+    for (const comparisonScale of ['band', 'absolute'] as const) {
+      const swept = sweepPair(590, [500, 20], 5.096, [5, 0.2], { comparisonScale });
+      expect(swept.verdicts[0]?.decision, comparisonScale).toBe('callee-in-band');
+    }
   });
 });

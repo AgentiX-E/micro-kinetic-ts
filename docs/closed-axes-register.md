@@ -12490,3 +12490,63 @@ and the module keeps **100 % statements / branches / functions / lines**.
 **What is NOT claimed.** That 90.6 % is a new accuracy (no engine change; the same 666 cases); that the restricted
 reading was worthless (it answers "of the cases the engine ranked, how often first", and it is still printed); and
 nothing about competitors' retrieval/rerank split, whose populations are theirs to state.
+
+## §404 Iteration 460 — two excursions are two ratios, and the pass read them as one quantity
+
+§401 established that the containment pass's eleven RE1 demotions apply the rule **exactly as specified** — the
+upstream node of the pair yields to the downstream one, 15 times out of 15 with no exception — and concluded that
+the premise, not the implementation, is what fails. This iteration finds the defect one level below the premise and
+states it as arithmetic rather than as psychology:
+
+```
+excursion(v) = departure(v) / (2·σ·scale(v))            σ = 3 on both corpora
+```
+
+The denominator is each service's **own** fault-free dispersion. So a 5 ms service with a 0.2 ms band that adds 3 ms
+reads 2.8 band widths out, and a 500 ms service with a 20 ms band that adds 30 ms reads 0.25 — and the pass, which
+inverts when the callee's number is larger, hands the head to the small service. That is the shape of all eleven
+demotions, and it needs no hypothesis about co-located faults to explain: **two dimensionless ratios with different
+denominators were compared as if they were two measurements of one quantity.**
+
+### What was built
+
+- `latencyMeasurements` — one walk per service returning **both** columns (excursion in band widths, departure in
+  the channel's own units) from the **same** channel, the one whose excursion is the largest. `latencyExcursions`
+  is now a projection of that map, so the shipped measurement and the new one cannot drift.
+- `FaultPropagationGraph.containmentDepartures` — the second column, attached by the same walk that attaches the
+  excursions.
+- `ContainmentOrderInput.comparisonScale` = `'band' | 'absolute'`, **`'band'` shipping**, so every published cell
+  replays byte-identically. A side missing from the departure map is refused as `unmeasured` rather than compared
+  in band widths: a fallback would make the arm silently the shipped one on exactly the cases nobody measured.
+- The floor (`minCalleeExcursion = 0.1`) stays in band widths under **both** arms, because it asks a significance
+  question about one service and significance is denominated by that service's own band.
+- `--containment-scale` on the golden runner, printed unconditionally on the configuration line
+  (`containmentScale=band|absolute`), and `run-containment-scale-ab.ts` running **three arms** — no band, band in
+  band widths, band in channel units — with the band pair held to the original single-token guard and the no-band
+  pair held to an exact two-field set by name. A weight that drifts between two arms is refused, not published.
+
+### Engineering, and why the two columns are one walk
+
+The pair (excursion, departure) describes **one channel's** departure in two units. Taking the largest excursion and
+the largest departure separately would let a wide channel contribute one and a narrow channel the other, and the
+"pair" would then be a statement about neither — a defect no type checker and no spot check would catch, which is
+why it has its own test with two channels of different widths. Fourteen tests cover the module's new surface
+(both units from one channel, the projection's identity to the digit, the caller-fault pair inverted in band widths
+and refused in channel units, the callee-fault pair inverted in either, the missing-departure refusal, the floor's
+independence from the unit), and the tree package's 1 622 tests are green.
+
+### The pre-registration, before any artifact exists
+
+`docs/cell-band.md` §11 states the arm and the three falsifiers. In one line: the absolute arm must recover **at
+least six of the eleven** demotions and lose **at most one of the four** promotions, for **≥ +5 cases** (338 → ≥ 343
+of 375). If no case moves at all, the unit was not the mechanism and the pass is retired on this corpus rather than
+deferred again — §401's reopening condition is withdrawn, not re-stated. If cases move but the net is ≤ 0, no
+further containment work is done on RCAEval and the pass keeps its FSE'26 role only.
+
+### What is NOT claimed
+
+No number. This entry records a measurement, an axis and a falsifier; the arm is dispatched, not read. Nothing about
+FSE'26, where `--containment-scale` is unreachable and the shipped comparator's +2.95 pp stands. Nothing about the
+band, which was never the estimator under test. And nothing about "containment" as a concept: §401's reading —
+that a caller's quantile **aggregates** its callee's — is untouched by the unit, and it is the reason the absolute
+arm is expected to work at all.

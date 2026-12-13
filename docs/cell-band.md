@@ -228,3 +228,81 @@ the sentence "the pass has never run on the corpus that decides the goal" is ret
 from an instrument to a **topology prior** worth +1.05pp on FSE'26 (15 cases, `docs/sota-comparison.md` §0p-ix), and
 any corpus that supplies a band must now measure it before adopting it. None of this touches the H2 residual
 (`docs/containment-order.md`), which consumes excursions as **measurements** and never as an ordering.
+
+## 11. Pre-registration: the unit was the defect, or the premise was — one arm decides
+
+§9 left a reopening condition and it was not a metaphor: *"a discriminator on the **pair** — the callee's
+contribution subtracted from the caller's before comparing"*. This section states the arm that does it, and what
+would count as its refutation, **before any artifact exists**.
+
+### The mechanism, stated as arithmetic
+
+The pass compares two **excursions**, and an excursion is a departure divided by a band width:
+
+```
+excursion(v) = departure(v) / (2·σ·scale(v))        σ = 3 on both corpora
+```
+
+The division is not neutral. On RE1 a 5 ms service (emailservice) has a band width of a few tenths of a
+millisecond, and a 500 ms service (checkoutservice) has one of tens. So 3 ms added to the first reads **2.8 band
+widths** and 30 ms added to the second reads **0.25** — and the pass, which inverts when the callee's number is the
+larger, hands the head to the small service. That is the shape of all eleven demotions in §9 and it needs no
+hypothesis about co-located faults to explain: **two services' excursions are two ratios with different
+denominators, and the rule reads them as two measurements of one quantity.**
+
+The quantity a call chain actually propagates is the **departure** — a caller waiting on its callee adds nothing of
+its own, so `departure(callee) > departure(caller)` is the containment signature read in the unit the containment
+happens in. That is the arm.
+
+### What was built
+
+- `latencyMeasurements` walks each service's latency channels once and returns **both** columns — the excursion in
+  band widths and the departure in the channel's own units — taken from the **same channel**, the one whose
+  excursion is the largest. `latencyExcursions` is now a projection of that map, so the two cannot drift.
+- `FaultPropagationGraph.containmentDepartures` carries the second column, attached by the same walk that attaches
+  the excursions (one measurement, not two).
+- `ContainmentOrderInput.comparisonScale` is `'band' | 'absolute'`. **`'band'` ships**, so every published cell
+  replays bit-identically; `'absolute'` compares the two departures and refuses a side that was not measured as
+  `unmeasured` rather than falling back to band widths.
+- The floor (`minCalleeExcursion = 0.1`) stays in band widths under both arms, because it asks a significance
+  question about **one** service and significance is denominated by that service's own band.
+- `--containment-scale` is a MODE on the golden runner, printed unconditionally on the configuration line
+  (`containmentScale=band|absolute`), and `benchmarks/src/run-containment-scale-ab.ts` runs **three arms** in one
+  process — no band, band in band widths, band in channel units — refusing to compare a pair whose lines differ in
+  anything but the axis being moved.
+
+### The prediction
+
+The eleven demotions are callers, so their departures are the larger ones by construction of the hypothesis: the
+caller did not move much in its own units and the callee did not move much in absolute terms either. Therefore:
+
+1. the absolute arm recovers **at least six of the eleven** demotions;
+2. it loses **at most one of the four** promotions, because those are callees that genuinely added the delay;
+3. net **≥ +5 cases** on the cell total, i.e. **338 → ≥ 343** of 375, and `AC@2` does not fall below the control's
+   97.07 %.
+
+### The falsifiers
+
+- **F1 — the unit is not the mechanism.** The absolute arm's dump is byte-identical to the band arm's (no case
+  moves at all). Then the division was not what produced the eleven, and since §401 already established that the
+  rule is applied exactly as specified and that the demoted truth is always the caller, the *premise* is what fails:
+  the pass is retired on this corpus, not deferred again, and the reopening condition is withdrawn rather than
+  re-stated.
+- **F2 — the unit is not enough.** The arm moves cases but nets ≤ 0. Then neither comparator separates containment
+  from depth here, and no further containment work is done on RCAEval; the pass keeps its FSE'26 role, where it is
+  measured and positive (+2.95 pp).
+- **F3 — the harness is not the instrument.** Any pair of arms whose configuration lines differ in a second field
+  fails the run rather than producing a table; that is a refused experiment, not evidence either way.
+
+### What this does NOT decide
+
+Nothing about FSE'26: `--containment-scale` is unreachable from that workflow, so no cell there can acquire the arm
+by accident, and its +2.95 pp is a reading of the shipped comparator on a corpus whose faults point the other way.
+Nothing about the estimator: the band was never under test here. And nothing about competitors, whose retrieval and
+rerank splits are theirs to state.
+
+### Cost
+
+Three arms of RE1 in one job: 3 × 375 cases, 0 LLM calls, 0 embedding calls beyond the topology resolution every
+RCAEval run already does, **¥0**, one hour of runner time. Job `rcaeval-re1-scale`, artifact
+`rcaeval-re1-scale-ab`.

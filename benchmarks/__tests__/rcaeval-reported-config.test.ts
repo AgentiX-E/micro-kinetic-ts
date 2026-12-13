@@ -691,6 +691,10 @@ describe('the RCAEval configuration line carries the configuration that produced
         // artifact could not say which engine produced its nine cells. Printed unconditionally on the rule every
         // field above follows, and read from the constants so the line follows the next flip without an edit here.
         ' containmentOrder=true failureContainment=true failureAttribution=shape ' +
+        // Iteration 460 appended the UNIT that pass compares a pair in, before the field that says whether it
+        // could speak: the two are different questions — which comparator ran, and whether it had a band — and a
+        // line carrying only the second could not attribute a delta to an arm that changed the first.
+        'containmentScale=band ' +
         // The pass runs on this half unconditionally (it cannot dispatch the switch), so the only thing that
         // can silence it is a missing profile — which is the state this field names.
         'containmentExcursions=absent',

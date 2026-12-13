@@ -222,6 +222,10 @@ describe('the optimizer mapping states what it does NOT set', () => {
     expect(Object.keys(HELD_AT_ENGINE_DEFAULT).sort()).toEqual([
       'containmentMargin',
       'containmentOrder',
+      // Iteration 460: the UNIT the containment pass compares a pair in. Held for the reason the two fields above
+      // are — band widths and channel units are two claims about the same pair (a relative deviation against a
+      // propagated delay), so a continuous search has nothing to interpolate and a dispatch has everything to say.
+      'containmentScale',
       'decayBeta',
       'defaultTopK',
       'dualFamilyGate',

@@ -151,6 +151,9 @@ const MODE_VALUES: Readonly<Record<string, string>> = {
   // The band's SOURCE. A word union of two, so `1` is refused — and the probe names `corpus` because that is
   // the arm the flag exists to reach; `off` is the shipped state and is spelled by omitting the flag.
   '--fault-free-band': 'corpus',
+  // The containment pass's UNIT. Same shape of word union, and the probe names the arm that is not the default —
+  // `band` is the shipped reading and is spelled by omitting the flag.
+  '--containment-scale': 'absolute',
   // A mode flag whose vocabulary is a word: `1` is not a member of it, and the probe's job is to prove the
   // option MOVES, so the value has to be one the parser can accept.
   '--dual-family-gate-mode': 'channel',

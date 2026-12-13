@@ -224,7 +224,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 45859433294 on 7b1d3e4f, read 2026-11-27, config 2a8f8b335d45 -->
+<!-- standing-anchor: battery 45859433294 on 7b1d3e4f, read 2026-11-27, config 4383baf862ae -->
 
 ```text
 RE1:OnlineBoutique 113 125
@@ -241,6 +241,15 @@ RE2 249 270
 RE3  72  90
 TOTAL 666 735
 ```
+
+> **THE MARKER MOVED IN ITERATION 460 AND THE BLOCK DID NOT, WHICH IS THE ONE CASE WHERE THAT IS CORRECT.** The
+> containment pass's comparison unit became a dispatched axis, so every artifact now prints
+> `containmentScale=band|absolute` on its `signals:` line; the line is the string the digest is taken over, so the
+> digest moves with it. Nothing else did: `band` **is** the shipped comparator and was the only one in existence
+> before the axis existed, so a run of this revision ranks byte-identically to a run of the anchor's. The check a
+> reader can make is the cell block below, unchanged to the digit, and the arm itself — `--containment-scale` is
+> unreachable from every workflow except the dedicated `rcaeval-re1-scale` A/B job, which is a dispatch and not a
+> push.
 
 **Reproduced, because a standing figure has to be one a stranger can obtain rather than one this document remembers.** The readings above were taken TWICE, on one revision and one configuration, from two independent dispatches of the golden half — `41853861726` (16:15) and `41865456632` (16:57) — and **every one of the fifteen per-cell counts and all four totals is identical between them**, read off each run's own `rcaeval-re{1,2,3}-results.txt` and never off a suite line. The anchor names the second because it is the one whose artifact is complete; the first is the same number and is what the pre-registration of this flip was written against.
 

@@ -1035,6 +1035,58 @@ jobs:
             rcaeval-re1-bandband.ndjson
             rcaeval-re1-bandband-census.jsonl
 
+  # The containment pass's second axis: the UNIT its pairwise rule compares in. `band` is the shipped reading —
+  # both sides in their own band widths — and `absolute` compares the two departures in the channel's own units.
+  # Three arms, because the no-band arm is the published configuration and the other two are the axis between
+  # them; the script refuses to compare a pair whose configuration lines differ in anything but the axis.
+  rcaeval-re1-scale:
+    needs: [synthetic, artifact]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Restore cached RCAEval JSON
+        uses: ./.github/actions/rcaeval-json
+        with:
+          mode: consume
+      - name: Run RCAEval — RE1, comparison-unit A/B (three arms, one process)
+        env:
+          ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
+          BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: |
+          set -o pipefail
+          pnpm exec tsx benchmarks/src/run-containment-scale-ab.ts re1 --containment-scale absolute 2>&1 | tee rcaeval-scale-ab-re1.txt
+      - name: Upload RE1 comparison-unit A/B
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rcaeval-re1-scale-ab
+          if-no-files-found: error
+          path: |
+            rcaeval-scale-ab-re1.txt
+            rcaeval-re1-scalenoband-results.txt
+            rcaeval-re1-scalenoband.ndjson
+            rcaeval-re1-scalenoband-census.jsonl
+            rcaeval-re1-scaleband-results.txt
+            rcaeval-re1-scaleband.ndjson
+            rcaeval-re1-scaleband-census.jsonl
+            rcaeval-re1-scaleabsolute-results.txt
+            rcaeval-re1-scaleabsolute.ndjson
+            rcaeval-re1-scaleabsolute-census.jsonl
+
   rcaeval-re2:
     needs: [synthetic, artifact]
     runs-on: ubuntu-latest

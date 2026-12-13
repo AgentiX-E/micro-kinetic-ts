@@ -87,10 +87,14 @@ import {
 } from '../causal/topology-fault-graph.js';
 import { JohnsonCycleDetector, cycleKey } from '../graph/cycle-detector.js';
 import {
+  DEFAULT_CONTAINMENT_SCALE,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
   applyContainmentOrder,
-  latencyExcursions,
+  bandWidthsOf,
+  departuresOf,
+  latencyMeasurements,
+  type ContainmentScale,
 } from './containment-order.js';
 import {
   CollisionContributionAnalyzer,
@@ -1262,6 +1266,17 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * configuration every pre-384 number was measured in.
    */
   readonly licenseByExcursion: boolean;
+  /**
+   * The UNIT the containment pass compares a caller and its callee in.
+   *
+   * Ships at {@link DEFAULT_CONTAINMENT_SCALE} = `band`, which is the reading every published containment number
+   * was taken in. `absolute` compares the two DEPARTURES in the channel's own units instead, and it exists
+   * because the shipped comparison divides each side by its own band width: a 5 ms service that added 3 ms reads
+   * further out than a 500 ms service that added 30 ms, so the pass yields the head to the small service. On RE1
+   * that reading produced 11 demotions and every one of them was a caller losing the head to its own callee
+   * (`docs/cell-band.md` §9). The two arms are dispatched and priced; neither is a tuned number.
+   */
+  readonly containmentScale: ContainmentScale;
   /**
    * Apply the FAILURE-FLOW order to the published ranking: a caller whose own interface failures are explained
    * by the calls it makes may not outrank the callee those failures were reported against.
@@ -2731,6 +2746,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   containmentMargin: DEFAULT_CONTAINMENT_MARGIN,
   minCalleeExcursion: DEFAULT_MIN_CALLEE_EXCURSION,
   licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
+  containmentScale: DEFAULT_CONTAINMENT_SCALE,
   failureContainment: DEFAULT_FAILURE_CONTAINMENT,
   failureAttribution: DEFAULT_FAILURE_ATTRIBUTION,
   failureContainmentScope: DEFAULT_FAILURE_CONTAINMENT_SCOPE,
@@ -3148,14 +3164,21 @@ export class TreePruner {
     // `analyze` — the phase `failedEdgeGateMode` already lives in. What stays conditional is the PROFILE, because
     // without one there is nothing to measure against: a run without a profile allocates no map, so the shipped
     // cost is still zero.
-    const containmentExcursions =
+    // ONE walk, two columns. The excursion and the departure are two units of one measurement, so building them
+    // with two calls would be two walks whose agreement nothing checks — and a pass that compared the departure of
+    // one channel against the excursion of another would be reading a pair that describes neither.
+    const latencyMeasurement =
       this.options.faultFreeProfile !== undefined
-        ? latencyExcursions({
+        ? latencyMeasurements({
             metrics,
             profile: this.options.faultFreeProfile,
             injectTimeMs,
           })
         : undefined;
+    const containmentExcursions =
+      latencyMeasurement === undefined ? undefined : bandWidthsOf(latencyMeasurement);
+    const containmentDepartures =
+      latencyMeasurement === undefined ? undefined : departuresOf(latencyMeasurement);
 
     // The same case, measured through EVERY channel rather than through the latency family: how improbable each
     // service's post-injection window is under the rate its own channels fire at while nothing is wrong. A second
@@ -3292,6 +3315,7 @@ export class TreePruner {
       channelSymmetry,
       dualFamilyServices,
       containmentExcursions,
+      containmentDepartures,
       containmentSurprises,
       failureFlows: failureFlowMap,
       failingEdges,
@@ -3653,6 +3677,13 @@ export class TreePruner {
       ranking: ranked,
       edges: graph.callGraph.edges,
       excursions,
+      // The same case in the channel's own units, so the arm that compares delays reads a measurement taken by the
+      // same walk as the excursions beside it. Undefined on a graph a caller built by hand, which the absolute arm
+      // refuses as `unmeasured` rather than re-reading in band widths.
+      ...(graph.containmentDepartures === undefined
+        ? {}
+        : { departures: graph.containmentDepartures }),
+      comparisonScale: this.options.containmentScale,
       margin: this.options.containmentMargin,
       minCalleeExcursion: this.options.minCalleeExcursion,
       licenseByExcursion: this.options.licenseByExcursion,

@@ -1188,6 +1188,17 @@ const KNOBS: Readonly<
     fse26: null,
     rcaeval: null,
   },
+  containmentScale: {
+    // The UNIT the containment pass compares a pair in. A knob rather than an operational option because it is
+    // FORWARDED to the engine (the partition this file shares with `NON_ENGINE_OPTION_KEYS` is about forwarding,
+    // not about arithmetic), and unreachable from any dispatch INPUT for the reason the band it needs is: the
+    // `rcaeval-re1-band` job passes it as a literal in one step, beside the band flag, so the arm exists in the
+    // workflow text and in no input a user can set. `docs/cell-band.md` §9 owns the measurement.
+    flag: '--containment-scale',
+    owner: 'cell-band.md',
+    fse26: null,
+    rcaeval: null,
+  },
   failureContainment: {
     // The SECOND relational pass, and unlike the containment order it needs no corpus artifact — so it is the one
     // of the two a dispatch can state, and it travels in the packed `ranking_knobs` block on the FSE'26 half. The
@@ -1465,6 +1476,11 @@ function axisOf(option: string): string {
  * so the departures are listed here rather than dropped.
  */
 const UNDISPATCHABLE_ON_RCAEVAL: readonly string[] = [
+  // Iteration 460: the containment pass's comparison UNIT. On this list because no dispatch INPUT names it — the
+  // golden workflow is at the 25-input ceiling and this axis needs no input at all: it is passed as a literal by
+  // the dedicated `rcaeval-re1-scale` job, which is the only place the arm exists, so no user-set input can reach
+  // it. It travels as `containmentScale=<value>` on the configuration line, so a run that sets it is attributable.
+  '--containment-scale',
   // Iteration 252: the emission term, on this list for the credit's reason — the golden workflow is at GitHub's
   // 25-input ceiling, so the packed block has no spare input. It travels as `emissionWeight=<value>` on the
   // configuration line, so a run that sets it is attributable even though no dispatch can ask for it.
