@@ -248,7 +248,7 @@ describe('GaussianProcess', () => {
         rhs[row] = rhs[row]! - factor * rhs[col]!;
       }
     }
-    const alpha = new Array<number>(n).fill(0);
+    const alpha = Array.from<number>({ length: n }).fill(0);
     for (let row = n - 1; row >= 0; row--) {
       let sum = rhs[row]!;
       for (let j = row + 1; j < n; j++) sum -= K[row]![j]! * alpha[j]!;

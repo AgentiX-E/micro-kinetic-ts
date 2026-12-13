@@ -57,7 +57,7 @@ function createCountingEmbedder(): CountingEmbedder {
 function makeSeries(label: string, from: number, to: number): TimeSeries {
   const count = 50;
   const values = new Float64Array(count);
-  const timestamps = new Array<number>(count);
+  const timestamps = Array.from<number>({ length: count });
   for (let i = 0; i < count; i++) {
     values[i] = from + ((to - from) * i) / (count - 1);
     timestamps[i] = i * 6000;

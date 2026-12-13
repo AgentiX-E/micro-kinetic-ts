@@ -21,13 +21,13 @@ describe('InductionProver.prove — large error sequence', () => {
 
   it('throws ConvergenceTimeoutError (not RangeError) for 150k finite entries', () => {
     // 150k > V8's ~125k spread limit; the old spread throws RangeError here.
-    const errors = new Array(150_000).fill(0.001);
+    const errors = Array.from({ length: 150_000 }, () => 0.001);
     expect(() => prover.prove(errors, 1.0)).toThrow(ConvergenceTimeoutError);
   });
 
   it('keeps the small-sequence timeout contract unchanged', () => {
     // Regression guard against the 1001-element contract already codified upstream.
-    const errors = new Array(1001).fill(0.001);
+    const errors = Array.from({ length: 1001 }, () => 0.001);
     expect(() => prover.prove(errors, 1.0)).toThrow(ConvergenceTimeoutError);
   });
 

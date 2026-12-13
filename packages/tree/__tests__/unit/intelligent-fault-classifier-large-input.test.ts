@@ -13,7 +13,7 @@ import { IntelligentFaultClassifier } from '../../src/rca/intelligent-fault-clas
 function longSeries(): TimeSeries {
   const n = 130_000;
   const values = new Float64Array(n);
-  const timestamps = new Array<number>(n);
+  const timestamps = Array.from<number>({ length: n });
   for (let i = 0; i < n; i++) {
     values[i] = 0.5 + (i % 100) / 1000;
     timestamps[i] = i * 1000;

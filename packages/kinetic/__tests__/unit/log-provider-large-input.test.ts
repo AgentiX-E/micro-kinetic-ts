@@ -18,7 +18,7 @@ import type { LogEntry } from '../../src/signals/log-provider.js';
 import { LogSignalProvider } from '../../src/signals/log-provider.js';
 
 function largeErrorLogs(count: number): LogEntry[] {
-  const logs: LogEntry[] = new Array(count);
+  const logs: LogEntry[] = Array.from<LogEntry>({ length: count });
   for (let i = 0; i < count; i++) {
     logs[i] = {
       timestamp: i + 1,

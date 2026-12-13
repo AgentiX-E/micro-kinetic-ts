@@ -68,6 +68,15 @@ export default defineConfig({
         'src/semantic-config.ts',
         'src/rcaeval-topology.ts',
         'src/rcaeval-semantic.ts',
+        // Added with the module: the rule that binds a corpus's decorated spelling to the topology id it decorates,
+        // and the census that prices it. Both earn their place in the denominator rather than in a runner: the rule
+        // decides which edges exist (7 594 of them on the recorded TrainTicket population), and the census is the
+        // only thing that can tell an unmeasured default from a measured one — so every branch of the rule (a
+        // direct name, a decoration, a decoration with no target, a decoration whose target the case already
+        // carries, a chain of two) is asserted by name, and the census is asserted on a population whose edges are
+        // countable by hand.
+        'src/topology-aliases.ts',
+        'src/topology-alias-census.ts',
         'src/fse26-report.ts',
         'src/fse26-diagnose-dump.ts',
         'src/fse26-diagnose-sink.ts',

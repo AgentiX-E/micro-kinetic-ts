@@ -17,7 +17,7 @@ import { LogTimingProvider } from '../../src/providers/log-timing.js';
 import type { LogAnomalyPoint } from '../../src/types/index.js';
 
 function contextWithPoints(count: number): TemporalContext {
-  const points: LogAnomalyPoint[] = new Array(count);
+  const points: LogAnomalyPoint[] = Array.from<LogAnomalyPoint>({ length: count });
   for (let i = 0; i < count; i++) {
     points[i] = {
       service: `svc-${i}`,

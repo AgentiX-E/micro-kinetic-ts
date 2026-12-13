@@ -12045,3 +12045,33 @@ this engine leads both board populations, and by a wider margin on the one where
 open measurement remains. The executable record, including the exact download / convert / score command chain and
 the manifest-versus-revision distinction, is `ops-lite-measurement.md`; the competitive table is `sota-comparison.md`
 §36.
+
+## §394 Iteration 452 — the node name that was never the topology's name
+
+Every axis in this register is a question about a SIGNAL. This one is not: it is a question about a **name**, and
+it was invisible for 451 iterations because the tests asked it in the topology's own spelling.
+
+**What is closed: the assumption that a corpus spells a node the way the topology does.** `buildFromRegistry` kept
+a topology edge only when both endpoints appeared verbatim in the case's service set. True for OnlineBoutique
+(`frontend`) and SockShop (`front-end`); false for TrainTicket, where all 245 cases carry `ts-ui-dashboard` and none
+carries `ts-ui`. The 36 out-edges the topology declares for the entry were therefore dropped in every TrainTicket
+case, and the entry — the corpus's own root in 1 421 of 1 422 cases — reached the engine ring-connected as if it
+were an unknown service. Measured on the recorded term dumps: TrainTicket **12 494 → 20 088** visible edges
+(+7 594, **51.0 → 82.0 per case**), OnlineBoutique 906 → 906 and SockShop 1 656 → 1 656 as the control, corpus
+15 056 → 22 650. The rule and its four refusals are `topology-aliases.md`; the instrument is
+`benchmarks/src/run-topology-alias-census.ts`, and it reproduces those five numbers on any dump of the same shape.
+
+**Why no test caught it.** `rcaeval-topology.test.ts` builds its TrainTicket fixture from `ts-ui` — the topology's
+spelling used as the case's — so the builder was only ever tested against the one corpus that cannot disagree with
+it. This is iteration 451's finding one layer down: an instrument that reads its own convention back cannot detect
+a convention mismatch.
+
+**What remains OPEN, and is not claimed:** what those 7 594 edges do to a cell. No corpus was walked, so no accuracy
+number exists in this record. `BENCHMARK_TOPOLOGY_ALIASES` ships EMPTY (rule off, every published cell reproduced
+byte for byte) and `=1` turns it on for the A/B, forwarded by all eleven RCAEval jobs from one repository variable.
+Pre-registered direction: TrainTicket cells move **up**, `RE3:TrainTicket` first; falsifier: a TrainTicket cell that
+moves down, or none that moves. The default flips only after the A/B, never on the projection.
+
+**Named and NOT opened here:** 25 of the 33 distinct unmatched TrainTicket ids are `-mongo`/`-mysql` datastore
+nodes and 8 are dataset-only components. Those are *dependencies* of a service, not aliases of one — a different
+edit, with the opposite direction (`service → datastore`), owed its own measurement.

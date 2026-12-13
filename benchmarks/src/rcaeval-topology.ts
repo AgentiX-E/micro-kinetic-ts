@@ -35,6 +35,7 @@ import type {
   SemanticEnhancerConfig,
 } from './rcaeval-semantic.js';
 import { edgeProvenance, RCAEvalSemanticEnhancer, RING_CONNECT } from './rcaeval-semantic.js';
+import { resolveDatasetAliases, topologyNodeIndex } from './topology-aliases.js';
 
 // ── Graph shapes this module owns ─────────────────────────
 
@@ -265,6 +266,31 @@ function collectServiceIds(configDir: string, system: string): string[] {
 }
 
 /**
+ * Read one system's static topology as a plain shape.
+ *
+ * Exists so an instrument can measure what the builder can see without re-parsing the YAML: the alias census
+ * needs the same ids and edges the builder matched against, and a second parser would be a second answer.
+ *
+ * @param system - The system to read.
+ * @returns The declared ids and edges, or `null` before {@link initRCAEvalTopology}.
+ */
+export function topologyShapeOf(system: (typeof SYSTEMS)[number]): {
+  readonly ids: readonly string[];
+  readonly edges: readonly (readonly [string, string])[];
+} | null {
+  if (!_registry.initialized) return null;
+  return {
+    ids: _registry.serviceIdsBySystem[system],
+    edges: _registry.edgesBySystem[system].map((e) => [e.from, e.to] as const),
+  };
+}
+
+/**
+ * The systems the registry holds, for an instrument that must cover all of them.
+ */
+export const RCAEVAL_SYSTEMS: readonly SystemName[] = SYSTEMS;
+
+/**
  * Check whether the topology registry has been initialized.
  */
 export function isRCAEvalTopologyInitialized(): boolean {
@@ -272,6 +298,32 @@ export function isRCAEvalTopologyInitialized(): boolean {
 }
 
 // ── Call Graph Builder ────────────────────────────────────
+
+/** How a graph build should treat a corpus's decorated spellings. See `topology-aliases.ts`. */
+export interface RCAEvalGraphOptions {
+  /**
+   * Whether `ts-ui-dashboard` may stand for the topology's `ts-ui`. Omitted reads
+   * {@link topologyAliasesEnabled}, so a runner that says nothing gets the shipped position and an ablation has one
+   * env var to set.
+   */
+  readonly aliases?: boolean;
+}
+
+/**
+ * Whether the dataset-alias rule is on.
+ *
+ * **Off by default.** The rule restores 7 594 topology edges across the 245 TrainTicket cases, and that is a
+ * measurement of the GRAPH, not of any cell: what those edges do to a ranking can only be learned by walking the
+ * corpus. Shipping an unmeasured graph edit would move a number nobody could attribute, so the default reproduces
+ * every cell published before iteration 452 byte for byte and `BENCHMARK_TOPOLOGY_ALIASES=1` turns the rule on for
+ * the A/B. Flip this default once the A/B has spoken, and not before.
+ *
+ * @param env - The environment to read; injected so a test does not have to mutate `process.env`.
+ * @returns Whether topology edges may be matched through a decorated spelling.
+ */
+export function topologyAliasesEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return /^(1|true|on|yes)$/i.test(env['BENCHMARK_TOPOLOGY_ALIASES'] ?? '');
+}
 
 /**
  * Build the correct call graph for a benchmark case.
@@ -286,18 +338,20 @@ export function isRCAEvalTopologyInitialized(): boolean {
  *
  * @param caseId - RCAEval case identifier (e.g., re1ob_adservice_cpu_1)
  * @param serviceIds - Service IDs found in the case metrics
+ * @param options - Alias policy; omitted reads the environment (see {@link topologyAliasesEnabled}).
  * @returns ServiceCallGraph with real topology edges where known
  */
 export function buildRCAEvalCallGraph(
   caseId: string,
   serviceIds: readonly string[],
+  options: RCAEvalGraphOptions = {},
 ): ServiceCallGraph {
   const system = identifyBenchmarkSystem(caseId);
   // A case id that names no system has no topology to consult, and `buildRingConnectOnly` is the only remaining
   // option — the same statement the three-line body made before this refactor, kept as one branch because the
   // alternative was two call sites reading the same registry flag.
   if (system === null) return buildRingConnectOnly('rca-eval', caseId, serviceIds);
-  return buildSystemCallGraph(system, caseId, serviceIds);
+  return buildSystemCallGraph(system, caseId, serviceIds, options);
 }
 
 /**
@@ -314,14 +368,23 @@ export function buildRCAEvalCallGraph(
  * @param system - The benchmark system, as the registry keys it.
  * @param caseId - The case identifier, used only to label the graph's diagnostic annotations.
  * @param serviceIds - The services this case's own telemetry names.
+ * @param options - Alias policy; omitted reads the environment (see {@link topologyAliasesEnabled}).
  * @returns A call graph over exactly `serviceIds`.
  */
 export function buildSystemCallGraph(
   system: 'OnlineBoutique' | 'SockShop' | 'TrainTicket',
   caseId: string,
   serviceIds: readonly string[],
+  options: RCAEvalGraphOptions = {},
 ): ServiceCallGraph {
-  if (_registry.initialized) return buildFromRegistry(system, caseId, serviceIds);
+  if (_registry.initialized) {
+    return buildFromRegistry(
+      system,
+      caseId,
+      serviceIds,
+      options.aliases ?? topologyAliasesEnabled(),
+    );
+  }
   return buildRingConnectOnly(system, caseId, serviceIds);
 }
 
@@ -341,27 +404,38 @@ export function buildSystemCallGraph(
  *
  * @param caseId - RCAEval case identifier
  * @param serviceIds - Service IDs found in the case metrics
+ * @param options - Alias policy; omitted reads the environment (see {@link topologyAliasesEnabled}).
  * @returns ServiceCallGraph with semantic enhancement applied where available
  */
 export async function enhanceRCAEvalCallGraph(
   caseId: string,
   serviceIds: readonly string[],
+  options: RCAEvalGraphOptions = {},
 ): Promise<ServiceCallGraph> {
   const system = identifyBenchmarkSystem(caseId);
 
+  const useAliases = options.aliases ?? topologyAliasesEnabled();
+
   // No semantic enhancer configured → delegate to sync path
   if (!_registry.semanticEnhancer || !_registry.initialized || !system) {
-    return buildRCAEvalCallGraph(caseId, serviceIds);
+    return buildRCAEvalCallGraph(caseId, serviceIds, { aliases: useAliases });
   }
 
   // Step 1: Exact match (sync)
-  const baseGraph = buildFromRegistry(system, caseId, serviceIds);
+  const baseGraph = buildFromRegistry(system, caseId, serviceIds, useAliases);
 
   // Step 2: Find which services were NOT matched by exact YAML lookups
-  // (i.e., they were ring-connected)
+  // (i.e., they were ring-connected). A service the alias rule bound to a topology id is not one of them: it was
+  // matched, exactly, one step down the chain — so sending it to the embedder would spend a text to learn what the
+  // rule already knows, and could even attach it to a DIFFERENT service on a low-confidence match.
   const yamlServiceIds = _registry.serviceIdsBySystem[system];
   const yamlServiceSet = new Set(yamlServiceIds);
-  const unmatchedServiceIds = serviceIds.filter((s) => !yamlServiceSet.has(s));
+  const aliasedIds = useAliases
+    ? resolveDatasetAliases(serviceIds, new Set(yamlServiceIds)).aliases
+    : new Map<string, string>();
+  const unmatchedServiceIds = serviceIds.filter(
+    (s) => !yamlServiceSet.has(s) && !aliasedIds.has(s),
+  );
 
   if (unmatchedServiceIds.length === 0) {
     // All matched — annotation already handled by buildFromRegistry
@@ -420,11 +494,16 @@ export async function enhanceRCAEvalCallGraph(
 
 /**
  * Build graph from the pre-loaded YAML topology registry.
+ *
+ * @param aliases - Whether a decorated corpus spelling may stand for the topology id it decorates. See
+ *   `topology-aliases.ts` for the rule and the 245-case evidence; `false` reproduces the graph every published
+ *   cell before iteration 452 was measured on.
  */
 function buildFromRegistry(
   system: 'OnlineBoutique' | 'SockShop' | 'TrainTicket',
   caseId: string,
   serviceIds: readonly string[],
+  aliases: boolean,
 ): BenchmarkCallGraph {
   const topologyEdges = _registry.edgesBySystem[system];
   const topologySvcNames = new Set<string>();
@@ -436,28 +515,36 @@ function buildFromRegistry(
   }
 
   const nodes = buildNodes(serviceIds, system);
-  const svcSet = new Set(serviceIds);
+  // Topology id → the case node that stands for it. With `aliases` off this is the identity over `serviceIds`,
+  // so the membership rule below is exactly the one this builder shipped with.
+  const aliasMap = aliases
+    ? resolveDatasetAliases(serviceIds, new Set(topologySvcNames)).aliases
+    : new Map<string, string>();
+  const nodeOf = topologyNodeIndex(serviceIds, aliasMap);
   const connectedSvcs = new Set<string>();
   const edges: ProvenancedCallEdge[] = [];
   let matchedEdgeCount = 0;
 
-  // Match topology edges against this case's service set
+  // Match topology edges against this case's service set. An endpoint matches when the case carries a node the
+  // topology can name for it; the edge is then emitted under the CASE's spelling, which is the only spelling
+  // anything downstream can look up.
   for (const edge of topologyEdges) {
-    if (svcSet.has(edge.from) && svcSet.has(edge.to)) {
-      edges.push({
-        from: edge.from,
-        to: edge.to,
-        type: edge.type,
-        callRate: edge.callRate,
-        p99Latency: edge.p99Latency,
-        errorRate: edge.errorRate,
-      });
-      connectedSvcs.add(edge.from);
-      connectedSvcs.add(edge.to);
-      topologySvcNames.add(edge.from);
-      topologySvcNames.add(edge.to);
-      matchedEdgeCount++;
-    }
+    const from = nodeOf.get(edge.from);
+    const to = nodeOf.get(edge.to);
+    if (from === undefined || to === undefined || from === to) continue;
+    edges.push({
+      from,
+      to,
+      type: edge.type,
+      callRate: edge.callRate,
+      p99Latency: edge.p99Latency,
+      errorRate: edge.errorRate,
+    });
+    connectedSvcs.add(from);
+    connectedSvcs.add(to);
+    topologySvcNames.add(edge.from);
+    topologySvcNames.add(edge.to);
+    matchedEdgeCount++;
   }
 
   // Ring-connect unmatched services

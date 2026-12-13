@@ -282,6 +282,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -626,6 +630,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -984,6 +992,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -1326,6 +1338,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -1686,6 +1702,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -2024,6 +2044,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
           BENCHMARK_LOG_DIAG: '1'
@@ -2358,6 +2382,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
           BENCHMARK_LOG_DIAG: '1'
@@ -2728,6 +2756,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -2776,6 +2808,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -2825,6 +2861,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
@@ -2870,6 +2910,10 @@ jobs:
           ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
           BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          # The dataset-alias rule's ablation arm (`docs/topology-aliases.md`). Empty means OFF, which is the
+          # position every cell published before iteration 452 was measured on; `1` turns on the rule that binds
+          # `ts-ui-dashboard` to the topology's `ts-ui`. One variable, so the A/B is not a code change.
+          BENCHMARK_TOPOLOGY_ALIASES: ${{ vars.BENCHMARK_TOPOLOGY_ALIASES || '' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
           NODE_OPTIONS: --max-old-space-size=12288
         run: |

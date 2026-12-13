@@ -139,7 +139,7 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
     // Retry/backoff cannot fix a self-inflicted fan-out; the cap can. Each worker pulls the next
     // chunk index from a shared cursor, so at most `maxConcurrency` chunks are in flight, and results
     // land in a pre-sized slot so the output order still matches the input order. Iteration 442.
-    const results = new Array<Float32Array[]>(chunks.length);
+    const results = Array.from<Float32Array[]>({ length: chunks.length });
     const workerCount = Math.min(this.config.maxConcurrency, chunks.length);
     let next = 0;
     const worker = async (): Promise<void> => {
