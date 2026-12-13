@@ -306,3 +306,19 @@ rerank splits are theirs to state.
 Three arms of RE1 in one job: 3 × 375 cases, 0 LLM calls, 0 embedding calls beyond the topology resolution every
 RCAEval run already does, **¥0**, one hour of runner time. Job `rcaeval-re1-scale`, artifact
 `rcaeval-re1-scale-ab`.
+
+### Adjacent literature, checked before the arm was dispatched
+
+**StableRCA** (arXiv:2606.05636, June 2026) solves the same discrimination graph-free, and its formulation is the
+non-parametric form of what this arm approximates linearly: it selects a **local Markov boundary** for each
+candidate and ranks by an importance-weighted **relative risk variation** of the candidate's conditional
+distribution between the normal and the anomalous regime — i.e. it asks how much a variable's own mechanism moved
+*after conditioning out its neighbours*, which is exactly the question `departure(callee) − departure(caller)` asks
+with a subtraction. Two consequences for this repository, neither of them a claim:
+
+1. The arm is the **cheapest** available test of the discrimination, not the best one. A zero or negative reading
+   (F1/F2) refutes the linear proxy and the call graph's adjacency as sufficient statistics — it does **not**
+   refute the conditional-shift formulation, which is what StableRCA's own theorem is about.
+2. If the arm reads positive but small, the conditioning set is the next lever, and the call graph already supplies
+   one (the direct callees' departures, not only the adjacent one). That is a different iteration and it would have
+   to be screened on the same 15 head-crossing cases before anywhere else.
