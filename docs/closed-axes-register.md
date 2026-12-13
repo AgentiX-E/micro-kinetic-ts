@@ -12425,3 +12425,31 @@ first clear these 15 cases.
 never the estimator under test — the pass's premise was); that the FSE'26 +2.95pp is wrong (it is the other sign of the
 same prior, measured on a corpus whose faults point the other way); and nothing about the H2 residual
 (`docs/containment-order.md`), which consumes excursions as measurements and never as an ordering.
+
+## §402 Iteration 458 — RCAEval's indicator panel can only award two of RE1's five fault types
+
+A question that had never been asked of the benchmark's own scorer, and the answer is a ceiling rather than a number.
+`main.py` scores two panels per case, and only the second is granular: `service_ranks` compares **entities**
+(`[n.entity for n in ranks]` against `answer.entity`), while `indicator_ranks` compares `Node`s, whose `__eq__` is a
+tuple equality of `(entity, metric)`. The indicator it expects is **re-derived from the candidate's own name** —
+`x.split("_")[1]` — and the answer's indicator is the **fault name**, `disk` being the one exception (`latency` on RE1,
+`diskio` elsewhere, `fault_to_indicator`).
+
+On RE1 the columns are `cpu`, `mem`, `workload`, `latency-50`, `latency-90` and one further non-latency channel
+(`docs/anomaly-composition.md` §3 prints the five for `adservice`; the band counts six per OnlineBoutique service,
+84 over 14). So `delay` and `loss` — and `disk`, remapped to `latency` — have **no column whose second token equals
+their answer token**, and `Node("api", "latency-50") != Node("api", "latency")`. The indicator panel on RE1 is therefore
+awardable on **`cpu` and `mem` only: a ceiling of `2/5 = 40%`** for any method that emits the corpus's own column names,
+whatever its accuracy.
+
+**What this changes.** Nothing in the published numbers — every cell in `docs/sota-comparison.md` is the service panel,
+which is the coarse-grained branch and is unaffected — and everything in how they may be compared. A competitor's
+indicator figure is not a stronger claim than our service figure on this suite; it is a different, partly unawardable
+quantity. Chasing it would be a **naming** decision (`<svc>_<fault token>`), reportable only beside the ceiling, and it
+must not be had by narrowing `isLatencyChannel` back to a single token, which would break the pass on the quantiles the
+corpus actually carries.
+
+**What is NOT claimed.** That any competitor's published indicator number is wrong (their method may emit its own names
+— that is the naming decision above, not an error); and that the Parquet copy hands methods the same family names, which
+the sandbox could not check because it reaches `api.github.com` and not `huggingface.co`. That check can only raise the
+ceiling, never lower it, for a method that emits what the copy hands it.

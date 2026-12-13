@@ -149,6 +149,9 @@ reads 88.0 there against our 90.4, two cases of 125).**
 > pass has never run on the corpus that decides the goal" is retired, and `666/735` is not an instrument-short
 > reading but the **measured-best** configuration on this corpus: the band is rejected as a scoring input and is
 > reachable only from the `rcaeval-re1-band` A/B job. `docs/closed-axes-register.md` §401, `docs/cell-band.md` §9.
+> Separately, the benchmark's **indicator** panel turns out to be awardable on only two of RE1's five fault types
+> (`cpu`, `mem`), because its answer token is the fault name and `latency-50` is not `latency`: every cell in this
+> document is the **service** panel, which is unaffected — `docs/rcaeval-indicator-protocol.md`, register §402.
 
 That last clause is the correction of 2026-10-29 and it is worth stating how it was missed. Every previous reading of
 that reference compared **overall** figures: its `L0` 85.4 against our RE1, which read **327/375 = 87.20 %** before
