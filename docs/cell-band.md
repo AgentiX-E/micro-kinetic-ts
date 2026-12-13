@@ -322,3 +322,76 @@ with a subtraction. Two consequences for this repository, neither of them a clai
 2. If the arm reads positive but small, the conditioning set is the next lever, and the call graph already supplies
    one (the direct callees' departures, not only the adjacent one). That is a different iteration and it would have
    to be screened on the same 15 head-crossing cases before anywhere else.
+
+## 12. The reading: +1 case, and the unit is a coin flip where it disagrees
+
+Run `49136538613`, job `rcaeval-re1-scale`, commit `5c7b6d6`, artifact `rcaeval-re1-scale-ab`. The three config
+lines are one and two tokens apart and the guards did not refuse them. The band arm reproduces §9 to the digit
+(110 / 118 / 110 = **338**), so the configuration-line change that added `containmentScale=` moved nothing — the
+drift check held.
+
+| cell                 |   n | no band | band | absolute | absolute − band |
+| -------------------- | --: | ------: | ---: | -------: | --------------: |
+| `RE1:OnlineBoutique` | 125 |     113 |  110 |  **113** |              +3 |
+| `RE1:SockShop`       | 125 |     119 |  118 |  **119** |              +1 |
+| `RE1:TrainTicket`    | 125 |     113 |  110 |  **107** |              −3 |
+| **total**            | 375 | **345** |  338 |  **339** |          **+1** |
+
+| comparison          | both | gave | cost | neither |  Δ | arithmetic check |
+| ------------------- | ---: | ---: | ---: | ------: | -: | ---------------- |
+| band → absolute     |  335 |    4 |    3 |      33 | +1 | 338 = 335+3, 339 = 335+4 |
+| no band → absolute  |  338 |    1 |    7 |      29 | −6 | 345 = 338+7, 339 = 338+1 |
+
+| cutoff  | no band |    band | absolute |
+| ------- | ------: | ------: | -------: |
+| `AC@1`  |  92.00% |  90.13% |   90.40% |
+| `AC@2`  |  97.07% |  97.33% |   97.33% |
+| `AC@3`  |  97.87% |  97.87% |   97.87% |
+| `AC@5`  |  99.20% |  99.20% |   99.20% |
+| `Avg@5` |  97.01% |  96.69% |   96.75% |
+
+`AC@3` and `AC@5` identical to the digit across all three arms: **the unit, like the band, only ever moves a case
+across the head.** 29 cases come out in a different order under the absolute arm than under the band arm, and 53
+differ from no band at all — but every one of them is still inside the top two.
+
+**The pre-registration failed on all three clauses.** §11 predicted ≥ 6 of the 11 demotions recovered, at most 1 of
+the 4 promotions lost, and a net of ≥ +5. The arm recovered **4**, lost **3**, and netted **+1**. Neither falsifier
+fired as written — F1 (`no case moves`) did not, because 29 did, and F2 (`net ≤ 0`) did not, because +1 > 0 — and
+that is the more interesting outcome: **the unit is a real part of the mechanism and still not a discriminator.**
+
+**Where it is right, and it is exactly where the scale gap is.** On OnlineBoutique and SockShop the absolute arm
+returns to the no-band count **exactly** (113 and 119) and loses nothing: all four demotions in those two cells are
+a caller whose callee is a service an order of magnitude smaller (emailservice at 5 ms behind checkoutservice at
+500 ms), and comparing milliseconds instead of band widths refuses the inversion every time. That is the arithmetic
+of §11 confirmed on the four pairs where it is unambiguous.
+
+**Where it is wrong, and it is where the two units disagree.** In TrainTicket the arm gives up **6** cases against
+no band, and the three it gives up that the band arm had right are all *promotions*: `ts-route-service` under
+`loss` (twice) and `ts-travel-service` under `loss`. Those are callees that genuinely added the delay, and the
+absolute unit refuses them because their callers added nearly as many milliseconds. So the seven head-crossing
+pairs on which the two units disagree split **4 to the absolute arm and 3 to the band arm** — and that split is the
+whole finding:
+
+> **On the pairs where the two comparators disagree, the outcome is 4–3. A 4–3 split over seven pairs is not a
+> discriminator; it is a coin flip.** The scale gap between a pair's two baselines carries no information about
+> which end of the pair is the source, and any rule that reads the gap — in either unit — is reading noise.
+
+**The seven demotions that survive both units are the real problem, and they are not a magnitude problem.** In
+`checkoutservice_mem_4`, `ts-order-service_cpu_3/5`, `ts-train-service_disk_2` and `ts-travel-service_disk_2/4/5`
+the callee's departure exceeds the caller's *in milliseconds as well as in band widths*, and the truth is still the
+caller. No comparison of these two numbers, in any unit, can invert those pairs correctly — which closes the
+"magnitude" line of attack that §9 opened and §11 armed. What is left is a test that is not about magnitude at all:
+whether the **callee's own internal channels** (its cpu, its mem, its disk I/O) left their bands, which is a
+statement about the callee being a *source* rather than a *carrier*. That is the next mechanism and it is not
+pre-registered here.
+
+**Verdict.** The arm is **not adopted**: it fails its own pre-registered bar and it does not clear the band arm it
+was built to replace, so `--containment-scale` stays reachable only from `rcaeval-re1-scale` and the shipped
+comparator is unchanged. `666/735` does not move. The unit axis is now **closed with a measurement** rather than
+deferred: the disagreement zone is a coin flip, and the surviving failures are not magnitude failures at all.
+
+**What would reopen it.** A **domain** screen rather than a magnitude one: `disk` accounts for eight of the eleven
+demotions, and a `disk` fault on a pod stresses the node's I/O, so two pods on one node move together with no call
+between them. A per-case **co-movement** test — both ends' latency rise with a bounded ratio while neither one's
+internal channels are independently out — is the shape that could separate a shared domain from a propagated
+delay, and it needs no new corpus artifact: the excursion map already carries every channel.

@@ -12550,3 +12550,61 @@ FSE'26, where `--containment-scale` is unreachable and the shipped comparator's 
 band, which was never the estimator under test. And nothing about "containment" as a concept: §401's reading —
 that a caller's quantile **aggregates** its callee's — is untouched by the unit, and it is the reason the absolute
 arm is expected to work at all.
+
+## §405 Iteration 460 — the unit is a coin flip where it disagrees, and the survivors are not a magnitude problem
+
+§404 pre-registered the comparison-unit arm with three clauses and two falsifiers. Run `49136538613`, job
+`rcaeval-re1-scale`, commit `5c7b6d6`, answered all of it, and the answer is a **negative result with a mechanism
+inside it** rather than a null one.
+
+| cell               |   n | no band | band | absolute | Δ vs band |
+| ------------------ | --: | ------: | ---: | -------: | --------: |
+| `RE1:OnlineBoutique` | 125 |     113 |  110 |  **113** |        +3 |
+| `RE1:SockShop`       | 125 |     119 |  118 |  **119** |        +1 |
+| `RE1:TrainTicket`    | 125 |     113 |  110 |  **107** |        −3 |
+| **total**            | 375 | **345** |  338 |  **339** |    **+1** |
+
+The band arm reproduced §401 to the digit under the new configuration line, so the line change that added
+`containmentScale=` moved nothing; the drift check is discharged. `AC@1 90.13 → 90.40`, and `AC@3` and `AC@5` are
+identical to the digit across all three arms — the unit, like the band, only ever moves a case across the head
+(29 orders differ from the band arm, 53 from no band).
+
+**All three pre-registered clauses failed.** ≥ 6 of 11 demotions recovered → **4**. ≤ 1 of 4 promotions lost →
+**3**. Net ≥ +5 → **+1**. Neither falsifier fired as written (29 cases moved, and +1 > 0), which is the finding:
+the unit is a real part of the mechanism and still not a discriminator.
+
+**Where it is right is exactly where the scale gap is.** OnlineBoutique and SockShop return to the no-band count
+**exactly** (113, 119) having lost nothing: all four demotions there are a 500 ms caller above a 5 ms callee, and
+comparing milliseconds refuses the inversion every time. The arithmetic of §404 is confirmed on the four pairs
+where it is unambiguous.
+
+**Where it is wrong is where the two units disagree.** TrainTicket gives up 6 cases against no band, and the three
+it gives up that the band arm had right are all promotions — `ts-route-service` under `loss` twice and
+`ts-travel-service` under `loss` — callees that genuinely added the delay, refused because their callers added
+nearly as many milliseconds. So the seven head-crossing pairs on which the units disagree split **4 absolute / 3
+band**, and that split is the whole reading:
+
+> **A 4–3 split over seven pairs is not a discriminator; it is a coin flip.** The scale gap between a pair's two
+> baselines carries no information about which end is the source, so any rule that reads the gap — in either
+> unit — reads noise.
+
+**The seven demotions that survive both units are not magnitude failures.** `checkoutservice_mem_4`,
+`ts-order-service_cpu_3/5`, `ts-train-service_disk_2`, `ts-travel-service_disk_2/4/5`: the callee's departure
+exceeds the caller's in milliseconds as well as in band widths, and the truth is the caller. No comparison of those
+two numbers, in any unit, can invert them correctly — which **closes the magnitude line of attack** that §401
+opened and §404 armed, rather than leaving it half-open.
+
+**Verdict.** The arm is not adopted; it fails its own bar and does not clear the configuration it was built to
+replace. `--containment-scale` stays reachable only from `rcaeval-re1-scale`, the shipped comparator is unchanged,
+and `666/735` does not move. The axis is closed **with a measurement**.
+
+**What would reopen it, and it is not a magnitude.** A **domain** screen: `disk` accounts for eight of the eleven
+demotions, and a pod-level `disk` fault stresses the node's I/O, so two pods on one node move together with no call
+between them. The test is per-case co-movement with neither end's **internal** channels independently out — a
+statement about the callee being a source rather than a carrier, and one the existing excursion map can already
+answer.
+
+**What is NOT claimed.** That the absolute unit is wrong in general (it is right on every pair where the baselines
+are an order of magnitude apart, which is four of the seven); that the three lost promotions are a property of
+TrainTicket alone (n = 3); and nothing about FSE'26, where the arm is unreachable and the shipped comparator's
++2.95 pp stands.
