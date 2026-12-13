@@ -12134,8 +12134,9 @@ fan-out — on `rcaeval-re1_re1tt_ts-order-service_delay_4` the case graph goes 
 dropped, provenance 51 exact + 31 ring-connect → 82 exact + 27 ring-connect — and **not one of the 735 case answers
 moves**: `gave` 0, `cost` 0 on all nine cells, 666 = 666, `reachChg` 0 on TrainTicket. The two dumps are not merely
 equal in accuracy, they are **byte-identical** (`md5 8cc645a7…` `RE1`, `5a1544ec…` `RE2`, `db2a0224…` `RE3`), so the term
-vector and every published position are the same file. The boundary-free arm (`inject_time` off) is identical too
-(465 of 465 cases measured so far, 81.72 % = 81.72 %), so the boundary is not hiding an effect either.
+vector and every published position are the same file. The boundary-free arm (`inject_time` off) is identical too — **735 of 735**,
+617 = 617, 83.95 % = 83.95 % — so the boundary is not hiding an effect either: **1 470 paired case answers across two
+regimes, and the count of cases that moved is zero in both.**
 
 **Why nothing moved — measured, not argued.** Take the transitive closure of each arm's case graph and diff it: on
 **245 of 245 TrainTicket cases** the closure is *identical*, not merely equal on non-entry pairs. The graph was already

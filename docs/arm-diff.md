@@ -48,7 +48,26 @@ a candidate in one arm was not in the other. No accuracy moved with it, and the 
 column, but it is the one place where "the arms differ in exactly one thing" is an assumption rather than a
 measurement — a paired design over a network-backed resolver never gets that for free.
 
-<!-- NOINJECT -->
+The boundary-free arm — the same computation with `inject_time` switched off, which is `83.95 %` rather than
+`90.61 %` and therefore a genuinely different regime:
+
+```
+cell                       n   ctl   trt  delta  both  gave  cost   net  neither  unreach reachChg  unj
+RE1:OnlineBoutique       125   105   105     +0   105     0     0    +0       19        1        0    0
+RE1:SockShop             125   117   117     +0   117     0     0    +0        6        2        0    0
+RE1:TrainTicket          125   101   101     +0   101     0     0    +0       24        0        0    0
+RE2:OnlineBoutique        90    82    82     +0    82     0     0    +0        5        3        0    0
+RE2:SockShop              90    86    86     +0    86     0     0    +0        2        2        0    0
+RE2:TrainTicket           90    69    69     +0    69     0     0    +0       21        0        0    0
+RE3:OnlineBoutique        30    24    24     +0    24     0     0    +0        3        3        0    0
+RE3:SockShop              30    18    18     +0    18     0     0    +0       12        0        0    0
+RE3:TrainTicket           30    15    15     +0    15     0     0    +0       15        0        0    0
+— total                  735   617   617     +0   617     0     0    +0      107       11        0    0
+control 83.95% (617/735)  treated 83.95% (617/735)  net +0 cases  (gained 0, lost 0)
+```
+
+That is **1 470 paired case answers** across two regimes — one where the ranking is anchored to the injection boundary
+and one where it is not — and the count of cases that moved is zero in both.
 
 
 ## 3. Why nothing moved — the edit changes edges, not reachability
