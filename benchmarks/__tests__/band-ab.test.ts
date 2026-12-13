@@ -9,11 +9,16 @@
  * @module benchmarks/__tests__/band-ab.test
  */
 
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
   assertBandOnlyDifference,
   bandAbArms,
+  bandAbEffects,
   configurationLine,
   formatBandAbReport,
   runBandAb,
@@ -205,5 +210,111 @@ describe('formatBandAbReport', () => {
     // The table's own header travels with it, so a pasted report is readable without this module.
     expect(text).toContain('cell');
     expect(text).toContain('RE1:OnlineBoutique');
+  });
+});
+
+describe('bandAbEffects — the boundary the first two dispatches failed on', () => {
+  /** A spawn that answers a fixed outcome and records how it was called. */
+  function fakeSpawn(outcome: {
+    status: number | null;
+    stdout: string | null;
+    stderr: string | null;
+  }): {
+    spawn: Parameters<typeof bandAbEffects>[1];
+    calls: Array<{ command: string; args: readonly string[]; options: unknown }>;
+  } {
+    const calls: Array<{ command: string; args: readonly string[]; options: unknown }> = [];
+    return {
+      calls,
+      spawn: (command, args, options) => {
+        calls.push({ command, args, options });
+        return outcome;
+      },
+    };
+  }
+
+  it('takes the transcript from STDOUT, because that is where the runner writes it', () => {
+    // The first dispatch read `rcaeval-re1-bandcontrol-results.txt`, a file nothing writes: the runner prints and
+    // the workflow's `tee` saves. A transcript taken from a file is a transcript that does not exist.
+    const { spawn, calls } = fakeSpawn({ status: 0, stdout: 'signals: latency=1\n', stderr: '' });
+    const effects = bandAbEffects('/repo/run-rcaeval.ts', spawn, () => undefined);
+    const [control] = bandAbArms('re1');
+
+    expect(effects.run(control!)).toBe('signals: latency=1\n');
+    expect(calls[0]!.command).toBe('pnpm');
+    expect(calls[0]!.args).toEqual(['exec', 'tsx', '/repo/run-rcaeval.ts', ...control!.args]);
+    // The buffer is raised for a corpus that prints a block per case: a truncated transcript could lose the
+    // very line the comparison is about.
+    expect(calls[0]!.options).toMatchObject({ encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  });
+
+  it('echoes the transcript, so the job log keeps a copy the artifact cannot lose', () => {
+    const echoed: string[] = [];
+    const { spawn } = fakeSpawn({ status: 0, stdout: 'line one\nline two\n', stderr: '' });
+    const effects = bandAbEffects('/repo/run-rcaeval.ts', spawn, (text) => echoed.push(text));
+    const [control] = bandAbArms('re1');
+
+    effects.run(control!);
+    expect(echoed).toEqual(['line one\nline two\n']);
+  });
+
+  it('refuses an arm that exited non-zero, naming the arm', () => {
+    const { spawn } = fakeSpawn({ status: 2, stdout: 'partial\n', stderr: '' });
+    const effects = bandAbEffects('/repo/run-rcaeval.ts', spawn, () => undefined);
+    const [, band] = bandAbArms('re1');
+
+    expect(() => effects.run(band!)).toThrow(/the band arm exited 2/);
+  });
+
+  it('refuses an arm killed by a signal, which reports a null status', () => {
+    // `null` is not `0`: a spawn that was killed returns no status at all, and reading it as success would
+    // compare a transcript that stops mid-run.
+    const { spawn } = fakeSpawn({ status: null, stdout: '', stderr: '' });
+    const effects = bandAbEffects('/repo/run-rcaeval.ts', spawn, () => undefined);
+    const [control] = bandAbArms('re1');
+
+    expect(() => effects.run(control!)).toThrow(/on a signal/);
+  });
+});
+
+describe('bandAbEffects — a spawn that reported nothing', () => {
+  it('answers an empty transcript rather than "null", and echoes through the default sink', () => {
+    // `spawnSync` answers `stdout: null` when it was asked to inherit the stream, and a caller that spread the
+    // null into the transcript would hand `configurationLine` the word "null" — a configuration line that does
+    // not exist. The default echo is exercised here too: it is the branch a run without an injected sink takes.
+    const spawn = (() => ({ status: 0, stdout: null, stderr: null })) as Parameters<
+      typeof bandAbEffects
+    >[1];
+    const effects = bandAbEffects('/repo/run-rcaeval.ts', spawn);
+    const [control] = bandAbArms('re1');
+
+    expect(effects.run(control!)).toBe('');
+
+    // …and a spawn that DID report a warning passes it through, so a runner that complained on stderr is not
+    // silent in the job log.
+    const noisy = (() => ({ status: 0, stdout: '', stderr: 'warning\n' })) as Parameters<
+      typeof bandAbEffects
+    >[1];
+    expect(bandAbEffects('/repo/run-rcaeval.ts', noisy).run(control!)).toBe('');
+  });
+});
+
+describe('bandAbEffects — the filesystem half', () => {
+  it('writes a transcript and reads it back, which is how the line stays joined to the dumps', () => {
+    // The `write`/`read` effects are the other half of the boundary: the report quotes a line, the artifact
+    // keeps one, and they are the same text only if one function writes what another reads.
+    const { spawn } = (() => {
+      const outcome = { status: 0, stdout: '', stderr: '' };
+      return { spawn: (() => outcome) as Parameters<typeof bandAbEffects>[1] };
+    })();
+    const effects = bandAbEffects('/repo/run-rcaeval.ts', spawn, () => undefined);
+    const dir = mkdtempSync(join(tmpdir(), 'band-ab-'));
+    const path = join(dir, 'transcript.txt');
+    try {
+      effects.write(path, 'signals: a=1\n');
+      expect(effects.read(path)).toBe('signals: a=1\n');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

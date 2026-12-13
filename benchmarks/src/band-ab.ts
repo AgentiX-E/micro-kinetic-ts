@@ -27,6 +27,9 @@
  * @module benchmarks/band-ab
  */
 
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+
 import type { ArmDiffRow } from './arm-diff.js';
 import { diffArms, formatArmDiff } from './arm-diff.js';
 import { corpusCellOf } from './pass-ledger.js';
@@ -218,4 +221,67 @@ export function formatBandAbReport(report: BandAbReport): string {
     '',
     formatArmDiff(report.rows),
   ].join('\n');
+}
+
+/** What a spawn reports, narrowed to the three fields the effects read. */
+export interface SpawnOutcome {
+  readonly status: number | null;
+  readonly stdout: string | null;
+  readonly stderr: string | null;
+}
+
+/** The spawn this module needs, injectable so a test can answer without starting a benchmark. */
+export type SpawnArm = (
+  command: string,
+  args: readonly string[],
+  options: { readonly encoding: 'utf8'; readonly maxBuffer: number },
+) => SpawnOutcome;
+
+/**
+ * The three effects {@link runBandAb} needs, wired to a process and a filesystem.
+ *
+ * Here rather than in `run-band-ab.ts` because the first two dispatches of this instrument failed in that file:
+ * it read a transcript from a results FILE the runner has never written, and then it did not pass the `write`
+ * effect at all, so the second dispatch died on `input.write is not a function` after the control arm had run.
+ * Both defects are in the boundary between the library and the process, and a boundary with no test is where a
+ * dispatch is the first reader.
+ *
+ * The transcript is taken from the child's STDOUT: the runner prints its configuration line there and nowhere
+ * else, and the workflow's own steps wrap that stream in `tee`. It is also echoed, so the job log keeps a copy
+ * even if the artifact upload fails.
+ *
+ * @param scriptPath - The runner to spawn, absolute.
+ * @param spawn - The spawn, defaulting to `spawnSync`.
+ * @param echo - Where the transcript is echoed, defaulting to this process's stdout.
+ * @returns The effects, ready to spread into {@link runBandAb}.
+ */
+export function bandAbEffects(
+  scriptPath: string,
+  // The default is the function itself rather than an arrow around it: an arrow here is a line no test can
+  // reach without starting a benchmark, and the two dispatches this module has already cost were both failures
+  // of exactly this kind — a default nobody exercised.
+  spawn: SpawnArm = spawnSync as unknown as SpawnArm,
+  echo: (text: string) => void = (text) => process.stdout.write(text),
+): Pick<BandAbInput, 'run' | 'write' | 'read'> {
+  return {
+    run: (arm) => {
+      const result = spawn('pnpm', ['exec', 'tsx', scriptPath, ...arm.args], {
+        encoding: 'utf8',
+        // Raised because RE1 prints a diagnostic block per case — about a megabyte at 375 cases — and a
+        // truncated transcript is one whose `signals:` line might be the part that fell off.
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      echo(result.stdout ?? '');
+      if (result.stderr !== null && result.stderr !== '') process.stderr.write(result.stderr);
+      // A failed arm is refused rather than compared: a half-measured pair would still produce a table, and
+      // the table would be read as the difference between the two arms when it is the difference between a
+      // run and a crash.
+      if (result.status !== 0) {
+        throw new Error(`band-ab: the ${arm.name} arm exited ${result.status ?? 'on a signal'}`);
+      }
+      return result.stdout ?? '';
+    },
+    write: (path, text) => writeFileSync(path, text),
+    read: (path) => readFileSync(path, 'utf8'),
+  };
 }
