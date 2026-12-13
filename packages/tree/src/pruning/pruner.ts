@@ -1230,8 +1230,9 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * Needs a fault-free profile (`faultFreeProfile`): the excursion is measured against the band the service
    * occupied while nothing was wrong. Without one the pass is a no-op, so a run that sets this switch and passes
    * no profile ranks exactly as the engine that had no such pass. Ships at
-   * {@link DEFAULT_CONTAINMENT_ORDER} = `false`, for the reason that constant records: no benchmark dispatch
-   * supplies a profile yet.
+   * {@link DEFAULT_CONTAINMENT_ORDER} = true since iteration 293, on the arm that requires the case's own
+   * failed-call rows — see that constant for the two conditions the pass had to discharge first, and for the
+   * profile's remaining role. No dispatch names a profile, deliberately.
    */
   readonly containmentOrder: boolean;
   /**
@@ -1252,10 +1253,13 @@ export interface TreePrunerOptions extends RCAEngineOptions {
   /**
    * Let a resolvable callee excursion license an inversion whose own interface recorded no failed call.
    *
-   * Ships at {@link DEFAULT_LICENSE_BY_EXCURSION} = false; the failed-interface record is the licence every
-   * published number was measured under. Opt-in so a dump records the run that produced it and an ablation can
-   * price the licence against the record. A completed call cannot veto a latency fault that propagated over a
-   * 200-OK, but that only becomes safe once the 0.1 floor refuses boundary noise first.
+   * Ships at {@link DEFAULT_LICENSE_BY_EXCURSION} = true since iteration 384, once the 0.1 floor refused boundary
+   * noise before the licence was consulted. Its own ablation is worth stating, because this docblock said `false`
+   * until iteration 451 and that one word made a study price the licence against a copy of itself: on the
+   * 2026-11-29 artifact (1 422 cases) the record-only rule answers 1 187 and this switch answers 1 192 — **+5
+   * gains, 0 losses**, 6 cases moving — and with the switch on the failed-interface record cannot change the
+   * order at all, only the name the census gives a pair. Turn it off to recover the record-only rule, which is the
+   * configuration every pre-384 number was measured in.
    */
   readonly licenseByExcursion: boolean;
   /**

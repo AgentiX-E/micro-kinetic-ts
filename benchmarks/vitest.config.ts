@@ -812,6 +812,10 @@ export default defineConfig({
         // twenty-three that omitted its token scope. The parse that finds such a workflow is testable on
         // hand-written YAML, which is why it is a module and not a line of grep in the workflow.
         'src/workflow-permissions.ts',
+        // Iteration 451: the docblocks that state a shipped default in a machine-readable form, checked against
+        // the constants they name. One stale sentence cost this project two iterations, so the claim is now read
+        // rather than trusted.
+        'src/default-claims.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
