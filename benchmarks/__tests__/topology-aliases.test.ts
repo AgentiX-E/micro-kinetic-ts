@@ -14,6 +14,8 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import type { CallEdge } from '@agentix-e/micro-kinetic-core';
+
 import {
   buildRCAEvalCallGraph,
   identifyBenchmarkSystem,
@@ -95,6 +97,18 @@ beforeAll(async () => {
   await initRCAEvalTopology();
 });
 
+/**
+ * Where an edge came from.
+ *
+ * `buildRCAEvalCallGraph` returns `ServiceCallGraph`, whose edges are `CallEdge` — and every edge the builder emits
+ * carries `source` on the object, because the ring and the topology must be tellable apart downstream. The public
+ * return type does not state it; widening it is a separate change and not this one, so the test narrows once, here,
+ * rather than three times at the assertions.
+ */
+function provenanceOf(edge: CallEdge): string {
+  return (edge as CallEdge & { source?: string }).source ?? 'topology';
+}
+
 /** A TrainTicket case's service set, in the spelling the corpus uses. */
 const CASE_IDS = [
   'ts-ui-dashboard',
@@ -128,21 +142,30 @@ describe('buildRCAEvalCallGraph — the entry node', () => {
     // Every edge the topology declared survives. Ring-connect edges are the exception and must be: the ring's job
     // is to connect what nothing else did, and the entry is no longer one of those — an arm that kept both would
     // tell the engine the entry has a made-up caller AND its real callees.
-    for (const edge of off.edges.filter((e) => e.source !== 'ring-connect')) {
+    for (const edge of off.edges.filter((e) => provenanceOf(e) !== 'ring-connect')) {
       expect(on.edges.some((e) => e.from === edge.from && e.to === edge.to)).toBe(true);
     }
-    expect(on.edges.some((e) => e.from === 'ts-ui-dashboard' && e.source !== 'ring-connect')).toBe(
-      true,
-    );
+    expect(
+      on.edges.some((e) => e.from === 'ts-ui-dashboard' && provenanceOf(e) !== 'ring-connect'),
+    ).toBe(true);
   });
 
   it('reproduces the old graph exactly when the switch is off', () => {
-    // The ablation arm is the published behaviour: the entry has no topology out-edge, only ring-connect's.
+    // The ablation arm is the published behaviour, and its shape is worth pinning precisely: the entry has ONE
+    // out-edge and it is the ring's, fabricated from the first connected service. That edge also happens to name a
+    // service the topology really does connect the entry to (`ts-ui → ts-seat-service`), which is exactly why the
+    // defect survived 451 iterations of reading the graph: a made-up edge and a real one are indistinguishable by
+    // endpoints, and only provenance tells them apart.
     const off = buildRCAEvalCallGraph('re1tt_ts-travel-service_cpu_1', [...CASE_IDS], {
       aliases: false,
     });
     const entryEdges = off.edges.filter((e) => e.from === 'ts-ui-dashboard');
-    expect(entryEdges.every((e) => e.source === 'ring-connect')).toBe(true);
+    expect(entryEdges).toHaveLength(1);
+    expect(provenanceOf(entryEdges[0]!)).toBe('ring-connect');
+    const on = buildRCAEvalCallGraph('re1tt_ts-travel-service_cpu_1', [...CASE_IDS], {
+      aliases: true,
+    });
+    expect(on.edges.filter((e) => e.from === 'ts-ui-dashboard')).toHaveLength(4);
   });
 
   it('is a no-op on a system whose entry already matches the topology', () => {

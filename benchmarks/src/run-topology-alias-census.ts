@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import {
   identifyBenchmarkSystem,
   initRCAEvalTopology,
+  RCAEVAL_SYSTEMS,
   topologyShapeOf,
 } from './rcaeval-topology.js';
 import {
@@ -41,7 +42,7 @@ async function main(): Promise<void> {
 
   await initRCAEvalTopology();
   const topologies = new Map<string, TopologyShape>();
-  for (const system of ['OnlineBoutique', 'SockShop', 'TrainTicket']) {
+  for (const system of RCAEVAL_SYSTEMS) {
     const shape = topologyShapeOf(system);
     if (shape !== null) topologies.set(system, shape);
   }
