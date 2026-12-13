@@ -70,64 +70,81 @@ That is **1 470 paired case answers** across two regimes — one where the ranki
 and one where it is not — and the count of cases that moved is zero in both.
 
 
-## 3. Why nothing moved — the edit changes edges, not reachability
+## 3. Why nothing moved — the pass that reads edges had no band
 
 The alias **does** change the graph, and the change is not subtle. On `rcaeval-re1_re1tt_ts-order-service_delay_4`,
 whose 64-node service set is a real case's, building with the rule off and on gives 82 edges against 109: 35 pairs
 added, 8 dropped, provenance 51 exact + 31 ring-connect against 82 exact + 27 ring-connect. The entry's fan-out is
 restored, and the ring edge it no longer needs is withdrawn.
 
-What the alias does **not** change is **reachability**. Taking the transitive closure of each arm's case graph; for
-every TrainTicket case in the recorded corpus:
+The first explanation this document carried was that the edit left the **transitive closure** fixed, and that "every
+instrument in the engine reads reachability". **The second half of that sentence is false, and it is the half the
+conclusion rested on.** `inspectContainmentOrder` reads `edges` — a set of direct `from→to` keys — and consults it for
+**adjacent positions only**; it never takes a closure. Three tests now say so in the pass's own vocabulary
+(`packages/tree/__tests__/unit/containment-order.test.ts`, "direct edges, not reachability"): a caller that reaches the
+callee only through an intermediate is **not** inverted however far outside its band the callee sits; the same pair
+**is** inverted once the direct edge is declared; and a path running the other way licenses nothing.
 
-| suite | TrainTicket cases | cases whose closure differs | of those, differing on a pair that does not touch the entry |
-| --- | --- | --- | --- |
-| RE1 | 125 | **0** | 0 |
-| RE3 | 30 | **0** | 0 |
+What is true is that the closure is identical on **245 of 245** TrainTicket cases — a real measurement, retained here as
+a fact about the graph rather than as the explanation. It would have predicted the same zero if the pass had been
+running. It was not.
 
-The graph is already connected enough that the entry reaches the same set of nodes through the ring and the other
-declared edges; adding its direct fan-out changes which edge a path starts with, not which nodes are reachable from
-which. Every instrument in the engine — including `containmentOrder`, the pass that permutes the published list — reads
-reachability, so **an edit that leaves the closure fixed cannot produce a different ranking**, and the two arms'
-dumps are byte-identical (`md5 8cc645a7…` `RE1`, `5a1544ec…` `RE2`, `db2a0224…` `RE3`, and the same for both no-inject dumps):
-same answers, same term vector, same everything. A zero accuracy delta could be a wash of offsetting moves; an
-identical file cannot be.
+**The pass cannot run on this corpus.** `containmentOrdered` returns the fusion's order untouched unless the graph
+carries `containmentExcursions`, and the pruner builds that map only when it is handed a fault-free profile:
 
-That also disposes of the first explanation I reached for, which the record refutes: `RE1` ships **no traces at all**
-(`[trace] No trace data available for 125 cases` on all three systems), so on that suite there is no augmentation to
-subsume the alias, and the alias's edges are in the graph the engine ranks. The closure argument covers `RE1` without
-it, and covers `RE2`/`RE3` — where the graph is pruned to observed edges (218 → 41) — as well.
+```ts
+const containmentExcursions =
+  this.options.faultFreeProfile !== undefined ? latencyExcursions({ metrics, profile, injectTimeMs }) : undefined;
+```
 
-## 4. What this refutes, and what it leaves open
+The RCAEval runner is never given one — `--fault-free-profile` is on the census's refused-by-design list, because a
+dispatch that could name a path could name one fitted on a different corpus. So every RCAEval artifact ever published
+*says so*, on its own configuration line, and it has said so all along:
+
+```
+containmentOrder=true failureContainment=true containmentExcursions=absent
+```
+
+That line is in all three control artifacts of this A/B (`rcaeval-re1/2/3-results.txt`) and in every earlier run: the
+switch is ON, the input is ABSENT, and the cells look exactly like a pass that ran and changed nothing. **I read the
+cells and not the line**, which is the error this iteration records.
+
+The second relational pass, `flowOrdered`, is not the explanation either: it inverts a pair only when the case's own
+failed-call record licensed it, and a topology-declared edge that carried no traffic in the case has no row in that
+record — `failedInterfaces` is built from observed calls, so an edge the corpus never saw cannot appear in it.
+
+So the two dumps are byte-identical (`md5 8cc645a7…` `RE1`, `5a1544ec…` `RE2`, `db2a0224…` `RE3`, and the same for both
+no-inject dumps) for a reason that has nothing to do with the alias: **the only pass that could have read its edges was
+not running, and the other one requires evidence the edge does not have.**
+
+## 4. What this refutes, establishes, and pre-registers
 
 - **Refuted: "TrainTicket's error is an edge-coverage problem."** The rule restores the edges the corpus never saw, and
-  not one of the 1 200 measured case answers moves — on either axis, in either suite. Raising the graph's topology
-  fidelity is not a route to the TrainTicket cells at the shipped settings.
-- **Refuted: the first explanation I reached for.** That the trace augmentation subsumes the restored edges is true of
-  `RE2`/`RE3`, whose graphs are pruned to observed edges (218 → 41), and false of `RE1`, which carries no traces at
-  all and still does not move. An explanation that needs the traces to be present to explain a suite that has none is
-  not an explanation.
-- **Established: a graph edit is invisible unless it moves reachability.** That is a testable filter, and it is cheap:
-  build each case's graph twice, take the closure, diff. It costs no dispatch, and it should be run *before* paying for
-  one — the rule under test passed the edge count and failed this one.
-- **Open: is `containmentOrder` reading closure or direct edges?** If it reads closure, this document is the whole
-  explanation. If it reads direct edges, then the edit did change its inputs and the order still did not move, which
-  would mean the pairs it reorders never involve the entry — a second fact, not the same one. The two are separable
-  **without a dispatch**, and that separation is the next step.
-
-  One correction, because the first draft of this paragraph said "offline on the recorded dumps" and the dumps do not
-  carry what the pass reads: `containmentOrder` inverts a parent/callee pair on the **per-edge latency excursion** each
-  service's post-injection median puts outside its fault-free band. Those excursions come from the case's own spans, so
-  the replay needs each case's `metrics.json` and `traces.csv` — the corpus files, not the candidate lists. It stays
-  ¥0 and it still needs no runner-wide run: one case at a time is a valid read, and the first ten would settle it.
-
-**Pre-registered next step.** On the 155 recorded `RE1`+`RE3` TrainTicket cases, replay `containmentOrder` from each
-arm's graph over the case's own excursions and candidate list, and compare the permutations it produces, entry-adjacent
-pairs included. The instrument is `packages/tree/src/pruning/pruner.ts`; the input is the corpus cache the benchmark
-runners already hold.
-**Predicted direction:** identical permutations on all 155, which makes "the pass reads closure" the explanation and
-closes the graph axis. **Falsifier:** a case whose permutations differ — the pass then reads direct edges, the zero
-movement has a different cause, and the cause is a defect in what I believe the pass reads.
+  not one of the 1 470 paired case answers moves. Raising the graph's topology fidelity is not a route to the
+  TrainTicket cells at the shipped settings.
+- **Refuted: this document's own explanation, one iteration old.** "Every instrument in the engine reads reachability"
+  is false for the containment pass, which reads direct edges. The closure measurement stands; the inference from it
+  does not. A later reader should take the closure table as a graph fact and not as the reason for the zero.
+- **Refuted: the trace-subsumption story.** It is true of `RE2`/`RE3`, whose graphs are pruned to observed edges
+  (218 → 41), and false of `RE1`, which carries no traces at all (`[trace] No trace data available for 125 cases`) and
+  still does not move.
+- **Established: an edge edit is invisible unless a pass that reads edges can run.** Two necessary conditions, both
+  cheap to check before paying for a dispatch: the edge must be *read* (a pass whose input exists), and it must carry
+  the *record* that pass requires (an observed failed call, a measured excursion). The rule under test passed an edge
+  count, a closure diff and a byte diff and still could not have mattered.
+- **Established, and the number this iteration exists for: the containment pass has contributed nothing to 90.61 %.**
+  Where a band does exist — the FSE'26 corpus — the same pass is worth **+2.95 pp Top@1** (1 073 → 1 115, 47 gains and
+  5 losses; `docs/containment-order.md` §4). On RCAEval it is a no-band configuration, so the published 666/735 is a
+  measurement of the engine **without** its largest relational term. That is not a claim about what the pass would be
+  worth here; it is a statement about what the number contains.
+- **Pre-registered next — one dispatch, ¥0.** Build a fault-free band for the RCAEval corpus (per system, because
+  `orders` names a service in two of them), resolve it **per cell** rather than per run — a band is a property of
+  (system, service, channel), so one band per system is the same band for every case of that system — and hand it to
+  the runner behind a knob. Dispatch `RE1` first. **Predicted:** the TrainTicket cells move, and the direction is
+  positive on the FSE'26 evidence. **Falsifier:** byte-identical dumps at a band that was actually built and read — which
+  would mean the excursions are empty for a second reason, and that reason is the next investigation.
+  **Kill rule:** the census entry for `--fault-free-profile` is removed with its reason recorded, because the new path
+  is derived from the corpus digest rather than named by a dispatch — the distinction the entry itself already draws.
 
 ## 5. What was added
 
@@ -137,7 +154,15 @@ movement has a different cause, and the cause is a defect in what I believe the 
 | `benchmarks/src/run-arm-diff.ts` | **new** — reads a directory of dumps per arm; refuses a truncated one |
 | `benchmarks/__tests__/arm-diff.test.ts` | **new** — 21 tests, each fixture disagreeing in exactly one way, plus four refusals (dropped case, invented case, twice-carried case, edited truth) and the empty population; 100 % statements/branches/functions/lines |
 | `benchmarks/vitest.config.ts` | `arm-diff.ts` registered in the coverage population |
+| `packages/tree/__tests__/unit/containment-order.test.ts` | **added** — "direct edges, not reachability" (3 tests): a transitive relation licenses nothing, the same pair inverts once the direct edge exists, and a reversed path licenses nothing either |
 | `docs/arm-diff.md` | this document |
 
 No engine file changed, no weight moved, and no default flipped: the knob stays off, and it now has a measured reason
 to stay off rather than an unmeasured one.
+
+**Revision note.** §3 and §4 were rewritten after the first version of this document shipped. The first version said
+the edit could not matter because it left the transitive closure fixed and "every instrument reads reachability". The
+containment pass does not read closure, and on this corpus it was not running at all — the configuration line of every
+artifact says `containmentExcursions=absent`. The corrected account is in §3; the closure table is kept as a graph
+fact, demoted from explanation to footnote, because a reader comparing the two versions should be able to see what
+changed and why rather than find the earlier claim quietly deleted.

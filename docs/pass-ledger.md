@@ -1,4 +1,4 @@
-# The pass ledger — what `containmentOrder` is worth on each corpus
+# The pass ledger — what the relational passes are worth on each corpus
 
 **Status: measured, shipped behaviour unchanged.** Nothing in this document moves a default. It prices a pass that
 already ships, on the repository's own artifacts, and it records the one number that had never been computed: what
@@ -63,16 +63,52 @@ Three facts are worth pulling out of the table:
 
 ## 3. What the ledger refuses to say
 
-- **Which pass.** The dump records the finished order, not the moves. On this repository's shipped configuration the
-  failure flow is off (`DEFAULT_FAILURE_CONTAINMENT = false`), so the whole of both numbers is
-  `containmentOrder`'s — but that is an inference from the configuration, and the ledger prints only the joint
-  effect of "the passes" so that it stays true if the flow is ever turned on.
+- **Which pass — and this bullet was WRONG when it was written.** It said the failure flow is off
+  (`DEFAULT_FAILURE_CONTAINMENT = false`) and therefore the whole of both numbers is `containmentOrder`'s. The
+  constant is `true`: the flow pass ships ON, every artifact says so on its configuration line
+  (`containmentOrder=true failureContainment=true containmentExcursions=absent`), and the containment pass on
+  **RCAEval has no band to measure against at all**, so on that corpus it has never contributed a single case. The
+  attribution is therefore backwards: what this ledger prices on RCAEval is the FLOW pass plus an unexplained
+  residual (§3.5), and what it prices on FSE'26 is both.
+- **That the residual is a pass's.** §3.5 measures a third reordering that neither pass can produce.
 - **That −23 is a defect.** A pass that gains 91 and loses 20 is doing its job on the corpus it was fitted to. The
   same pass losing 23 net on another corpus is a statement about the **graph** it reads, and deciding which half is
   wrong is the next experiment's job.
 - **That 93.74 % is a result.** It is what the term vector alone answers on this corpus. It is not what the product
   answers, it is not what the published table reports, and it must not be quoted as either. It is a ceiling that
   the shipped configuration is 23 cases below.
+
+## 3.5 A residual neither pass can produce
+
+The ledger's baseline is "the engine without the passes", obtained by re-sorting the dump on its own `score` field.
+That baseline assumes the published order IS the score order before the passes run. It is not, and the counterexample
+is `RE1`: **no traces at all** (`[trace] No trace data available for 125 cases`, all three systems) and **no band**
+(`containmentExcursions=absent`), so neither pass can move anything — and yet **31 of its 375 cases** publish an order
+that is not the `score` field's order, by margins up to **0.53**:
+
+| case | position | published | its score | score-first candidate | its score |
+| --- | --- | --- | --- | --- | --- |
+| `re1ob_checkoutservice_loss_3` | 1 | `paymentservice` | **−0.322** | `checkoutservice` | **+0.208** |
+| `re1ob_checkoutservice_loss_5` | 1 | `paymentservice` | −0.297 | `checkoutservice` | +0.235 |
+| `re1ob_currencyservice_loss_5` | 1 | `recommendationservice` | +0.093 | `currencyservice` | +0.125 |
+
+The printed `score` is exactly `Σ weight × slope` over the candidate's own printed terms (checked on the first row:
+`0.153 + 0.0037 + 0.25 − 0.729 = −0.322`), so the disagreement is not a rendering slip: **the engine published a list
+whose order its own published scores do not explain, with every mechanism that could reorder a list unable to act.**
+
+What that means for this ledger, stated plainly: `−23` is an **upper bound** on what the flow pass did, not its
+measured contribution, and `+71` on FSE'26 is an upper bound in the same way. The pass prices are still the right
+instrument — they cost nothing and they bound the effect — but the numbers must not be quoted as attributable until
+the residual is localised.
+
+**Pre-registered next, ¥0 and no dispatch.** Two steps, in this order. (1) An engine-level test: a fixture graph with
+`containmentOrder: false`, `failureContainment: false`, no profile and no flows, asserting `analyze` returns its
+results in non-increasing `finalScore`. If it FAILS, the reordering is inside the engine and the passes' contract is
+misdescribed. (2) If it passes, the reordering is outside `analyze` — the runner's assembly, the label prior's `tail`
+jurisdiction, or the `topK` truncation — and the next read is the call path between `analyze` and the dump.
+**Falsifier for the whole section:** a case where the residual survives both steps unchanged, which would mean the
+printed `score` and the sorted key are two different numbers after all — and that is a defect in the dump, not in the
+ledger.
 
 ## 4. Why the two corpora disagree — the hypothesis, and its test
 

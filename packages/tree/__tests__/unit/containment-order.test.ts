@@ -1406,6 +1406,77 @@ describe('recordWindow and the prior', () => {
  * ones. `licenseByExcursion` reads the callee's OWN resolvable excursion as the licence a completed call cannot
  * give, and names its inversions `excursion-licensed` so the census can count them.
  */
+describe('direct edges, not reachability', () => {
+  // Iteration 455. Iteration 454 priced a topology edit in ANSWERS and got +0 on all 735 RCAEval cases, and
+  // attributed it to the edit leaving the graph's TRANSITIVE CLOSURE unchanged — "every instrument in the engine
+  // reads reachability". The source says otherwise for this pass: it reads `edges`, a set of direct `from→to`
+  // pairs, and only for ADJACENT positions. These three tests are that correction, in the pass's own vocabulary,
+  // so a later reader cannot re-derive the closure story from the document.
+  const reaches = (
+    ranking: readonly string[],
+    edges: readonly CallEdge[],
+    excursions: ReadonlyMap<string, number>,
+  ) => servicesOf(applyContainmentOrder({ ranking: rows(...ranking), edges, excursions }));
+
+  it('does not invert a caller that reaches the callee only through an intermediate', () => {
+    // `a → x → b`. The entry reaches `b` and `b` is three band widths outside while `a` is inside, which is the
+    // longest possible list of reasons to invert — and the pass does nothing, because no call runs between the two
+    // positions it is comparing. A closure reading would invert here, which is exactly the model this refutes.
+    const twoHops: readonly CallEdge[] = [
+      { from: 'a', to: 'x' },
+      { from: 'x', to: 'b' },
+    ];
+    expect(
+      reaches(
+        ['a', 'b'],
+        twoHops,
+        new Map([
+          ['a', 0],
+          ['b', 3],
+        ]),
+      ),
+    ).toEqual(['a', 'b']);
+  });
+
+  it('inverts the same pair once the direct edge is declared, so the refusal above is about the edge', () => {
+    // Non-vacuity for the test above: the ONLY difference is one direct edge between the same two positions.
+    const withDirect: readonly CallEdge[] = [
+      { from: 'a', to: 'x' },
+      { from: 'x', to: 'b' },
+      { from: 'a', to: 'b' },
+    ];
+    expect(
+      reaches(
+        ['a', 'b'],
+        withDirect,
+        new Map([
+          ['a', 0],
+          ['b', 3],
+        ]),
+      ),
+    ).toEqual(['b', 'a']);
+  });
+
+  it('counts only the direction that runs from the upper position to the lower one', () => {
+    // `b → x → a` closes the same two nodes and licenses nothing: the rule moves a CALLEE up, so a reversed path
+    // is a different claim about which of the two is the cause. Direction is part of the edge, not of the closure.
+    const reversed: readonly CallEdge[] = [
+      { from: 'b', to: 'x' },
+      { from: 'x', to: 'a' },
+    ];
+    expect(
+      reaches(
+        ['a', 'b'],
+        reversed,
+        new Map([
+          ['a', 0],
+          ['b', 3],
+        ]),
+      ),
+    ).toEqual(['a', 'b']);
+  });
+});
+
 describe('licenseByExcursion', () => {
   /** The pair, measured, with no failed call on its own edge — the shape iteration 293's licence vetoed. */
   const silent = {

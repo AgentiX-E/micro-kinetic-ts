@@ -12170,3 +12170,56 @@ then reads direct edges, and my model of it is wrong.
 touch a system whose entry already matches, and a test pins the no-op. It is the **semantic alignment service**,
 resolved independently by each arm through the embedding API. That is the one place in a paired read where "the arms
 differ in exactly one thing" is an assumption rather than a measurement, and it is recorded rather than smoothed.
+
+## §397 Iteration 455 — §396 was right about the zero and wrong about why
+
+§396 explained the alias A/B's `+0` as "the edit leaves the transitive closure fixed, and every instrument reads
+reachability". The zero is real; the reason is not. This entry corrects it, prices the mechanism it hid, and records a
+residual that falsifies the pass ledger's baseline.
+
+**The pass reads DIRECT edges, not reachability.** `inspectContainmentOrder` builds `calls` from `edges` (`from→to`
+keys) and consults it for adjacent positions only. Three tests now pin that in the pass's own vocabulary
+(`containment-order.test.ts` → "direct edges, not reachability"): a caller that reaches the callee through an
+intermediate is not inverted however far outside its band the callee sits; the same pair at the same two positions
+inverts once the direct edge is declared; and a path running the other way licenses nothing.
+
+**The pass cannot run on this corpus, and every artifact said so.** `containmentOrdered` returns the fusion's order
+untouched unless the graph carries `containmentExcursions`, and the pruner builds that map only when handed a
+fault-free profile. `--fault-free-profile` is on the census's refused-by-design list (a dispatch must not name a band it
+could name stale), so the RCAEval runner is never given one. Every published RCAEval artifact carries the fact on its
+configuration line:
+
+```
+containmentOrder=true failureContainment=true containmentExcursions=absent
+```
+
+A new test asserts the same thing at the engine boundary (`ranking-monotonicity.test.ts`: at shipped defaults with no
+profile and no trace rows, `graph.containmentExcursions` and `graph.failureFlows` are **undefined**, so both passes
+return the list they were handed). **Two iterations read the cells and not the line.**
+
+**What that hides, priced.** Where a band exists — the FSE'26 corpus — the same pass is worth **+2.95 pp Top@1**
+(1 073 → 1 115; `containment-order.md` §4). The 90.61 % this repository quotes is therefore a **no-band**
+configuration: the engine's largest relational term has contributed nothing to it. Not a claim about what the pass
+would be worth on RCAEval — a statement about what the number contains.
+
+**A residual neither pass can produce, and what it costs the ledger.** `RE1` has no traces and no band, so neither
+pass can act — yet **31 of its 375 cases** publish an order their printed `score` field does not explain, by margins up
+to **0.53** (`re1ob_checkoutservice_loss_3`: `paymentservice` at −0.322 above `checkoutservice` at +0.208). The printed
+`score` equals `Σ weight × slope` over that candidate's own printed terms, so the disagreement is not a rendering
+slip. Consequences, stated rather than smoothed: `docs/pass-ledger.md`'s baseline — "score-sorted = the engine without
+the passes" — is not established, so its `−23` (RCAEval) and `+71` (FSE'26) are **upper bounds on the passes' effect**,
+not measured contributions. Its §3 attribution is corrected in place too: it claimed the flow pass ships OFF
+(`DEFAULT_FAILURE_CONTAINMENT = false`); the constant is `true`, and every artifact says `failureContainment=true`.
+
+**Pre-registered next, ¥0 and no dispatch, in this order.** (1) *Done this iteration:* the engine's own contract is now
+pinned by `ranking-monotonicity.test.ts` — monotone `finalScore` with both passes off, monotone at shipped defaults
+without inputs, and a named head so a tie cannot pass. It is green, so the reordering is not the sort itself.
+(2) Localise the residual between `analyze` and the artifact: the two remaining candidates are the term MASK (a masked
+term's contribution rendered as if it counted, which would make the printed `score` differ from the sorted key) and a
+reordering in the runner's assembly. **Falsifier for the mask:** a case whose printed `score` equals the sum of its
+printed terms AND whose order is explained by that sum — which is 344 of 375 on `RE1`, so the search is over the 31.
+**Falsifier for the assembly:** `BenchmarkRunner` slices `analyze`'s result and never sorts it (read this iteration),
+so an assembly defect would have to sit in the dump's capture rather than in the walk.
+
+**Named and NOT opened here:** the residual is not evidence about the alias, the topology, or TrainTicket. It is a
+defect in how a dump's baseline is read, which affects the ledger on every corpus.
