@@ -12428,7 +12428,8 @@ same prior, measured on a corpus whose faults point the other way); and nothing 
 
 ## §402 Iteration 458 — RCAEval's indicator panel can only award two of RE1's five fault types
 
-A question that had never been asked of the benchmark's own scorer, and the answer is a ceiling rather than a number.
+Full reading: `rcaeval-indicator-protocol.md`. A question that had never been asked of the benchmark's own scorer,
+and the answer is a ceiling rather than a number.
 `main.py` scores two panels per case, and only the second is granular: `service_ranks` compares **entities**
 (`[n.entity for n in ranks]` against `answer.entity`), while `indicator_ranks` compares `Node`s, whose `__eq__` is a
 tuple equality of `(entity, metric)`. The indicator it expects is **re-derived from the candidate's own name** —
