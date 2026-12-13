@@ -73,7 +73,6 @@ import { stripComments } from './helpers/source-text.js';
 const ALL_OFF: AblationFeatureFlags = {
   collisionAggregation: false,
   extraTraceValidation: false,
-  selfLearning: false,
   logSignal: false,
   topoSignal: false,
   collisionSignal: false,
@@ -322,18 +321,23 @@ describe('the second PRISM knob, which is not a weight', () => {
 });
 
 describe('the battery really carries the propagation-channel rows', () => {
-  // Source-shape, because `run-ablation.ts` calls `main()` at import time and is importable by nothing. A
-  // row that was written and then lost in a refactor is exactly the failure this guards: the term would be
-  // unmeasured again, and the artifact would look complete.
+  // Source-shape, and the source is now `ablation-rows.ts`: the row table moved there in iteration 448 so
+  // that a row could be imported and asserted as a value. What stays textual is the property that a row
+  // SPREADS A NAMED CONSTANT rather than retyping twelve booleans — that is a fact about the source form,
+  // and a resolved object cannot state it.
+  const ROWS_SRC = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../src/ablation-rows.ts'),
+    'utf8',
+  );
   const RUNNER = readFileSync(
     resolve(dirname(fileURLToPath(import.meta.url)), '../src/run-ablation.ts'),
     'utf8',
   );
 
   it('has all four cells of the 2x2 — the shipped one being the baseline row it already had', () => {
-    expect(RUNNER, 'the channel OFF').toContain('latWeight: 0');
-    expect(RUNNER, 'the floor removed').toContain('latMinRise: 1');
-    expect(RUNNER, 'and both, to separate the two knobs from their interaction').toContain(
+    expect(ROWS_SRC, 'the channel OFF').toContain('latWeight: 0');
+    expect(ROWS_SRC, 'the floor removed').toContain('latMinRise: 1');
+    expect(ROWS_SRC, 'and both, to separate the two knobs from their interaction').toContain(
       'latWeight: 0, latMinRise: 1',
     );
     // The shipped cell is the baseline, so it must still hold the shipped weight.
@@ -353,7 +357,7 @@ describe('the battery really carries the propagation-channel rows', () => {
     // two — so those three rows were matched by their predecessors' patterns and released from the assertion
     // entirely, and the row added in 88 would have been released the same way. The property is per-ROW, so it is
     // asked of each row's own literal rather than of an adjacency in the file.
-    const rows = batteryRows(RUNNER);
+    const rows = batteryRows(ROWS_SRC);
     // Non-vacuity: an extraction that found nothing would satisfy the loop below by never entering it.
     expect(rows.length).toBeGreaterThan(20);
     const knobRows = rows.filter((row) => row.overrides !== undefined);
@@ -377,8 +381,10 @@ describe('the battery really carries the propagation-channel rows', () => {
     // three for the corpus rows that rank on another view of `edgeLatency` — which change the INPUT rather than
     // a weight, and must therefore hold the engine's flags identical for the same reason the six above do — and
     // one for the CROSSED cell of the 2x2 over {corpus, floor}, which names its view AND its floor.
-    expect(RUNNER.split('flags: { ...ALL_OFF_FLAGS }').length - 1, '10 numeric rows').toBe(10);
-    expect(RUNNER, 'and it is defined once').toContain('const ALL_OFF_FLAGS: FeatureFlags = {');
+    expect(ROWS_SRC.split('flags: { ...ALL_OFF_FLAGS }').length - 1, '10 numeric rows').toBe(10);
+    expect(ROWS_SRC, 'and it is defined once').toContain(
+      'export const ALL_OFF_FLAGS: FeatureFlags = {',
+    );
   });
 
   it('threads the override through the container factory, not only through the printed line', () => {
@@ -415,23 +421,24 @@ describe('the battery really carries the propagation-channel rows', () => {
   });
 
   it('carries the pooling rows as the additive rows’ SIBLINGS, flags and all', () => {
-    // Source-shape, because the runner calls `main()` at import time. The rows exist because the
+    // Source-shape, read from `ablation-rows.ts` — the file that owns the rows since iteration 448. The runner
+    // calls `main()` at import time, so a row is only ever checkable as text or through the table's own module. The rows exist because the
     // pooling axis was unmeasured, and they must differ from their additive siblings in the POOLING
     // and in nothing else: a row that retyped twelve booleans would attribute a flag's effect to the
     // pooling, which is the one thing a single-knob ablation must not do.
-    expect(RUNNER).toContain('const PRISM_ONLY_FLAGS: FeatureFlags = {');
-    expect(RUNNER).toContain('const PRODUCTION_PRISM_FLAGS: FeatureFlags = {');
-    const spills = RUNNER.split('flags: { ...PRISM_ONLY_FLAGS }').length - 1;
-    const production = RUNNER.split('flags: { ...PRODUCTION_PRISM_FLAGS }').length - 1;
+    expect(ROWS_SRC).toContain('const PRISM_ONLY_FLAGS: FeatureFlags = {');
+    expect(ROWS_SRC).toContain('const PRODUCTION_PRISM_FLAGS: FeatureFlags = {');
+    const spills = ROWS_SRC.split('flags: { ...PRISM_ONLY_FLAGS }').length - 1;
+    const production = ROWS_SRC.split('flags: { ...PRODUCTION_PRISM_FLAGS }').length - 1;
     expect(spills, 'the isolated-signal row and its pooling sibling').toBe(2);
     expect(production, 'the production-configuration row and its pooling sibling').toBe(2);
-    expect(RUNNER.split("overrides: { prismPooling: 'conjunctive' }").length - 1).toBe(2);
+    expect(ROWS_SRC.split("overrides: { prismPooling: 'conjunctive' }").length - 1).toBe(2);
     // And the two named constants really are the rows they claim to be — read from the SOURCE rather
     // than transcribed, so the siblings are the runner's own flags and not a second copy of them.
-    expect(RUNNER).toMatch(
+    expect(ROWS_SRC).toMatch(
       /const PRISM_ONLY_FLAGS: FeatureFlags = \{\s*\.\.\.ALL_OFF_FLAGS,\s*prismSignal: true,\s*\}/,
     );
-    expect(RUNNER).toMatch(
+    expect(ROWS_SRC).toMatch(
       /const PRODUCTION_PRISM_FLAGS: FeatureFlags = \{\s*\.\.\.ALL_OFF_FLAGS,\s*logSignal: true,\s*traceSignal: true,\s*rankNormalization: true,\s*prismSignal: true,\s*\}/,
     );
     // The production flags are the shipped configuration's, so the row's label is a claim the source
@@ -566,6 +573,11 @@ describe('the row that IS the published configuration, and the label that was no
     resolve(dirname(fileURLToPath(import.meta.url)), '../src/run-ablation.ts'),
     'utf8',
   );
+  /** The row table's source — the file that owns the rows since iteration 448. */
+  const ROWS_SRC = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../src/ablation-rows.ts'),
+    'utf8',
+  );
   // Two levels up: this file lives in `benchmarks/__tests__`, and the workflow is at the repository root.
   const WORKFLOW_SRC = readFileSync(
     resolve(
@@ -681,18 +693,25 @@ describe('the row that IS the published configuration, and the label that was no
     expect(code).toMatch(/const baseline = productionRun \?\? allRuns\[0\]!/);
   });
 
-  it('no longer ships a row that claims to be the whole stack while turning on three of twelve', () => {
+  it('no longer ships a row that claims to be the whole stack while turning on a subset', () => {
     // The defect, stated as what it did rather than as what it was called: `FULL STACK (all ON)` turned on
     // `collisionAggregation`, `extraTraceValidation` and `selfLearning`, with `collisionWeight`, `topoWeight`,
     // `logWeight`, `traceWeight`, `riseWeight` and `prismWeight` all at 0 — and measured value-identical to
     // `BASELINE (flags OFF)` in every fault-type column of all three systems on both RE1 and RE3: the eight-row
     // legacy cluster is one distinct value-string across all six system blocks, 224 cells.
-    const code = stripComments(RUNNER_SRC);
+    //
+    // Iteration 448 removed the second of those rows too, and for a sharper reason: `LEGACY FLAGS ON (3 of 12)`
+    // named three flags of which one (`selfLearning`) reached no constructor argument, so its third flag was a
+    // word. With that flag gone the row is `+Collision+Trace` under a second name, and a duplicate row is a
+    // measurement reported twice.
+    const code = stripComments(ROWS_SRC);
     expect(code, 'the label that lied').not.toContain('FULL STACK');
     expect(code, 'the rows come from their owner').toContain('...PRODUCTION_ROWS.map');
     // And the corner of the cube is measured under a name that states how many flags it turns on.
-    expect(code).toContain('ALL TWELVE FLAGS ON (cube corner)');
-    expect(code).toContain('LEGACY FLAGS ON (3 of 12');
+    expect(code).toContain('ALL ELEVEN FLAGS ON (cube corner)');
+    expect(code, 'the two-flag row under a three-flag name is gone').not.toContain(
+      'LEGACY FLAGS ON',
+    );
   });
 
   it('renders the production vector and its counterfactual as the configurations they are', () => {

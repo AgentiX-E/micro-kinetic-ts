@@ -138,6 +138,13 @@ and the sort is **deliberately not folded into this commit**, because it is **no
 rows share a calibrator across cases, so the order in which cases are presented is part of what those rows
 measure — a fix that silently reorders training is a change to a measurement, and it gets its own run.
 
+> **Correction, iteration 448 (2026-12-13).** The `selfLearning` rows are gone: the flag reached no engine
+> argument, so the rows it labelled measured the configuration printed above them. *"A fix that silently reorders
+> training is a change to a measurement"* was the right instinct and there was no measurement to change — the
+> training updated weights no ranking read. The sort still ships, and the battery now refuses a row that repeats
+> another's configuration.
+
+
 ### 5.3 A fifth defect, found by the re-run: the artifact's header described the defect, not the corpus
 
 The study prints its own legend above the results table:

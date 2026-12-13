@@ -359,3 +359,17 @@ which of its six per-case comparisons cannot move the ranking, and marks each su
 describes mechanisms the run did not use, and until this commit nothing on the line said so. A number printed
 without the weight that reads it is not evidence, which is `docs/accuracy-aggregation.md` §8's rule one surface
 over: **a quantity cannot assert its own unit, and a signal cannot assert its own weight.**
+
+---
+
+## Status — iteration 448 (2026-12-13)
+
+The audit above was right about the three pipeline flags and stopped one step short of the conclusion. It found
+that `selfLearning` was read "at one site"; what it did not ask is whether that site reaches a prediction. It does
+not: the site constructed a `WeightCalibrator`, whose own docblock says its weights are never consumed, so the
+five rows that set the flag built byte-identical engine arguments to a row printed above them — 224 printed cells
+carrying one configuration twice, the same defect this file documents for `FULL STACK (all ON)` one level down.
+
+The flag and the calibrator are both gone, `ALL TWELVE FLAGS ON (cube corner)` is now the eleven-way point it
+always was, and the battery refuses to start on a table that repeats a configuration. See
+`PROGRESS_2026-12-13f.md` in the docs repository and `docs/ablation-row-claims.test.ts` in this one.

@@ -36,9 +36,6 @@ import { caseWeightedMean } from './suite-accuracy.js';
 import type { TraceSignificance } from './trace-significance.js';
 import { traceSignificanceOf } from './trace-significance.js';
 
-import type { TrainingExample } from '../../signals/weight-calibrator.js';
-import { WeightCalibrator } from '../../signals/weight-calibrator.js';
-
 /**
  * Pick the time series with the largest RELATIVE change (max/min ratio,
  * symmetric) from a service's metrics.
@@ -817,8 +814,6 @@ export class BenchmarkRunner {
     readonly minCallFrequency: number;
     readonly spans: readonly TraceSpan[];
   };
-  /** Online weight calibrator for self-evolving RCA (I10). */
-  private readonly calibrator: WeightCalibrator;
   /**
    * Whether to forward the case's fault injection time to the RCA engine.
    *
@@ -840,7 +835,6 @@ export class BenchmarkRunner {
    *                          the runner first augments the call graph using distributed
    *                          trace span data to prune noise edges and discover missing
    *                          causal links.
-   * @param calibrator - Optional pre-trained weight calibrator (self-evolving RCA).
    * @param useInjectTime - Forward the fault injection time to the engine (default
    *                        true, matching the RCAEval baseline protocol).
    */
@@ -848,12 +842,10 @@ export class BenchmarkRunner {
     container: IContainer,
     classifier?: IFaultClassifier,
     traceValidation?: TraceValidationOptions,
-    calibrator?: WeightCalibrator,
     useInjectTime = true,
   ) {
     this.container = container;
     this.classifier = classifier;
-    this.calibrator = calibrator ?? new WeightCalibrator();
     this.useInjectTime = useInjectTime;
     this.traceOptions = traceValidation?.enabled
       ? {
@@ -1438,35 +1430,6 @@ export class BenchmarkRunner {
 
     const duration = Date.now() - startTime;
 
-    // ── Self-Evolving Feedback Loop (I10) ──
-    // Train the weight calibrator on this run's outcomes.
-    // Closed-loop: each benchmark run feeds back into the RCA engine's
-    // fusion weights, gradually converging toward optimal signal blending.
-    const trainingExamples: TrainingExample[] = [];
-    for (let i = 0; i < suite.cases.length; i++) {
-      const benchCase = suite.cases[i]!;
-      const predicted = predictions[i];
-      trainingExamples.push({
-        predictedService: predicted?.serviceId ?? '',
-        groundTruthService: benchCase.groundTruth.serviceId,
-        faultType: benchCase.groundTruth.faultType,
-        predictedConfidence: predicted?.confidence ?? 0,
-        collisionType: undefined, // Populated by the collision aggregator internally
-        isCorrect:
-          predicted !== undefined &&
-          (acceptedPerCase[i] ?? [benchCase.groundTruth.serviceId]).includes(predicted.serviceId),
-      });
-    }
-
-    // Build per-fault-type accuracy map for specialized learning
-    const perFaultAcc = new Map<string, number>();
-    for (const [ft, t] of faultTypeTracker) {
-      // Same invariant as above: a tracked fault type always has ≥1 case.
-      perFaultAcc.set(ft, t.correct / t.cases);
-    }
-
-    this.calibrator.train(trainingExamples, perFaultAcc);
-
     return {
       suiteName: suite.name,
       totalCases,
@@ -1539,21 +1502,6 @@ export class BenchmarkRunner {
       totalDuration,
       timestamp: new Date().toISOString(),
     };
-  }
-
-  /**
-   * Get the internal weight calibrator for persistence / inspection (I10).
-   *
-   * Use this after benchmark runs to save learned weights:
-   *   const json = runner.getCalibrator().toJSON();
-   *   fs.writeFileSync('rca-weights.json', json);
-   *
-   * And later:
-   *   const saved = WeightCalibrator.fromJSON(fs.readFileSync('rca-weights.json', 'utf8'));
-   *   const runner = new BenchmarkRunner(c, undefined, undefined, saved);
-   */
-  getCalibrator(): WeightCalibrator {
-    return this.calibrator;
   }
 
   // ── Report Generation ──────────────────────────────────

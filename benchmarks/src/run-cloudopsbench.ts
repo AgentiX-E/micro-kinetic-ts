@@ -145,7 +145,7 @@ export function createContainerFrom(
   container.register(DI_TOKENS.RCA_ENGINE, () => new TreePruner(engine.signals, engine.topology));
   container.register(DI_TOKENS.ROOT_CAUSE_RANKER, () => new TreeRCAEngine());
   const classifier = new RegexFaultClassifier(DEFAULT_CLASSIFICATION_RULES);
-  return new BenchmarkRunner(container, classifier, undefined, undefined, useInjectTime);
+  return new BenchmarkRunner(container, classifier, undefined, useInjectTime);
 }
 
 /** DI assembly, sharing every option with the RCAEval cells: the overrides laid over the shipped ones. */

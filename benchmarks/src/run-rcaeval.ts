@@ -1500,13 +1500,7 @@ async function main(): Promise<void> {
     // them makes a cell's last record unreachable at the same moment its cases are.
     const container = createContainer(buildRCAEvalEngineOptions(opts, faultFreeProfile));
     const classifier = new RegexFaultClassifier(DEFAULT_CLASSIFICATION_RULES);
-    const runner = new BenchmarkRunner(
-      container,
-      classifier,
-      undefined,
-      undefined,
-      !opts.noInjectTime,
-    );
+    const runner = new BenchmarkRunner(container, classifier, undefined, !opts.noInjectTime);
     const loader = new RCAEvalLoader();
     const caseLimit = opts.maxCases > 0 ? Math.min(opts.maxCases, metas.length) : 0;
 

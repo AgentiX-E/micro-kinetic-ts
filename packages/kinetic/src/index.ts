@@ -80,20 +80,6 @@ export type { TraceTopologyConfig } from './signals/trace-topology.js';
 
 // ── Trace Topology ────────────────────────────────────────
 
-// ── Weight Calibrator (Self-Evolving) ─────────────────────
-
-export {
-  DEFAULT_CALIBRATOR_CONFIG,
-  DEFAULT_COLLISION_BOOSTS,
-  DEFAULT_FUSION_WEIGHTS,
-  WeightCalibrator,
-} from './signals/weight-calibrator.js';
-export type {
-  CalibratedWeights,
-  TrainingExample,
-  WeightCalibratorConfig,
-} from './signals/weight-calibrator.js';
-
 export { canValidateWithTraces, validateTopologyWithTraces } from './signals/trace-validator.js';
 export type { TraceValidationConfig, TraceValidationResult } from './signals/trace-validator.js';
 

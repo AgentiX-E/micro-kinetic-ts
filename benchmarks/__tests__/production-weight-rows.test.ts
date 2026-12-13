@@ -72,6 +72,17 @@ const RUNNER = readFileSync(
   'utf8',
 );
 
+/**
+ * The row table's text, which is the source that owns the arms themselves since iteration 448.
+ *
+ * The runner states which table it reads when `--only production-weights` is passed; the table states that the
+ * full battery still carries those arms by spreading them. Two files, two facts, each fenced where it lives.
+ */
+const ROWS = readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), '../src/ablation-rows.ts'),
+  'utf8',
+);
+
 /** The line the published nine cells were taken with. */
 const SHIPPED_LINE = formatAblationConfigLine(productionFlags('re3'));
 
@@ -217,7 +228,7 @@ describe('the selection the runner takes, and the control row it must begin with
     // it says. Both halves matter — a selection the CLI cannot reach is not an instrument, and a row the full
     // battery silently drops is a row the register would cite and the artifact would not contain.
     expect(RUNNER).toContain('onlyProductionWeights ? PRODUCTION_WEIGHT_CONFIGS : CONFIGS');
-    expect(RUNNER).toContain('...PRODUCTION_WEIGHT_CONFIGS.slice(1)');
+    expect(ROWS).toContain('...PRODUCTION_WEIGHT_CONFIGS.slice(1)');
     expect(RUNNER).toContain("'--only'");
   });
 });

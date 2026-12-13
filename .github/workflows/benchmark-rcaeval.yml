@@ -2697,9 +2697,10 @@ jobs:
     # `timeout-minutes` is a WORKING-versus-STUCK bound, not a target, and the corpus work moved the real cost
     # past it: `ablation-re2` measured **53.6 min** on run `37838593082` at 150 cases and **77.8 min** on run
     # `38145565230` at RE2's full 270 (it was ~14 min before the curves were augmented from traces). The battery
-    # is **34 configs**: 30, then 33 when the latency-channel rows were added, then 34 when the crossed cell
-    # (`LAT WHOLE FILE + NO FLOOR`) joined them — one row is ~1/33 of a run, which is why the added row moved no
-    # bound. A bound a WORKING job can hit classifies a healthy run as STUCK, which costs more than a longer
+    # is **28 configs**: 30, then 33 when the latency-channel rows were added, then 34 when the crossed cell
+    # (`LAT WHOLE FILE + NO FLOOR`) joined them, then 30 when iteration 448 removed the five rows that set a flag
+    # no constructor argument read, then 28 when the two cube rows that were bit-identical to a `PRODUCTION
+    # LESS …` arm were merged into it — one row is ~1/28 of a run, which is why the removals moved no bound. A bound a WORKING job can hit classifies a healthy run as STUCK, which costs more than a longer
     # wait; `golden_run_landing.py` reads this number.
     timeout-minutes: 90
     steps:

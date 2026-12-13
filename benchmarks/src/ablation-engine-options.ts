@@ -103,8 +103,6 @@ export interface AblationFeatureFlags {
    * reaches the ranking.
    */
   extraTraceValidation: boolean;
-  /** Online weight calibration (self-evolving). */
-  selfLearning: boolean;
   /** Log signal: reward post-injection ERROR/FATAL volume (logWeight). */
   logSignal: boolean;
   /** Topological-source signal: reward no-anomalous-parent nodes (topoWeight). */
@@ -437,7 +435,7 @@ export type AblationSuite = 're1' | 're2' | 're3';
  *
  * A reader of `ablation-*-results` had exactly one row that could be mistaken for the production
  * configuration — `FULL STACK (all ON)` — and it is not production and is not all on: it turns on the
- * three LEGACY flags (`collisionAggregation`, `extraTraceValidation`, `selfLearning`) and leaves all
+ * LEGACY flags (`collisionAggregation`, `extraTraceValidation`) and leaves all
  * six ranking signals off, so it is **value-identical to `BASELINE (flags OFF)` in every fault-type
  * column of every system** — measured, not argued: the eight-row legacy cluster that contains it is one
  * distinct value-string across all three systems of both `ablation-re1-results` and
@@ -467,7 +465,6 @@ export function productionFlags(_suite: AblationSuite): AblationFeatureFlags {
   return {
     collisionAggregation: false,
     extraTraceValidation: false,
-    selfLearning: false,
     logSignal: true,
     topoSignal: false,
     collisionSignal: false,

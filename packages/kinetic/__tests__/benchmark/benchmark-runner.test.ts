@@ -619,15 +619,6 @@ describe('BenchmarkRunner', () => {
   const container = createContainer();
   const runner = new BenchmarkRunner(container);
 
-  describe('calibrator access', () => {
-    it('exposes the weight calibrator instance', () => {
-      const calibrator = runner.getCalibrator();
-      expect(calibrator).toBeDefined();
-      // The calibrator persists across runSuite calls (self-evolving RCA).
-      expect(runner.getCalibrator()).toBe(calibrator);
-    });
-  });
-
   describe('runSuite', () => {
     let result: RunResult;
 
@@ -1480,7 +1471,7 @@ describe('RCA Engine Integration', () => {
       getCycleContributionBound: () => 0,
     };
     container.register(DI_TOKENS.RCA_ENGINE, () => spyEngine);
-    const runner = new BenchmarkRunner(container, undefined, undefined, undefined, false);
+    const runner = new BenchmarkRunner(container, undefined, undefined, false);
 
     const benchCase = generator.generateRCAEvalCase('CPU', 3);
     await runner.runSuite({ name: 'inject-time-off', cases: [benchCase], totalCases: 1 });

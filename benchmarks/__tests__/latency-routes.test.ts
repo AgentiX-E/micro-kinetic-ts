@@ -366,9 +366,15 @@ describe('the corpus owns the views, and the unit contract is fenced', () => {
   });
 
   it('prints the census and the corpus line, so no row ranks on an inferred corpus', () => {
-    const battery = read('src/run-ablation.ts');
-    expect(battery).toContain('formatLatencyRoutes(bundle.latencyRoutes, systemName)');
-    expect(battery).toContain('console.log(`Corpus: edgeLatency from ${latencyView}`);');
+    // Two files, because the row table moved to `ablation-rows.ts` in iteration 448 and the harness that ranks
+    // on a row stayed in the runner: the labels are the table's claim, the console lines are the runner's.
+    const battery = read('src/ablation-rows.ts');
+    expect(read('src/run-ablation.ts')).toContain(
+      'formatLatencyRoutes(bundle.latencyRoutes, systemName)',
+    );
+    expect(read('src/run-ablation.ts')).toContain(
+      'console.log(`Corpus: edgeLatency from ${latencyView}`);',
+    );
     // The three corpus rows, as QUOTED literals — a bare `toContain('LAT WHOLE FILE')` would be satisfied by
     // the control row, which is a superstring of it.
     for (const label of [
@@ -404,8 +410,10 @@ describe('the corpus owns the views, and the unit contract is fenced', () => {
     // than a measurement: §7.1's census reads `CAP TRUNCATES` on every trace-bearing cell, so the capped view
     // holds no pair on this corpus and a `capped x floor off` row would multiply an empty array and add its
     // runtime to CI to report `Δ+0.0`.
+    // The rows moved to their own module in iteration 448; the verdict block that appends the corpus axis to a
+    // crossed row's diff stayed in the runner, so this block reads both and neither is written twice.
     const battery = read('src/run-ablation.ts');
-    const rows = batteryRows(battery);
+    const rows = batteryRows(read('src/ablation-rows.ts'));
     // Non-vacuity: an extraction that found nothing would satisfy nothing below while reporting no failure.
     expect(rows.length).toBeGreaterThan(20);
     const cells = [

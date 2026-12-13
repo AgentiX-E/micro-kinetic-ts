@@ -59,6 +59,12 @@ export default defineConfig({
         // accumulator the report renders from. Its tests import it directly, which is what makes its absence
         // here a hole rather than a choice — the same hole `semantic-config.ts` sat in.
         'src/trace-channel-census.ts',
+        // Added with the module: the battery's row table and its duplicate guard. It sat inside `run-ablation.ts`
+        // — which calls `main()` at import time and is therefore measured by the workflow, not here — so the
+        // rows were a claim nothing could check, and five of them named a mechanism no constructor argument read
+        // (iteration 448). What is measured now is the property that made them readable: a row's identity as
+        // (engine arguments, trace pass, corpus), and the guard the battery calls before its first run.
+        'src/ablation-rows.ts',
         'src/semantic-config.ts',
         'src/rcaeval-topology.ts',
         'src/rcaeval-semantic.ts',

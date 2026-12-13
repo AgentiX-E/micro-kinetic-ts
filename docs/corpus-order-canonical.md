@@ -240,3 +240,22 @@ confirmation rather than a measurement.
   `packages/kinetic/__tests__/unit/case-order.test.ts` — 23 new tests.
 - `benchmarks/vitest.config.ts`, `packages/kinetic/__tests__/unit/comparator-population.test.ts` — the two
   censuses the change had to satisfy.
+
+---
+
+## Correction — iteration 448 (2026-12-13)
+
+Two statements above are now historical rather than current, and both are consequences of the same deletion.
+
+- **`selfLearning` no longer exists.** The flag was removed from `AblationFeatureFlags` and from every row of the
+  battery, and `packages/kinetic/src/signals/weight-calibrator.ts` — the "one effect in the study" this document
+  traced the flag to — is deleted. The paragraph above that says *"`selfLearning` has exactly one effect in the
+  study"* was correct when it was written and describes code that is gone: the flag constructed a calibrator
+  whose weights nothing read, so a capped run's training sequence was part of what a row *claimed* to measure
+  and not part of what it could. The order is still canonicalised, because that repair is about the corpus.
+- **The `+SelfLearn` zero was a construction, not a measurement**, and this document already said so; what it did
+  not do is act on it. Iteration 448 removed the five rows that carried the flag (30 of the 34), then removed two
+  more that were bit-identical to a `PRODUCTION LESS …` arm (28), and added a guard the battery runs before its
+  first case: `duplicateRows` refuses a row whose (engine arguments, trace pass, corpus) repeats one already in
+  the table. `benchmarks/__tests__/ablation-row-claims.test.ts` asserts the table is a set and that the guard
+  bites on the shape it was written for.

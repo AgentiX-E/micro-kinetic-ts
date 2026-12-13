@@ -468,7 +468,6 @@ describe('the rows the battery had never varied', () => {
   const ALL_OFF: AblationFeatureFlags = {
     collisionAggregation: false,
     extraTraceValidation: false,
-    selfLearning: false,
     logSignal: false,
     topoSignal: false,
     collisionSignal: false,
@@ -482,7 +481,8 @@ describe('the rows the battery had never varied', () => {
   };
 
   it('exist, are siblings of the baseline, and state their override on the artifact line', () => {
-    const battery = read('src/run-ablation.ts');
+    // The rows live in their own module since iteration 448; the runner states the arithmetic that reads them.
+    const battery = read('src/ablation-rows.ts');
     // Asserted as the QUOTED LITERAL, and that is not pedantry: a plain `toContain('STABILITY OFF')` is
     // satisfied by the `POOL PENALTY + STABILITY OFF` row, which is a SUPERSTRING of it — the mutation that
     // renamed the stability row to `STABILITY ROW` and deleted nothing **survived** the first version of this
