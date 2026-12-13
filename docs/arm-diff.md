@@ -113,10 +113,18 @@ it, and covers `RE2`/`RE3` — where the graph is pruned to observed edges (218 
 - **Open: is `containmentOrder` reading closure or direct edges?** If it reads closure, this document is the whole
   explanation. If it reads direct edges, then the edit did change its inputs and the order still did not move, which
   would mean the pairs it reorders never involve the entry — a second fact, not the same one. The two are separable
-  offline on the recorded dumps, and that separation is the next step.
+  **without a dispatch**, and that separation is the next step.
+
+  One correction, because the first draft of this paragraph said "offline on the recorded dumps" and the dumps do not
+  carry what the pass reads: `containmentOrder` inverts a parent/callee pair on the **per-edge latency excursion** each
+  service's post-injection median puts outside its fault-free band. Those excursions come from the case's own spans, so
+  the replay needs each case's `metrics.json` and `traces.csv` — the corpus files, not the candidate lists. It stays
+  ¥0 and it still needs no runner-wide run: one case at a time is a valid read, and the first ten would settle it.
 
 **Pre-registered next step.** On the 155 recorded `RE1`+`RE3` TrainTicket cases, replay `containmentOrder` from each
-arm's graph over the dump's candidate list and compare the permutations it produces, entry-adjacent pairs included.
+arm's graph over the case's own excursions and candidate list, and compare the permutations it produces, entry-adjacent
+pairs included. The instrument is `packages/tree/src/pruning/pruner.ts`; the input is the corpus cache the benchmark
+runners already hold.
 **Predicted direction:** identical permutations on all 155, which makes "the pass reads closure" the explanation and
 closes the graph axis. **Falsifier:** a case whose permutations differ — the pass then reads direct edges, the zero
 movement has a different cause, and the cause is a defect in what I believe the pass reads.

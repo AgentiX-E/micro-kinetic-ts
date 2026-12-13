@@ -12161,8 +12161,9 @@ is that instrument (four-way split, two reachability columns, four refusals); th
 **What remains OPEN, and is not claimed.** Whether `containmentOrder` reads closure or direct edges. If closure, this
 entry is the whole explanation. If direct edges, the edit did reach its inputs and the order still did not move, which
 means the pairs it reorders never involve the entry — a different fact needing its own evidence. Pre-registered next:
-replay the pass from each arm's graph over the 155 recorded `RE1`+`RE3` TrainTicket candidate lists and compare the
-permutations. Predicted direction: identical on all 155. **Falsifier:** a case whose permutation differs — the pass
+replay the pass from each arm's graph over the 155 recorded `RE1`+`RE3` TrainTicket cases and compare the permutations.
+The pass reads per-edge latency excursions taken from each case's own spans, so the replay needs the corpus files, not
+the candidate lists — ¥0, no dispatch, and one case at a time is a valid read. Predicted direction: identical on all 155. **Falsifier:** a case whose permutation differs — the pass
 then reads direct edges, and my model of it is wrong.
 
 **Named and NOT opened here:** the SockShop `reachChg` (2 in `RE1`, 1 in `RE2`) is not the knob — the alias cannot
