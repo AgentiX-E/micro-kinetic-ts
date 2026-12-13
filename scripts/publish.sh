@@ -21,11 +21,16 @@ pnpm test:all
 # Publish in dependency order
 packages=(
   "@agentix-e/micro-kinetic-core"
+  "@agentix-e/micro-kinetic-ai"
   "@agentix-e/micro-kinetic-tree"
   "@agentix-e/micro-kinetic-cutting"
   "@agentix-e/micro-kinetic-noise"
   "@agentix-e/micro-kinetic-scaling"
-  "@agentix-e/micro-kinetic-wave"  
+  "@agentix-e/micro-kinetic-wave"
+  "@agentix-e/micro-kinetic-optimize"
+  "@agentix-e/micro-kinetic-storage-browser"
+  "@agentix-e/micro-kinetic-storage-fs"
+  "@agentix-e/micro-kinetic-storage-remote"
   "@agentix-e/micro-kinetic"
 )
 

@@ -238,9 +238,6 @@ importers:
       commander:
         specifier: ^12.0.0
         version: 12.1.0
-      numpy-ts:
-        specifier: ^1.4.0
-        version: 1.6.0
     optionalDependencies:
       onnxruntime-node:
         specifier: ^1.20.0

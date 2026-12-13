@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Collision Tree fault propagation pruning RCA engine — applying Deng Yu's collision tree model to microservice RCA",
+  "description": "Collision Tree fault propagation pruning RCA engine \u2014 applying Deng Yu's collision tree model to microservice RCA",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -28,10 +28,6 @@
   },
   "dependencies": {
     "@agentix-e/micro-kinetic-core": "workspace:^",
-    "numpy-ts": "^1.4.0",
-    "ubique": "^1.0.2"
-  },
-  "peerDependencies": {
     "numpy-ts": "^1.4.0",
     "ubique": "^1.0.2"
   },

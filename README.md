@@ -11,7 +11,7 @@
 
 ## 概述
 
-Micro-Kinetic 是一个 **7 包 pnpm monorepo**，将邓煜（Yu Deng）在 2026 年国际数学家大会上获得菲尔兹奖的动理学理论——从牛顿方程严格推导玻尔兹曼方程的数学工具——**精确映射到微服务系统的根因分析（RCA）、告警降噪和故障传播建模**。
+Micro-Kinetic 是一个 **13 包 pnpm monorepo**（12 个可发布包 + 1 个内部包），将邓煜（Yu Deng）在 2026 年获得菲尔兹奖的动理学理论——从牛顿方程严格推导玻尔兹曼方程的数学工具——**精确映射到微服务系统的根因分析（RCA）、告警降噪和故障传播建模**。
 
 这不仅是另一个 AIOps 工具。这是**第一次有人尝试从第一性原理出发**，用数学严格的动理学方程来建模微服务集群的行为。
 
@@ -41,21 +41,32 @@ Micro-Kinetic 是一个 **7 包 pnpm monorepo**，将邓煜（Yu Deng）在 2026
 ## 安装
 
 ```bash
-# 安装核心 RCA 引擎
-pnpm add @agentix-e/micro-kinetic-tree numpy-ts
-
-# 安装告警降噪引擎
-pnpm add @agentix-e/micro-kinetic-noise numpy-ts decimal.js simple-statistics
-
-# 安装完整套件（含 CLI）
-pnpm add @agentix-e/micro-kinetic numpy-ts
+pnpm add @agentix-e/micro-kinetic
 ```
+
+一条命令即可：运行依赖（`numpy-ts`、`ubique`、`decimal.js`、`simple-statistics`）随包安装，不需要手动安装任何 peer 依赖，也不需要判断自己需要哪个子包。
+
+> 只想用核心 RCA 引擎、不要 CLI 与其它能力时，可以只装子包：`pnpm add @agentix-e/micro-kinetic-tree`。
 
 ---
 
 ## 快速开始
 
-### 5 分钟：对微服务集群运行 RCA
+### 30 秒：一行出根因
+
+```typescript
+import { analyze } from '@agentix-e/micro-kinetic';
+
+const rootCauses = await analyze(callGraph, metrics, 3);
+
+for (const r of rootCauses) {
+  console.log(`#${r.rank} ${r.serviceId} — ${r.faultType.category} — ${(r.confidence * 100).toFixed(1)}%`);
+}
+```
+
+`graph` 与 `metrics` 的形状见下方「5 分钟」示例；`analyze` 默认装配 `full` 场景（碰撞树 + 慢性检测 + 降噪 + 标度 + 波动）。需要降噪使用真实告警、而不是从指标派生告警时，传 `{ alerts }`。
+
+### 5 分钟：完整控制（DI 容器、场景与引擎）
 
 ```typescript
 import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
@@ -65,13 +76,13 @@ import { registerTreeModule } from '@agentix-e/micro-kinetic-tree';
 const container = new Container();
 registerTreeModule(container);
 
-// 2. 构建服务调用图
+// 2. 构建服务调用图（label 可省略，默认 {}）
 const callGraph = {
   nodes: new Map([
-    ['gw', { id: 'gw', name: 'api-gateway', namespace: 'prod' }],
-    ['svc-a', { id: 'svc-a', name: 'orders', namespace: 'prod' }],
-    ['svc-b', { id: 'svc-b', name: 'payments', namespace: 'prod' }],
-    ['db', { id: 'db', name: 'postgres', namespace: 'prod' }],
+    ['gw', { id: 'gw', name: 'api-gateway', namespace: 'prod', labels: {} }],
+    ['svc-a', { id: 'svc-a', name: 'orders', namespace: 'prod', labels: {} }],
+    ['svc-b', { id: 'svc-b', name: 'payments', namespace: 'prod', labels: {} }],
+    ['db', { id: 'db', name: 'postgres', namespace: 'prod', labels: {} }],
   ]),
   edges: [
     { from: 'gw', to: 'svc-a', type: 'REST', callRate: 100, p99Latency: 10, errorRate: 0 },
@@ -95,55 +106,56 @@ metrics.set('db', [{
 const engine = container.resolve(DI_TOKENS.RCA_ENGINE);
 const faultGraph = engine.buildFaultGraph(callGraph, metrics);
 const results = await engine.analyze(faultGraph, 3);
-
-// 5. 查看根因结果
-for (const r of results) {
-  console.log(`#${r.rank} ${r.serviceId} — ${r.faultType.category} — confidence: ${(r.confidence * 100).toFixed(1)}%`);
-}
 ```
 
 ### CLI 使用
 
 ```bash
-# 分析服务图
-aiops-kinetic analyze graph.json metrics.json --topK 5
+# 分析服务图（graph/metrics 为上面的 JSON 形式）
+micro-kinetic analyze graph.json metrics.json --top-k 5 --scenario full
+
+# 附带真实告警（不传则从指标派生；输出会说明用了多少条）
+micro-kinetic analyze graph.json metrics.json --alerts alerts.json
 
 # 告警降噪
-aiops-kinetic denoise alerts.json
+micro-kinetic denoise alerts.json
 
-# 运行 benchmark
-aiops-kinetic benchmark --dataset rcaeval-re1
+# 运行 benchmark：必须给出数据集目录，未接线数据集会报错而不会编造分数
+micro-kinetic benchmark --dataset rcaeval-re1 --data-dir ./data/RE1
 ```
+
+> `aiops-kinetic` 是同一入口的别名，旧文档中的命令继续可用。
+> `--scenario` 可选 `acute`（仅碰撞树，最快）、`chronic`、`alert-storm`、`full`（默认）。
 
 ---
 
 ## 包结构
 
 ```
-@agentix-e/micro-kinetic/
+@agentix-e/micro-kinetic/          （伞包：CLI + Pipeline + 场景 API）
 ├── packages/
-│   ├── core/        → @agentix-e/micro-kinetic-core       (零依赖契约层)
-│   ├── tree/        → @agentix-e/micro-kinetic-tree       (碰撞树 RCA 引擎)
-│   ├── cutting/     → @agentix-e/micro-kinetic-cutting    (切割算法慢性故障)
-│   ├── noise/       → @agentix-e/micro-kinetic-noise      (Stosszahlansatz 告警降噪)
-│   ├── scaling/     → @agentix-e/micro-kinetic-scaling    (BBGKY + Boltzmann-Grad)
-│   ├── wave/        → @agentix-e/micro-kinetic-wave       (波动理学告警传播)
-│   └── kinetic/     → @agentix-e/micro-kinetic            (伞包 + CLI + Pipeline)
+│   ├── core/            → 零依赖契约层（类型 + DI + 不变量）
+│   ├── ai/              → Embedding / LLM provider 抽象（DeepSeek、智谱、离线 TF-IDF）
+│   ├── tree/            → 碰撞树 RCA 引擎
+│   ├── cutting/         → 切割算法（慢性劣化检测）
+│   ├── noise/           → Stosszahlansatz 告警降噪
+│   ├── scaling/         → BBGKY + Boltzmann-Grad 标度分析
+│   ├── wave/            → 波动理学告警传播
+│   ├── causal/          → 因果溯源（内部包，未发布）
+│   ├── optimize/        → 权重搜索与消融
+│   ├── storage-fs/      → 文件系统存储
+│   ├── storage-browser/ → 浏览器存储
+│   └── storage-remote/  → 远端存储
+└── bin/cli.js           → micro-kinetic / aiops-kinetic
 ```
 
 ---
 
-## 测试覆盖
+## 测试与覆盖率
 
-| 包 | 测试文件 | 测试数 | 通过 |
-|----|---------|--------|------|
-| core | 21 | 285 | ✅ |
-| tree | 8 | 154 | ✅ |
-| cutting | 9 | 123 | ✅ |
-| noise | 7 | 139 | ✅ |
-| scaling | 5 | 161 | ✅ |
-| wave | 5 | 117 | ✅ |
-| **总计** | **55** | **979** | **✅** |
+每个包独立运行 `vitest --coverage`，四个维度（statements / branches / functions / lines）各自门禁 **≥95%**；
+CI 矩阵逐包执行，任一项不达标即失败——没有 `continue-on-error`，没有跳过用例，没有 `|| true`。
+当前全仓 **425 个测试文件 / 10,320 个用例**（`pnpm verify`），本地与 CI 同一条命令。
 
 ---
 

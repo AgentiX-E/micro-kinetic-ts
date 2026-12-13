@@ -19,7 +19,8 @@
     "bin"
   ],
   "bin": {
-    "micro-kinetic": "./bin/cli.js"
+    "micro-kinetic": "./bin/cli.js",
+    "aiops-kinetic": "./bin/cli.js"
   },
   "scripts": {
     "build": "tsup",
@@ -42,9 +43,6 @@
   },
   "optionalDependencies": {
     "onnxruntime-node": "^1.20.0"
-  },
-  "peerDependencies": {
-    "numpy-ts": "^1.4.0"
   },
   "devDependencies": {
     "@agentix-e/micro-kinetic-core": "workspace:^",

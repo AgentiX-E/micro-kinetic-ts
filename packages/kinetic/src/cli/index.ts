@@ -1,27 +1,36 @@
 /**
  * CLI Entry Point — command-line interface for AIOps-Kinetic.
  *
- * Provides three primary commands:
+ * Three commands:
  *
  *   micro-kinetic analyze <serviceGraph.json> <metrics.json>
  *     Run root cause analysis on a service graph with metrics.
+ *     Optional `--alerts <file>` supplies observed alerts to the denoising stage;
+ *     without it, alerts are derived from the metrics (see `pipeline/alert-derivation`).
  *
- *   micro-kinetic benchmark --dataset <rcaeval-re1|...>
- *     Run benchmark on a standard RCA evaluation dataset.
+ *   micro-kinetic benchmark --dataset <rcaeval-re1|rcaeval-re2|rcaeval-re3> --data-dir <dir>
+ *     Run one measured suite. It never prints a score it did not measure: an unwired
+ *     dataset or an unreadable directory is an error, not a placeholder result.
  *
  *   micro-kinetic denoise <alerts.json>
  *     Denoise a set of alerts using Stosszahlansatz analysis.
+ *
+ * This module only parses arguments, prints and sets the exit code; every command body
+ * lives in `commands.ts` and every renderer in `render.ts`, so both are testable without
+ * spawning a process.
  *
  * === Options ===
  *
  *   -o, --output <format>   Output format: table or json (default: table)
  *   -v, --verbose           Enable verbose logging
  *   --top-k <number>        Number of root causes to return (default: 5)
+ *   --scenario <scenario>   acute, chronic, alert-storm or full (default: full)
  *
  * === Example ===
  *
  *   micro-kinetic analyze graph.json metrics.json --output json
- *   micro-kinetic benchmark --dataset rcaeval-re1 --output table
+ *   micro-kinetic analyze graph.json metrics.json --alerts alerts.json --scenario full
+ *   micro-kinetic benchmark --dataset rcaeval-re1 --data-dir ./data/RE1
  *   micro-kinetic denoise alerts.json --output table --top-k 10
  *
  * @module cli/index
@@ -30,34 +39,63 @@
 /* eslint-disable no-console */
 
 import { Command } from 'commander';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 
-import type {
-  AlertRecord,
-  BenchmarkResult,
-  DenoiseResult,
-  IDenoiseEngine,
-  MetricMap,
-  ServiceCallGraph,
-} from '@agentix-e/micro-kinetic-core';
-import { DI_TOKENS } from '@agentix-e/micro-kinetic-core';
-import { createDefaultContainer } from '../di/container.js';
-import { createPipeline, type PipelineScenario } from '../pipeline/pipeline-factory.js';
-import type { RCAPipelineResult } from '../pipeline/rca-pipeline.js';
+import type { AlertRecord } from '@agentix-e/micro-kinetic-core';
 
-import { formatJson } from './formatters/json.js';
-import { formatBenchmarkTable, formatDenoiseTable, formatRCATable } from './formatters/table.js';
+import {
+  analyzeFiles,
+  benchmarkDataset,
+  denoiseFile,
+  parseScenario,
+  readJsonDocument,
+} from './commands.js';
+import { CliInputError, parseAlerts } from './input.js';
+import type { OutputFormat } from './render.js';
+import { renderAnalyze, renderBenchmark, renderDenoise } from './render.js';
+import { resolveCliVersion } from './version.js';
 
 // ── Types ─────────────────────────────────────────────────
 
-type OutputFormat = 'table' | 'json';
-
-interface CliOptions {
-  output: OutputFormat;
+/** Options shared by every command. */
+interface CommonOptions {
+  output: string;
   verbose: boolean;
+}
+
+/** Options accepted by `analyze`. */
+interface AnalyzeOptions extends CommonOptions {
   topK: string;
   scenario: string;
+  alerts?: string;
+}
+
+/** Options accepted by `benchmark`. */
+interface BenchmarkOptions extends CommonOptions {
+  dataset: string;
+  dataDir: string;
+}
+
+// ── Argument validation ───────────────────────────────────
+
+/** Validate `--output`, defaulting to the table renderer. */
+function parseOutputFormat(value: string): OutputFormat {
+  if (value === 'table' || value === 'json') return value;
+  throw new CliInputError(`--output must be "table" or "json", received "${value}"`);
+}
+
+/** Validate `--top-k` as a positive integer. */
+function parseTopK(value: string): number {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new CliInputError(`--top-k must be a positive integer, received "${value}"`);
+  }
+  return parsed;
+}
+
+/** Read an optional alerts document for `analyze`. */
+function readOptionalAlerts(alertsFile: string | undefined): readonly AlertRecord[] | undefined {
+  if (alertsFile === undefined) return undefined;
+  return parseAlerts(readJsonDocument(alertsFile));
 }
 
 // ── Main CLI Setup ────────────────────────────────────────
@@ -74,7 +112,8 @@ export function createProgram(): Command {
       "AIOps-Kinetic: Root cause analysis powered by Deng Yu's kinetic theory.\n" +
         'Applies Fields Medal-winning mathematical results to microservice troubleshooting.',
     )
-    .version('0.0.1');
+    // Read from the manifest: a hardcoded version here reported 0.0.1 for a 0.2.0 package.
+    .version(resolveCliVersion());
 
   // ── analyze command ─────────────────────────────────────
   program
@@ -86,32 +125,42 @@ export function createProgram(): Command {
     .option('-v, --verbose', 'Enable verbose output', false)
     .option('--top-k <number>', 'Number of root causes to return', '5')
     .option('--scenario <scenario>', 'Pipeline scenario: acute, chronic, alert-storm, full', 'full')
-    .action(async (graphFile: string, metricsFile: string, options: CliOptions) => {
-      try {
-        await runAnalyze(graphFile, metricsFile, options);
-      } catch (err) {
-        console.error('Error:', err instanceof Error ? err.message : String(err));
-        process.exit(1);
-      }
+    .option('--alerts <file>', 'Observed alerts JSON file (default: derive from metrics)')
+    .action(async (graphFile: string, metricsFile: string, options: AnalyzeOptions) => {
+      await runCommand(options, async () => {
+        const scenario = parseScenario(options.scenario);
+        const topK = parseTopK(options.topK);
+        const format = parseOutputFormat(options.output);
+        logVerbose(options, `Analyzing ${graphFile} with ${metricsFile} (scenario: ${scenario})`);
+        const result = await analyzeFiles({
+          graphFile,
+          metricsFile,
+          scenario,
+          topK,
+          alerts: readOptionalAlerts(options.alerts),
+        });
+        console.log(renderAnalyze(result, format));
+      });
     });
 
   // ── benchmark command ───────────────────────────────────
   program
     .command('benchmark')
-    .description('Run benchmark on standard RCA evaluation datasets')
-    .requiredOption(
-      '--dataset <id>',
-      'Dataset: rcaeval-re1, rcaeval-re2, rcaeval-re3, aiops2025, rca100',
-    )
+    .description('Run a measured benchmark suite over a dataset directory')
+    .requiredOption('--dataset <id>', 'Dataset: rcaeval-re1, rcaeval-re2, rcaeval-re3')
+    .requiredOption('--data-dir <path>', 'Directory holding the dataset case directories')
     .option('-o, --output <format>', 'Output format: table or json', 'table')
     .option('-v, --verbose', 'Enable verbose output', false)
-    .action(async (options: CliOptions & { dataset: string }) => {
-      try {
-        await runBenchmark(options);
-      } catch (err) {
-        console.error('Error:', err instanceof Error ? err.message : String(err));
-        process.exit(1);
-      }
+    .action(async (options: BenchmarkOptions) => {
+      await runCommand(options, async () => {
+        const format = parseOutputFormat(options.output);
+        logVerbose(options, `Benchmarking ${options.dataset} from ${String(options.dataDir)}`);
+        const run = await benchmarkDataset({
+          datasetId: options.dataset,
+          dataDir: options.dataDir,
+        });
+        console.log(renderBenchmark(run, format));
+      });
     });
 
   // ── denoise command ─────────────────────────────────────
@@ -121,16 +170,34 @@ export function createProgram(): Command {
     .argument('<alertsFile>', 'Path to alerts JSON file')
     .option('-o, --output <format>', 'Output format: table or json', 'table')
     .option('-v, --verbose', 'Enable verbose output', false)
-    .action(async (alertsFile: string, options: CliOptions) => {
-      try {
-        await runDenoise(alertsFile, options);
-      } catch (err) {
-        console.error('Error:', err instanceof Error ? err.message : String(err));
-        process.exit(1);
-      }
+    .action(async (alertsFile: string, options: CommonOptions) => {
+      await runCommand(options, async () => {
+        const format = parseOutputFormat(options.output);
+        logVerbose(options, `Denoising ${alertsFile}`);
+        console.log(renderDenoise(await denoiseFile(alertsFile), format));
+      });
     });
 
   return program;
+}
+
+/**
+ * Run a command body, reporting its failure as an exit code rather than as a stack trace.
+ *
+ * The exit code is set on `process.exitCode` instead of calling `process.exit`, so buffered
+ * output is flushed before the process ends.
+ */
+async function runCommand(options: CommonOptions, body: () => Promise<void>): Promise<void> {
+  try {
+    await body();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`Error: ${message}`);
+    if (options.verbose && error instanceof Error && error.stack !== undefined) {
+      console.error(error.stack);
+    }
+    process.exitCode = 1;
+  }
 }
 
 /**
@@ -141,175 +208,9 @@ export function runCli(): void {
   program.parse();
 }
 
-// ── Command Implementations ───────────────────────────────
-
-async function runAnalyze(
-  graphFile: string,
-  metricsFile: string,
-  options: CliOptions,
-): Promise<void> {
-  logVerbose(options, 'Loading service graph from:', graphFile);
-  logVerbose(options, 'Loading metrics from:', metricsFile);
-
-  const callGraph = loadJsonFile<ServiceCallGraph>(graphFile);
-  const metrics = loadJsonFile<MetricMap>(metricsFile);
-
-  logVerbose(
-    options,
-    `Loaded graph with ${callGraph.nodes.size} nodes, ${callGraph.edges.length} edges`,
-  );
-
-  const container = createDefaultContainer();
-  const scenario = options.scenario as PipelineScenario;
-  const { pipeline } = createPipeline(container, scenario);
-
-  logVerbose(options, `Running pipeline scenario: ${scenario}`);
-
-  const result = await pipeline.execute(callGraph, metrics);
-
-  outputAnalyzeResult(result, options);
-}
-
-async function runBenchmark(options: CliOptions & { dataset: string }): Promise<void> {
-  const { dataset } = options;
-
-  logVerbose(options, `Running benchmark on dataset: ${dataset}`);
-
-  // In production, this would load benchmark data and run against it.
-  // For now, we produce a placeholder result.
-  const result = createMockBenchmarkResult(dataset);
-
-  outputBenchmarkResult(result, options);
-}
-
-async function runDenoise(alertsFile: string, options: CliOptions): Promise<void> {
-  logVerbose(options, 'Loading alerts from:', alertsFile);
-
-  const alerts = loadJsonFile<AlertRecord[]>(alertsFile);
-
-  logVerbose(options, `Loaded ${alerts.length} alerts`);
-
-  const container = createDefaultContainer();
-  const denoiseEngine = container.resolve<IDenoiseEngine>(DI_TOKENS.DENOISE_ENGINE);
-
-  // Build a default coupling matrix from the alert set
-  const coupling = denoiseEngine.computeCouplingSparsity(alerts, createEmptyGraph());
-
-  const result = denoiseEngine.denoise(alerts, coupling);
-
-  outputDenoiseResult(result, options);
-}
-
-// ── Output Helpers ────────────────────────────────────────
-
-function outputAnalyzeResult(result: RCAPipelineResult, options: CliOptions): void {
-  switch (options.output) {
-    case 'json':
-      console.log(
-        formatJson({
-          rootCauses: result.rootCauses,
-          chronicDetected: result.chronicDetected,
-          stages: result.stages.map((s) => ({
-            stage: s.stage,
-            success: s.success,
-            durationMs: s.durationMs,
-            error: s.error,
-          })),
-          totalDurationMs: result.totalDurationMs,
-        }),
-      );
-      break;
-
-    case 'table':
-    default:
-      console.log(formatRCATable(result.rootCauses));
-      console.log('');
-      console.log(`Total duration: ${result.totalDurationMs}ms`);
-      console.log(`Chronic fault detected: ${result.chronicDetected ? 'Yes' : 'No'}`);
-      console.log('');
-      console.log('Pipeline Stages:');
-      for (const stage of result.stages) {
-        const status = stage.success ? 'OK' : 'FAIL';
-        console.log(`  [${status}] ${stage.stage} (${stage.durationMs}ms)`);
-        if (stage.error) {
-          console.log(`         Error: ${stage.error}`);
-        }
-      }
-      break;
-  }
-}
-
-function outputBenchmarkResult(result: BenchmarkResult, options: CliOptions): void {
-  switch (options.output) {
-    case 'json':
-      console.log(formatJson(result));
-      break;
-
-    case 'table':
-    default:
-      console.log(formatBenchmarkTable(result));
-      break;
-  }
-}
-
-function outputDenoiseResult(result: DenoiseResult, options: CliOptions): void {
-  switch (options.output) {
-    case 'json':
-      console.log(formatJson(result));
-      break;
-
-    case 'table':
-    default:
-      console.log(formatDenoiseTable(result));
-      break;
-  }
-}
-
-// ── Utilities ─────────────────────────────────────────────
-
-function loadJsonFile<T>(filePath: string): T {
-  const resolved = path.resolve(filePath);
-  if (!fs.existsSync(resolved)) {
-    throw new Error(`File not found: ${resolved}`);
-  }
-  const raw = fs.readFileSync(resolved, 'utf-8');
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    throw new Error(`Failed to parse JSON file: ${resolved}`);
-  }
-}
-
+/** Log a line to stderr when `--verbose` was passed. */
 function logVerbose(options: { verbose: boolean }, ...args: unknown[]): void {
   if (options.verbose) {
     console.error('[verbose]', ...args);
   }
-}
-
-function createEmptyGraph(): ServiceCallGraph {
-  return {
-    nodes: new Map(),
-    edges: [],
-    systemLoad: 0,
-  };
-}
-
-function createMockBenchmarkResult(datasetId: string): BenchmarkResult {
-  return {
-    datasetId: datasetId as BenchmarkResult['datasetId'],
-    totalCases: 100,
-    passedCases: 92,
-    avgAtK: { avgAt1: 0.72, avgAt3: 0.85, avgAt5: 0.92 },
-    perFaultType: [
-      { faultType: 'CPU', totalCases: 30, correctAt5: 29, accuracy: 0.967 },
-      { faultType: 'MEMORY', totalCases: 25, correctAt5: 23, accuracy: 0.92 },
-      { faultType: 'NETWORK', totalCases: 20, correctAt5: 18, accuracy: 0.9 },
-      { faultType: 'MISCONFIG', totalCases: 15, correctAt5: 14, accuracy: 0.933 },
-      { faultType: 'CODE_ERROR', totalCases: 10, correctAt5: 8, accuracy: 0.8 },
-    ],
-    executionTimeMs: 1250,
-    memoryPeakBytes: 256 * 1024 * 1024,
-    runTimestamp: new Date().toISOString(),
-    libraryVersion: '0.0.1',
-  };
 }

@@ -97,6 +97,37 @@ function makeMetrics(): MetricMap {
   ]);
 }
 
+/**
+ * One observed alert per service.
+ *
+ * The denoising stage cannot run on an empty alert set: both the real denoiser and the
+ * stub below are handed a list, and the real one rejects an empty list outright
+ * (`alertHistory must not be empty`). Tests that expect a denoise RESULT therefore have to
+ * supply alerts, exactly as a caller with a monitoring feed does.
+ */
+const OBSERVED_ALERTS = [
+  {
+    id: 'alert-1',
+    serviceId: 'svc_a',
+    severity: 'warning' as const,
+    timestamp: 1000,
+    metric: 'cpu',
+    value: 0.95,
+    threshold: 0.9,
+    message: 'cpu above threshold',
+  },
+  {
+    id: 'alert-2',
+    serviceId: 'svc_b',
+    severity: 'critical' as const,
+    timestamp: 1000,
+    metric: 'cpu',
+    value: 0.4,
+    threshold: 0.35,
+    message: 'cpu above threshold',
+  },
+];
+
 // ── Tests — RCAPipeline Object Structure ──────────────────
 
 describe('RCAPipeline', () => {
@@ -268,7 +299,7 @@ describe('RCAPipeline', () => {
         enableScaling: false,
         enableWave: false,
       });
-      const result = await pipeline.execute(makeCallGraph(), makeMetrics());
+      const result = await pipeline.execute(makeCallGraph(), makeMetrics(), OBSERVED_ALERTS);
       expect(result.denoiseResult).toBeDefined();
       const stageNames = result.stages.map((s) => s.stage);
       expect(stageNames).toContain('Stosszahlansatz Denoising');
@@ -356,7 +387,7 @@ describe('RCAPipeline', () => {
       };
       container.register(DI_TOKENS.RCA_ENGINE, () => mockEngineWithRootCause);
       const pipeline = new RCAPipeline(container);
-      const result = await pipeline.execute(makeCallGraph(), makeMetrics());
+      const result = await pipeline.execute(makeCallGraph(), makeMetrics(), OBSERVED_ALERTS);
       expect(result.rootCauses).toBeDefined();
       expect(result.denoiseResult).toBeDefined();
       expect(result.scalingResult).toBeDefined();

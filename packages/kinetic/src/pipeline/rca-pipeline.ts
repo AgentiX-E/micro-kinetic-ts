@@ -49,6 +49,7 @@
  */
 
 import {
+  DEFAULT_CUTTING_OPTIONS,
   DI_TOKENS,
   type AlertRecord,
   type BoltzmannGradResult,
@@ -67,6 +68,7 @@ import {
 } from '@agentix-e/micro-kinetic-core';
 
 import { DEFAULTS } from '../di/defaults.js';
+import { deriveAlertsFromAnomalies } from './alert-derivation.js';
 
 // ── Pipeline Result Types ─────────────────────────────────
 
@@ -76,6 +78,14 @@ export interface StageResult {
   readonly stage: string;
   /** Whether the stage completed successfully */
   readonly success: boolean;
+  /**
+   * Whether the stage was skipped because its input was empty.
+   *
+   * A skipped stage is not a failure and not a result: the denoiser rejects an empty alert
+   * set (`alertHistory must not be empty`), so "no alerts" has to be reported as "nothing
+   * was denoised" rather than as a successful denoise over zero alerts.
+   */
+  readonly skipped?: boolean;
   /** Execution time in milliseconds */
   readonly durationMs: number;
   /** Stage-specific result data */
@@ -92,6 +102,16 @@ export interface RCAPipelineResult {
   readonly chronicDetected: boolean;
   /** Denoising result (if Stage 3 ran) */
   readonly denoiseResult?: DenoiseResult;
+  /**
+   * The exact alert set Stage 3 denoised (if it ran).
+   *
+   * Reported so the stage's input is auditable: an empty array says "nothing was
+   * denoised", which is a different statement from "denoising found no coincidental
+   * alerts" and must not be confused with it. When the caller supplies observed alerts
+   * they are echoed here unchanged; otherwise they were derived from the metrics by
+   * {@link deriveAlertsFromAnomalies} and carry an id prefixed `derived:`.
+   */
+  readonly denoiseInputAlerts?: readonly AlertRecord[];
   /** Scaling analysis result (if Stage 4 ran) */
   readonly scalingResult?: BoltzmannGradResult;
   /** Cascade simulation result (if Stage 5 ran) */
@@ -155,9 +175,16 @@ export class RCAPipeline {
    *
    * @param callGraph - Service call graph describing topology
    * @param metrics - Time-series metrics per service
+   * @param alerts - Observed alerts, when the caller has a monitoring feed. Omitted, the
+   *   denoising stage derives its input from the metrics (see {@link deriveAlertsFromAnomalies})
+   *   instead of denoising an empty set.
    * @returns Complete pipeline result with all stage outputs
    */
-  async execute(callGraph: ServiceCallGraph, metrics: MetricMap): Promise<RCAPipelineResult> {
+  async execute(
+    callGraph: ServiceCallGraph,
+    metrics: MetricMap,
+    alerts?: readonly AlertRecord[],
+  ): Promise<RCAPipelineResult> {
     const startTime = Date.now();
     const stages: StageResult[] = [];
 
@@ -184,7 +211,16 @@ export class RCAPipeline {
 
           const windows = await this.runStage(
             'Chronic Cutting (segmenting)',
-            () => cuttingEngine.segment(ts),
+            () =>
+              cuttingEngine.segment(ts, {
+                ...DEFAULT_CUTTING_OPTIONS,
+                // `maxWindows` is a request, not a property of the data: asking for 100 windows
+                // over 6 samples asks for windows shorter than one sampling interval, which the
+                // cutter rejects — rightly, since the request is meaningless. Clamping here
+                // (the layer that knows the actual series length) requests at most one window
+                // per interval instead of failing the stage on every short series.
+                maxWindows: Math.min(DEFAULT_CUTTING_OPTIONS.maxWindows, ts.timestamps.length - 1),
+              }),
             stages,
           );
 
@@ -217,19 +253,32 @@ export class RCAPipeline {
 
     // ── Stage 3: Alert Denoising ─────────────────────────
     let denoiseResult: DenoiseResult | undefined;
+    let denoiseInputAlerts: readonly AlertRecord[] | undefined;
     if (this.config.enableDenoising) {
       const denoiseEngine = this.container.resolve<IDenoiseEngine>(DI_TOKENS.DENOISE_ENGINE);
-      denoiseResult = await this.runStage(
-        'Stosszahlansatz Denoising',
-        async () => {
-          // MOCK: Construct alert records from anomaly signals and graph topology.
-          // In production, alert records come from the monitoring system.
-          const mockAlerts = this.buildMockAlerts(faultGraph, metrics);
-          const coupling = denoiseEngine.computeCouplingSparsity(mockAlerts, callGraph);
-          return denoiseEngine.denoise(mockAlerts, coupling);
-        },
-        stages,
-      );
+      // Observed alerts when the caller has them; otherwise the set derived from the metrics.
+      // Never an empty list standing in for a missing feed: the denoiser's own contract is
+      // `alertHistory must not be empty`, so an empty set is reported as a skipped stage.
+      const inputAlerts = alerts ?? deriveAlertsFromAnomalies(metrics);
+      denoiseInputAlerts = inputAlerts;
+      if (inputAlerts.length === 0) {
+        stages.push({
+          stage: 'Stosszahlansatz Denoising',
+          success: true,
+          skipped: true,
+          durationMs: 0,
+          data: { reason: 'no alerts to denoise', inputAlerts: 0 },
+        });
+      } else {
+        denoiseResult = await this.runStage(
+          'Stosszahlansatz Denoising',
+          async () => {
+            const coupling = denoiseEngine.computeCouplingSparsity(inputAlerts, callGraph);
+            return denoiseEngine.denoise(inputAlerts, coupling);
+          },
+          stages,
+        );
+      }
     }
 
     // ── Stage 4: Scaling Analysis ────────────────────────
@@ -279,6 +328,7 @@ export class RCAPipeline {
       rootCauses,
       chronicDetected,
       denoiseResult,
+      denoiseInputAlerts,
       scalingResult,
       cascadeResult,
       stages,
@@ -315,14 +365,6 @@ export class RCAPipeline {
       });
       throw err;
     }
-  }
-
-  /**
-   * Build mock alert records from fault graph structure.
-   * In production, real alert records would be passed in.
-   */
-  private buildMockAlerts(_faultGraph: unknown, _metrics: MetricMap): AlertRecord[] {
-    return [];
   }
 }
 

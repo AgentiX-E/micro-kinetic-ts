@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Stosszahlansatz-based alert denoising — applying Deng Yu's molecular chaos proof to AIOps alert noise reduction",
+  "description": "Stosszahlansatz-based alert denoising \u2014 applying Deng Yu's molecular chaos proof to AIOps alert noise reduction",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -28,10 +28,6 @@
   },
   "dependencies": {
     "@agentix-e/micro-kinetic-core": "workspace:^",
-    "decimal.js": "^10.4.3",
-    "simple-statistics": "^7.8.3"
-  },
-  "peerDependencies": {
     "decimal.js": "^10.4.3",
     "simple-statistics": "^7.8.3"
   },

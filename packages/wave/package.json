@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Wave kinetic equation-based alert cascade propagation — applying Deng Yu's wave turbulence theory to AIOps alert propagation",
+  "description": "Wave kinetic equation-based alert cascade propagation \u2014 applying Deng Yu's wave turbulence theory to AIOps alert propagation",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -28,9 +28,6 @@
   },
   "dependencies": {
     "@agentix-e/micro-kinetic-core": "workspace:^",
-    "numpy-ts": "^1.4.0"
-  },
-  "peerDependencies": {
     "numpy-ts": "^1.4.0"
   },
   "devDependencies": {

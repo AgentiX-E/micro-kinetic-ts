@@ -114,6 +114,15 @@ export type { PipelineFactoryResult, PipelineScenario } from './pipeline/pipelin
 
 export { createProgram, runCli } from './cli/index.js';
 
+// ── Scenario API (one call per task) ──────────────────────
+
+export { analyze, analyzeDetailed, createKinetic, denoise } from './scenarios.js';
+export type { AnalyzeOptions, Kinetic } from './scenarios.js';
+
+// ── Pipeline internals with observable provenance ─────────
+
+export { DERIVED_ALERT_ID_PREFIX, deriveAlertsFromAnomalies } from './pipeline/alert-derivation.js';
+
 // ── Formatters ────────────────────────────────────────────
 
 export { formatJson } from './cli/formatters/json.js';

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Cutting algorithm for chronic fault detection — segmenting long time windows with inductive convergence proofs",
+  "description": "Cutting algorithm for chronic fault detection \u2014 segmenting long time windows with inductive convergence proofs",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -28,9 +28,6 @@
   },
   "dependencies": {
     "@agentix-e/micro-kinetic-core": "workspace:^",
-    "numpy-ts": "^1.4.0"
-  },
-  "peerDependencies": {
     "numpy-ts": "^1.4.0"
   },
   "devDependencies": {
