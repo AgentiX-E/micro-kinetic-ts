@@ -350,8 +350,8 @@ jobs:
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
-                  1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;
-                  0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;
+                  1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;
+                  0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;
                   *) echo "::error::anomaly_knobs: graphaliases takes 1 or 0, got '${kv#graphaliases=}'"; exit 1 ;;
                 esac ;;
               trend=*) RANKING_ARG+=(--anomaly-trend-weight "${kv#trend=}") ;;
@@ -703,8 +703,8 @@ jobs:
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
-                  1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;
-                  0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;
+                  1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;
+                  0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;
                   *) echo "::error::anomaly_knobs: graphaliases takes 1 or 0, got '${kv#graphaliases=}'"; exit 1 ;;
                 esac ;;
               trend=*) RANKING_ARG+=(--anomaly-trend-weight "${kv#trend=}") ;;
@@ -1070,8 +1070,8 @@ jobs:
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
-                  1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;
-                  0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;
+                  1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;
+                  0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;
                   *) echo "::error::anomaly_knobs: graphaliases takes 1 or 0, got '${kv#graphaliases=}'"; exit 1 ;;
                 esac ;;
               trend=*) RANKING_ARG+=(--anomaly-trend-weight "${kv#trend=}") ;;
@@ -1421,8 +1421,8 @@ jobs:
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
-                  1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;
-                  0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;
+                  1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;
+                  0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;
                   *) echo "::error::anomaly_knobs: graphaliases takes 1 or 0, got '${kv#graphaliases=}'"; exit 1 ;;
                 esac ;;
               trend=*) RANKING_ARG+=(--anomaly-trend-weight "${kv#trend=}") ;;
@@ -1795,8 +1795,8 @@ jobs:
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
-                  1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;
-                  0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;
+                  1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;
+                  0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;
                   *) echo "::error::anomaly_knobs: graphaliases takes 1 or 0, got '${kv#graphaliases=}'"; exit 1 ;;
                 esac ;;
               trend=*) RANKING_ARG+=(--anomaly-trend-weight "${kv#trend=}") ;;
@@ -2138,8 +2138,8 @@ jobs:
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
-                  1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;
-                  0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;
+                  1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;
+                  0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;
                   *) echo "::error::anomaly_knobs: graphaliases takes 1 or 0, got '${kv#graphaliases=}'"; exit 1 ;;
                 esac ;;
               trend=*) RANKING_ARG+=(--anomaly-trend-weight "${kv#trend=}") ;;
@@ -2482,8 +2482,8 @@ jobs:
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
-                  1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;
-                  0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;
+                  1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;
+                  0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;
                   *) echo "::error::anomaly_knobs: graphaliases takes 1 or 0, got '${kv#graphaliases=}'"; exit 1 ;;
                 esac ;;
               trend=*) RANKING_ARG+=(--anomaly-trend-weight "${kv#trend=}") ;;

@@ -62,20 +62,31 @@ describe('the alias knob — one arm, stated per run', () => {
   });
 
   it('accepts both poles and fails on anything else', () => {
-    expect(text).toContain('1) echo "BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV" ;;');
-    expect(text).toContain('0) echo "BENCHMARK_TOPOLOGY_ALIASES=0" >> "$GITHUB_ENV" ;;');
+    expect(text).toContain('1) export BENCHMARK_TOPOLOGY_ALIASES=1 ;;');
+    expect(text).toContain('0) export BENCHMARK_TOPOLOGY_ALIASES=0 ;;');
     const failures = text.split('anomaly_knobs: graphaliases takes 1 or 0').length - 1;
     expect(failures).toBe(KNOB_LOOPS);
   });
 
-  it('writes the graph policy where the GRAPH is built, not where the ranking is', () => {
-    // `RANKING_ARG` is consumed by the runner's argv; the graph is built inside it from the environment. An arm
-    // that pushed `--graph-aliases` here would be a flag the parser does not accept, and the step would fail at
-    // run time rather than here — which is why the shape is asserted, not just the name.
-    expect(text).not.toContain('--graph-aliases');
-    for (const line of text.split('\n')) {
-      if (line.includes('BENCHMARK_TOPOLOGY_ALIASES=')) expect(line).toContain('$GITHUB_ENV');
+  it('exports the policy into the step that BUILDS the graph, because `$GITHUB_ENV` is one step too late', () => {
+    // The first version of this arm wrote `$GITHUB_ENV`, and that is a no-op for the run it is in: `$GITHUB_ENV`
+    // sets variables for SUBSEQUENT steps, and the knob block is parsed by the very step that then invokes the
+    // runner. So the arm was accepted, the run started, and the rule was read as unset — an A/B that measured its
+    // own control and would have reported the rule as worth nothing. `export` reaches the process this step
+    // spawns, which is the only scope that matters.
+    expect(text).not.toContain('BENCHMARK_TOPOLOGY_ALIASES=1" >> "$GITHUB_ENV"');
+    const steps = text.split('\n      - name:');
+    const armed = steps.filter((step) => step.includes('graphaliases=*)'));
+    expect(armed.length).toBe(KNOB_LOOPS);
+    for (const step of armed) {
+      // The arm has to be in the same script as the invocation, or the export is again a statement about a
+      // different process. Asserted as a pair rather than as one string: the invocation is what consumes it.
+      expect(step).toContain('export BENCHMARK_TOPOLOGY_ALIASES=');
+      expect(step).toContain('benchmarks/src/run-rcaeval.ts');
     }
+    // And the arm must not grow a flag the parser does not accept: the switch is read from the environment
+    // inside the graph builder, not from argv.
+    expect(text).not.toContain('--graph-aliases');
   });
 
   it('no longer reads the repository variable, which is what made the A/B unscopable', () => {

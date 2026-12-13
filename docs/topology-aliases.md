@@ -76,7 +76,16 @@ accuracy is **unknown**. So:
 - `BENCHMARK_TOPOLOGY_ALIASES` empty → **off**, which reproduces every cell published before this iteration byte for
   byte (`benchmarks/__tests__/topology-aliases.test.ts` pins the off arm as "every entry edge is `ring-connect`").
 - `BENCHMARK_TOPOLOGY_ALIASES=1` → **on**. The arm is stated as a **knob**, `anomaly_knobs=graphaliases=1`, on every
-  job of `benchmark-rcaeval.yml` that parses the packed block (seven of them, the ones that walk the corpus).
+  job of `benchmark-rcaeval.yml` that parses the packed block (seven of them, the ones that walk the corpus), and it
+  is written with `export` — not to `$GITHUB_ENV`.
+
+That last word is a defect this document has to record, because the first version got it wrong and the wrong
+version ran. `$GITHUB_ENV` sets variables for **subsequent** steps, and the knob block is parsed by the very step
+that then invokes the runner: so the arm was accepted, the run started, and the graph builder read the variable as
+unset. The dispatch would have measured its own control and reported the rule as worth nothing — a published
+falsification of a rule that was never switched on. `export` reaches the process this step spawns, which is the only
+scope that matters, and `topology-alias-knob.test.ts` now asserts the pair: the arm and the invocation must be in
+the same script.
 
 It was a repository variable for exactly one iteration, and the reason it stopped being one is worth recording
 because the mistake is attractive: a variable is _easier_ to set than a knob, and the degraded-mode switch
