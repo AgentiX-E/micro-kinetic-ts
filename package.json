@@ -18,6 +18,7 @@
     "test:integration": "vitest run --config integration-tests/vitest.config.ts",
     "test:all": "pnpm test && pnpm test:integration",
     "coverage": "pnpm -r --filter \"!@agentix-e/micro-kinetic-integration-tests\" --workspace-concurrency=1 run test:coverage",
+    "coverage:domains": "tsx scripts/coverage-domains.ts",
     "typecheck": "nx run-many --target=typecheck --all && tsc -p tsconfig.workspace.json",
     "typecheck:src": "nx run-many --target=typecheck --all",
     "typecheck:workspace": "tsc -p tsconfig.workspace.json",

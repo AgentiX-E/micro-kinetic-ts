@@ -29,15 +29,22 @@ describe('discretizeToBins large-input boundary', () => {
     expect(binned).toBeInstanceOf(Int32Array);
     expect(binned.length).toBe(n);
     // Every index lands in [0, bins-1]; the array is a true discretizer, not a stub.
+    //
+    // The loop COUNTS violations and the assertions run once, because this test time outed at 5 s on a
+    // loaded machine while the subject is O(n) over 130k elements: the cost was `expect` itself, called up
+    // to three times per element (390k matcher invocations). Vitest matchers are not free, so a per-element
+    // assertion made a boundary test cost more than the boundary it guards — and a timeout is a verdict
+    // about the machine rather than about the code, which is the one thing this file must never emit.
     let sawZero = false;
     let sawTop = false;
+    let outOfRange = 0;
     for (let i = 0; i < n; i++) {
       const b = binned[i]!;
-      expect(b).toBeGreaterThanOrEqual(0);
-      expect(b).toBeLessThan(bins);
+      if (b < 0 || b >= bins) outOfRange += 1;
       if (b === 0) sawZero = true;
       if (b === bins - 1) sawTop = true;
     }
+    expect(outOfRange).toBe(0);
     expect(sawZero).toBe(true);
     expect(sawTop).toBe(true);
   });

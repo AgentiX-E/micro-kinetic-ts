@@ -120,6 +120,41 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
 
+  # The per-domain gate, applied to the artifacts the jobs above produced rather than to a fresh run.
+  #
+  # Why a separate job: the thirteen `thresholds` blocks gate each package inside the run that measured it,
+  # which is exactly as strong as the package COUNT. `DESIGN_2026-12-13-single-package.md` schedules one
+  # package with fourteen subpath exports, and this job is the gate that survives that move — it recomputes
+  # the same table from `coverage-final.json` (floor at two decimals, branch PATHS, pooled counts, a zero
+  # denominator FAILS) and refuses any domain under the bar.
+  #
+  # It runs on the real artifacts, not on a second measurement: a gate that re-runs the suites could pass on
+  # a tree the matrix never scored.
+  #
+  # `needs: [test, benchmark-tests]` is deliberate. With only `test`, the `coverage-benchmarks` artifact may
+  # not exist yet and the download would silently produce twelve domains instead of thirteen — a narrower
+  # population reported as the whole one.
+  coverage-domains:
+    needs: [test, benchmark-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Each artifact is uploaded from `packages/<name>/coverage/`, so it arrives flat; `merge-multiple:
+      # false` keeps one directory per artifact (`coverage-core/`, `coverage-benchmarks/`) and the gate's
+      # label fallback strips the `coverage-` prefix, which is why no step has to enumerate packages.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage-artifacts
+          merge-multiple: false
+      - run: pnpm coverage:domains --root coverage-artifacts
+
   benchmark-diff:
     if: github.event_name == 'pull_request'
     # The diff is COMMENTED on the pull request, which is the one write in this workflow and the reason

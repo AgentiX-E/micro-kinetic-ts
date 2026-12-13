@@ -711,3 +711,41 @@ describe('the row that IS the published configuration, and the label that was no
     expect(buildAblationEngineOptions(productionFlags('re2')).signals.traceWeight).toBe(1);
   });
 });
+
+describe('the repetition record is a measurement, not a placeholder', () => {
+  /**
+   * Source-shape, for the reason every block in this file reads the runner instead of importing it:
+   * `main()` runs at import time, so the battery's own arithmetic can only be fenced as text plus the
+   * owner's behaviour.
+   *
+   * The defect this fences was live for the entire life of the field: `reps` was declared "individual
+   * repetitions for stddev" and filled from a local `let repA1 = 0` that **nothing ever incremented**, so
+   * every configuration of every suite recorded `reps: [0, 0, 0]`. It survived because a zero is a
+   * plausible measurement — a run where every case failed looks exactly like it — and because no test read
+   * the field. Two properties are pinned: the accumulator is GONE (so it cannot be forgotten again), and
+   * the replacement folds per-repetition cells through the suite-accuracy owner, which cannot express a
+   * mean without the cases it was taken over.
+   */
+  const RUNNER = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../src/run-ablation.ts'),
+    'utf8',
+  );
+
+  it('holds no hand-rolled per-repetition accumulator', () => {
+    // The declaration is what is fenced, not the word: the docblock in the runner explains what was removed
+    // and names it, and a census that read raw text would forbid its own explanation.
+    expect(RUNNER, 'the dead accumulator must not come back').not.toMatch(/repA1\s*(\+=|=)/);
+  });
+
+  it('folds each repetition from its own cells, through the owner of the fold', () => {
+    expect(RUNNER).toContain('const repCells: AccuracyCell[] = []');
+    expect(RUNNER).toContain('repCells.push({ accuracy: result.avgTop1, cases: cellCases })');
+    expect(RUNNER).toContain('reps.push(caseWeightedMean(repCells))');
+  });
+
+  it('states the unit of the field the artifact carries', () => {
+    // A JSON reader has no header, and `reps` is read beside `publishedA1` — so the field's docblock has to
+    // say which of the two conventions its three numbers are in.
+    expect(RUNNER).toContain('Top-1 of each repetition, case-weighted');
+  });
+});

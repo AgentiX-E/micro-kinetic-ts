@@ -185,7 +185,19 @@ interface AblationResult {
   // Per-fault-type breakdown. The count is named for the unit it holds — see the accumulator's docblock: this
   // map is filled INSIDE the repetition loop, so an entry holds `REPETITIONS x cases`, not `cases`.
   perFaultType: Map<string, { caseReps: number; accuracy: number }>;
-  // Individual repetitions for stddev
+  /**
+   * Top-1 of each repetition, case-weighted, in the study's own convention.
+   *
+   * The unit is the one `aTop1` is reported in, so the three numbers reconcile by eye: their mean is
+   * `aTop1` when every repetition measured the same case population, which is every row of this study.
+   *
+   * This field was the artifact's silent lie until iteration 446. It was declared "individual repetitions
+   * for stddev" and filled from a local `repA1` that the loop **never incremented**, so all three samples
+   * were `0` for every configuration of every suite — 8 legacy rows x 3 suites x 3 reps, plus every
+   * production and weight row, in an artifact whose whole purpose is to be read as measurement. It is now
+   * folded by {@link caseWeightedMean} over per-repetition cells, which is the same owner the four
+   * side-numbers use, so a repetition cannot be recorded without the cases it was measured over.
+   */
   reps: number[];
 }
 
@@ -1656,8 +1668,14 @@ async function main(): Promise<void> {
       const reps: number[] = [];
 
       for (let rep = 0; rep < REPETITIONS; rep++) {
-        let repA1 = 0,
-          repCases = 0;
+        // One cell per fault type MEASURED IN THIS REPETITION. It replaces a local `repA1` accumulator that
+        // was declared, divided by, and never added to: every artifact this study ever wrote recorded
+        // `reps: [0, 0, 0]` for every configuration, in a field whose docblock says "individual repetitions
+        // for stddev". A zero that no measurement produced is the same class of defect as a fabricated
+        // score — the reader cannot tell it from a run where every case failed. Folding cells through the
+        // suite-accuracy owner rather than re-adding numbers here is what makes the recurrence structural:
+        // there is no accumulator left for a future edit to forget.
+        const repCells: AccuracyCell[] = [];
 
         for (const [ft, ftCases] of byFT) {
           if (ftCases.length === 0) continue;
@@ -1697,7 +1715,6 @@ async function main(): Promise<void> {
           const runner = new BenchmarkRunner(container, classifier, traceOpts, calibrator);
 
           const result = await runner.runSuite(suite);
-          repCases += suite.cases.length;
 
           const cellCases = suite.cases.length;
           totalCases += cellCases;
@@ -1710,6 +1727,10 @@ async function main(): Promise<void> {
           // The suite is one fault type by construction, so this IS that cell's accuracy — the same
           // number the case-weighted accumulation above consumes, folded the other way.
           ftSamples.push(result.avgTop1);
+          // The repetition's own cell, in the unit `reps` is read in (cases). Pushed beside `a1Cells` so a
+          // reader can see the two folds are the same measurement over different populations: `a1Cells`
+          // accumulates ACROSS repetitions, `repCells` is reset by the loop header.
+          repCells.push({ accuracy: result.avgTop1, cases: cellCases });
 
           // Per-fault-type
           const existing = perFaultType.get(ft) ?? { caseReps: 0, accuracy: 0 };
@@ -1725,7 +1746,7 @@ async function main(): Promise<void> {
           perFaultType.set(ft, { caseReps: existing.caseReps + ftCases.length, accuracy: ftAcc });
         }
 
-        reps.push(repCases > 0 ? repA1 / repCases : 0);
+        reps.push(caseWeightedMean(repCells));
 
         if (REPETITIONS > 1) {
           const pct = (((rep + 1) / REPETITIONS) * 100).toFixed(0);
