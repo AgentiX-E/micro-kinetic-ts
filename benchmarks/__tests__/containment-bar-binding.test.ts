@@ -123,12 +123,17 @@ describe('an arm that reproduces the shipped walk cannot pass', () => {
     expect(verdict.reason).toContain(String(CORPUS_SHIPPED));
   });
 
-  it('fails the excursion-licence arm on the same corpus', () => {
+  it('fails the excursion-licence arm when it reproduces its OWN baseline', () => {
+    // Iteration 451: this arm's baseline is the record-only rule, not the shipped walk — the engine ships the
+    // licence ON, so on a healthy artifact the arm and the run are the same walk and a bar pinned at the run is
+    // unsatisfiable by construction. The fence survives the change and gets stronger: the arm must exceed the
+    // rule it is a change to, and a walk that reproduces it still fails.
     const verdict = licenseVerdict({
       cases: 1_422,
       replayable: 1_422,
       disagreements: 0,
-      arms: { ...ARTIFACT, licensed: sameAsShipped },
+      marginal: { gains: 0, losses: 0 },
+      arms: { ...ARTIFACT, recordOnly: sameAsShipped, licensed: sameAsShipped },
     });
     expect(verdict.verdict).toBe('fail');
     expect(verdict.reason).toContain(String(CORPUS_SHIPPED));

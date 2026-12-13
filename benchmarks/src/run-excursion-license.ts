@@ -19,7 +19,7 @@
 import { writeFileSync } from 'node:fs';
 
 import { licenseVerdict, readExcursionLicense } from './containment-excursion-license-study.js';
-import { STANDING_CRITERION } from './containment-gate.js';
+import { formatGateCriterion, STANDING_CRITERION } from './containment-gate.js';
 import { readContainmentRows } from './containment-rows.js';
 import { parseVetoArgs } from './containment-veto-report.js';
 import { readPerCaseVerdicts } from './fse26-per-case.js';
@@ -52,12 +52,26 @@ function main(): void {
   console.log(
     `  rows=${reading.cases} replayable=${reading.replayable} scored=${reading.scored} disagreements=${reading.disagreements}`,
   );
+  // The count that decides whether the two licence arms are different walks at all. On a dump the shipped engine
+  // wrote this is `cases`, and a report that did not print it would show a FAIL with no visible cause.
+  console.log(
+    `  run licence ON in ${reading.runsLicensed}/${reading.cases} rows` +
+      (reading.runsLicensed === reading.cases
+        ? ' — `run` and `licensed` are the SAME walk; the counterfactual is `record-only`'
+        : ''),
+  );
   const a = reading.arms;
   console.log(
-    `  fusion   top1=${a.fusion.top1}   shipped top1=${a.shipped.top1} +${a.shipped.gains}/-${a.shipped.losses}`,
+    `  fusion      top1=${a.fusion.top1}   run top1=${a.shipped.top1} +${a.shipped.gains}/-${a.shipped.losses}`,
   );
   console.log(
-    `  licensed top1=${a.licensed.top1} +${a.licensed.gains}/-${a.licensed.losses} (vs fusion)`,
+    `  record-only top1=${a.recordOnly.top1} +${a.recordOnly.gains}/-${a.recordOnly.losses} (vs fusion)`,
+  );
+  console.log(
+    `  licensed    top1=${a.licensed.top1} +${a.licensed.gains}/-${a.licensed.losses} (vs fusion)`,
+  );
+  console.log(
+    `  the switch  +${reading.marginal.gains}/-${reading.marginal.losses} vs record-only — the only movement it owns`,
   );
   console.log(
     `  decisions excursion-licensed=${reading.decisions['excursion-licensed']} inverted=${reading.decisions.inverted} callee-in-band=${reading.decisions['callee-in-band']} no-failed-interface=${reading.decisions['no-failed-interface']}`,
@@ -68,8 +82,13 @@ function main(): void {
 
   const { verdict, reason } = licenseVerdict(reading, STANDING_CRITERION);
   console.log('─'.repeat(72));
+  // The same formatter the other four arms use, handed the record-only arm: the level clause is that arm's top-1,
+  // and the line says which number it printed.
   console.log(
-    `  criterion: gains>=${STANDING_CRITERION.gains} losses<=${STANDING_CRITERION.losses} top1>${STANDING_CRITERION.shippedTop1}`,
+    formatGateCriterion({ arms: { shipped: reading.arms.recordOnly } }, STANDING_CRITERION).replace(
+      'top1>',
+      'top1>record-only ',
+    ),
   );
   console.log(`  excursion-license: ${verdict.toUpperCase()} — ${reason}`);
 

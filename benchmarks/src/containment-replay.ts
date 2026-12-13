@@ -39,7 +39,11 @@ import { gradeByTerm, type TermTransfer } from './containment-term.js';
  *   in `docs/containment-order.md` is read against, and the arm the gate is compared TO.
  * - `ungated` — the excursion rule and nothing else. The arm iteration 293 refused (`+33 / −5`), kept because it
  *   is the control the interface record is priced against.
- * - `shipped` — the excursion rule AND the failed-interface record.
+ * - `shipped` — the excursion rule AND the failed-interface record, at the run's OWN `licenseByExcursion`. A
+ *   replay of an artifact has to walk the configuration the run had, or its top-1 would not reproduce.
+ * - `record-only` — the same rule with the switch forced OFF: the failed-interface record is the only licence.
+ *   This is the arm `excursion-license` is a change to, and the one the engine stopped shipping (iteration 451);
+ *   without it, a dump produced under the licence prices the licence against a copy of itself.
  * - `excursion-license` — the shipped rule with the interface veto replaced by a resolvable callee excursion: a
  *   call that completed is not evidence a LATENCY fault failed to travel over it (Hystrix 200-OK, RESTberus).
  *   The floor still refuses boundary noise first, so only genuine excursions license a pair.
@@ -69,6 +73,7 @@ export type ReplayArm =
   | { readonly kind: 'off' }
   | { readonly kind: 'ungated' }
   | { readonly kind: 'shipped' }
+  | { readonly kind: 'record-only' }
   | { readonly kind: 'excursion-license' }
   | { readonly kind: 'prior'; readonly prior: ContainmentPrior }
   | {
@@ -154,14 +159,19 @@ export function replayCase(row: ContainmentCaseRow, arm: ReplayArm): ReplayedCas
           // is replayed under exactly that floor.
           minCalleeExcursion: row.minCalleeExcursion ?? 0,
           // The excursion-licence switch the RUN had, read from the row and not from today's engine default: a
-          // pre-384 dump was produced under the record-only licence and must replay under it. The arm named
-          // `excursion-license` overrides this to true to price the switch on the same bytes.
+          // pre-384 dump was produced under the record-only licence and must replay under it. The two arms that
+          // price the switch override it in opposite directions, on the same bytes and the same floor.
           licenseByExcursion:
-            arm.kind === 'excursion-license' ? true : (row.licenseByExcursion ?? false),
+            arm.kind === 'excursion-license'
+              ? true
+              : arm.kind === 'record-only'
+                ? false
+                : (row.licenseByExcursion ?? false),
           // The interface record is what the SHIPPED rule requires, and the `surprise` arm varies the measurement
           // rather than the requirement — so it carries the record, and dropping it would price a different rule.
           // `veto` carries it too and reads it at CASE scope: the same map, one word of interpretation.
           ...(arm.kind === 'shipped' ||
+          arm.kind === 'record-only' ||
           arm.kind === 'surprise' ||
           arm.kind === 'veto' ||
           arm.kind === 'excursion-license'

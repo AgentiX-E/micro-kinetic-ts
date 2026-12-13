@@ -176,7 +176,39 @@ describe('readExcursionLicense', () => {
     const reading = readExcursionLicense([row], accepted(['on', ['b']]));
     expect(reading.disagreements).toBe(0);
     expect(reading.arms.shipped.top1).toBe(1);
-    expect(reading.control['excursion-licensed']).toBe(1);
+    expect(reading.decisions['excursion-licensed']).toBe(1);
+    // The control is the record-only walk, so the SAME pair is a refusal there. Two censuses of one pair, which is
+    // the whole of what the licence decides on this shape.
+    expect(reading.control['no-failed-interface']).toBe(1);
+    expect(reading.control['excursion-licensed']).toBe(0);
+  });
+
+  it('keeps the record-only rule as its own arm, because a run with the licence on is not that rule', () => {
+    // Iteration 451. The engine ships `licenseByExcursion = true`, so a healthy dump's own walk ALREADY licenses
+    // the silent pair. The arm this module is named for was therefore compared with a copy of itself: same top-1,
+    // same census, and a verdict that could never pass. `recordOnly` forces the switch off, which is the
+    // configuration the licence has to beat.
+    const built = buildContainmentRow(spec({ datapack: 'on', licenseByExcursion: true }));
+    const row: ContainmentCaseRow = { ...built, shippedTop1: 'b' };
+    const reading = readExcursionLicense([row], accepted(['on', ['b']]));
+    expect(reading.arms.shipped.top1).toBe(1);
+    expect(reading.arms.licensed.top1).toBe(1);
+    expect(reading.arms.recordOnly.top1).toBe(0);
+    expect(reading.arms.recordOnly.gains).toBe(0);
+    expect(reading.control['no-failed-interface']).toBe(1);
+  });
+
+  it('counts the rows whose run had the licence on, so a reader can see the two arms collapse', () => {
+    const off = buildContainmentRow(spec({ datapack: 'off', licenseByExcursion: false }));
+    const on = buildContainmentRow(spec({ datapack: 'on', licenseByExcursion: true }));
+    const reading = readExcursionLicense(
+      [
+        { ...off, shippedTop1: 'a' },
+        { ...on, shippedTop1: 'b' },
+      ],
+      accepted(['off', ['a']], ['on', ['b']]),
+    );
+    expect(reading.runsLicensed).toBe(1);
   });
 });
 
@@ -188,14 +220,53 @@ describe('licenseVerdict', () => {
     replayable: 1,
     scored: 1,
     disagreements: 0,
+    runsLicensed: 0,
+    marginal: { gains: 1, losses: 0 },
     arms: {
       fusion: { top1: 0, gains: 0, losses: 0 },
       shipped: { top1: 0, gains: 0, losses: 0 },
+      recordOnly: { top1: 0, gains: 0, losses: 0 },
       licensed: { top1: 1, gains: 1, losses: 0 },
     },
     decisions: {} as never,
     control: {} as never,
     ...over,
+  });
+
+  it('judges the licensed arm against the record-only rule, not against a run that already had the licence', () => {
+    // The bar's level clause is the arm's own baseline. On a dump produced with the switch on, `shipped` and
+    // `licensed` are the same walk, so a bar read from `shipped` is unsatisfiable by construction — the FAIL this
+    // module printed on the 2026-11-29 artifact. The baseline has to be the rule the switch is a change to.
+    const collapsed = reading({
+      runsLicensed: 1,
+      arms: {
+        fusion: { top1: 0, gains: 0, losses: 0 },
+        shipped: { top1: 1, gains: 1, losses: 0 },
+        recordOnly: { top1: 0, gains: 0, losses: 0 },
+        licensed: { top1: 1, gains: 1, losses: 0 },
+      },
+    });
+    expect(licenseVerdict(collapsed, { gains: 1, losses: 0, shippedTop1: 0 }).verdict).toBe('pass');
+    // And a record-only rule that is already at the level the licence reaches leaves the arm with nothing to add.
+    const equal = reading({
+      arms: {
+        fusion: { top1: 0, gains: 0, losses: 0 },
+        shipped: { top1: 1, gains: 1, losses: 0 },
+        recordOnly: { top1: 1, gains: 1, losses: 0 },
+        licensed: { top1: 1, gains: 1, losses: 0 },
+      },
+    });
+    expect(licenseVerdict(equal, { gains: 1, losses: 0, shippedTop1: 0 }).verdict).toBe('fail');
+  });
+
+  it('refuses a switch that costs a case the record-only rule had right', () => {
+    // Both arms are read against fusion, so a licence that trades two of the record's gains for two of its own
+    // scores the same total. The marginal is the only count that sees the trade, and a switch is not allowed to
+    // make the engine wrong where it was right — the same rule iteration 293 applied to the record itself.
+    const traded = reading({ marginal: { gains: 2, losses: 1 } });
+    const verdict = licenseVerdict(traded, { gains: 1, losses: 0, shippedTop1: 0 });
+    expect(verdict.verdict).toBe('fail');
+    expect(verdict.reason).toContain('costs 1 case(s)');
   });
 
   it('is unmeasured when no row carries a chain', () => {

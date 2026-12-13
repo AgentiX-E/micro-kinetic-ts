@@ -1509,6 +1509,51 @@ describe('licenseByExcursion', () => {
     expect(verdicts[0]!.decision).toBe('record-silent');
   });
 
+  it('makes the interface record a label rather than a condition, because both routes skip the prior', () => {
+    // Iteration 451. With the licence on, a pair whose own edge failed routes to `licensed` and a pair whose edge
+    // was silent routes to `licensedByExcursion`, and both skip the residual below. So on this configuration the
+    // record cannot change the ORDER — it changes only the name the census gives the pair. Measured on the
+    // 2026-11-29 artifact that is why the licence-on walk and the record-free walk both answer 1 192: the record
+    // is inert, and every published number that called itself "the record-only rule" was measured under a switch
+    // that made the record decorative.
+    const excursions = new Map([
+      ['a', 0],
+      ['b', 3],
+    ]);
+    const prior = { threshold: 0, residuals: new Map([[failureEdgeKey('a', 'b'), 0.5]]) };
+    const withRecord = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      failingEdges: new Map([[failureEdgeKey('a', 'b'), { rise: 12, novel: 0 }]]),
+      prior,
+      licenseByExcursion: true,
+    });
+    const withoutRecord = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      failingEdges: new Map(),
+      prior,
+      licenseByExcursion: true,
+    });
+    expect(servicesOf(withRecord.order)).toEqual(['b', 'a']);
+    expect(servicesOf(withoutRecord.order)).toEqual(['b', 'a']);
+    expect(withRecord.verdicts[0]!.decision).toBe('inverted');
+    expect(withoutRecord.verdicts[0]!.decision).toBe('excursion-licensed');
+    // The ablation the same pair needs: with the licence OFF the record is a veto again, and the two walks diverge.
+    const recordOnly = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      failingEdges: new Map(),
+      prior,
+      licenseByExcursion: false,
+    });
+    expect(servicesOf(recordOnly.order)).toEqual(['a', 'b']);
+    expect(recordOnly.verdicts[0]!.decision).toBe('no-failed-interface');
+  });
+
   it('the pruner ships ON, and the ablation turns the record licence back on', () => {
     expect(DEFAULT_LICENSE_BY_EXCURSION).toBe(true);
     // The shipped default licenses the silent case on the callee's own excursion.

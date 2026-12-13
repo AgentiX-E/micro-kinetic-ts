@@ -1833,3 +1833,91 @@ census from one run and scores from another, and the verdict would have no way t
   added cases", and the fix is to bind the floor, not to re-register it.
 - **Not that the other three arms were misjudged.** They failed on losses, which no bar can supply. The repair
   changes what they would have been judged against, not what they concluded.
+
+## 22. The switch that was priced against itself (iteration 451)
+
+`benchmarks/src/run-excursion-license.ts` on the 2026-11-29 artifact, before this iteration:
+
+```
+  rows=1422 replayable=1422 scored=1422 disagreements=0
+  fusion   top1=1171   shipped top1=1192 +21/-0
+  licensed top1=1192 +21/-0 (vs fusion)
+  decisions excursion-licensed=194 inverted=159 callee-in-band=2831 no-failed-interface=0
+  control   excursion-licensed=194 inverted=159 callee-in-band=2831 no-failed-interface=0
+  excursion-license: FAIL — Top@1 1192 does not exceed the shipped 1192
+```
+
+Two arms, one set of numbers, in every column. The arm and its own control were **the same function evaluated
+twice**, and the module spent two iterations reporting that the licence added nothing.
+
+### 22.1 The one word that made it happen
+
+`TreePrunerOptions.licenseByExcursion` documented itself as
+
+```
+Ships at {@link DEFAULT_LICENSE_BY_EXCURSION} = false; the failed-interface record is the licence every
+published number was measured under.
+```
+
+`DEFAULT_LICENSE_BY_EXCURSION` is `true`, and has been since iteration 384. The constant's own docblock says so, a
+unit test asserts it, and the option docblock said the opposite — so the study read the artifact's `shipped` arm
+as _the record-only rule_ because the sentence said the engine was in that configuration. The replay is faithful:
+`shipped` walks the run's own `licenseByExcursion`, which on this dump is `true` in **1 422 of 1 422 rows**. The
+control was therefore the licence, and the arm was the licence.
+
+That is the whole defect, and it is not a coding error: every line did what it said. It is a **documentation**
+error that made a measurement mean something other than what its author wrote, which is why this iteration also
+adds an instrument (`benchmarks/src/default-claims.ts`) that reads all thirty-three
+`{@link DEFAULT_X} = <literal>` sentences in the repository and compares each literal with the constant it names.
+It found two disagreeing docblocks; both are corrected here.
+
+### 22.2 The lemma the collapse follows from
+
+With the licence on, a pair whose own edge failed routes to `licensed` and a pair whose edge was silent routes to
+`licensedByExcursion`, and **both skip the residual**. So the failed-interface record cannot change the order — it
+changes only the name the census gives the pair. Measured on the dump: the licence-on walk and the record-free walk
+both answer 1 192.
+
+| arm                                 | Top@1 | ± vs fusion | census                                    |
+| ----------------------------------- | ----: | ----------: | ----------------------------------------- |
+| fusion (no pass)                    | 1 171 |           — | —                                          |
+| **record-only** (switch forced off) | 1 187 |    +16 / −0 | 0 excursion-licensed, 4 802 no-failed-interface |
+| run = licensed (switch on)          | 1 192 |    +21 / −0 | 194 excursion-licensed, 0 no-failed-interface |
+
+**The switch is worth +5 / −0 over the rule it is a change to.** Six cases change their top-1; five become correct
+and one is wrong either way. That is the number this project can state for the collision-induced containment
+relation — the 邓煜 tool's only non-scoring use — and it is smaller than the `+21` the reports carried, because
+`+21` is the record's movement and the switch's together.
+
+### 22.3 What the study now reads, and the fence it keeps
+
+`ExcursionLicenseReading` carries four arms (`fusion`, `shipped` = the run, `recordOnly`, `licensed`), the count
+`runsLicensed` that makes a collapse visible in the reading rather than in a reader's head, and `marginal` — the
+switch's own case-by-case movement against the record-only rule. The verdict reads its level clause from
+`recordOnly`, and it **fails outright** if `marginal.losses > 0`: a switch that takes a case the record rule
+answered correctly is a regression whatever its total says, which is the same rule iteration 293 applied to the
+record itself.
+
+The `benchmarks/__tests__/containment-bar-binding.test.ts` fence survives and gets stronger. It used to assert
+"an arm that reproduces the shipped walk cannot pass"; for this arm it now asserts "an arm that reproduces **its
+own baseline** cannot pass", because the shipped walk is not this arm's baseline. On this artifact the bar is
+`top1 > 1 187` and the verdict reads `PASS — Top@1 1192 > 1187 at +21 / −0`.
+
+### 22.4 A reading trap worth naming: the gate's census prints a column it cannot fill
+
+`run-containment-gate.ts` prints `gate decisions: … excursion-licensed=0 … no-failed-interface=0`. Those zeros are
+not a measurement of the pass — the gated arm (`prior`) carries **no interface record at all**, so neither the
+record's veto nor the licence can fire on it. The run's own census is where 194 and 4 802 appear. Iteration 450
+read the gate's column as "the switch never fired in 1 422 cases" and wrote that down; the truth is the opposite
+(194 firings). The columns stay, because `ContainmentDecision` is a total record and a missing key is a compile
+error — but the zeros are a property of the arm the census is taken over, and no number in that line can say so.
+
+### 22.5 Three things this does not claim
+
+- **Not that the licence is now proven SOTA-relevant.** +5 on one corpus is a direction and a magnitude, not a
+  ranking. It is the first honest number this arm has had, and it was always available from the same bytes.
+- **Not that the previous FAIL was fabricated.** It was computed correctly from a bar and an arm that happened to
+  be the same walk. A verdict can be arithmetically right and still be about nothing.
+- **Not that every published containment number was wrong.** The numbers are what the engine answered. What was
+  wrong is the sentence describing the configuration they were answered in — and on this corpus that sentence is
+  worth five cases.
