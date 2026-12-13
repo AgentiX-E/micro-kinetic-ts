@@ -31,7 +31,7 @@
  * value that enters a ranking (a fabricated sample would be indistinguishable from measured
  * data). Those are rejected.
  *
- * @module cli/input
+ * @module input
  */
 
 import type {
@@ -45,10 +45,10 @@ import type {
 } from '@agentix-e/micro-kinetic-core';
 
 /** Raised when a CLI input document cannot be adapted into an engine input. */
-export class CliInputError extends Error {
+export class KineticInputError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'CliInputError';
+    this.name = 'KineticInputError';
   }
 }
 
@@ -66,7 +66,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Read a required non-empty string field. */
 function requireNonEmptyString(value: unknown, where: string): string {
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new CliInputError(`${where} must be a non-empty string`);
+    throw new KineticInputError(`${where} must be a non-empty string`);
   }
   return value;
 }
@@ -75,7 +75,7 @@ function requireNonEmptyString(value: unknown, where: string): string {
 function optionalNumber(value: unknown, where: string, fallback: number): number {
   if (value === undefined) return fallback;
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new CliInputError(`${where} must be a finite number`);
+    throw new KineticInputError(`${where} must be a finite number`);
   }
   return value;
 }
@@ -84,7 +84,7 @@ function optionalNumber(value: unknown, where: string, fallback: number): number
 function optionalNonNegative(value: unknown, where: string, fallback: number): number {
   const parsed = optionalNumber(value, where, fallback);
   if (parsed < 0) {
-    throw new CliInputError(`${where} must not be negative, received ${parsed}`);
+    throw new KineticInputError(`${where} must not be negative, received ${parsed}`);
   }
   return parsed;
 }
@@ -93,12 +93,12 @@ function optionalNonNegative(value: unknown, where: string, fallback: number): n
 function optionalLabels(value: unknown, where: string): Readonly<Record<string, string>> {
   if (value === undefined) return {};
   if (!isRecord(value)) {
-    throw new CliInputError(`${where}.labels must be an object of string values`);
+    throw new KineticInputError(`${where}.labels must be an object of string values`);
   }
   const labels: Record<string, string> = {};
   for (const [key, entry] of Object.entries(value)) {
     if (typeof entry !== 'string') {
-      throw new CliInputError(`${where}.labels.${key} must be a string`);
+      throw new KineticInputError(`${where}.labels.${key} must be a string`);
     }
     labels[key] = entry;
   }
@@ -108,7 +108,7 @@ function optionalLabels(value: unknown, where: string): Readonly<Record<string, 
 /** Adapt one node entry (object-map value or array element) into a `ServiceNode`. */
 function adaptNode(raw: unknown, fallbackId: string | undefined, where: string): ServiceNode {
   if (!isRecord(raw)) {
-    throw new CliInputError(`${where} must be an object`);
+    throw new KineticInputError(`${where} must be an object`);
   }
   const id = requireNonEmptyString(raw['id'] ?? fallbackId, `${where}.id`);
   const name = raw['name'] === undefined ? id : requireNonEmptyString(raw['name'], `${where}.name`);
@@ -125,30 +125,30 @@ function collectNodes(raw: unknown): ServiceNode[] {
   if (isRecord(raw)) {
     const entries = Object.entries(raw);
     if (entries.length === 0) {
-      throw new CliInputError('graph.nodes must declare at least one service');
+      throw new KineticInputError('graph.nodes must declare at least one service');
     }
     return entries.map(([id, node]) => adaptNode(node, id, `graph.nodes.${id}`));
   }
   if (Array.isArray(raw)) {
     if (raw.length === 0) {
-      throw new CliInputError('graph.nodes must declare at least one service');
+      throw new KineticInputError('graph.nodes must declare at least one service');
     }
     return raw.map((node, index) => adaptNode(node, undefined, `graph.nodes[${index}]`));
   }
-  throw new CliInputError('graph.nodes must be an object map or an array of nodes');
+  throw new KineticInputError('graph.nodes must be an object map or an array of nodes');
 }
 
 /** Adapt one edge, validating that both endpoints are declared services. */
 function adaptEdge(raw: unknown, index: number, nodes: ReadonlyMap<string, ServiceNode>): CallEdge {
   const where = `graph.edges[${index}]`;
   if (!isRecord(raw)) {
-    throw new CliInputError(`${where} must be an object`);
+    throw new KineticInputError(`${where} must be an object`);
   }
   const from = requireNonEmptyString(raw['from'], `${where}.from`);
   const to = requireNonEmptyString(raw['to'], `${where}.to`);
   for (const endpoint of [from, to]) {
     if (!nodes.has(endpoint)) {
-      throw new CliInputError(
+      throw new KineticInputError(
         `${where} references service "${endpoint}", which graph.nodes does not declare`,
       );
     }
@@ -157,7 +157,7 @@ function adaptEdge(raw: unknown, index: number, nodes: ReadonlyMap<string, Servi
   const rawType = raw['type'] ?? 'REST';
   const type = EDGE_TYPES.find((candidate) => candidate === rawType);
   if (type === undefined) {
-    throw new CliInputError(
+    throw new KineticInputError(
       `${where}.type must be one of ${EDGE_TYPES.join(', ')}, received ${JSON.stringify(rawType)}`,
     );
   }
@@ -177,34 +177,34 @@ function adaptEdge(raw: unknown, index: number, nodes: ReadonlyMap<string, Servi
  *
  * @param raw - Value returned by `JSON.parse`.
  * @returns A graph whose `nodes` is a `Map` keyed by service id.
- * @throws {CliInputError} When the document is not an adaptable graph.
+ * @throws {KineticInputError} When the document is not an adaptable graph.
  */
-export function parseServiceGraph(raw: unknown): ServiceCallGraph {
+export function buildCallGraph(raw: unknown): ServiceCallGraph {
   if (!isRecord(raw)) {
-    throw new CliInputError('graph document must be a JSON object');
+    throw new KineticInputError('graph document must be a JSON object');
   }
   if (raw['nodes'] === undefined) {
-    throw new CliInputError('graph document must declare "nodes"');
+    throw new KineticInputError('graph document must declare "nodes"');
   }
 
   const nodeList = collectNodes(raw['nodes']);
   const nodes = new Map<string, ServiceNode>();
   for (const node of nodeList) {
     if (nodes.has(node.id)) {
-      throw new CliInputError(`graph.nodes declares service "${node.id}" more than once`);
+      throw new KineticInputError(`graph.nodes declares service "${node.id}" more than once`);
     }
     nodes.set(node.id, node);
   }
 
   const rawEdges = raw['edges'] ?? [];
   if (!Array.isArray(rawEdges)) {
-    throw new CliInputError('graph.edges must be an array');
+    throw new KineticInputError('graph.edges must be an array');
   }
   const edges = rawEdges.map((edge, index) => adaptEdge(edge, index, nodes));
 
   const systemLoad = optionalNumber(raw['systemLoad'], 'graph.systemLoad', DEFAULT_SYSTEM_LOAD);
   if (systemLoad < 0 || systemLoad > 1) {
-    throw new CliInputError(`graph.systemLoad must be within [0, 1], received ${systemLoad}`);
+    throw new KineticInputError(`graph.systemLoad must be within [0, 1], received ${systemLoad}`);
   }
 
   return { nodes, edges, systemLoad };
@@ -214,13 +214,13 @@ export function parseServiceGraph(raw: unknown): ServiceCallGraph {
 function readNumericArray(value: unknown, where: string): readonly number[] {
   const isTyped = value instanceof Float64Array;
   if (!Array.isArray(value) && !isTyped) {
-    throw new CliInputError(`${where} must be an array of numbers`);
+    throw new KineticInputError(`${where} must be an array of numbers`);
   }
   const numbers = [...(value as readonly unknown[])];
   for (let index = 0; index < numbers.length; index++) {
     const entry = numbers[index];
     if (typeof entry !== 'number' || !Number.isFinite(entry)) {
-      throw new CliInputError(`${where}[${index}] must be a finite number`);
+      throw new KineticInputError(`${where}[${index}] must be a finite number`);
     }
   }
   return numbers as readonly number[];
@@ -229,20 +229,20 @@ function readNumericArray(value: unknown, where: string): readonly number[] {
 /** Adapt one series, sorting by timestamp and re-ordering values alongside. */
 function adaptSeries(raw: unknown, where: string): TimeSeries {
   if (!isRecord(raw)) {
-    throw new CliInputError(`${where} must be an object`);
+    throw new KineticInputError(`${where} must be an object`);
   }
   const label = requireNonEmptyString(raw['label'], `${where}.label`);
   if (raw['timestamps'] === undefined || raw['values'] === undefined) {
-    throw new CliInputError(`${where} must declare "timestamps" and "values"`);
+    throw new KineticInputError(`${where} must declare "timestamps" and "values"`);
   }
   const timestamps = readNumericArray(raw['timestamps'], `${where}.timestamps`);
   const values = readNumericArray(raw['values'], `${where}.values`);
 
   if (timestamps.length === 0) {
-    throw new CliInputError(`${where} must carry at least one sample`);
+    throw new KineticInputError(`${where} must carry at least one sample`);
   }
   if (timestamps.length !== values.length) {
-    throw new CliInputError(
+    throw new KineticInputError(
       `${where} has ${timestamps.length} timestamps but ${values.length} values; length must match`,
     );
   }
@@ -264,25 +264,25 @@ function adaptSeries(raw: unknown, where: string): TimeSeries {
  *
  * @param raw - Value returned by `JSON.parse`.
  * @returns A map from service id to its time series, values as `Float64Array`.
- * @throws {CliInputError} When the document is not an adaptable metric map.
+ * @throws {KineticInputError} When the document is not an adaptable metric map.
  */
-export function parseMetricMap(raw: unknown): MetricMap {
+export function buildMetricMap(raw: unknown): MetricMap {
   if (!isRecord(raw)) {
-    throw new CliInputError('metrics document must be a JSON object keyed by service id');
+    throw new KineticInputError('metrics document must be a JSON object keyed by service id');
   }
   const entries = Object.entries(raw);
   if (entries.length === 0) {
-    throw new CliInputError('metrics document must declare at least one service');
+    throw new KineticInputError('metrics document must declare at least one service');
   }
 
   const metrics = new Map<string, readonly TimeSeries[]>();
   for (const [serviceId, series] of entries) {
     requireNonEmptyString(serviceId, 'metrics service id');
     if (!Array.isArray(series)) {
-      throw new CliInputError(`metrics.${serviceId} must be an array of series`);
+      throw new KineticInputError(`metrics.${serviceId} must be an array of series`);
     }
     if (series.length === 0) {
-      throw new CliInputError(`metrics.${serviceId} declares no series`);
+      throw new KineticInputError(`metrics.${serviceId} declares no series`);
     }
     metrics.set(
       serviceId,
@@ -330,14 +330,14 @@ const ALERT_SEVERITIES: readonly AlertRecord['severity'][] = ['critical', 'warni
  *
  * @param raw - Value returned by `JSON.parse`.
  * @returns The validated alerts, in document order.
- * @throws {CliInputError} When the document is not an adaptable alert list.
+ * @throws {KineticInputError} When the document is not an adaptable alert list.
  */
-export function parseAlerts(raw: unknown): AlertRecord[] {
+export function buildAlerts(raw: unknown): AlertRecord[] {
   if (!Array.isArray(raw)) {
-    throw new CliInputError('alerts document must be a JSON array of alert records');
+    throw new KineticInputError('alerts document must be a JSON array of alert records');
   }
   if (raw.length === 0) {
-    throw new CliInputError(
+    throw new KineticInputError(
       'alerts document contains no alerts; denoising requires at least one alert record',
     );
   }
@@ -345,11 +345,11 @@ export function parseAlerts(raw: unknown): AlertRecord[] {
   return raw.map((entry, index) => {
     const where = `alerts[${index}]`;
     if (!isRecord(entry)) {
-      throw new CliInputError(`${where} must be an object`);
+      throw new KineticInputError(`${where} must be an object`);
     }
     const severity = ALERT_SEVERITIES.find((candidate) => candidate === entry['severity']);
     if (severity === undefined) {
-      throw new CliInputError(
+      throw new KineticInputError(
         `${where}.severity must be one of ${ALERT_SEVERITIES.join(', ')}, received ${JSON.stringify(entry['severity'])}`,
       );
     }

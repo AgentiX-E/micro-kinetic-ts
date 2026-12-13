@@ -187,7 +187,7 @@ export interface LLMRetryConfig {
 }
 
 /** Default retry configuration. */
-export const DEFAULT_RETRY_CONFIG: LLMRetryConfig = {
+export const DEFAULT_LLM_RETRY_CONFIG: LLMRetryConfig = {
   maxRetries: 3,
   baseDelayMs: 1000,
   maxTotalDelayMs: 30000,

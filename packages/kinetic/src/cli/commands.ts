@@ -27,12 +27,12 @@ import { createPipeline, type PipelineScenario } from '../pipeline/pipeline-fact
 import { RCAPipeline, type RCAPipelineResult } from '../pipeline/rca-pipeline.js';
 
 import {
-  CliInputError,
+  KineticInputError,
+  buildAlerts,
+  buildCallGraph,
+  buildMetricMap,
   graphFromAlerts,
-  parseAlerts,
-  parseMetricMap,
-  parseServiceGraph,
-} from './input.js';
+} from '../input.js';
 
 /** The four pipeline scenarios a caller may select. */
 export const SCENARIOS: readonly PipelineScenario[] = ['acute', 'chronic', 'alert-storm', 'full'];
@@ -51,13 +51,13 @@ export function readJsonDocument(filePath: string): unknown {
   try {
     raw = readFileSync(resolved, 'utf-8');
   } catch {
-    throw new CliInputError(`Cannot read ${resolved}`);
+    throw new KineticInputError(`Cannot read ${resolved}`);
   }
   try {
     return JSON.parse(raw) as unknown;
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    throw new CliInputError(`Invalid JSON in ${resolved}: ${reason}`);
+    throw new KineticInputError(`Invalid JSON in ${resolved}: ${reason}`);
   }
 }
 
@@ -66,12 +66,12 @@ export function readJsonDocument(filePath: string): unknown {
  *
  * @param value - Raw `--scenario` value.
  * @returns The matching scenario.
- * @throws {CliInputError} When the value is not one of {@link SCENARIOS}.
+ * @throws {KineticInputError} When the value is not one of {@link SCENARIOS}.
  */
 export function parseScenario(value: string): PipelineScenario {
   const scenario = SCENARIOS.find((candidate) => candidate === value);
   if (scenario === undefined) {
-    throw new CliInputError(
+    throw new KineticInputError(
       `--scenario must be one of ${SCENARIOS.join(', ')}, received "${value}"`,
     );
   }
@@ -97,11 +97,11 @@ export interface AnalyzeRequest {
  *
  * @param request - Files, scenario and ranking width.
  * @returns The pipeline result.
- * @throws {CliInputError} When a document cannot be read or adapted.
+ * @throws {KineticInputError} When a document cannot be read or adapted.
  */
 export async function analyzeFiles(request: AnalyzeRequest): Promise<RCAPipelineResult> {
-  const graph: ServiceCallGraph = parseServiceGraph(readJsonDocument(request.graphFile));
-  const metrics: MetricMap = parseMetricMap(readJsonDocument(request.metricsFile));
+  const graph: ServiceCallGraph = buildCallGraph(readJsonDocument(request.graphFile));
+  const metrics: MetricMap = buildMetricMap(readJsonDocument(request.metricsFile));
 
   const container = createDefaultContainer();
   const { config } = createPipeline(container, request.scenario);
@@ -119,10 +119,10 @@ export async function analyzeFiles(request: AnalyzeRequest): Promise<RCAPipeline
  *
  * @param alertsFile - Path to the alerts document.
  * @returns The denoising result.
- * @throws {CliInputError} When the document cannot be read, adapted, or is empty.
+ * @throws {KineticInputError} When the document cannot be read, adapted, or is empty.
  */
 export async function denoiseFile(alertsFile: string): Promise<DenoiseResult> {
-  const alerts = parseAlerts(readJsonDocument(alertsFile));
+  const alerts = buildAlerts(readJsonDocument(alertsFile));
   const container = createDefaultContainer();
   const engine = container.resolve<IDenoiseEngine>(DI_TOKENS.DENOISE_ENGINE);
   const coupling = engine.computeCouplingSparsity(alerts, graphFromAlerts(alerts));
@@ -147,12 +147,12 @@ export interface BenchmarkRequest {
  *
  * @param request - Dataset id and directory.
  * @returns The measured run result.
- * @throws {CliInputError} When the dataset is unknown or its directory is unusable.
+ * @throws {KineticInputError} When the dataset is unknown or its directory is unusable.
  */
 export async function benchmarkDataset(request: BenchmarkRequest): Promise<RunResult> {
   const suiteName = RCAEVAL_SUITES[request.datasetId];
   if (suiteName === undefined) {
-    throw new CliInputError(
+    throw new KineticInputError(
       `--dataset "${request.datasetId}" has no wired loader; supported: ${Object.keys(RCAEVAL_SUITES).join(', ')}`,
     );
   }
@@ -165,13 +165,13 @@ export async function benchmarkDataset(request: BenchmarkRequest): Promise<RunRe
     isDirectory = false;
   }
   if (!isDirectory) {
-    throw new CliInputError(`--data-dir ${dataDir} is not a readable directory`);
+    throw new KineticInputError(`--data-dir ${dataDir} is not a readable directory`);
   }
 
   const loader = new RCAEvalLoader();
   const rawSuite = loader.loadSuite(dataDir, suiteName);
   if (rawSuite.cases.length === 0) {
-    throw new CliInputError(`--data-dir ${dataDir} contains no case directories`);
+    throw new KineticInputError(`--data-dir ${dataDir} contains no case directories`);
   }
 
   // No per-system topology overrides: the loader then builds each case's call graph from its

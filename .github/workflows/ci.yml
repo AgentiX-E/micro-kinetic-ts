@@ -134,6 +134,28 @@ jobs:
   # `needs: [test, benchmark-tests]` is deliberate. With only `test`, the `coverage-benchmarks` artifact may
   # not exist yet and the download would silently produce twelve domains instead of thirteen — a narrower
   # population reported as the whole one.
+  # The only job that consumes what a user installs. Every other test resolves `src` through a vitest alias;
+  # this one packs twelve real tarballs, unpacks them into a clean `node_modules`, and runs an ES module, a
+  # CommonJS module, and two TypeScript consumers against them. It exists because the packaging decisions it
+  # covers were all wrong at once and none of them is visible from a green unit-test run: `optimize` shipped
+  # its `coverage/` HTML, no package declared the Node floor its own dependency needs, and `exports.types`
+  # pointed a CommonJS consumer at an ES module declaration (`TS1479`).
+  pack-consumer:
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # `CI=false` because the shared tsup config skips declaration emit under CI to keep the matrix fast;
+      # this job is the one that needs the declarations, because it is the one that reads them.
+      - run: CI=false pnpm build
+      - run: pnpm test:consumer
+
   coverage-domains:
     needs: [test, benchmark-tests]
     runs-on: ubuntu-latest

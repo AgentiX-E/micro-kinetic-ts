@@ -60,7 +60,9 @@ export {
   createEngineWithConfig,
   formatEngineConfigLine,
 } from './integration.js';
-export type { TopologyFaultGraphConfig } from './integration.js';
+// `TopologyFaultGraphConfig` is re-exported from `@agentix-e/micro-kinetic-tree`, which declares it: this
+// package used to carry a second, eight-field copy under the same name, and TypeScript refused the umbrella
+// that exported both (`TS2308`). A re-export here would put the name back in two places for no benefit.
 
 export { ModelStore, loadModel, saveModel } from './persistence.js';
 export type { PersistedModel } from './persistence.js';

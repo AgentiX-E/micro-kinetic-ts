@@ -152,3 +152,87 @@ describe('denoise', () => {
     expect(() => denoise([])).toThrow(/at least one alert/);
   });
 });
+
+describe('analyze refuses an input it cannot read, and says which field', () => {
+  /**
+   * The one-line API is the first thing a new user calls, and until this test it answered a wrong shape with
+   * an error from four modules away: `TypeError: Cannot read properties of undefined (reading 'size')` raised
+   * inside `TreePruner.buildFaultGraph`. The call site is the only place that knows what the caller *meant*,
+   * so it is the only place that can name the defect — `buildCallGraph` (the documented JSON shape) exists
+   * precisely because the engine's own `nodes` is a `ReadonlyMap`, which is not what a JSON document holds.
+   */
+  const graph = readmeGraph();
+  const metrics = readmeMetrics();
+
+  it('names `graph.nodes` when a plain object is passed where a Map is required', async () => {
+    const document = { nodes: { gw: { id: 'gw' } }, edges: [], systemLoad: 0.5 };
+
+    await expect(analyze(document as never, metrics)).rejects.toThrow(
+      /graph\.nodes must be a Map of service id → node/,
+    );
+  });
+
+  it('refuses a graph that is not an object at all, naming what arrived', async () => {
+    await expect(analyze(null as never, metrics)).rejects.toThrow(
+      /graph must be a ServiceCallGraph, received null/,
+    );
+    await expect(analyze([] as never, metrics)).rejects.toThrow(
+      /graph must be a ServiceCallGraph, received an array/,
+    );
+    await expect(analyze('graph' as never, metrics)).rejects.toThrow(/received a string/);
+  });
+
+  it('names `graph.edges` when it is not an array', async () => {
+    const broken = {
+      nodes: graph.nodes,
+      edges: 'gw->db',
+      systemLoad: 0.5,
+    } as unknown as ServiceCallGraph;
+
+    await expect(analyze(broken, metrics)).rejects.toThrow(
+      /graph\.edges must be an array of call edges/,
+    );
+  });
+
+  it('names `metrics` when it is not a Map', async () => {
+    await expect(analyze(graph, { db: [] } as never)).rejects.toThrow(/metrics must be a Map/);
+  });
+
+  it('names an edge that is not an edge, by index', async () => {
+    const broken = { ...graph, edges: ['gw->db'] } as unknown as ServiceCallGraph;
+
+    await expect(analyze(broken, metrics)).rejects.toThrow(
+      /graph\.edges\[0\] must be an object with/,
+    );
+  });
+
+  it('names an edge whose endpoint is not in the node set', async () => {
+    // A dangling edge is the one shape the engines cannot absorb: the pruner walks it to a node that is not
+    // there. Refusing it here names the service; letting it through names a stack frame.
+    const broken = {
+      ...graph,
+      edges: [
+        { from: 'gw', to: 'replica-db', type: 'REST', callRate: 1, p99Latency: 1, errorRate: 0 },
+      ],
+    } as unknown as ServiceCallGraph;
+
+    await expect(analyze(broken, metrics)).rejects.toThrow(
+      /graph\.edges\[0\]\.to names 'replica-db'/,
+    );
+  });
+
+  it('names `systemLoad` when it is missing rather than reading it as zero', async () => {
+    const { systemLoad: _omitted, ...rest } = graph;
+
+    await expect(analyze(rest as never, metrics)).rejects.toThrow(
+      /graph\.systemLoad must be a finite number/,
+    );
+  });
+
+  it('accepts the documented input, unchanged', async () => {
+    const causes = await analyze(graph, metrics, 1);
+
+    expect(causes.length).toBe(1);
+    expect(causes[0]!.serviceId).toBe('db');
+  });
+});

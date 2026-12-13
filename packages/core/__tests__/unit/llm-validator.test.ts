@@ -2,7 +2,7 @@ import {
   buildTopologyPrompt,
   calibrateLLMConfidence,
   computeRetryDelay,
-  DEFAULT_RETRY_CONFIG,
+  DEFAULT_LLM_RETRY_CONFIG,
   validateTopologyResponse,
 } from '@agentix-e/micro-kinetic-core';
 import { describe, expect, it } from 'vitest';
@@ -410,26 +410,26 @@ describe('validateTopologyResponse', () => {
 
 describe('computeRetryDelay', () => {
   it('should return base delay for attempt 0', () => {
-    const delay = computeRetryDelay(0, DEFAULT_RETRY_CONFIG);
+    const delay = computeRetryDelay(0, DEFAULT_LLM_RETRY_CONFIG);
     expect(delay).toBeGreaterThanOrEqual(1000);
     expect(delay).toBeLessThanOrEqual(1100);
   });
 
   it('should double for each attempt', () => {
-    const d0 = computeRetryDelay(0, DEFAULT_RETRY_CONFIG);
-    const d1 = computeRetryDelay(1, DEFAULT_RETRY_CONFIG);
-    const d2 = computeRetryDelay(2, DEFAULT_RETRY_CONFIG);
+    const d0 = computeRetryDelay(0, DEFAULT_LLM_RETRY_CONFIG);
+    const d1 = computeRetryDelay(1, DEFAULT_LLM_RETRY_CONFIG);
+    const d2 = computeRetryDelay(2, DEFAULT_LLM_RETRY_CONFIG);
     expect(d1).toBeGreaterThan(d0);
     expect(d2).toBeGreaterThan(d1);
   });
 
   it('should cap at maxTotalDelayMs', () => {
-    const delay = computeRetryDelay(10, DEFAULT_RETRY_CONFIG);
-    expect(delay).toBeLessThanOrEqual(DEFAULT_RETRY_CONFIG.maxTotalDelayMs);
+    const delay = computeRetryDelay(10, DEFAULT_LLM_RETRY_CONFIG);
+    expect(delay).toBeLessThanOrEqual(DEFAULT_LLM_RETRY_CONFIG.maxTotalDelayMs);
   });
 
   it('should include jitter', () => {
-    const delays = Array.from({ length: 10 }, () => computeRetryDelay(0, DEFAULT_RETRY_CONFIG));
+    const delays = Array.from({ length: 10 }, () => computeRetryDelay(0, DEFAULT_LLM_RETRY_CONFIG));
     const allSame = delays.every((d) => d === delays[0]);
     expect(allSame).toBe(false); // Jitter causes variation
   });

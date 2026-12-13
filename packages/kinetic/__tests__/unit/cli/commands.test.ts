@@ -21,9 +21,9 @@ import {
   denoiseFile,
   parseScenario,
 } from '../../../src/cli/commands.js';
-import { CliInputError } from '../../../src/cli/input.js';
 import { renderAnalyze, renderBenchmark, renderDenoise } from '../../../src/cli/render.js';
 import { resolveCliVersion } from '../../../src/cli/version.js';
+import { KineticInputError } from '../../../src/input.js';
 import type { RCAPipelineResult } from '../../../src/pipeline/rca-pipeline.js';
 
 // ── Fixtures on disk ──────────────────────────────────────
@@ -187,7 +187,7 @@ describe('analyzeFiles', () => {
         scenario: 'acute',
         topK: 3,
       }),
-    ).rejects.toThrow(CliInputError);
+    ).rejects.toThrow(KineticInputError);
   });
 
   it('refuses a missing file', async () => {

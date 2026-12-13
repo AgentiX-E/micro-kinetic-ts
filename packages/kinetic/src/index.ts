@@ -44,6 +44,17 @@ export * from '@agentix-e/micro-kinetic-scaling';
 // Wave (cascade propagation + correlation decay)
 export * from '@agentix-e/micro-kinetic-wave';
 
+// AI (provider-agnostic chat transport, embeddings, LLM routing)
+export * from '@agentix-e/micro-kinetic-ai';
+
+// Optimize (auto-tune: coordinate descent, Gaussian process, evolutionary search)
+export * from '@agentix-e/micro-kinetic-optimize';
+
+// Storage (persistence ports: filesystem, browser, remote)
+export * from '@agentix-e/micro-kinetic-storage-browser';
+export * from '@agentix-e/micro-kinetic-storage-fs';
+export * from '@agentix-e/micro-kinetic-storage-remote';
+
 // ── Fault Classifiers ─────────────────────────────────────
 
 export { LLMFaultClassifier } from './classifiers/llm-classifier.js';
@@ -116,8 +127,24 @@ export { createProgram, runCli } from './cli/index.js';
 
 // ── Scenario API (one call per task) ──────────────────────
 
-export { analyze, analyzeDetailed, createKinetic, denoise } from './scenarios.js';
+export {
+  AnalysisInputError,
+  analyze,
+  analyzeDetailed,
+  createKinetic,
+  denoise,
+} from './scenarios.js';
 export type { AnalyzeOptions, Kinetic } from './scenarios.js';
+
+// ── Input adaptation (JSON documents → engine inputs) ─────
+
+export {
+  KineticInputError,
+  buildAlerts,
+  buildCallGraph,
+  buildMetricMap,
+  graphFromAlerts,
+} from './input.js';
 
 // ── Pipeline internals with observable provenance ─────────
 

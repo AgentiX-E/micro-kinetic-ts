@@ -1,22 +1,35 @@
 {
   "name": "@agentix-e/micro-kinetic-ai",
   "version": "0.1.0",
-  "description": "AI interface contracts and providers for Micro-Kinetic — Embedding, LLM, and Semantic Alignment with zero-dependency TF-IDF fallback",
   "type": "module",
+  "description": "AI interface contracts and providers for Micro-Kinetic — Embedding, LLM, and Semantic Alignment with zero-dependency TF-IDF fallback",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AgentiX-E/micro-kinetic-ts.git",
+    "directory": "packages/ai"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [
-    "dist/",
-    "README.md"
+    "dist"
   ],
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts",
@@ -37,10 +50,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/AgentiX-E/micro-kinetic-ts.git",
-    "directory": "packages/ai"
   }
 }

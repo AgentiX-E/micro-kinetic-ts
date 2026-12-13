@@ -4,14 +4,29 @@
   "private": false,
   "type": "module",
   "description": "FileSystem storage backend for micro-kinetic — Node.js fs/promises",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AgentiX-E/micro-kinetic-ts.git",
+    "directory": "packages/storage-fs"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [

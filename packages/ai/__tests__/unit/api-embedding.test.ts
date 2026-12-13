@@ -18,7 +18,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiEmbeddingConfigInput } from '../../src/providers/api-embedding-config.js';
 import {
-  DEFAULT_RETRY_CONFIG,
+  DEFAULT_EMBEDDING_RETRY_CONFIG,
   resolveApiEmbeddingConfig,
 } from '../../src/providers/api-embedding-config.js';
 import { ApiEmbeddingProvider } from '../../src/providers/api-embedding.js';
@@ -73,7 +73,7 @@ describe('ApiEmbeddingConfig', () => {
     expect(resolved.dimension).toBe(4);
     expect(resolved.format).toBe('openai-compatible');
     expect(resolved.timeoutMs).toBe(30000);
-    expect(resolved.retry).toEqual(DEFAULT_RETRY_CONFIG);
+    expect(resolved.retry).toEqual(DEFAULT_EMBEDDING_RETRY_CONFIG);
     expect(resolved.normalize).toBe(true);
     expect(resolved.maxBatchSize).toBe(32);
   });
@@ -127,7 +127,7 @@ describe('ApiEmbeddingConfig', () => {
       maxBatchSize: undefined,
     });
     expect(resolved.timeoutMs).toBe(30000);
-    expect(resolved.retry).toEqual(DEFAULT_RETRY_CONFIG);
+    expect(resolved.retry).toEqual(DEFAULT_EMBEDDING_RETRY_CONFIG);
     expect(resolved.normalize).toBe(true);
     expect(resolved.maxBatchSize).toBe(32);
   });
@@ -747,16 +747,16 @@ describe('createApiEmbeddingFromEnv', () => {
   });
 });
 
-// ── DEFAULT_RETRY_CONFIG ──────────────────────────────────
+// ── DEFAULT_EMBEDDING_RETRY_CONFIG ──────────────────────────────────
 
-describe('DEFAULT_RETRY_CONFIG', () => {
+describe('DEFAULT_EMBEDDING_RETRY_CONFIG', () => {
   it('should have expected default values', () => {
-    expect(DEFAULT_RETRY_CONFIG.maxAttempts).toBe(3);
-    expect(DEFAULT_RETRY_CONFIG.initialDelayMs).toBe(1000);
-    expect(DEFAULT_RETRY_CONFIG.backoffMultiplier).toBe(2.0);
-    expect(DEFAULT_RETRY_CONFIG.retryableStatuses).toContain(429);
-    expect(DEFAULT_RETRY_CONFIG.retryableStatuses).toContain(502);
-    expect(DEFAULT_RETRY_CONFIG.retryableStatuses).toContain(503);
+    expect(DEFAULT_EMBEDDING_RETRY_CONFIG.maxAttempts).toBe(3);
+    expect(DEFAULT_EMBEDDING_RETRY_CONFIG.initialDelayMs).toBe(1000);
+    expect(DEFAULT_EMBEDDING_RETRY_CONFIG.backoffMultiplier).toBe(2.0);
+    expect(DEFAULT_EMBEDDING_RETRY_CONFIG.retryableStatuses).toContain(429);
+    expect(DEFAULT_EMBEDDING_RETRY_CONFIG.retryableStatuses).toContain(502);
+    expect(DEFAULT_EMBEDDING_RETRY_CONFIG.retryableStatuses).toContain(503);
   });
 
   // Iteration 420. The two central wrappers must treat the same transient statuses as retryable.
@@ -767,7 +767,7 @@ describe('DEFAULT_RETRY_CONFIG', () => {
   it('retries the same transient 4xx/5xx statuses as the central chat wrapper (iteration 420)', () => {
     const chatRetryable = [408, 429, 500, 502, 503, 504];
     for (const status of chatRetryable) {
-      expect(DEFAULT_RETRY_CONFIG.retryableStatuses).toContain(status);
+      expect(DEFAULT_EMBEDDING_RETRY_CONFIG.retryableStatuses).toContain(status);
     }
   });
 
@@ -785,7 +785,7 @@ describe('DEFAULT_RETRY_CONFIG', () => {
         maxAttempts: 3,
         initialDelayMs: 10,
         backoffMultiplier: 2.0,
-        retryableStatuses: DEFAULT_RETRY_CONFIG.retryableStatuses,
+        retryableStatuses: DEFAULT_EMBEDDING_RETRY_CONFIG.retryableStatuses,
       },
     });
     p._setFetch(mockFetch);

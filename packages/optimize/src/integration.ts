@@ -10,7 +10,7 @@
  * packages: only this single file imports from them.
  */
 
-import type { TreePrunerOptions } from '@agentix-e/micro-kinetic-tree';
+import type { TopologyFaultGraphConfig, TreePrunerOptions } from '@agentix-e/micro-kinetic-tree';
 import {
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
@@ -276,25 +276,23 @@ export function createDefaultEngine(): TreePruner {
 }
 
 /**
- * Map RCAConfiguration to TopologyFaultGraphConfig for
- * use in buildTopologyFaultGraph().  The TreePruner's
- * buildFaultGraph() passes this config through.
+ * Extract the topology-level axes this search actually tunes.
+ *
+ * **The return type is the engine's, and that is the repair.** This module used to declare its own
+ * `TopologyFaultGraphConfig` — eight fields under the name of the engine's twenty-seven, the doc comment
+ * claiming it was "for use in buildTopologyFaultGraph()". Nothing composed the two packages, so nothing
+ * disagreed: the copy could drift from the interface it named, and it had. The moment the umbrella exported
+ * both, `tsc` refused the rebuild with `TS2308: Module 'tree' has already exported a member named
+ * 'TopologyFaultGraphConfig'` — the duplicate type was never a naming collision to alias away, it was a
+ * second contract that had quietly stopped meaning the same thing.
+ *
+ * A {@link Partial} is the honest type for what a mapper produces: it names the axes this search moves and
+ * leaves the other nineteen to the engine's own defaults, which is also what `HELD_AT_ENGINE_DEFAULT` below
+ * states for the second constructor argument.
  */
-export interface TopologyFaultGraphConfig {
-  readonly minDataPoints: number;
-  readonly temporalBonus: number;
-  readonly defaultWeight: number;
-  readonly useTemporalCausality: boolean;
-  readonly baselineStrategy: 'auto' | 'q25' | 'sliding-window';
-  readonly correlationMethod: 'pearson' | 'spearman';
-  readonly adaptiveDecay: boolean;
-  readonly usePropagationVelocity: boolean;
-}
-
-/**
- * Extract topology-level config from RCAConfiguration.
- */
-export function configToTopologyConfig(config: RCAConfiguration): TopologyFaultGraphConfig {
+export function configToTopologyConfig(
+  config: RCAConfiguration,
+): Partial<TopologyFaultGraphConfig> {
   return {
     minDataPoints: 3,
     temporalBonus: config.continuous.temporalBonus,

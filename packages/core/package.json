@@ -4,34 +4,79 @@
   "private": false,
   "type": "module",
   "description": "Core contracts, types, DI tokens, and exceptions for AIOps-Kinetic — applying Deng Yu's kinetic theory to AIOps microservice RCA",
+  "keywords": [
+    "aiops",
+    "rca",
+    "root-cause-analysis",
+    "kinetic-theory",
+    "boltzmann-equation",
+    "microservice",
+    "deng-yu",
+    "fields-medal"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AgentiX-E/micro-kinetic-ts.git",
+    "directory": "packages/core"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./types": {
-      "types": "./dist/types/index.d.ts",
-      "import": "./dist/types/index.js",
-      "require": "./dist/types/index.cjs"
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/types/index.js"
+      },
+      "require": {
+        "types": "./dist/types/index.d.cts",
+        "default": "./dist/types/index.cjs"
+      }
     },
     "./interfaces": {
-      "types": "./dist/interfaces/index.d.ts",
-      "import": "./dist/interfaces/index.js",
-      "require": "./dist/interfaces/index.cjs"
+      "import": {
+        "types": "./dist/interfaces/index.d.ts",
+        "default": "./dist/interfaces/index.js"
+      },
+      "require": {
+        "types": "./dist/interfaces/index.d.cts",
+        "default": "./dist/interfaces/index.cjs"
+      }
     },
     "./di": {
-      "types": "./dist/di/index.d.ts",
-      "import": "./dist/di/index.js",
-      "require": "./dist/di/index.cjs"
+      "import": {
+        "types": "./dist/di/index.d.ts",
+        "default": "./dist/di/index.js"
+      },
+      "require": {
+        "types": "./dist/di/index.d.cts",
+        "default": "./dist/di/index.cjs"
+      }
     },
     "./exceptions": {
-      "types": "./dist/exceptions/index.d.ts",
-      "import": "./dist/exceptions/index.js",
-      "require": "./dist/exceptions/index.cjs"
+      "import": {
+        "types": "./dist/exceptions/index.d.ts",
+        "default": "./dist/exceptions/index.js"
+      },
+      "require": {
+        "types": "./dist/exceptions/index.d.cts",
+        "default": "./dist/exceptions/index.cjs"
+      }
     }
   },
   "files": [
@@ -46,17 +91,6 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [
-    "aiops",
-    "rca",
-    "root-cause-analysis",
-    "kinetic-theory",
-    "boltzmann-equation",
-    "microservice",
-    "deng-yu",
-    "fields-medal"
-  ],
-  "license": "MIT",
   "dependencies": {},
   "devDependencies": {
     "tsup": "^8.3.0",

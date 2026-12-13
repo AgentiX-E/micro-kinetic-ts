@@ -121,7 +121,7 @@ export { DEFAULT_CUTTING_OPTIONS } from './types/time-series.js';
 
 // ── LLM Utilities ────────────────────────────────────────
 export {
-  DEFAULT_RETRY_CONFIG,
+  DEFAULT_LLM_RETRY_CONFIG,
   TOPOLOGY_JSON_SCHEMA,
   buildTopologyPrompt,
   calibrateLLMConfidence,

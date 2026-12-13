@@ -3,15 +3,30 @@
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Stosszahlansatz-based alert denoising \u2014 applying Deng Yu's molecular chaos proof to AIOps alert noise reduction",
+  "description": "Stosszahlansatz-based alert denoising — applying Deng Yu's molecular chaos proof to AIOps alert noise reduction",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AgentiX-E/micro-kinetic-ts.git",
+    "directory": "packages/noise"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [
@@ -32,10 +47,8 @@
     "simple-statistics": "^7.8.3"
   },
   "devDependencies": {
-    "@agentix-e/micro-kinetic-core": "workspace:^",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.12"
-  },
-  "license": "MIT"
+  }
 }

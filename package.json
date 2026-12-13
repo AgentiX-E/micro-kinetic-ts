@@ -31,7 +31,8 @@
     "benchmark": "tsx benchmarks/src/run-all.ts",
     "changeset": "changeset",
     "release": "pnpm build && changeset publish",
-    "version": "changeset version"
+    "version": "changeset version",
+    "test:consumer": "pnpm --filter @agentix-e/micro-kinetic test:consumer"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.0",

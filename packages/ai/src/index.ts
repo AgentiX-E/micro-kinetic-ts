@@ -60,7 +60,7 @@ export type {
 export type { EnvEmbeddingConfig } from './providers/env-embedding.js';
 
 export {
-  DEFAULT_RETRY_CONFIG,
+  DEFAULT_EMBEDDING_RETRY_CONFIG,
   resolveApiEmbeddingConfig,
 } from './providers/api-embedding-config.js';
 

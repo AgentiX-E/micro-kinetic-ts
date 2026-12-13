@@ -3,15 +3,30 @@
   "version": "0.1.0",
   "private": false,
   "type": "module",
-  "description": "Cutting algorithm for chronic fault detection \u2014 segmenting long time windows with inductive convergence proofs",
+  "description": "Cutting algorithm for chronic fault detection — segmenting long time windows with inductive convergence proofs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AgentiX-E/micro-kinetic-ts.git",
+    "directory": "packages/cutting"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     }
   },
   "files": [
@@ -31,10 +46,8 @@
     "numpy-ts": "^1.4.0"
   },
   "devDependencies": {
-    "@agentix-e/micro-kinetic-core": "workspace:^",
     "tsup": "^8.3.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.12"
-  },
-  "license": "MIT"
+  }
 }

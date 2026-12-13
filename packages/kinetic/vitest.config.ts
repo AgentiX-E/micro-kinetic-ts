@@ -15,6 +15,16 @@ export default defineConfig({
       '@agentix-e/micro-kinetic-noise': resolve(__dirname, '../noise/src/index.ts'),
       '@agentix-e/micro-kinetic-scaling': resolve(__dirname, '../scaling/src/index.ts'),
       '@agentix-e/micro-kinetic-wave': resolve(__dirname, '../wave/src/index.ts'),
+      '@agentix-e/micro-kinetic-optimize': resolve(__dirname, '../optimize/src/index.ts'),
+      '@agentix-e/micro-kinetic-storage-fs': resolve(__dirname, '../storage-fs/src/index.ts'),
+      '@agentix-e/micro-kinetic-storage-browser': resolve(
+        __dirname,
+        '../storage-browser/src/index.ts',
+      ),
+      '@agentix-e/micro-kinetic-storage-remote': resolve(
+        __dirname,
+        '../storage-remote/src/index.ts',
+      ),
     },
   },
   test: {

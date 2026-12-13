@@ -226,9 +226,21 @@ importers:
       '@agentix-e/micro-kinetic-noise':
         specifier: workspace:^
         version: link:../noise
+      '@agentix-e/micro-kinetic-optimize':
+        specifier: workspace:^
+        version: link:../optimize
       '@agentix-e/micro-kinetic-scaling':
         specifier: workspace:^
         version: link:../scaling
+      '@agentix-e/micro-kinetic-storage-browser':
+        specifier: workspace:^
+        version: link:../storage-browser
+      '@agentix-e/micro-kinetic-storage-fs':
+        specifier: workspace:^
+        version: link:../storage-fs
+      '@agentix-e/micro-kinetic-storage-remote':
+        specifier: workspace:^
+        version: link:../storage-remote
       '@agentix-e/micro-kinetic-tree':
         specifier: workspace:^
         version: link:../tree

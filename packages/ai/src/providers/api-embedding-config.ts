@@ -50,7 +50,7 @@ export interface EmbeddingRetryConfig {
 /**
  * Default retry configuration.
  */
-export const DEFAULT_RETRY_CONFIG: EmbeddingRetryConfig = {
+export const DEFAULT_EMBEDDING_RETRY_CONFIG: EmbeddingRetryConfig = {
   maxAttempts: 3,
   initialDelayMs: 1000,
   backoffMultiplier: 2.0,
@@ -144,7 +144,7 @@ export interface ApiEmbeddingConfig {
  * All other fields have sensible defaults:
  * - format: "openai-compatible"
  * - timeoutMs: 30000
- * - retry: DEFAULT_RETRY_CONFIG
+ * - retry: DEFAULT_EMBEDDING_RETRY_CONFIG
  * - normalize: true
  * - maxBatchSize: 32
  */
@@ -201,7 +201,7 @@ export function resolveApiEmbeddingConfig(input: ApiEmbeddingConfigInput): ApiEm
   return {
     format: 'openai-compatible',
     timeoutMs: 30000,
-    retry: DEFAULT_RETRY_CONFIG,
+    retry: DEFAULT_EMBEDDING_RETRY_CONFIG,
     normalize: true,
     maxBatchSize: 32,
     maxConcurrency: 4,

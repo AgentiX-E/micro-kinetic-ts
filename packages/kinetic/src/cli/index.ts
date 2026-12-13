@@ -42,6 +42,7 @@ import { Command } from 'commander';
 
 import type { AlertRecord } from '@agentix-e/micro-kinetic-core';
 
+import { KineticInputError, buildAlerts } from '../input.js';
 import {
   analyzeFiles,
   benchmarkDataset,
@@ -49,7 +50,6 @@ import {
   parseScenario,
   readJsonDocument,
 } from './commands.js';
-import { CliInputError, parseAlerts } from './input.js';
 import type { OutputFormat } from './render.js';
 import { renderAnalyze, renderBenchmark, renderDenoise } from './render.js';
 import { resolveCliVersion } from './version.js';
@@ -80,14 +80,14 @@ interface BenchmarkOptions extends CommonOptions {
 /** Validate `--output`, defaulting to the table renderer. */
 function parseOutputFormat(value: string): OutputFormat {
   if (value === 'table' || value === 'json') return value;
-  throw new CliInputError(`--output must be "table" or "json", received "${value}"`);
+  throw new KineticInputError(`--output must be "table" or "json", received "${value}"`);
 }
 
 /** Validate `--top-k` as a positive integer. */
 function parseTopK(value: string): number {
   const parsed = Number(value);
   if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new CliInputError(`--top-k must be a positive integer, received "${value}"`);
+    throw new KineticInputError(`--top-k must be a positive integer, received "${value}"`);
   }
   return parsed;
 }
@@ -95,7 +95,7 @@ function parseTopK(value: string): number {
 /** Read an optional alerts document for `analyze`. */
 function readOptionalAlerts(alertsFile: string | undefined): readonly AlertRecord[] | undefined {
   if (alertsFile === undefined) return undefined;
-  return parseAlerts(readJsonDocument(alertsFile));
+  return buildAlerts(readJsonDocument(alertsFile));
 }
 
 // ── Main CLI Setup ────────────────────────────────────────

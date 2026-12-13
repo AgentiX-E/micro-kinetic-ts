@@ -102,3 +102,141 @@ describe('package manifests', () => {
     expect(Object.keys(umbrella?.bin ?? {})).toEqual(['micro-kinetic', 'aiops-kinetic']);
   });
 });
+
+/**
+ * What a consumer receives.
+ *
+ * The tests above keep the WORKSPACE coherent. These keep the PUBLISHED ARTIFACT honest, which is a
+ * different question: npm resolves `files` to decide what a tarball contains, `engines` to decide whether to
+ * warn at install time, and `exports` to decide whether a TypeScript consumer sees types or `any`. Every one
+ * of those was wrong somewhere in this repository, and none of it is visible from a green test run:
+ *
+ * 1. `optimize` declared no `files` at all, so `pnpm pack` shipped its `coverage/` HTML report — 71 entries
+ *    of internal instrumentation in a package a user installs.
+ * 2. No package declared `engines`, while the root (which is `private` and therefore never installed by
+ *    anyone) declared `>=22.19.0`. So the floor that makes `undici@8` usable — the one whose absence showed
+ *    up as two suites that "could not start a worker" — was invisible to the only people it affects.
+ * 3. Only `ai` declared `sideEffects: false`, so eleven packages told every bundler that importing any
+ *    symbol might perform I/O.
+ * 4. Twelve of thirteen packages had no `repository`, so their npm pages had no source link.
+ */
+
+interface PublishableManifest extends Manifest {
+  readonly version?: string;
+  readonly type?: string;
+  readonly description?: string;
+  readonly license?: string;
+  readonly repository?: unknown;
+  readonly engines?: { readonly node?: string };
+  readonly sideEffects?: boolean;
+  readonly files?: readonly string[];
+  readonly main?: string;
+  readonly module?: string;
+  readonly types?: string;
+  readonly exports?: Record<string, unknown>;
+}
+
+function readPublishable(): PublishableManifest[] {
+  const packagesDir = join(REPO_ROOT, 'packages');
+  return readdirSync(packagesDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(packagesDir, entry.name, 'package.json'))
+    .filter((manifestPath) => {
+      try {
+        readFileSync(manifestPath);
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .map((manifestPath) => JSON.parse(readFileSync(manifestPath, 'utf-8')) as PublishableManifest)
+    .filter((manifest) => manifest.private !== true)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const ROOT_MANIFEST = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf-8')) as {
+  engines?: { node?: string };
+};
+
+describe('published manifests', () => {
+  const publishable = readPublishable();
+
+  it('finds every publishable package, and only publishable ones', () => {
+    expect(publishable.length).toBe(12);
+    expect(publishable.map((manifest) => manifest.name)).not.toContain(
+      '@agentix-e/micro-kinetic-causal',
+    );
+  });
+
+  it('ships `dist` and nothing a consumer did not ask for', () => {
+    for (const manifest of publishable) {
+      expect(manifest.files, `${manifest.name} declares no files`).toBeDefined();
+      const unexpected = (manifest.files ?? []).filter(
+        (entry) => !['dist', 'dist/', 'bin', 'bin/', 'README.md'].includes(entry),
+      );
+      // `coverage/` in a tarball is the failure this pins; `src/` is the next most common one.
+      expect(unexpected, `${manifest.name} publishes ${unexpected.join(', ')}`).toEqual([]);
+    }
+  });
+
+  it('declares the runtime floor the code actually needs', () => {
+    const floor = ROOT_MANIFEST.engines?.node;
+
+    expect(floor).toBe('>=22.19.0');
+    for (const manifest of publishable) {
+      // The root is `private`, so its `engines` reaches no consumer. A published package's does.
+      expect(manifest.engines?.node, `${manifest.name} declares no node floor`).toBe(floor);
+    }
+  });
+
+  it('tells bundlers that importing a symbol has no side effect', () => {
+    for (const manifest of publishable) {
+      expect(manifest.sideEffects, `${manifest.name} declares no sideEffects`).toBe(false);
+    }
+  });
+
+  it('carries the metadata a package page needs', () => {
+    for (const manifest of publishable) {
+      expect(manifest.description, `${manifest.name} has no description`).toBeTruthy();
+      expect(manifest.license, `${manifest.name} has no license`).toBe('MIT');
+      expect(manifest.repository, `${manifest.name} has no repository`).toBeTruthy();
+      expect(manifest.type, `${manifest.name} is not an ES module package`).toBe('module');
+    }
+  });
+
+  it('resolves types per module system, and points each at its own declaration file', () => {
+    for (const manifest of publishable) {
+      const exports = manifest.exports ?? {};
+      expect(Object.keys(exports).length, `${manifest.name} exports nothing`).toBeGreaterThan(0);
+
+      for (const [subpath, conditions] of Object.entries(exports)) {
+        const map = conditions as Record<string, { types?: string; default?: string }>;
+        const where = `${manifest.name}${subpath.slice(1)}`;
+
+        for (const mode of ['import', 'require'] as const) {
+          expect(map[mode], `${where} has no "${mode}" condition`).toBeDefined();
+          // Within a condition, `types` must come first: a resolver reads top to bottom, and a `types`
+          // after `default` is a declaration file no consumer ever sees.
+          expect(
+            Object.keys(map[mode]!),
+            `${where} puts types after another ${mode} condition`,
+          ).toEqual(['types', 'default']);
+          // A `.d.ts` beside a `type: module` manifest is an ES module declaration; a CommonJS consumer
+          // resolving it is refused with TS1479 ("cannot be imported with require"). The `.d.cts` is what
+          // makes the `require` half of the package typed, and tsup has always emitted it.
+          const expected = mode === 'import' ? '.d.ts' : '.d.cts';
+          expect(
+            map[mode]!.types!.endsWith(expected),
+            `${where} ${mode} types is not ${expected}`,
+          ).toBe(true);
+        }
+
+        if (subpath === '.') {
+          expect(map.import!.default).toBe(manifest.module);
+          expect(map.require!.default).toBe(manifest.main);
+          expect(map.import!.types).toBe(manifest.types);
+        }
+      }
+    }
+  });
+});

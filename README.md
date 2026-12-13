@@ -27,14 +27,14 @@ Micro-Kinetic 是一个 **13 包 pnpm monorepo**（12 个可发布包 + 1 个内
 
 ## 六个理论映射
 
-| 邓煜的数学工具 | Micro-Kinetic 包 | 工程价值 |
-|:---|:---|:---|
-| **碰撞树 (Collision Tree)** | `@agentix-e/micro-kinetic-tree` | NP-hard 全图 RCA → 树上多项式可解 |
+| 邓煜的数学工具                   | Micro-Kinetic 包                   | 工程价值                              |
+| :------------------------------- | :--------------------------------- | :------------------------------------ |
+| **碰撞树 (Collision Tree)**      | `@agentix-e/micro-kinetic-tree`    | NP-hard 全图 RCA → 树上多项式可解     |
 | **切割算法 (Cutting Algorithm)** | `@agentix-e/micro-kinetic-cutting` | 内存泄漏/连接池耗尽等慢性劣化严格检测 |
-| **Stosszahlansatz** | `@agentix-e/micro-kinetic-noise` | 有数学依据的降噪阈值，非经验魔法常量 |
-| **BBGKY Hierarchy** | `@agentix-e/micro-kinetic-scaling` | 多服务关联分析的复杂度控制 |
-| **Boltzmann-Grad 极限** | `@agentix-e/micro-kinetic-scaling` | 故障概率 P_fault(N) 的渐近估计 |
-| **波动理学方程 (WKE)** | `@agentix-e/micro-kinetic-wave` | 告警传播速度/衰减/预测 |
+| **Stosszahlansatz**              | `@agentix-e/micro-kinetic-noise`   | 有数学依据的降噪阈值，非经验魔法常量  |
+| **BBGKY Hierarchy**              | `@agentix-e/micro-kinetic-scaling` | 多服务关联分析的复杂度控制            |
+| **Boltzmann-Grad 极限**          | `@agentix-e/micro-kinetic-scaling` | 故障概率 P_fault(N) 的渐近估计        |
+| **波动理学方程 (WKE)**           | `@agentix-e/micro-kinetic-wave`    | 告警传播速度/衰减/预测                |
 
 ---
 
@@ -60,17 +60,22 @@ import { analyze } from '@agentix-e/micro-kinetic';
 const rootCauses = await analyze(callGraph, metrics, 3);
 
 for (const r of rootCauses) {
-  console.log(`#${r.rank} ${r.serviceId} — ${r.faultType.category} — ${(r.confidence * 100).toFixed(1)}%`);
+  console.log(
+    `#${r.rank} ${r.serviceId} — ${r.faultType.category} — ${(r.confidence * 100).toFixed(1)}%`,
+  );
 }
 ```
 
 `graph` 与 `metrics` 的形状见下方「5 分钟」示例；`analyze` 默认装配 `full` 场景（碰撞树 + 慢性检测 + 降噪 + 标度 + 波动）。需要降噪使用真实告警、而不是从指标派生告警时，传 `{ alerts }`。
 
+输入形状不对时，报错会点名是哪个字段（`graph.nodes must be a Map…`、`graph.edges[0].to names 'x', which is not in graph.nodes`），不会把栈帧抛在引擎深处。手上有 JSON 文档而不是 Map 时，用 `buildCallGraph(doc)` 与 `buildMetricMap(doc)` 适配——CLI 读文件走的就是同一对函数。
+
 ### 5 分钟：完整控制（DI 容器、场景与引擎）
 
+下面所有符号都来自同一个包名——伞包已经覆盖 `core`/`tree`/`cutting`/`noise`/`scaling`/`wave`/`ai`/`optimize`/`storage-*` 的全部导出，不需要再记第二个包名。
+
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
-import { registerTreeModule } from '@agentix-e/micro-kinetic-tree';
+import { Container, DI_TOKENS, registerTreeModule } from '@agentix-e/micro-kinetic';
 
 // 1. 创建 DI 容器并注册引擎
 const container = new Container();
@@ -96,11 +101,14 @@ const callGraph = {
 // 3. 提供指标数据
 const metrics = new Map();
 const times = [0, 60000, 120000, 180000, 240000, 300000];
-metrics.set('db', [{
-  label: 'cpu', timestamps: times,
-  values: new Float64Array([20, 45, 65, 82, 93, 97]),
-  unit: '%'
-}]);
+metrics.set('db', [
+  {
+    label: 'cpu',
+    timestamps: times,
+    values: new Float64Array([20, 45, 65, 82, 93, 97]),
+    unit: '%',
+  },
+]);
 
 // 4. 运行 RCA
 const engine = container.resolve(DI_TOKENS.RCA_ENGINE);
@@ -169,12 +177,12 @@ CI 矩阵逐包执行，任一项不达标即失败——没有 `continue-on-err
 
 ## 依赖选型
 
-| 依赖 | 用途 | 选择理由 |
-|------|------|---------|
-| `numpy-ts` | 默认数学后端 | 94% NumPy API，1.25× 快于 Python NumPy |
-| `ubique` | WASM 线性代数 | Rust nalgebra，det 快 26× |
-| `decimal.js` | 任意精度计算 | 独立分解误差避免浮点漂移 |
-| `simple-statistics` | 统计分析 | 零依赖纯 JS，全统计方法 |
+| 依赖                | 用途          | 选择理由                               |
+| ------------------- | ------------- | -------------------------------------- |
+| `numpy-ts`          | 默认数学后端  | 94% NumPy API，1.25× 快于 Python NumPy |
+| `ubique`            | WASM 线性代数 | Rust nalgebra，det 快 26×              |
+| `decimal.js`        | 任意精度计算  | 独立分解误差避免浮点漂移               |
+| `simple-statistics` | 统计分析      | 零依赖纯 JS，全统计方法                |
 
 ---
 

@@ -15,12 +15,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  CliInputError,
+  KineticInputError,
+  buildAlerts,
+  buildCallGraph,
+  buildMetricMap,
   graphFromAlerts,
-  parseAlerts,
-  parseMetricMap,
-  parseServiceGraph,
-} from '../../../src/cli/input.js';
+} from '../../src/input.js';
 
 /** Parse a JSON literal the way the CLI does, so the tests cannot rely on live JS values. */
 function fromJson(text: string): unknown {
@@ -50,9 +50,9 @@ const README_METRICS = `{
   ]
 }`;
 
-describe('parseServiceGraph', () => {
+describe('buildCallGraph', () => {
   it('turns the documented JSON object map into a Map keyed by service id', () => {
-    const graph = parseServiceGraph(fromJson(README_GRAPH));
+    const graph = buildCallGraph(fromJson(README_GRAPH));
 
     expect(graph.nodes).toBeInstanceOf(Map);
     expect(graph.nodes.size).toBe(4);
@@ -62,7 +62,7 @@ describe('parseServiceGraph', () => {
   });
 
   it('accepts a node array and keys it by each node id', () => {
-    const graph = parseServiceGraph(
+    const graph = buildCallGraph(
       fromJson(`{ "nodes": [{ "id": "a", "name": "alpha" }, { "id": "b" }], "edges": [] }`),
     );
 
@@ -72,7 +72,7 @@ describe('parseServiceGraph', () => {
   });
 
   it('defaults systemLoad to 0.5, the value every dataset loader uses', () => {
-    const graph = parseServiceGraph(fromJson(`{ "nodes": { "a": {} }, "edges": [] }`));
+    const graph = buildCallGraph(fromJson(`{ "nodes": { "a": {} }, "edges": [] }`));
 
     expect(graph.systemLoad).toBe(0.5);
     expect(graph.nodes.get('a')).toEqual({ id: 'a', name: 'a', namespace: 'default', labels: {} });
@@ -80,7 +80,7 @@ describe('parseServiceGraph', () => {
 
   it('rejects an edge whose endpoint is not a declared node, naming the offender', () => {
     expect(() =>
-      parseServiceGraph(
+      buildCallGraph(
         fromJson(`{ "nodes": { "a": {} }, "edges": [{ "from": "a", "to": "ghost" }] }`),
       ),
     ).toThrow(/ghost/);
@@ -88,17 +88,17 @@ describe('parseServiceGraph', () => {
 
   it('rejects an unknown edge type rather than silently defaulting it', () => {
     expect(() =>
-      parseServiceGraph(
+      buildCallGraph(
         fromJson(
           `{ "nodes": { "a": {}, "b": {} }, "edges": [{ "from": "a", "to": "b", "type": "SMOKE" }] }`,
         ),
       ),
-    ).toThrow(CliInputError);
+    ).toThrow(KineticInputError);
   });
 
   it('rejects a negative or non-finite edge measurement', () => {
     expect(() =>
-      parseServiceGraph(
+      buildCallGraph(
         fromJson(
           `{ "nodes": { "a": {}, "b": {} }, "edges": [{ "from": "a", "to": "b", "callRate": -1 }] }`,
         ),
@@ -107,61 +107,70 @@ describe('parseServiceGraph', () => {
   });
 
   it('rejects an empty node set, because an empty graph cannot localise a fault', () => {
-    expect(() => parseServiceGraph(fromJson(`{ "nodes": {}, "edges": [] }`))).toThrow(
-      CliInputError,
+    expect(() => buildCallGraph(fromJson(`{ "nodes": {}, "edges": [] }`))).toThrow(
+      KineticInputError,
     );
   });
 
   it('rejects a document that is not a graph at all, rather than reading undefined fields', () => {
-    expect(() => parseServiceGraph(fromJson(`[]`))).toThrow(CliInputError);
-    expect(() => parseServiceGraph(fromJson(`null`))).toThrow(CliInputError);
-    expect(() => parseServiceGraph(fromJson(`{ "edges": [] }`))).toThrow(CliInputError);
+    expect(() => buildCallGraph(fromJson(`[]`))).toThrow(KineticInputError);
+    expect(() => buildCallGraph(fromJson(`null`))).toThrow(KineticInputError);
+    expect(() => buildCallGraph(fromJson(`{ "edges": [] }`))).toThrow(KineticInputError);
   });
 
   it('rejects a repeated node id in array form, which would silently drop one node', () => {
     expect(() =>
-      parseServiceGraph(fromJson(`{ "nodes": [{ "id": "a" }, { "id": "a" }], "edges": [] }`)),
+      buildCallGraph(fromJson(`{ "nodes": [{ "id": "a" }, { "id": "a" }], "edges": [] }`)),
     ).toThrow(/more than once/);
   });
 
   it('rejects node entries whose labels are not a string map', () => {
     expect(() =>
-      parseServiceGraph(fromJson(`{ "nodes": { "a": { "labels": { "tier": 1 } } }, "edges": [] }`)),
+      buildCallGraph(fromJson(`{ "nodes": { "a": { "labels": { "tier": 1 } } }, "edges": [] }`)),
     ).toThrow(/labels\.tier must be a string/);
     expect(() =>
-      parseServiceGraph(fromJson(`{ "nodes": { "a": { "labels": [] } }, "edges": [] }`)),
+      buildCallGraph(fromJson(`{ "nodes": { "a": { "labels": [] } }, "edges": [] }`)),
     ).toThrow(/labels must be an object/);
   });
 
   it('rejects a node that is not an object, and an empty node array', () => {
-    expect(() => parseServiceGraph(fromJson(`{ "nodes": { "a": 1 }, "edges": [] }`))).toThrow(
+    expect(() => buildCallGraph(fromJson(`{ "nodes": { "a": 1 }, "edges": [] }`))).toThrow(
       /must be an object/,
     );
-    expect(() => parseServiceGraph(fromJson(`{ "nodes": [], "edges": [] }`))).toThrow(
+    expect(() => buildCallGraph(fromJson(`{ "nodes": [], "edges": [] }`))).toThrow(
       /at least one service/,
     );
   });
 
   it('rejects a node with a blank name, and edges that are not an array', () => {
     expect(() =>
-      parseServiceGraph(fromJson(`{ "nodes": { "a": { "name": "" } }, "edges": [] }`)),
+      buildCallGraph(fromJson(`{ "nodes": { "a": { "name": "" } }, "edges": [] }`)),
     ).toThrow(/name must be a non-empty string/);
-    expect(() => parseServiceGraph(fromJson(`{ "nodes": { "a": {} }, "edges": {} }`))).toThrow(
+    expect(() => buildCallGraph(fromJson(`{ "nodes": { "a": {} }, "edges": {} }`))).toThrow(
       /edges must be an array/,
     );
   });
 
+  it('treats a document with no edges key as a graph with no edges', () => {
+    // `edges` is optional in the documented shape: a single-service incident is a legitimate graph, and the
+    // adapter says so rather than rejecting a document that simply omits the key.
+    const graph = buildCallGraph(fromJson(`{ "nodes": { "a": {} } }`));
+
+    expect(graph.edges).toEqual([]);
+    expect(graph.nodes.size).toBe(1);
+  });
+
   it('rejects a systemLoad outside [0, 1] and a systemLoad that is not a number', () => {
     expect(() =>
-      parseServiceGraph(fromJson(`{ "nodes": { "a": {} }, "edges": [], "systemLoad": 2 }`)),
+      buildCallGraph(fromJson(`{ "nodes": { "a": {} }, "edges": [], "systemLoad": 2 }`)),
     ).toThrow(/within \[0, 1\]/);
     expect(() =>
-      parseServiceGraph(fromJson(`{ "nodes": { "a": {} }, "edges": [], "systemLoad": "high" }`)),
+      buildCallGraph(fromJson(`{ "nodes": { "a": {} }, "edges": [], "systemLoad": "high" }`)),
     ).toThrow(/finite number/);
   });
 
   it('keeps a well-formed label map, since routing and ownership live there', () => {
-    const graph = parseServiceGraph(
+    const graph = buildCallGraph(
       fromJson(
         `{ "nodes": { "a": { "labels": { "tier": "edge", "team": "sre" } } }, "edges": [] }`,
       ),
@@ -171,21 +180,21 @@ describe('parseServiceGraph', () => {
   });
 
   it('rejects nodes declared as something other than a map or an array', () => {
-    expect(() => parseServiceGraph(fromJson(`{ "nodes": "a", "edges": [] }`))).toThrow(
+    expect(() => buildCallGraph(fromJson(`{ "nodes": "a", "edges": [] }`))).toThrow(
       /object map or an array of nodes/,
     );
   });
 
   it('rejects an edge entry that is not an object', () => {
-    expect(() =>
-      parseServiceGraph(fromJson(`{ "nodes": { "a": {} }, "edges": ["a->a"] }`)),
-    ).toThrow(/must be an object/);
+    expect(() => buildCallGraph(fromJson(`{ "nodes": { "a": {} }, "edges": ["a->a"] }`))).toThrow(
+      /must be an object/,
+    );
   });
 });
 
-describe('parseMetricMap', () => {
+describe('buildMetricMap', () => {
   it('turns JSON number arrays into Float64Arrays keyed by service id', () => {
-    const metrics = parseMetricMap(fromJson(README_METRICS));
+    const metrics = buildMetricMap(fromJson(README_METRICS));
 
     expect(metrics).toBeInstanceOf(Map);
     const series = metrics.get('db')?.[0];
@@ -197,7 +206,7 @@ describe('parseMetricMap', () => {
   });
 
   it('sorts an out-of-order series and keeps each timestamp with its own value', () => {
-    const metrics = parseMetricMap(
+    const metrics = buildMetricMap(
       fromJson(`{ "a": [{ "label": "cpu", "timestamps": [2000, 0, 1000], "values": [3, 1, 2] }] }`),
     );
 
@@ -206,60 +215,71 @@ describe('parseMetricMap', () => {
     expect([...(series?.values ?? [])]).toEqual([1, 2, 3]);
   });
 
+  it('breaks a timestamp tie by position, so a repeated instant keeps its own value', () => {
+    // Two samples can share an instant (a scrape that ran twice inside one interval). A comparator that fell
+    // through on equality would leave their order to the engine's sort stability; the index tiebreak makes it
+    // the document's order, which is the only order the file states.
+    const metrics = buildMetricMap(
+      fromJson(`{ "a": [{ "label": "cpu", "timestamps": [1000, 1000, 0], "values": [7, 9, 1] }] }`),
+    );
+
+    expect([...(metrics.get('a')?.[0]?.values ?? [])]).toEqual([1, 7, 9]);
+  });
+
   it('rejects a series whose timestamps and values disagree in length', () => {
     expect(() =>
-      parseMetricMap(
+      buildMetricMap(
         fromJson(`{ "a": [{ "label": "cpu", "timestamps": [0, 1], "values": [1] }] }`),
       ),
     ).toThrow(/length/i);
   });
 
   it('rejects an empty series and an empty service map', () => {
-    expect(() => parseMetricMap(fromJson(`{ "a": [] }`))).toThrow(CliInputError);
-    expect(() => parseMetricMap(fromJson(`{}`))).toThrow(CliInputError);
+    expect(() => buildMetricMap(fromJson(`{ "a": [] }`))).toThrow(KineticInputError);
+    expect(() => buildMetricMap(fromJson(`{}`))).toThrow(KineticInputError);
   });
 
   it('rejects a non-numeric value instead of writing NaN into the analysis', () => {
     expect(() =>
-      parseMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": [0], "values": ["1"] }] }`)),
+      buildMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": [0], "values": ["1"] }] }`)),
     ).toThrow(/values/);
   });
 
   it('rejects a series that is not an object, and one with no samples', () => {
-    expect(() => parseMetricMap(fromJson(`{ "a": [1] }`))).toThrow(/must be an object/);
+    expect(() => buildMetricMap(fromJson(`{ "a": [1] }`))).toThrow(/must be an object/);
     expect(() =>
-      parseMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": [], "values": [] }] }`)),
+      buildMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": [], "values": [] }] }`)),
     ).toThrow(/at least one sample/);
   });
 
   it('rejects a series missing its label or its two required arrays', () => {
     expect(() =>
-      parseMetricMap(fromJson(`{ "a": [{ "timestamps": [0], "values": [1] }] }`)),
+      buildMetricMap(fromJson(`{ "a": [{ "timestamps": [0], "values": [1] }] }`)),
     ).toThrow(/label/);
-    expect(() => parseMetricMap(fromJson(`{ "a": [{ "label": "cpu", "values": [1] }] }`))).toThrow(
+    expect(() => buildMetricMap(fromJson(`{ "a": [{ "label": "cpu", "values": [1] }] }`))).toThrow(
       /timestamps/,
     );
   });
 
   it('rejects a values field that is neither an array nor a Float64Array', () => {
     expect(() =>
-      parseMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": [0], "values": "1" }] }`)),
+      buildMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": [0], "values": "1" }] }`)),
     ).toThrow(/must be an array of numbers/);
   });
 
   it('rejects a metrics document that is an array, which carries no service keys', () => {
-    expect(() => parseMetricMap(fromJson(`[]`))).toThrow(/must be a JSON object/);
+    expect(() => buildMetricMap(fromJson(`[]`))).toThrow(/must be a JSON object/);
   });
 
   it('rejects a service entry that is not an array of series', () => {
-    expect(() => parseMetricMap(fromJson(`{ "a": { "label": "cpu" } }`))).toThrow(
+    expect(() => buildMetricMap(fromJson(`{ "a": { "label": "cpu" } }`))).toThrow(
       /must be an array of series/,
     );
   });
 
   it('rejects a timestamp that is not a finite number', () => {
     expect(() =>
-      parseMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": ["0"], "values": [1] }] }`)),
+      buildMetricMap(fromJson(`{ "a": [{ "label": "cpu", "timestamps": ["0"], "values": [1] }] }`)),
     ).toThrow(/timestamps\[0\]/);
   });
 });
@@ -293,12 +313,12 @@ describe('graphFromAlerts', () => {
   });
 });
 
-describe('parseAlerts', () => {
+describe('buildAlerts', () => {
   const ONE_ALERT = `[{ "id": "a1", "serviceId": "svc-a", "severity": "warning",
     "timestamp": 1000, "metric": "cpu", "value": 95, "threshold": 90, "message": "cpu high" }]`;
 
   it('adapts alert records in document order', () => {
-    const alerts = parseAlerts(fromJson(ONE_ALERT));
+    const alerts = buildAlerts(fromJson(ONE_ALERT));
 
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({
@@ -310,24 +330,24 @@ describe('parseAlerts', () => {
   });
 
   it('rejects an empty alert list, which the denoiser cannot accept', () => {
-    expect(() => parseAlerts(fromJson(`[]`))).toThrow(/contains no alerts/);
+    expect(() => buildAlerts(fromJson(`[]`))).toThrow(/contains no alerts/);
   });
 
   it('rejects an unknown severity instead of coercing it', () => {
     expect(() =>
-      parseAlerts(
+      buildAlerts(
         fromJson(`[{ "id": "a1", "serviceId": "s", "severity": "fatal", "metric": "cpu" }]`),
       ),
     ).toThrow(/severity must be one of/);
   });
 
   it('rejects an entry that is not an object, and a document that is not a list', () => {
-    expect(() => parseAlerts(fromJson(`["a1"]`))).toThrow(CliInputError);
-    expect(() => parseAlerts(fromJson(`{ "id": "a1" }`))).toThrow(CliInputError);
+    expect(() => buildAlerts(fromJson(`["a1"]`))).toThrow(KineticInputError);
+    expect(() => buildAlerts(fromJson(`{ "id": "a1" }`))).toThrow(KineticInputError);
   });
 
   it('defaults the optional numeric fields to zero rather than to NaN', () => {
-    const [alert] = parseAlerts(
+    const [alert] = buildAlerts(
       fromJson(`[{ "id": "a1", "serviceId": "s", "severity": "info", "metric": "cpu" }]`),
     );
 
