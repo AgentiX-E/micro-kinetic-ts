@@ -1412,6 +1412,14 @@ describe('direct edges, not reachability', () => {
   // reads reachability". The source says otherwise for this pass: it reads `edges`, a set of direct `from→to`
   // pairs, and only for ADJACENT positions. These three tests are that correction, in the pass's own vocabulary,
   // so a later reader cannot re-derive the closure story from the document.
+  const calls = (from: string, to: string): CallEdge => ({
+    from,
+    to,
+    type: 'REST',
+    callRate: 100,
+    p99Latency: 10,
+    errorRate: 0.01,
+  });
   const reaches = (
     ranking: readonly string[],
     edges: readonly CallEdge[],
@@ -1422,10 +1430,7 @@ describe('direct edges, not reachability', () => {
     // `a → x → b`. The entry reaches `b` and `b` is three band widths outside while `a` is inside, which is the
     // longest possible list of reasons to invert — and the pass does nothing, because no call runs between the two
     // positions it is comparing. A closure reading would invert here, which is exactly the model this refutes.
-    const twoHops: readonly CallEdge[] = [
-      { from: 'a', to: 'x' },
-      { from: 'x', to: 'b' },
-    ];
+    const twoHops = [calls('a', 'x'), calls('x', 'b')];
     expect(
       reaches(
         ['a', 'b'],
@@ -1440,11 +1445,7 @@ describe('direct edges, not reachability', () => {
 
   it('inverts the same pair once the direct edge is declared, so the refusal above is about the edge', () => {
     // Non-vacuity for the test above: the ONLY difference is one direct edge between the same two positions.
-    const withDirect: readonly CallEdge[] = [
-      { from: 'a', to: 'x' },
-      { from: 'x', to: 'b' },
-      { from: 'a', to: 'b' },
-    ];
+    const withDirect = [calls('a', 'x'), calls('x', 'b'), calls('a', 'b')];
     expect(
       reaches(
         ['a', 'b'],
@@ -1460,10 +1461,7 @@ describe('direct edges, not reachability', () => {
   it('counts only the direction that runs from the upper position to the lower one', () => {
     // `b → x → a` closes the same two nodes and licenses nothing: the rule moves a CALLEE up, so a reversed path
     // is a different claim about which of the two is the cause. Direction is part of the edge, not of the closure.
-    const reversed: readonly CallEdge[] = [
-      { from: 'b', to: 'x' },
-      { from: 'x', to: 'a' },
-    ];
+    const reversed = [calls('b', 'x'), calls('x', 'a')];
     expect(
       reaches(
         ['a', 'b'],
