@@ -194,10 +194,13 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
     let lastError: Error | null = null;
 
     for (let attempt = 0; attempt < retry.maxAttempts; attempt++) {
+      const controller = new AbortController();
+      // The abort timer must stay alive until the body has been fully read, not merely until
+      // fetch() resolves with headers. A stalled body used to wait forever after the timer was
+      // cleared on header arrival, holding an already-billed batch open. chat-completions.ts keeps
+      // the same timer through a finally block; this metered transport matches it. Iteration 443.
+      const timeoutId = setTimeout(() => controller.abort(), this.config.timeoutMs);
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.config.timeoutMs);
-
         const response = await this._fetch(this.config.endpoint, {
           method: 'POST',
           headers: {
@@ -207,8 +210,6 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
           body: JSON.stringify(this.buildRequestBody(texts)),
           signal: controller.signal,
         });
-
-        clearTimeout(timeoutId);
 
         if (this.isRetryableStatus(response.status)) {
           // On last attempt, treat as error
@@ -245,6 +246,16 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
         try {
           return await response.json();
         } catch (parseError) {
+          // An abort while reading the body is a timeout, not a malformed body. The abort timer now
+          // stays alive through body reads, so `response.json()` can reject with AbortError; wrapping
+          // it as "invalid JSON" would mislabel a timeout as a permanent provider fault. Rethrow so
+          // the outer catch maps it to the timeout error (and never bills a retry). Iteration 443.
+          if (
+            parseError instanceof Error &&
+            (parseError as { readonly name?: string }).name === 'AbortError'
+          ) {
+            throw parseError;
+          }
           const detail = parseError instanceof Error ? parseError.message : String(parseError);
           throw new PermanentApiError(
             `Embedding API error ${response.status}: invalid JSON body: ${detail}`,
@@ -266,6 +277,8 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
         }
         const backoffMs = retry.initialDelayMs * Math.pow(retry.backoffMultiplier, attempt);
         await this._sleep(backoffMs);
+      } finally {
+        clearTimeout(timeoutId);
       }
     }
 

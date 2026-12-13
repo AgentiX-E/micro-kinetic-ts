@@ -214,6 +214,23 @@ function mean(values: readonly number[]): number {
 }
 
 /**
+ * Maximum of a numeric array without spreading into Math.max.
+ *
+ * Spreading more than ~125k values into Math.max overflows the V8 argument
+ * stack; production-grade metric series (e.g. a week of 1-second samples)
+ * reach that size. An indexed scan is O(n) and keeps Math.max's empty-array
+ * semantics (-Infinity).
+ */
+function arrayMax(values: readonly number[]): number {
+  if (values.length === 0) return -Infinity;
+  let max = values[0]!;
+  for (let i = 1; i < values.length; i++) {
+    if (values[i]! > max) max = values[i]!;
+  }
+  return max;
+}
+
+/**
  * Compute standard deviation.
  */
 /**
@@ -226,7 +243,7 @@ function hasSpike(
 ): boolean {
   const bl = mean(baselineValues);
   if (bl <= 0) return false;
-  const peak = Math.max(...values);
+  const peak = arrayMax(values);
   return peak / bl >= ratioThreshold;
 }
 
@@ -253,7 +270,7 @@ function matchMetricRequirement(
   if (req.minSlopeAbs !== undefined && Math.abs(slope) < req.minSlopeAbs) return false;
 
   // Value check (peak during fault window)
-  if (req.minValue !== undefined && Math.max(...vals) < req.minValue) return false;
+  if (req.minValue !== undefined && arrayMax(vals) < req.minValue) return false;
 
   // Baseline ratio check
   if (req.minRatioToBaseline !== undefined && baselineTs) {
@@ -594,7 +611,7 @@ function buildMetricSummary(rootServiceMetrics: readonly TimeSeries[]): string {
     const vals = Array.from(ts.values);
     const slope = computeSlope(ts.timestamps, vals);
     const avg = mean(vals);
-    const peak = vals.length > 0 ? Math.max(...vals) : 0;
+    const peak = vals.length > 0 ? arrayMax(vals) : 0;
     const direction = slope > 0.001 ? '↗ rising' : slope < -0.001 ? '↘ falling' : '→ stable';
     lines.push(
       `  ${ts.label}: avg=${avg.toFixed(3)}, peak=${peak.toFixed(3)}, slope=${slope.toFixed(4)}/s ${direction}`,

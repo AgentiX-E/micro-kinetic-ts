@@ -35,6 +35,32 @@ import { DEFAULT_STOSS_PARAMS, invariant, invariantNonEmpty } from '@agentix-e/m
 import { StatisticsProvider } from '../math/statistics-provider.js';
 
 /**
+ * Discretize a numeric series into bin indices.
+ *
+ * Extracted to module scope so the argument-stack boundary can be tested directly and cheaply.
+ * Uses an indexed extrema scan, not `Math.min/Max(...data)`: spreading more than ~125k typed-array
+ * entries into Math.min/Max overflows the V8 argument stack. An empty array yields a -Infinity min
+ * and +Infinity max (matching Math.min/Math.max), so the range guard keeps the result well-formed.
+ */
+export function discretizeToBins(data: Float64Array, bins: number): Int32Array {
+  let min = data.length > 0 ? data[0]! : Infinity;
+  let max = data.length > 0 ? data[0]! : -Infinity;
+  for (let i = 1; i < data.length; i++) {
+    const value = data[i]!;
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  const range = max - min || 1;
+
+  const result = new Int32Array(data.length);
+  for (let i = 0; i < data.length; i++) {
+    const idx = Math.min(bins - 1, Math.floor(((data[i]! - min) / range) * bins));
+    result[i] = idx;
+  }
+  return result;
+}
+
+/**
  * Independence Checker — tests Stosszahlansatz independence.
  *
  * Implements IIndependenceChecker.testIndependence() using
@@ -162,8 +188,8 @@ export class IndependenceChecker {
     if (n < 2) return 0;
 
     const bins = Math.max(4, Math.floor(Math.sqrt(n)));
-    const aBins = this.discretizeToBins(a, bins);
-    const bBins = this.discretizeToBins(b, bins);
+    const aBins = discretizeToBins(a, bins);
+    const bBins = discretizeToBins(b, bins);
 
     // Compute marginal and joint histograms
     const histA = Array.from({ length: bins }, () => 0);
@@ -213,25 +239,5 @@ export class IndependenceChecker {
     if (alert.threshold <= 0) return 0;
     const ratio = alert.value / alert.threshold;
     return Math.min(1, Math.max(0, ratio));
-  }
-
-  /**
-   * Discretize a Float64Array into bin indices.
-   *
-   * @param data - Input array
-   * @param bins - Number of bins
-   * @returns Bin index for each element
-   */
-  private discretizeToBins(data: Float64Array, bins: number): Int32Array {
-    const min = Math.min(...data);
-    const max = Math.max(...data);
-    const range = max - min || 1;
-
-    const result = new Int32Array(data.length);
-    for (let i = 0; i < data.length; i++) {
-      const idx = Math.min(bins - 1, Math.floor(((data[i]! - min) / range) * bins));
-      result[i] = idx;
-    }
-    return result;
   }
 }
