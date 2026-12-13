@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildPassLedger,
+  controlOrder,
   corpusCellOf,
   formatPassLedger,
   scoreOrder,
@@ -22,18 +23,43 @@ function at(id: string, score: number): { id: string; score: number } {
   return { id, score };
 }
 
+/**
+ * A candidate carrying the triples the control needs.
+ *
+ * `base` and `prior` are stated as the two contributions rather than as a total, because the whole point of the
+ * control is that the two are separable: the prior is what the pin silences, and the base is what it re-orders.
+ */
+function withTerms(
+  id: string,
+  base: number,
+  prior = 0,
+): {
+  id: string;
+  score: number;
+  terms: ReadonlyArray<readonly [string, number | null, number | null]>;
+} {
+  return {
+    id,
+    score: base + prior,
+    terms: [
+      ['selfAnomalyLog1p', 1, base],
+      ['labelPrior', 0.1, prior / 0.1],
+    ],
+  };
+}
+
 /** A dump row with exactly one acceptable answer unless the test says otherwise. */
 function row(
   datapack: string,
   accepted: readonly string[],
-  candidates: ReadonlyArray<{ id: string; score: number }>,
+  candidates: PassLedgerInput['candidates'],
 ): PassLedgerInput {
   return { datapack, accepted, candidates };
 }
 
 const ONE_CELL = (): string => 'C';
 
-describe('scoreOrder — the engine without the passes', () => {
+describe('scoreOrder — the proxy, for a dump without terms', () => {
   it('sorts by descending score', () => {
     expect(scoreOrder([at('a', 1), at('b', 3), at('c', 2)])).toEqual([1, 2, 0]);
   });
@@ -48,6 +74,56 @@ describe('scoreOrder — the engine without the passes', () => {
     const order = scoreOrder([at('a', -1), at('b', 7.5), at('c', 0)]);
     expect([...order].sort((x, y) => x - y)).toEqual([0, 1, 2]);
   });
+
+  it('keeps a null score at the floor rather than dropping the candidate', () => {
+    // A producer that left `score` null (an older dump, a diagnostic arm) still has a published order, and the
+    // proxy must be a permutation of it: dropping the row would silently shrink the population.
+    const order = scoreOrder([{ id: 'a', score: null }, at('b', 1)]);
+    expect(order).toEqual([1, 0]);
+  });
+});
+
+describe('scoreOrder — the tie-break the row reports', () => {
+  it('breaks a tie by the recorded index, so two null scores keep their order', () => {
+    const order = scoreOrder([
+      { id: 'a', score: null },
+      { id: 'b', score: null },
+    ]);
+    expect(order).toEqual([0, 1]);
+  });
+});
+
+describe('controlOrder — the reconstruction first, the proxy only as a fallback', () => {
+  it('reads the reconstruction when every candidate carries terms', () => {
+    // `b` out-scores `a` (2.0 against 1.0) and is published SECOND, which is the pin: `a` leads the order the
+    // prior would have produced had it been silent. The control must reproduce the PUBLISHED order here, not the
+    // score order, or every such case is filed as a pass loss — the defect iteration 456 measured at 56 cases on
+    // RCAEval.
+    const control = controlOrder([withTerms('a', 1), withTerms('b', 0.5, 1.5)]);
+    expect(control).toEqual({ order: [0, 1], proxy: false, jurisdictionMoves: true });
+  });
+
+  it('falls back to the proxy when the dump carries no terms, and says so', () => {
+    const control = controlOrder([at('a', 1), at('b', 2)]);
+    expect(control).toEqual({ order: [1, 0], proxy: true, jurisdictionMoves: false });
+  });
+
+  it('falls back rather than guessing when the terms do not reproduce the score', () => {
+    const control = controlOrder([
+      { id: 'a', score: 9, terms: [['selfAnomalyLog1p', 1, 1]] as const },
+      { id: 'b', score: 2, terms: [['selfAnomalyLog1p', 1, 2]] as const },
+    ]);
+    expect(control).toMatchObject({ proxy: true, order: [0, 1] });
+  });
+
+  it('is a permutation of the published array, so no index can escape it', () => {
+    const control = controlOrder([
+      withTerms('a', 0.5, 1.5),
+      withTerms('b', 1),
+      withTerms('c', 0.2),
+    ]);
+    expect([...control.order].sort((x, y) => x - y)).toEqual([0, 1, 2]);
+  });
 });
 
 describe('buildPassLedger — the four-way split', () => {
@@ -57,7 +133,7 @@ describe('buildPassLedger — the four-way split', () => {
       cell: 'C',
       total: 1,
       published: 1,
-      scoreSorted: 1,
+      controlled: 1,
       both: 1,
       gained: 0,
       lost: 0,
@@ -68,7 +144,7 @@ describe('buildPassLedger — the four-way split', () => {
   it('reports a case only the PUBLISHED order answers as what the passes gave', () => {
     // The pass moved `a` to the head although `b` out-scores it: this is the case the passes exist for.
     const [ledger] = buildPassLedger([row('x1', ['a'], [at('a', 1), at('b', 2)])], ONE_CELL);
-    expect(ledger).toMatchObject({ published: 1, scoreSorted: 0, gained: 1, lost: 0 });
+    expect(ledger).toMatchObject({ published: 1, controlled: 0, gained: 1, lost: 0 });
   });
 
   it('reports a case only the RE-SORTED order answers as what the passes cost', () => {
@@ -77,7 +153,31 @@ describe('buildPassLedger — the four-way split', () => {
     // state it in that direction: a case where the published head merely scores higher is a case the re-sort
     // cannot change, which is `neither`, not a cost.
     const [ledger] = buildPassLedger([row('x1', ['a'], [at('b', 1), at('a', 2)])], ONE_CELL);
-    expect(ledger).toMatchObject({ published: 0, scoreSorted: 1, gained: 0, lost: 1 });
+    expect(ledger).toMatchObject({ published: 0, controlled: 1, gained: 0, lost: 1 });
+  });
+
+  it('counts a row read against the proxy, so an upper bound says so on its face', () => {
+    // Without terms the control is one transform away from the engine. The count is the reader's only warning.
+    const [ledger] = buildPassLedger([row('x1', ['a'], [at('a', 2), at('b', 1)])], ONE_CELL);
+    expect(ledger).toMatchObject({ proxied: 1, jurisdictionMoves: 0 });
+  });
+
+  it('files a pin case as `neither` rather than as a pass cost, because the control reproduces the pin', () => {
+    // The truth is the candidate the pin DEMOTED. Under the proxy it reads as a pass loss (−1); under the
+    // reconstruction the control never had it first either, so the miss belongs to the term vector.
+    const [ledger] = buildPassLedger(
+      [row('x1', ['b'], [withTerms('a', 1), withTerms('b', 0.5, 1.5)])],
+      ONE_CELL,
+    );
+    expect(ledger).toMatchObject({
+      published: 0,
+      controlled: 0,
+      gained: 0,
+      lost: 0,
+      neither: 1,
+      proxied: 0,
+      jurisdictionMoves: 1,
+    });
   });
 
   it('reports a case neither reading answers as `neither`, which no pass is blamed for', () => {
@@ -88,7 +188,7 @@ describe('buildPassLedger — the four-way split', () => {
       [row('x1', ['c'], [at('a', 2), at('b', 1), at('c', 0)])],
       ONE_CELL,
     );
-    expect(ledger).toMatchObject({ neither: 1, gained: 0, lost: 0, published: 0, scoreSorted: 0 });
+    expect(ledger).toMatchObject({ neither: 1, gained: 0, lost: 0, published: 0, controlled: 0 });
   });
 
   it('accepts any of several acceptable answers, as the FSE`26 dump requires', () => {
@@ -109,7 +209,7 @@ describe('buildPassLedger — the four-way split', () => {
       total: 2,
       unjudged: 1,
       published: 1,
-      scoreSorted: 1,
+      controlled: 1,
       neither: 0,
     });
   });
@@ -130,7 +230,7 @@ describe('buildPassLedger — the four-way split', () => {
     // show a gain or a cost — and that is exactly why the count is reported: a row with a non-zero `tiedHeads` has
     // nothing for the two middle columns to measure.
     const [ledger] = buildPassLedger([row('x1', ['b'], [at('a', 1), at('b', 1)])], ONE_CELL);
-    expect(ledger).toMatchObject({ tiedHeads: 1, published: 0, scoreSorted: 0, neither: 1 });
+    expect(ledger).toMatchObject({ tiedHeads: 1, published: 0, controlled: 0, neither: 1 });
   });
 
   it('does not call a single-candidate case a tie', () => {
@@ -138,6 +238,25 @@ describe('buildPassLedger — the four-way split', () => {
     // unconditionally would be an out-of-bounds read dressed as a measurement.
     const [ledger] = buildPassLedger([row('x1', ['a'], [at('a', 1)])], ONE_CELL);
     expect(ledger).toMatchObject({ tiedHeads: 0, published: 1 });
+  });
+
+  it('counts a tie between two candidates whose scores are both absent', () => {
+    // Two null scores are a tie at the floor, not an error: the row is unreadable for the same reason two equal
+    // numbers are, and the count has to say so.
+    const [ledger] = buildPassLedger(
+      [
+        row(
+          'x1',
+          ['a'],
+          [
+            { id: 'a', score: null },
+            { id: 'b', score: null },
+          ],
+        ),
+      ],
+      ONE_CELL,
+    );
+    expect(ledger).toMatchObject({ tiedHeads: 1, published: 1, controlled: 1, proxied: 1 });
   });
 
   it('orders rows by net gain, widest first', () => {
@@ -183,8 +302,11 @@ describe('formatPassLedger — the report a reader reproduces', () => {
     expect(lines[0]).toContain('gave');
     expect(lines[0]).toContain('cost');
     expect(lines[0]).toContain('net');
-    // One cell, two cases, one correct under each reading and none under both.
-    expect(lines[1]).toMatch(/^C\s+2\s+1\s+1\s+0\s+1\s+1\s+\+0/);
+    // One cell, two cases, one correct under each reading and none under both. The two right-hand columns are the
+    // jurisdiction footprint and the proxy count: both zero here, because every fixture is read against the proxy
+    // and no score pair is tied.
+    expect(lines[1]).toMatch(/^C\s+2\s+1\s+1\s+0\s+1\s+1\s+\+0\s+0\s+2\s+0\s+0\s+0/);
+    expect(lines[0]).toContain('jur');
     expect(lines.at(-1)).toContain('— total');
     expect(lines.at(-1)).toContain('+0');
   });

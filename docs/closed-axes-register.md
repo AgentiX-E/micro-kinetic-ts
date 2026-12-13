@@ -12223,3 +12223,73 @@ so an assembly defect would have to sit in the dump's capture rather than in the
 
 **Named and NOT opened here:** the residual is not evidence about the alias, the topology, or TrainTicket. It is a
 defect in how a dump's baseline is read, which affects the ledger on every corpus.
+
+## §398 Iteration 456 — the residual was two jurisdictions, and the ledger's `−23` was its own control
+
+§397 left one thing open: 31 of `RE1`'s 375 cases published an order their own printed scores did not explain,
+while neither pass could act. It pre-registered two localisations (a masked term rendered as counted; a defect in
+the capture) and named a falsifier — a case whose printed `score` equals the sum of its printed terms *and* whose
+order that sum does not explain. That case exists in 31 rows, so the mask was already excluded by §397's own
+arithmetic, and the capture was excluded by reading `BenchmarkRunner`. What was left was not a defect at all.
+
+**The engine publishes `pin(stratify(score))`.** Two order transforms that touch no score:
+
+1. `orderWithEmissionJurisdiction` — the emission term may permute the candidates it MEASURED and may not speak about
+   a candidate it could not measure, so the measured ones keep the slots the base order (`score − emission`) gave to
+   measured candidates and permute only among themselves;
+2. `pinHeadFirst` — the label prior's `tail` jurisdiction clamps the head of the order the prior would have produced
+   had it been SILENT to position 1. `Top@1` invariance under the prior is a construction, not a hope, and the
+   construction is a reordering of the published list.
+
+**The arithmetic of the recorded counterexample.** `re1ob_checkoutservice_loss_3` publishes `paymentservice` at
+−0.322 first and `checkoutservice` at +0.208 second. Their scores without the prior are **+0.407** and **+0.384** —
+`paymentservice = 0.1533 (selfAnomaly) + 0.0037 (stability) + 0.25 (dualFamily)`, `checkoutservice = 0.3802 +
+0.0037` — so the silent order's head is `paymentservice`, and the pin puts it there. The margin is 0.023, the
+published margin is 0.53, and both are the same fact: the prior's own contribution is what made the SCORE order
+disagree with the order the prior was not allowed to decide.
+
+**Rebuilt from the dump, with the engine's own functions.** `benchmarks/src/order-reconstruction.ts` reads each
+candidate's triples, rebuilds both transforms (importing `orderWithEmissionJurisdiction` and `pinHeadFirst` rather
+than re-implementing them), and refuses three shapes: no terms, a null score, and a `Σ weight × slope` that does not
+reproduce the published score. `run-order-reconciliation.ts` runs it over the six recorded dumps:
+
+| arm | cases | terms explain | pass moved | refused | jurisdiction moves |
+| --- | --- | --- | --- | --- | --- |
+| `RE1` anchored | 375 | **375** | 0 | 0 | 26 |
+| `RE1` boundary-free | 375 | **375** | 0 | 0 | 43 |
+| `RE2` anchored | 270 | **270** | 0 | 0 | 14 |
+| `RE2` boundary-free | 270 | **270** | 0 | 0 | 25 |
+| `RE3` anchored | 90 | **90** | 0 | 0 | 14 |
+| `RE3` boundary-free | 90 | **90** | 0 | 0 | 29 |
+
+**1 470 of 1 470**, residual exactly zero, nothing refused. On the same instrument the two FSE'26 arms answer
+`1029 / 1422` and `1068 / 1422` explained with `393` and `354` pass-moved — so the reconstruction is not a control
+that "explains everything by ignoring the passes": where the passes do act, it disagrees with the published order
+by construction.
+
+**What that does to the ledger.** `pass-ledger.ts` now takes its control from the reconstruction, and prints the
+proxy count and the jurisdiction footprint on every row. Corrected readings, same artifacts:
+
+| population | published | control | gave | cost | net | jurisdiction |
+| --- | --- | --- | --- | --- | --- | --- |
+| RCAEval, anchored, 735 | 666 | 666 | 0 | 0 | **0** | 54 |
+| RCAEval, boundary-free, 735 | 617 | 617 | 0 | 0 | **0** | 94 |
+| FSE'26 arm B, 1 422 | 1 184 | 1 073 | 129 | 18 | **+111** | 133 |
+| FSE'26 arm C, 1 422 | 1 176 | 1 073 | 120 | 17 | **+103** | 76 |
+
+The `−23` this repository had been quoting on RCAEval was 54 cases of `sort(score)` disagreeing with two
+jurisdictions the run had ON; both passes moved **zero** cases there, which is what "no traces and no band" means
+operationally. On FSE'26 the same correction moves the passes' value UP, from +71 to +111/+103, because the proxy had
+been paying the passes for cases the jurisdictions decided. The control is byte-identical across arms B and C
+(1 073) while the published counts differ by 8: a control is a property of the term vector, and this one behaves like
+one.
+
+**Withdrawn, with its premise.** §397 and `docs/pass-ledger.md` §4 pre-registered an edge-provenance restriction for
+the pass, on the strength of a `cost` column. The column is gone — the cost is zero — so the experiment is withdrawn
+rather than re-aimed. The graph facts it rested on stay on the record as facts (263 of 735 RCAEval cases carry ≥40 %
+nodes the topology does not name, `ringConnect` fabricates the missing edges): they describe the graph the pass
+WOULD read once `RE1` has a band.
+
+**Named and NOT opened here.** The reconstruction says nothing about whether `pin(stratify(score))` is the right
+function; it says what it is. Two questions follow and stay open: the flow's `18 / 17` losses on FSE'26 need a
+mechanism, and `docs/arm-diff.md` §6's band for `RE1` is still unbuilt — the next dispatch is still a band.

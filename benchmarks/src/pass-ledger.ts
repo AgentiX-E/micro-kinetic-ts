@@ -4,26 +4,31 @@
  * ## The question
  *
  * The engine's answer is not the arg-max of the scores. Two passes — `containmentOrder` and the failure flow —
- * permute a finished list of adjacent candidates, reading instruments no term scores, so a candidate can be
- * published above one that out-scores it (`benchmarks/src/terms-dump.ts` records the rule; the dump's array order
- * is the answer and its `score` field is not the order).
+ * permute a finished list, reading instruments no term scores, so a candidate can be published above one that
+ * out-scores it (`benchmarks/src/terms-dump.ts` records the rule; the dump's array order is the answer and its
+ * `score` field is not the order).
  *
  * That makes every published reading a JOINT claim: the terms plus the passes. When the joint number moves, the
  * two cannot be told apart — which is why the passes need their own ledger, and why the ledger is cheap: a dump
- * carries every candidate's `score`, so re-sorting it reproduces the engine WITHOUT the passes, and subtracting
- * the two answers prices them on the repository's own artifact rather than on a new run.
+ * carries every candidate's terms as well as its score, so the order the TERMS produce can be rebuilt without a
+ * second run, and subtracting the two answers prices the passes on the repository's own artifact.
  *
- * The method is not new — `terms-dump.ts` already states the warning it implies for a weight screen — but it had
- * been applied to one corpus. It is a property of the DUMP, so it applies to any dump of the same shape, and the
- * second corpus disagrees with the first:
+ * ## The control, and the correction that produced it
  *
- * | corpus | published | score-sorted | gained by the passes | lost to them | net |
- * | --- | --- | --- | --- | --- | --- |
- * | FSE'26, 1 422 cases | 1 157 | 1 086 | 91 | 20 | **+71** |
- * | RCAEval, 735 cases | 666 | 689 | 7 | 30 | **−23** |
+ * The first version of this module called `sort(score)` "the engine without the passes". Iteration 456 refuted
+ * that on the corpus: `RE1` publishes `paymentservice` at −0.322 above `checkoutservice` at +0.208 on
+ * `re1ob_checkoutservice_loss_3`, while neither pass can act (no traces, no band). The order is
+ * `pin(stratify(score))` — the emission term's jurisdiction and the label prior's `tail` pin, both of which move
+ * candidates without touching a score — and `order-reconstruction.ts` rebuilds it from the dump's triples with
+ * the engine's own two functions, exactly, on **1 470 of 1 470** recorded RCAEval cases.
  *
- * The RCAEval half is negative in **every** system (OnlineBoutique −5, SockShop −5, TrainTicket −13), so it is
- * not one cell's accident.
+ * So the control here is that reconstruction whenever the dump carries terms for every candidate, and the score
+ * order only as a PROXY when it does not. The two are counted apart (`proxied`, `jurisdictionMoves`) because a
+ * row read against the proxy is a row whose control is not the engine: on RCAEval the proxy disagrees with the
+ * reconstruction at the head on 56 of 735 cases, and every one of those would otherwise be filed as a pass effect.
+ * With the reconstruction the passes' contribution on that corpus is **0 given / 0 cost**: the published order
+ * and the terms' order are the same order on all 735 cases, so neither pass moved a single case there, and the
+ * `−23` this module previously reported was the proxy's disagreement with two jurisdictions the run had ON.
  *
  * ## What this module refuses to say
  *
@@ -35,13 +40,16 @@
  *
  * ## Why ties are counted rather than broken
  *
- * Re-sorting is only well defined if the head is not tied. A tie at the top would make `scoreSorted` a statement
- * about this module's tie-break (recorded order) rather than about the engine, so the count is reported beside
- * every row: a cell whose `tiedHeads` is not zero is a cell whose ledger cannot be read. Both recorded corpora
- * answer zero, which is why the table above is stated as a measurement.
+ * Re-sorting is only well defined if the head is not tied. A tie at the top would make the control a statement
+ * about this module's tie-break rather than about the engine, so the count is reported beside every row: a cell
+ * whose `tiedHeads` is not zero is a cell whose ledger cannot be read. Both recorded corpora answer zero, which is
+ * why the table above is stated as a measurement.
  *
  * @module benchmarks/pass-ledger
  */
+
+import { reconstructOrder } from './order-reconstruction.js';
+import type { TermDumpTriple } from './terms-dump.js';
 
 /** One row of a term dump, as far as this instrument reads it. */
 export interface PassLedgerInput {
@@ -49,8 +57,17 @@ export interface PassLedgerInput {
   readonly datapack: string;
   /** Every acceptable answer. FSE'26 carries two on 254 of its 1 422 cases; RCAEval carries exactly one. */
   readonly accepted: readonly string[];
-  /** The published ranking. Element 0 IS the engine's answer; `score` does not determine the order. */
-  readonly candidates: ReadonlyArray<{ readonly id: string; readonly score: number }>;
+  /**
+   * The published ranking. Element 0 IS the engine's answer; `score` does not determine the order.
+   *
+   * `terms` is what makes the control exact: without it the ledger can only re-sort, which is the engine minus
+   * its two jurisdictions as well as minus its passes. A dump written by `terms-dump.ts` always carries it.
+   */
+  readonly candidates: ReadonlyArray<{
+    readonly id: string;
+    readonly score: number | null;
+    readonly terms?: readonly TermDumpTriple[] | undefined;
+  }>;
 }
 
 /** One cell's ledger: what the passes gained, what they cost, and whether the reconstruction was well defined. */
@@ -59,16 +76,30 @@ export interface PassLedgerRow {
   readonly total: number;
   /** Cases the published order answers correctly. */
   readonly published: number;
-  /** Cases the score-sorted order answers correctly — the engine without the passes. */
-  readonly scoreSorted: number;
+  /** Cases the CONTROL order answers correctly — the engine without the passes. */
+  readonly controlled: number;
   /** Correct under both readings. */
   readonly both: number;
   /** Correct only as published: what the passes GAVE this cell. */
   readonly gained: number;
-  /** Correct only when re-sorted: what the passes COST this cell. */
+  /** Correct only under the control: what the passes COST this cell. */
   readonly lost: number;
   /** Wrong under both readings: the term vector's own misses, which no pass can be blamed for. */
   readonly neither: number;
+  /**
+   * Cases whose control was the score-order PROXY rather than the reconstruction.
+   *
+   * A dump without terms cannot have its jurisdictions rebuilt, so its control is one transform away from the
+   * engine. A non-zero count is the reader's warning that the row's `gained`/`lost` are upper bounds.
+   */
+  readonly proxied: number;
+  /**
+   * Cases where the proxy's head differs from the reconstruction's.
+   *
+   * This is the footprint of the two jurisdictions — and, on a run whose passes are inert, exactly the number of
+   * cases a score-sorted reading would misreport as pass effects. It is printed on every row for that reason.
+   */
+  readonly jurisdictionMoves: number;
   /** Cases whose top two scores are equal, so the re-sort is ambiguous and this cell's row cannot be read. */
   readonly tiedHeads: number;
   /**
@@ -85,11 +116,54 @@ export interface PassLedgerRow {
 }
 
 /**
- * The order a dump would have if the passes had not run.
+ * The order a dump would have if the passes had not run, as indices into the published array.
  *
- * Descending score, ties broken by the RECORDED index so the sort is stable and reproducible. A stable tie-break
- * is a choice, not a measurement, which is why {@link PassLedgerRow.tiedHeads} exists: it counts the cases where
- * that choice could have mattered.
+ * The reconstruction is asked first, because it is the only reading that reproduces the engine: it rebuilds the
+ * two jurisdictions from the triples with the engine's own functions. A row whose dump carries no terms — or whose
+ * terms do not sum to its scores — falls back to the score order, which is the engine minus the passes AND minus
+ * both jurisdictions. A caller can tell the two apart from {@link ControlOrder.proxy}.
+ *
+ * Descending score, ties broken by the RECORDED index so the proxy is stable and reproducible. A stable tie-break
+ * is a choice, not a measurement, which is why {@link PassLedgerRow.tiedHeads} exists.
+ *
+ * @param candidates - The published ranking.
+ * @returns Indices into `candidates`, best first, and whether they came from the proxy.
+ */
+export interface ControlOrder {
+  readonly order: readonly number[];
+  /** Whether the control is the score-order proxy rather than the reconstruction. */
+  readonly proxy: boolean;
+  /** Whether the proxy's head differs from the reconstruction's — only knowable when one was built. */
+  readonly jurisdictionMoves: boolean;
+}
+
+/**
+ * The control order for one case.
+ *
+ * @param candidates - The published ranking.
+ * @returns The control, and what kind of control it is.
+ */
+export function controlOrder(candidates: PassLedgerInput['candidates']): ControlOrder {
+  const reconstruction = reconstructOrder(
+    candidates.map((candidate) => ({
+      id: candidate.id,
+      score: candidate.score,
+      terms: candidate.terms,
+    })),
+  );
+  const proxy = scoreOrder(candidates);
+  if (!reconstruction.ok) return { order: proxy, proxy: true, jurisdictionMoves: false };
+  const index = new Map(candidates.map((candidate, position) => [candidate.id, position]));
+  return {
+    order: reconstruction.value.order.map((id) => index.get(id)!),
+    proxy: false,
+    jurisdictionMoves: reconstruction.value.jurisdictionMoves,
+  };
+}
+
+/**
+ * The score order — the proxy, kept exported because it is the only control available for a dump without terms
+ * and because a report over such a dump must be able to say which reading it used.
  *
  * @param candidates - The published ranking.
  * @returns Indices into `candidates`, best first.
@@ -97,7 +171,7 @@ export interface PassLedgerRow {
 export function scoreOrder(candidates: PassLedgerInput['candidates']): number[] {
   return candidates
     .map((candidate, index) => ({ candidate, index }))
-    .sort((a, b) => b.candidate.score - a.candidate.score || a.index - b.index)
+    .sort((a, b) => (b.candidate.score ?? 0) - (a.candidate.score ?? 0) || a.index - b.index)
     .map((entry) => entry.index);
 }
 
@@ -108,7 +182,10 @@ export function scoreOrder(candidates: PassLedgerInput['candidates']): number[] 
  * @param accepted - Every acceptable answer.
  * @returns Whether the head is one of them.
  */
-function answers(candidates: PassLedgerInput['candidates'], accepted: readonly string[]): boolean {
+function answers(
+  candidates: ReadonlyArray<{ readonly id: string }>,
+  accepted: readonly string[],
+): boolean {
   const head = candidates[0];
   return head !== undefined && accepted.includes(head.id);
 }
@@ -134,11 +211,13 @@ export function buildPassLedger(
       cell,
       total: 0,
       published: 0,
-      scoreSorted: 0,
+      controlled: 0,
       both: 0,
       gained: 0,
       lost: 0,
       neither: 0,
+      proxied: 0,
+      jurisdictionMoves: 0,
       tiedHeads: 0,
       truthAbsent: 0,
       unjudged: 0,
@@ -162,24 +241,27 @@ export function buildPassLedger(
       continue;
     }
 
-    const order = scoreOrder(row.candidates);
-    const sorted = order.map((index) => row.candidates[index]!);
+    const control = controlOrder(row.candidates);
+    const controlled = control.order.map((index) => row.candidates[index]!);
     const published = answers(row.candidates, row.accepted);
-    const reSorted = answers(sorted, row.accepted);
+    const asControlled = answers(controlled, row.accepted);
 
     const tied =
       row.candidates.length > 1 &&
-      row.candidates[order[0]!]!.score === row.candidates[order[1]!]!.score;
+      (row.candidates[control.order[0]!]!.score ?? 0) ===
+        (row.candidates[control.order[1]!]!.score ?? 0);
 
     const next: PassLedgerRow = {
       ...current,
       total: current.total + 1,
       published: current.published + (published ? 1 : 0),
-      scoreSorted: current.scoreSorted + (reSorted ? 1 : 0),
-      both: current.both + (published && reSorted ? 1 : 0),
-      gained: current.gained + (published && !reSorted ? 1 : 0),
-      lost: current.lost + (!published && reSorted ? 1 : 0),
-      neither: current.neither + (published || reSorted ? 0 : 1),
+      controlled: current.controlled + (asControlled ? 1 : 0),
+      both: current.both + (published && asControlled ? 1 : 0),
+      gained: current.gained + (published && !asControlled ? 1 : 0),
+      lost: current.lost + (!published && asControlled ? 1 : 0),
+      neither: current.neither + (published || asControlled ? 0 : 1),
+      proxied: current.proxied + (control.proxy ? 1 : 0),
+      jurisdictionMoves: current.jurisdictionMoves + (control.jurisdictionMoves ? 1 : 0),
       tiedHeads: current.tiedHeads + (tied ? 1 : 0),
       truthAbsent: current.truthAbsent,
     };
@@ -221,15 +303,16 @@ function compareNames(a: string, b: string): number {
  */
 export function formatPassLedger(rows: readonly PassLedgerRow[]): string {
   const header =
-    `${'cell'.padEnd(22)} ${'n'.padStart(5)} ${'pub'.padStart(5)} ${'score'.padStart(5)}` +
+    `${'cell'.padEnd(22)} ${'n'.padStart(5)} ${'pub'.padStart(5)} ${'ctrl'.padStart(5)}` +
     ` ${'both'.padStart(5)} ${'gave'.padStart(5)} ${'cost'.padStart(5)} ${'net'.padStart(5)}` +
-    ` ${'tied'.padStart(5)} ${'abs'.padStart(4)} ${'unj'.padStart(4)}`;
+    ` ${'jur'.padStart(4)} ${'px'.padStart(4)} ${'tied'.padStart(5)} ${'abs'.padStart(4)} ${'unj'.padStart(4)}`;
   const lines = rows.map((row) => {
     const net = row.gained - row.lost;
     return (
       `${row.cell.padEnd(22)} ${String(row.total).padStart(5)} ${String(row.published).padStart(5)}` +
-      ` ${String(row.scoreSorted).padStart(5)} ${String(row.both).padStart(5)}` +
+      ` ${String(row.controlled).padStart(5)} ${String(row.both).padStart(5)}` +
       ` ${String(row.gained).padStart(5)} ${String(row.lost).padStart(5)} ${`${net >= 0 ? '+' : ''}${net}`.padStart(5)}` +
+      ` ${String(row.jurisdictionMoves).padStart(4)} ${String(row.proxied).padStart(4)}` +
       ` ${String(row.tiedHeads).padStart(5)} ${String(row.truthAbsent).padStart(4)}` +
       ` ${String(row.unjudged).padStart(4)}`
     );
@@ -240,9 +323,10 @@ export function formatPassLedger(rows: readonly PassLedgerRow[]): string {
   const net = sum((r) => r.gained) - sum((r) => r.lost);
   const total =
     `${'— total'.padEnd(22)} ${String(sum((r) => r.total)).padStart(5)}` +
-    ` ${String(sum((r) => r.published)).padStart(5)} ${String(sum((r) => r.scoreSorted)).padStart(5)}` +
+    ` ${String(sum((r) => r.published)).padStart(5)} ${String(sum((r) => r.controlled)).padStart(5)}` +
     ` ${String(sum((r) => r.both)).padStart(5)} ${String(sum((r) => r.gained)).padStart(5)}` +
     ` ${String(sum((r) => r.lost)).padStart(5)} ${`${net >= 0 ? '+' : ''}${net}`.padStart(5)}` +
+    ` ${String(sum((r) => r.jurisdictionMoves)).padStart(4)} ${String(sum((r) => r.proxied)).padStart(4)}` +
     ` ${String(sum((r) => r.tiedHeads)).padStart(5)} ${String(sum((r) => r.truthAbsent)).padStart(4)}` +
     ` ${String(sum((r) => r.unjudged)).padStart(4)}`;
 

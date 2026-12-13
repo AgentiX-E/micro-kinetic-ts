@@ -81,6 +81,13 @@ export default defineConfig({
         // it". Every branch is asserted on a fixture built so the two readings disagree in exactly one way, and
         // the tied-head and unjudged counts are asserted on the two shapes that make a row unreadable.
         'src/pass-ledger.ts',
+        // Added with the module: the control the ledger's numbers are read against. Registered because the
+        // arithmetic is the claim — `pin(stratify(score))` rebuilt from a dump's triples — and each of its three
+        // refusals is a shape a real artifact can take (an older dump without terms, a producer that left `score`
+        // null, a dump whose sum does not reproduce its score). The two jurisdictions are asserted on fixtures
+        // where a plain score sort answers differently, so a reconstruction that degenerated to the proxy could
+        // not pass.
+        'src/order-reconstruction.ts',
         // Added with the module: the paired diff of two arms. Registered for the ledger's reason — the four-way
         // split is the measurement, and the two reachability columns exist to stop a retrieval change being read as
         // a ranking change. Every branch is asserted on a fixture where the arms disagree in exactly one way, plus
