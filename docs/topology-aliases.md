@@ -19,12 +19,12 @@ cases — reached the engine with a made-up edge instead of its real ones.
 
 The census over the recorded 735-case term dump:
 
-| system | cases | ids the rule moved | topology edges before → after |
-| --- | ---: | --- | ---: |
-| TrainTicket | 245 | `ts-ui-dashboard` | 12 494 → **20 088** (**+7 594**) |
-| OnlineBoutique | 245 | — | 906 → 906 |
-| SockShop | 245 | — | 1 656 → 1 656 |
-| **corpus** | **735** | 1 id | **15 056 → 22 650 (+7 594)** |
+| system         |   cases | ids the rule moved |    topology edges before → after |
+| -------------- | ------: | ------------------ | -------------------------------: |
+| TrainTicket    |     245 | `ts-ui-dashboard`  | 12 494 → **20 088** (**+7 594**) |
+| OnlineBoutique |     245 | —                  |                        906 → 906 |
+| SockShop       |     245 | —                  |                    1 656 → 1 656 |
+| **corpus**     | **735** | 1 id               |     **15 056 → 22 650 (+7 594)** |
 
 Per case, TrainTicket goes from **51 to 82** visible edges (+60 %). The other two systems are untouched, which is
 the control: a rule that also moved them would be a rule with a bug.
@@ -53,13 +53,13 @@ never applied.
 An alias exists when a dataset id is **absent** from the topology, ends in one declared suffix (`-dashboard`), and
 the id left after stripping that one suffix **is** a topology id.
 
-| case | result | why |
-| --- | --- | --- |
-| `ts-ui-dashboard`, topology has `ts-ui` | alias | the decorated spelling of a declared node |
-| `ts-ui`, topology has `ts-ui` | no alias | already named directly |
-| `ts-avatar-service`, no such topology id | unresolved | stripping must not invent a target |
-| `ts-ui` **and** `ts-ui-dashboard` in one case | no alias | merging them would delete a measured node |
-| `ts-ui-dashboard-dashboard` | unresolved | one suffix, not a chain |
+| case                                          | result     | why                                       |
+| --------------------------------------------- | ---------- | ----------------------------------------- |
+| `ts-ui-dashboard`, topology has `ts-ui`       | alias      | the decorated spelling of a declared node |
+| `ts-ui`, topology has `ts-ui`                 | no alias   | already named directly                    |
+| `ts-avatar-service`, no such topology id      | unresolved | stripping must not invent a target        |
+| `ts-ui` **and** `ts-ui-dashboard` in one case | no alias   | merging them would delete a measured node |
+| `ts-ui-dashboard-dashboard`                   | unresolved | one suffix, not a chain                   |
 
 No fuzzy matching, no case folding, no word-order normalisation. A rule loose enough to map
 `ts-notification-service` onto `ts-verification-code-service` would connect nodes the corpus does not connect — and
@@ -75,11 +75,20 @@ accuracy is **unknown**. So:
 
 - `BENCHMARK_TOPOLOGY_ALIASES` empty → **off**, which reproduces every cell published before this iteration byte for
   byte (`benchmarks/__tests__/topology-aliases.test.ts` pins the off arm as "every entry edge is `ring-connect`").
-- `BENCHMARK_TOPOLOGY_ALIASES=1` → **on**, forwarded by all eleven jobs of `benchmark-rcaeval.yml` from one
-  repository variable, so the A/B is a variable flip and not a code change.
+- `BENCHMARK_TOPOLOGY_ALIASES=1` → **on**. The arm is stated as a **knob**, `anomaly_knobs=graphaliases=1`, on every
+  job of `benchmark-rcaeval.yml` that parses the packed block (seven of them, the ones that walk the corpus).
+
+It was a repository variable for exactly one iteration, and the reason it stopped being one is worth recording
+because the mistake is attractive: a variable is _easier_ to set than a knob, and the degraded-mode switch
+(`BENCHMARK_EMBEDDING_FALLBACK`) is a variable for a good reason — an exhausted balance is a property of the
+**account**, true of every run until someone tops it up. An A/B is the opposite kind of fact: it is true of ONE
+run. A variable that says `1` therefore turns the rule on for whatever queued run drains next, so the treated arm
+destroys its own control, and the 452 closeout recorded precisely that — the A/B could not be dispatched while
+anything was queued. A knob cannot have that failure mode: it is read by the run that states it and by nothing
+else, and `topology-alias-knob.test.ts` fails if the global read ever comes back.
 
 **Pre-registration.** If the entry's real edges are worth what the theory says they are worth — a fault in a
-business service propagates *up* to the entry, and the entry is a container rather than a source — then the
+business service propagates _up_ to the entry, and the entry is a container rather than a source — then the
 TrainTicket cells should move **up**, and `RE3:TrainTicket` (the weakest cell, 63.3 %) is where it should show
 first. The falsifier: a TrainTicket cell that moves **down**, or no movement at all, refutes the rule's value; in
 either case the default stays off and the rule is reported as a measured non-improvement. No cell is claimed here,
@@ -87,16 +96,17 @@ and the default is not flipped on a projection.
 
 ## 5. What was changed
 
-| file | change |
-| --- | --- |
-| `benchmarks/src/topology-aliases.ts` | **new** — the rule, its four refusals, and the topology-id → case-node index |
-| `benchmarks/src/topology-alias-census.ts` | **new** — per-system case count, moved ids, edges before/after, and the renderer |
-| `benchmarks/src/run-topology-alias-census.ts` | **new** — the instrument, runnable on any term dump |
-| `benchmarks/src/rcaeval-topology.ts` | the edge matcher reads the index instead of raw membership; `RCAEvalGraphOptions`, `topologyAliasesEnabled`, `topologyShapeOf`; the semantic phase no longer re-asks the embedder about an id the rule already bound |
-| `benchmarks/__tests__/topology-aliases.test.ts` | **new** — 23 tests: the rule's five cases, the index, the graph with the switch on and off, the census, the ordering convention, and the entry's real edge |
-| `benchmarks/vitest.config.ts` | both modules registered in the coverage population |
-| `.github/workflows/benchmark-rcaeval.yml` | the switch forwarded by all eleven jobs from one variable |
-| `benchmarks/src/topology-aliases.ts` docblock | the +7 594 measurement recorded where the rule lives |
+| file                                               | change                                                                                                                                                                                                               |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `benchmarks/src/topology-aliases.ts`               | **new** — the rule, its four refusals, and the topology-id → case-node index                                                                                                                                         |
+| `benchmarks/src/topology-alias-census.ts`          | **new** — per-system case count, moved ids, edges before/after, and the renderer                                                                                                                                     |
+| `benchmarks/src/run-topology-alias-census.ts`      | **new** — the instrument, runnable on any term dump                                                                                                                                                                  |
+| `benchmarks/src/rcaeval-topology.ts`               | the edge matcher reads the index instead of raw membership; `RCAEvalGraphOptions`, `topologyAliasesEnabled`, `topologyShapeOf`; the semantic phase no longer re-asks the embedder about an id the rule already bound |
+| `benchmarks/__tests__/topology-aliases.test.ts`    | **new** — 23 tests: the rule's five cases, the index, the graph with the switch on and off, the census, the ordering convention, and the entry's real edge                                                           |
+| `benchmarks/vitest.config.ts`                      | both modules registered in the coverage population                                                                                                                                                                   |
+| `.github/workflows/benchmark-rcaeval.yml`          | the switch as a knob (`graphaliases`), accepted by every job that parses `anomaly_knobs`, written to `$GITHUB_ENV` because the graph is built before the ranking                                                     |
+| `benchmarks/__tests__/topology-alias-knob.test.ts` | **new** — 6 tests: one arm per knob loop, both poles, the failing default, `$GITHUB_ENV` rather than `RANKING_ARG`, no leftover global read, and the key named in the description a dispatcher reads                 |
+| `benchmarks/src/topology-aliases.ts` docblock      | the +7 594 measurement recorded where the rule lives                                                                                                                                                                 |
 
 No ranking weight moved, no threshold moved, and with the switch off no behaviour changed at all.
 

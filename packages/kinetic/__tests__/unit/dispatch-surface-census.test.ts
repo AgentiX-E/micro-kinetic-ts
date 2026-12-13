@@ -2583,14 +2583,20 @@ describe('the dispatch surface has one owner per knob', () => {
           ).toBeLessThanOrEqual(GITHUB_STEP_SCRIPT_LIMIT);
         }
       }
-      // Non-vacuity, because a decoder that finds nothing would satisfy the loop above trivially. The
-      // FSE'26 allow-list is the largest script in the repository by an order of magnitude, so finding
-      // it is the proof that block scalars are being read rather than skipped.
+      // Non-vacuity, because a decoder that finds nothing would satisfy the loop above trivially, so finding a
+      // large script is the proof that block scalars are being read rather than skipped.
       expect(
         largest,
         'no large step script was decoded; the extractor is not reading block scalars',
       ).toBeGreaterThan(15_000);
-      expect(carrier).toBe('fse26-benchmark.yml');
+      // The carrier moved in iteration 453 and the pin is kept rather than loosened. Until then the FSE'26
+      // allow-list was the largest script in the repository (20 294) and the RCAEval half sat just under it
+      // (19 996). Adding one knob arm to each of the seven steps that walk the corpus took the RCAEval half to
+      // 20 751, so it is now the carrier — and a pin that said "some file" would have recorded that as nothing,
+      // while the fact worth recording is that the larger surface is now within 249 characters of the limit the
+      // platform refuses the FILE over. A trim that hands the title back fails here, and that failure is the
+      // signal to update this sentence rather than to delete the assertion.
+      expect(carrier).toBe('benchmark-rcaeval.yml');
     });
 
     it('has the two benchmark workflows sized so the budget is visible, not merely satisfied', () => {
