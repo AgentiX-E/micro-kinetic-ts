@@ -16,6 +16,13 @@ name: Probe — embedding quota vs rate limit
 on:
   workflow_dispatch:
 
+# No repository scope, stated rather than inherited: this job reads one secret into a header and
+# makes one outbound call, so the token it is handed may read the contents it checked out and
+# nothing else. `workflow-token-permissions.test.ts` holds this block to the four properties the
+# rest of the repository's workflows follow; code-scanning alert 16 is why the file exists.
+permissions:
+  contents: read
+
 jobs:
   probe:
     runs-on: ubuntu-latest

@@ -155,6 +155,11 @@ jobs:
       # this job is the one that needs the declarations, because it is the one that reads them.
       - run: CI=false pnpm build
       - run: pnpm test:consumer
+      # The tarball's own shape, read by the two tools that read it the way a user's resolver does:
+      # `publint` against npm's rules and `attw` under node10, node16-cjs, node16-esm and bundler
+      # resolution. Both run in `--strict`, and both run over every publishable package derived from
+      # `packages/*` — not a list — because the list is the thing that goes stale.
+      - run: pnpm check:publish
 
   coverage-domains:
     needs: [test, benchmark-tests]

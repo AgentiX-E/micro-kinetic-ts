@@ -32,9 +32,12 @@
     "changeset": "changeset",
     "release": "pnpm build && changeset publish",
     "version": "changeset version",
-    "test:consumer": "pnpm --filter @agentix-e/micro-kinetic test:consumer"
+    "test:consumer": "pnpm --filter @agentix-e/micro-kinetic test:consumer",
+    "check:publish": "tsx scripts/package-shape.ts --run",
+    "check:publish:static": "tsx scripts/package-shape.ts"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
     "@changesets/cli": "^2.27.0",
     "@types/node": "^22.0.0",
     "@vitest/coverage-v8": "^4.1.12",
@@ -44,6 +47,7 @@
     "oxlint": "^0.15.0",
     "prettier": "^3.4.0",
     "prettier-plugin-organize-imports": "^4.1.0",
+    "publint": "^0.3.25",
     "tsup": "^8.3.0",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",

@@ -802,6 +802,16 @@ export default defineConfig({
         // agentic-headroom.test.ts. It lives outside the runner (which calls main() at import time) so the
         // finite/non-negative guard on --weight/--floor/--margin is testable without executing the CLI.
         'src/headroom-args.ts',
+        // Iteration 450: what the repository publishes — which packages exist, in what order they can be
+        // published, and the two commands that read a tarball the way a resolver does. It is a census of the
+        // published surface rather than of a corpus, and it is here for the same reason as everything above:
+        // `scripts/package-shape.ts` runs at import time, so the questions it asks had to live somewhere a
+        // test can import them.
+        'src/publish-order.ts',
+        // Iteration 450: code-scanning alert 16 (`actions/missing-workflow-permissions`) was one workflow in
+        // twenty-three that omitted its token scope. The parse that finds such a workflow is testable on
+        // hand-written YAML, which is why it is a module and not a line of grep in the workflow.
+        'src/workflow-permissions.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

@@ -18,7 +18,15 @@ pnpm build
 # Verify tests pass
 pnpm test:all
 
-# Publish in dependency order
+# Publish in dependency order: a package may appear only after every workspace package it
+# depends on, because `npm publish` replaces `workspace:` specifiers with the version this
+# checkout holds. Publishing a dependent first therefore ships a tarball whose dependency does not
+# exist on the registry yet.
+#
+# This array was out of order until iteration 450: `optimize` was published before `storage-fs`,
+# which it depends on at install time. `scripts/package-shape.ts` now checks the closure against
+# `packages/*` and `packages/kinetic/__tests__/unit/package-shape.test.ts` fails the build on any
+# package that is missing, duplicated, unknown or out of order.
 packages=(
   "@agentix-e/micro-kinetic-core"
   "@agentix-e/micro-kinetic-ai"
@@ -27,10 +35,10 @@ packages=(
   "@agentix-e/micro-kinetic-noise"
   "@agentix-e/micro-kinetic-scaling"
   "@agentix-e/micro-kinetic-wave"
-  "@agentix-e/micro-kinetic-optimize"
   "@agentix-e/micro-kinetic-storage-browser"
   "@agentix-e/micro-kinetic-storage-fs"
   "@agentix-e/micro-kinetic-storage-remote"
+  "@agentix-e/micro-kinetic-optimize"
   "@agentix-e/micro-kinetic"
 )
 

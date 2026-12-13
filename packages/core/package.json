@@ -17,7 +17,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AgentiX-E/micro-kinetic-ts.git",
+    "url": "git+https://github.com/AgentiX-E/micro-kinetic-ts.git",
     "directory": "packages/core"
   },
   "engines": {
@@ -36,46 +36,6 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
-      }
-    },
-    "./types": {
-      "import": {
-        "types": "./dist/types/index.d.ts",
-        "default": "./dist/types/index.js"
-      },
-      "require": {
-        "types": "./dist/types/index.d.cts",
-        "default": "./dist/types/index.cjs"
-      }
-    },
-    "./interfaces": {
-      "import": {
-        "types": "./dist/interfaces/index.d.ts",
-        "default": "./dist/interfaces/index.js"
-      },
-      "require": {
-        "types": "./dist/interfaces/index.d.cts",
-        "default": "./dist/interfaces/index.cjs"
-      }
-    },
-    "./di": {
-      "import": {
-        "types": "./dist/di/index.d.ts",
-        "default": "./dist/di/index.js"
-      },
-      "require": {
-        "types": "./dist/di/index.d.cts",
-        "default": "./dist/di/index.cjs"
-      }
-    },
-    "./exceptions": {
-      "import": {
-        "types": "./dist/exceptions/index.d.ts",
-        "default": "./dist/exceptions/index.js"
-      },
-      "require": {
-        "types": "./dist/exceptions/index.d.cts",
-        "default": "./dist/exceptions/index.cjs"
       }
     }
   },
