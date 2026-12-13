@@ -139,6 +139,17 @@ reads 88.0 there against our 90.4, two cases of 125).**
 > unaffected — but a reader who recomputes from our artifacts will get **88.1**, not 90.61, and the difference is
 > this document's choice of fold, not the engine's accuracy. Quote the row you mean; both are printed by the run.
 
+> **The one instrument RCAEval was said to be missing has now been supplied, and it costs (iteration 458).** The
+> containment pass ships ON and reads a per-service excursion against a fault-free band; on RCAEval that band was
+> always absent, so `containmentExcursions=absent` and the pass returned the fused order unchanged. `--fault-free-band
+> corpus` estimates the band from the corpus being ranked, per cell (one fault-free pre-segment per case, 387 channels
+> over 93 services), and with it the pass **fires**: `AC@1 92.00 → 90.13%`, **−7 cases** on RE1, `AC@2 +0.27pp`,
+> `AC@3` and `AC@5` identical to the digit. Every moved case is a rank-1↔2 transposition, the truth is the **caller**
+> of the service it lost the head to in 11 of 11 demotions, and `P(X ≤ 4 | n = 15) = 0.0592`. So the sentence "the
+> pass has never run on the corpus that decides the goal" is retired, and `666/735` is not an instrument-short
+> reading but the **measured-best** configuration on this corpus: the band is rejected as a scoring input and is
+> reachable only from the `rcaeval-re1-band` A/B job. `docs/closed-axes-register.md` §401, `docs/cell-band.md` §9.
+
 That last clause is the correction of 2026-10-29 and it is worth stating how it was missed. Every previous reading of
 that reference compared **overall** figures: its `L0` 85.4 against our RE1, which read **327/375 = 87.20 %** before
 the boundary gate, **330/375 = 88.00 %** after it and **344/375 = 91.73 %** now — and which this document had left

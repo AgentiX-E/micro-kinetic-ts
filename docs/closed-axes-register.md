@@ -12373,3 +12373,55 @@ the write rather than assuming it.
 is worth until an arm exists whose vocabulary can read the channels the band carries. That arm is the next dispatch,
 and the pre-registration stands unchanged: up on TrainTicket, 0/0 across the nine cells would now retire the pass
 rather than the band.
+
+## §401 Iteration 458 — the band was supplied and read, and it costs 7 cases
+
+§400 left one arm to run: the pass with a band whose channels its predicate can now read. Run `49128946037`, job
+`rcaeval-re1-band`, commit `eea64da`, artifact `rcaeval-re1-band-ab` answered it, and the arms are one token apart
+(`containmentExcursions=absent` → `measured(corpus)`, enforced by the wrapper) with dumps that now differ: control
+`8cc645a7b6…` (the published anchored RE1 hash) against band `39e539ef5f…`.
+
+| cell                 |   n | control | band |  Δ | both | gave | cost | neither |
+| -------------------- | --: | ------: | ---: | -: | ---: | ---: | ---: | ------: |
+| `RE1:OnlineBoutique` | 125 |     113 |  110 | −3 |  109 |    1 |    4 |      11 |
+| `RE1:SockShop`       | 125 |     119 |  118 | −1 |  118 |    0 |    1 |       4 |
+| `RE1:TrainTicket`    | 125 |     113 |  110 | −3 |  107 |    3 |    6 |       9 |
+| **total**            | 375 | **345** | **338** | **−7** |  334 |    4 |   11 |      24 |
+
+`AC@1 92.00 → 90.13`, `AC@2 97.07 → 97.33`, `AC@3` and `AC@5` **identical to the digit**, `Avg@5 −0.32pp`. The
+pre-registered prediction was "at least one cell moves, expected **up on TrainTicket**"; the first half held and the
+second failed on all three cells, including the one it named.
+
+**The pass is not scoring, it is transposing.** The score vector is identical in all 375 cases; **72 (19.2%)** come out
+in a different order, and truth moved down one position in 11, up one in 5, not at all in 56. Every moved case is still
+inside the top two — that is why `AC@5` does not move — so the entire purchase of the pass on RE1 is a rank-1↔rank-2
+interchange, taken on the wrong side 11 times out of 15.
+
+**It obeys its law, and the law is the defect.** In 11 of 11 demotions the truth is a **caller** of the service it lost
+the head to; in 4 of 4 promotions it is a **callee** of the service it passed. So the rule applied is exactly the
+specified one — the upstream node yields to the downstream one — with no exception, which moves the question from
+implementation to premise. A caller's latency quantile **aggregates** its callee's, so under injection on either node
+the upstream member rises at least as much as the downstream one: "the caller's excursion contains the callee's" is a
+fact about the arithmetic of a call chain, not about causality, and reading it as "the container is the symptom" is
+right only in the downstream-fault direction — the direction FSE'26's faults are dominated by. The same rule is therefore
+**+2.95pp on FSE'26 and −1.87pp here**, and the two readings are the two signs of one prior rather than a contradiction.
+
+The losses concentrate where the mechanism predicts: **8 of 11 demotions are `disk`** (scored against latency on RE1,
+which carries no disk metric), 2 `cpu`, 1 `mem`; the gains are all `loss` on TrainTicket (+3). The delta is a paired
+count over a fixed corpus, so −7 carries no sampling error; the *direction* is only as strong as a sign test over the
+15 head-crossing cases, `P(X ≤ 4 | n = 15, p = ½) = 1 941/32 768 = 0.0592` — suggestive, not significant at 0.05, and
+that is the claim made.
+
+**Verdict, and it is a rejection rather than a deferral.** §399's falsifier (0/0 on every cell) did not fire; the
+prediction's direction failed; the kill rule is therefore superseded by the stronger one the numbers earn: the band is
+**not adopted in any scored path**, `--fault-free-band corpus` stays reachable only from the `rcaeval-re1-band` job so
+no published cell can acquire it by accident, and the pass keeps its default and its FSE'26 role, where it is measured
+and positive. The sentence "the pass has never run on the corpus that decides the goal" is retired and replaced by the
+stronger one: the instrument was supplied, it costs 7 cases, and the best configuration withholds it. Reopening needs a
+discriminator on the **pair** — the callee's contribution subtracted from the caller's before comparing — and it must
+first clear these 15 cases.
+
+**What is NOT claimed.** That the −1.87pp generalises (the sign test is 0.059); that the band is a bad estimator (it was
+never the estimator under test — the pass's premise was); that the FSE'26 +2.95pp is wrong (it is the other sign of the
+same prior, measured on a corpus whose faults point the other way); and nothing about the H2 residual
+(`docs/containment-order.md`), which consumes excursions as measurements and never as an ordering.

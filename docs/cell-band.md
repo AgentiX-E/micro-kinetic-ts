@@ -1,8 +1,9 @@
 # The fault-free band, estimated from the corpus it ranks
 
-**Status:** built and instrumented; the RE1 measurement is dispatched and its numbers are NOT in this document yet.
-Everything below is the pre-registration — the design, the prediction, and the test that would falsify it — written
-before the artifacts existed.
+**Status:** built, measured on RE1, and **rejected as a scoring input**: with a band its own channels can be read from,
+the pass's entire effect on that suite is a rank-1↔rank-2 interchange that costs **7 cases** (§9). Sections 1-7 are the
+pre-registration, written before the artifacts existed and kept as written; §8 and §9 are the two readings, and the
+second one is the answer.
 
 ## 1. The gap this closes
 
@@ -19,8 +20,9 @@ containmentOrder=true failureContainment=true containmentExcursions=absent
 ```
 
 and the published **666 / 735** is a pure term-vector reading. On FSE'26 the same pass with a profile is worth
-**+2.95 pp** (1 073 → 1 115, 47 cases gained, 5 lost), which is the only measurement the pass has ever had. The pass
-has never run on the corpus that decides the goal, because that corpus has no profile: `--fault-free-profile` is on
+**+2.95 pp** (1 073 → 1 115, 47 cases gained, 5 lost), which was the only measurement the pass had when this section
+was written. The pass has never run on the corpus that decides the goal, because that corpus has no profile:
+`--fault-free-profile` is on
 the dispatch census's refused-by-design list, and it is refused for a good reason — a dispatch that could name a FILE
 could name a stale one, and a band fitted on another corpus reads as a measurement of this one.
 
@@ -137,3 +139,92 @@ workflow's own steps wrap it in `tee`, which the wrapper did not do. The step fa
 completed_ — the dumps reached the artifact and the transcripts stayed in the job log, which is how this section could
 still be written from the artifact. The contract is now `run(arm): transcript`, written beside the dumps, and the test
 fixture asserts the write.
+
+## 9. The second reading: the band is worth −7 cases, and its whole effect is one interchange
+
+Run `49128946037`, job `rcaeval-re1-band`, commit `eea64da`, artifact `rcaeval-re1-band-ab`. The arms are one token
+apart — the wrapper refuses anything else, and it did not refuse — the band is built per cell exactly as §8 prints it,
+and the two dumps now **differ**: control `8cc645a7b6…` (the published anchored RE1 hash) against band `39e539ef5f…`.
+So the pass fired, on channels it can read.
+
+| cell                 |   n | control | band |  Δ | both | gave | cost | neither |
+| -------------------- | --: | ------: | ---: | -: | ---: | ---: | ---: | ------: |
+| `RE1:OnlineBoutique` | 125 |     113 |  110 | −3 |  109 |    1 |    4 |      11 |
+| `RE1:SockShop`       | 125 |     119 |  118 | −1 |  118 |    0 |    1 |       4 |
+| `RE1:TrainTicket`    | 125 |     113 |  110 | −3 |  107 |    3 |    6 |       9 |
+| **total**            | 375 | **345** | **338** | **−7** |  334 |    4 |   11 |      24 |
+
+control 92.00%, band **90.13%**, net **−7 cases** (gained 4, lost 11), reachability unchanged (`reachChg 0`, two cases
+unreachable in both arms). `gave − cost = 4 − 11 = −7` and `both + cost = 334 + 11 = 345` close the table.
+
+**It is not a scoring change; it is a transposition.** The score vector is identical in **all 375** cases — the pass only
+permutes. **72 cases (19.2%)** come out in a different order, and of those the truth moved down one position in 11, up
+one in 5, and not at all in 56 (the reordering happened below it). The deepest displacement of any top-5 member is 2,
+in three cases. What that produces is one line of cutoffs:
+
+| cutoff  | control |    band |       Δ |
+| ------- | ------: | ------: | ------: |
+| `AC@1`  |  92.00% |  90.13% | −1.87pp |
+| `AC@2`  |  97.07% |  97.33% | +0.27pp |
+| `AC@3`  |  97.87% |  97.87% |      0  |
+| `AC@5`  |  99.20% |  99.20% |      0  |
+| `Avg@5` |  97.01% |  96.69% | −0.32pp |
+
+`AC@5` identical to the digit: **every case the pass moved is still inside the top two**, before and after. The pass's
+entire purchase on RE1 is a rank-1↔rank-2 interchange, and it takes the wrong side of it 11 times out of 15.
+
+**The 15 are not scattered: the pass obeys its own law and the law is what fails.** In all 11 demotions the truth is a
+**caller** of the service it lost the head to (`checkoutservice → emailservice`, `orders → payment`,
+`ts-order-service → ts-travel-service`, `ts-train-service → ts-route-service`, `ts-travel-service → ts-route-service`);
+in all 4 promotions the truth is a **callee** of the service it passed. So the rule the pass applies at the head is
+exactly its specification — **the upstream node of the pair yields to the downstream one** — and it applies it 15 times
+out of 15 without exception.
+
+What fails is the premise, and the premise can be stated without appeal to the engine's internals: a caller's latency
+quantile **aggregates** its callee's, so under injection on either node the upstream member rises at least as much as
+the downstream one. "The caller's excursion contains the callee's" is therefore a fact about the arithmetic of a call
+chain, not a fact about causality, and reading it as "the container is the symptom" is correct only in the
+downstream-fault direction. That is the direction FSE'26's faults are dominated by, which is why the same rule is worth
++2.95pp there and −1.87pp here; the two readings do not contradict each other, they are the two signs of one prior.
+
+The losses are concentrated: **8 of the 11 demotions are `disk`** (which on RE1 is scored against latency, the corpus
+carrying no disk metric), 2 `cpu`, 1 `mem`; and the fault type that gains is `loss`, all three of its promotions on
+TrainTicket, two of them `ts-route-service`.
+
+| cell            | fault | control | band |   Δ |
+| --------------- | ----- | ------: | ---: | --: |
+| `OnlineBoutique`| disk  |      24 |   22 |  −2 |
+| `OnlineBoutique`| mem   |      25 |   24 |  −1 |
+| `SockShop`      | disk  |      25 |   24 |  −1 |
+| `TrainTicket`   | cpu   |      25 |   23 |  −2 |
+| `TrainTicket`   | disk  |      25 |   21 |  −4 |
+| `TrainTicket`   | loss  |      18 |   21 |  +3 |
+| the other nine  |       |         |      |   0 |
+
+**What the −7 is, statistically.** The delta is a paired count over a fixed corpus, so "−7" carries no sampling error
+at all: on these 375 cases the band costs 7. Whether the *direction* generalises is a different question, and the only
+exchangeable statistic on offer is a sign test over the 15 head-crossing cases — `P(X ≤ 4 | n = 15, p = ½) = 1 941/32 768
+= 0.0592`. That is suggestive and it is not significant at 0.05, which is the honest description: the aggregate is
+measured, the sign is not yet established as a property of the corpus family.
+
+**Verdict, against the pre-registration.** §6's falsifier was "0/0 on every cell"; it did not fire. §6's prediction was
+"at least one cell moves, expected up on TrainTicket"; the first half held and the second half failed on all three
+cells, including the one it named. The kill rule is therefore superseded by the stronger one these numbers earn:
+
+> **The band is not adopted in any scored path.** `--fault-free-band corpus` stays reachable only from the
+> `rcaeval-re1-band` A/B job, so no published cell can acquire it by accident, and the pass keeps its default and its
+> FSE'26 role, where it is measured and positive.
+
+**What would reopen it.** A discriminator on the **pair**, not on one node: the current reading compares a callee's
+excursion against its caller's, and that comparison is satisfied by aggregation alone. Anything that subtracts the
+callee's contribution from the caller's before comparing would be measuring containment rather than depth — and it
+would have to clear these 15 cases before it may be screened anywhere else.
+
+## 10. What changed in the published claims
+
+`666/735` stands and is now the **measured-best** configuration on this corpus rather than an instrument-short reading:
+the sentence "the pass has never run on the corpus that decides the goal" is retired, and what replaces it is stronger
+— the instrument was supplied, and it costs 7 cases, so the best configuration withholds it. The pass is reclassified
+from an instrument to a **topology prior** worth +1.05pp on FSE'26 (15 cases, `docs/sota-comparison.md` §0p-ix), and
+any corpus that supplies a band must now measure it before adopting it. None of this touches the H2 residual
+(`docs/containment-order.md`), which consumes excursions as **measurements** and never as an ordering.
