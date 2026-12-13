@@ -961,6 +961,16 @@ export interface CliOptions {
    */
   termsOut: string;
   /**
+   * When set, write the containment sweep's PAIR CENSUS to this path, one JSON object per case.
+   *
+   * The pass's third axis was dispatched as a four-arm A/B and the screen arm read exactly the control, which is
+   * two findings wearing one number — the screen refused nothing because every callee had a reading of its own, or
+   * it refused nothing because the corpus could not price any callee's own channels. Without this artifact no
+   * reader can tell them apart, because the pass's verdicts are discarded by `applyContainmentOrder` and the
+   * ranking artifact records an ANSWER rather than an examination. Empty means no census.
+   */
+  containmentPairs: string;
+  /**
    * How many decimals the dump's per-service fields are rendered with.
    *
    * Defaults to the producer's {@link SERVICE_FIELD_DECIMALS}, so a dispatch that says nothing gets
@@ -1099,6 +1109,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     routingProbe: '',
     diagnoseDump: '',
     termsOut: '',
+    containmentPairs: '',
     diagnoseDecimals: SERVICE_FIELD_DECIMALS,
     lossCensus: '',
   };
@@ -1477,6 +1488,8 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
       opts.diagnoseDump = args[++i]!;
     } else if (args[i] === '--terms-dump' && hasValue(args, i + 1)) {
       opts.termsOut = args[++i]!;
+    } else if (args[i] === '--containment-pairs' && hasValue(args, i + 1)) {
+      opts.containmentPairs = args[++i]!;
     } else if (args[i] === '--loss-census' && hasValue(args, i + 1)) {
       opts.lossCensus = args[++i]!;
     } else if (args[i] === '--diagnose-decimals' && hasValue(args, i + 1)) {

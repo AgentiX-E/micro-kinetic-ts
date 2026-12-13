@@ -333,6 +333,9 @@ export const NON_ENGINE_OPTION_KEYS: readonly string[] = [
   // dispatch that produced `fse26-terms.ndjson` reproduced the run's own Top@1 exactly, which is
   // the only reading under which a screen built on such a dump is measuring the engine.
   'termsOut',
+  // The containment pass's pair census: an OUTPUT, like the term dump beside it — it re-walks the sweep over the
+  // graph the engine already built and writes what it decided, and it changes no score.
+  'containmentPairs',
   'lossCensus',
   // How many cases the loader holds at once. A property of the walk, not of the engine: the cell is folded from
   // the slices exactly as it would be folded from one pass (`mergeLoadStats`/`mergeRunResults`), so the published

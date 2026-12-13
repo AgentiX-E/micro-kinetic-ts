@@ -67,12 +67,17 @@ describe('sourceAbArms', () => {
       arm.terms,
       arm.census,
       arm.results,
+      arm.pairs,
     ]);
     expect(new Set(stems).size).toBe(stems.length);
     for (const arm of [noband, band, screen, absolute]) {
       expect(arm.args[0]).toBe('--suite');
       expect(arm.args[1]).toBe('re1');
       expect(arm.terms).toContain('re1');
+      // The pair census rides on every arm, because a silent screen has two causes and only this file separates
+      // them.
+      expect(arm.args.join(' ')).toContain('--containment-pairs');
+      expect(arm.pairs).toContain('re1');
     }
   });
 

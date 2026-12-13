@@ -288,6 +288,13 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
     'screen that reads one corpus cannot subtract it from the other otherwise, and measured: the dispatch ' +
     "that produced the FSE'26 dump reproduced that run's own reading exactly (1073/1227/1249 of 1422). " +
     '`docs/architecture-audit-262.md` owns what it made measurable',
+  containmentPairs:
+    'writes the containment sweep PAIR CENSUS (--containment-pairs); an OUTPUT PATH, and the engine never reads ' +
+    'it back. It is not a knob because it multiplies nothing: it re-walks the sweep over the graph the engine ' +
+    'already built and records every adjacent decision with the two excursions and the two own-channel ' +
+    'surprises. It exists because the pass discards its verdicts — an arm that reads the same number as its ' +
+    'control then cannot say whether it refused nothing or had no evidence — and it is present on every arm of ' +
+    'the source-screen A/B for that reason. `docs/cell-band.md` §13 owns the arm it was built for',
   faultFreeProfilePath:
     'reads the fault-free profile the weighting term scores against; a property of the CORPUS rather than a ' +
     'term in the ranking. It is the one option here that is neither an output path nor a selector of the ' +
@@ -1596,6 +1603,12 @@ const OPERATIONAL_FLAGS_UNREACHABLE: Readonly<Record<string, string>> = {
     '`docs/benchmark-corpus-completeness.md`). The option stays accepted by the parser and reachable from ' +
     "the FSE'26 dispatch, which caps a DIFFERENT benchmark whose sampling decision is its own — so this is " +
     'a directed decision, not an unwired knob',
+  '--containment-pairs':
+    'writes the containment pass pair census. The workflow never passes it because the PATH is derived inside the ' +
+    "A/B instrument (`containment-source-ab.ts` builds one file per arm from the arm's own stem), which " +
+    '`reaches()` cannot see: it scans workflow TEXT. The flag is reachable in the only sense that matters — every ' +
+    'arm of `rcaeval-re1-source` carries it — and it must not become a dispatch input, because a path a dispatch ' +
+    "could name is a path that could point at a previous run's census",
   '--case-chunk':
     'bounds how many cases one memory slice holds. The workflow does not pass it, and must not: the default IS ' +
     'the bound the corpus needs (sixty-four 8-GiB-safe slices for the whole 723-case grid), so a dispatch that ' +

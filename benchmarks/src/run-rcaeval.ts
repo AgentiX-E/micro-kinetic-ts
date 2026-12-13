@@ -124,6 +124,7 @@ import {
   formatUnmeasuredBlock,
   type UnmeasuredCell,
 } from './cell-population.js';
+import { ContainmentPairDump } from './containment-pairs.js';
 import {
   accumulateFailedEdgeGateCensus,
   createFailedEdgeGateCensus,
@@ -1436,6 +1437,10 @@ async function main(): Promise<void> {
   // The term dump truncates on construction, so a second dispatch into the same path cannot read
   // as one run with twice the cases.
   const termDump = opts.termsOut === '' ? undefined : new TermDump(opts.termsOut);
+  // The containment pass's pair census, truncated on the same rule: the pass's verdicts are discarded by
+  // `applyContainmentOrder`, so without this the only record of an examination is the ANSWER it did not change.
+  const containmentPairs =
+    opts.containmentPairs === '' ? undefined : new ContainmentPairDump(opts.containmentPairs);
 
   // One prior-floor census per cell, kept so the run can close with the pooled floor beside the pooled rate.
   // Declared outside the cell loop because the summary is over the WHOLE run: a per-cell floor answers "is this
@@ -1694,6 +1699,14 @@ async function main(): Promise<void> {
               faultType: record.case.groundTruth.faultType,
               accepted: acceptedTruthServiceIds(record.case.groundTruth),
               ranking: record.ranking,
+            });
+          }
+          if (containmentPairs !== undefined) {
+            containmentPairs.record(record.case.id, {
+              graph: record.graph,
+              ranking: record.ranking.map((result) => String(result.serviceId)),
+              scale: opts.containmentScale,
+              screen: opts.containmentSourceScreen,
             });
           }
           if (diagnoseDump !== undefined) {
@@ -2142,6 +2155,15 @@ async function main(): Promise<void> {
     console.log(
       `  diagnose dump: ${formatDiagnoseDumpLine(diagnoseDump.write())}` +
         ` at ${opts.diagnoseDecimals} decimals per service field`,
+    );
+  }
+
+  if (containmentPairs !== undefined) {
+    // The count and the configuration are printed together: a census of a silent pass and a census of a pass that
+    // was never asked are the same file with no rows, and only the line beside the file can tell them apart.
+    console.log(
+      `  containment pairs: ${containmentPairs.rows} cases at ` +
+        `scale=${opts.containmentScale} screen=${opts.containmentSourceScreen} -> ${containmentPairs.path}`,
     );
   }
 

@@ -64,6 +64,8 @@ export interface SourceAbArm {
   readonly terms: string;
   /** The per-case loss census, kept so a losing cell can be explained without a second dispatch. */
   readonly census: string;
+  /** The containment sweep's pair census — what the pass decided, and what the callee's own channels said. */
+  readonly pairs: string;
 }
 
 /**
@@ -93,10 +95,18 @@ export function sourceAbArms(
         `${stem}.ndjson`,
         '--loss-census',
         `${stem}-census.jsonl`,
+        // The pass's PAIR census, on every arm including the two whose screen is `off`: the arm's switch decides
+        // whether the pass CONSULTS the own-channel map, and the artifact records what the map said either way —
+        // which is the only way a silent arm can be told from an arm that refused nothing because it had no
+        // evidence. Carried by all four so the reading is one file per configuration rather than a diagnosis of
+        // whichever arm happened to run with the flag.
+        '--containment-pairs',
+        `${stem}-pairs.jsonl`,
       ],
       results: `${stem}-results.txt`,
       terms: `${stem}.ndjson`,
       census: `${stem}-census.jsonl`,
+      pairs: `${stem}-pairs.jsonl`,
     };
   };
   return [

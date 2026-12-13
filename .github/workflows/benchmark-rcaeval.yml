@@ -1135,15 +1135,19 @@ jobs:
             rcaeval-re1-srcnoband-results.txt
             rcaeval-re1-srcnoband.ndjson
             rcaeval-re1-srcnoband-census.jsonl
+            rcaeval-re1-srcnoband-pairs.jsonl
             rcaeval-re1-srcband-results.txt
             rcaeval-re1-srcband.ndjson
             rcaeval-re1-srcband-census.jsonl
+            rcaeval-re1-srcband-pairs.jsonl
             rcaeval-re1-srcscreen-results.txt
             rcaeval-re1-srcscreen.ndjson
             rcaeval-re1-srcscreen-census.jsonl
+            rcaeval-re1-srcscreen-pairs.jsonl
             rcaeval-re1-srcabsolute-results.txt
             rcaeval-re1-srcabsolute.ndjson
             rcaeval-re1-srcabsolute-census.jsonl
+            rcaeval-re1-srcabsolute-pairs.jsonl
 
   rcaeval-re2:
     needs: [synthetic, artifact]

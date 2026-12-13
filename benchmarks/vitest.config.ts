@@ -114,6 +114,10 @@ export default defineConfig({
         // axis, so a drift in a weight, or a screen arm that also moved the unit, is refused rather than published
         // as the screen's effect.
         'src/containment-source-ab.ts',
+        // Added with the module: the containment pass's PAIR census. Registered because the artifact is the only
+        // record of an examination — the pass's verdicts are discarded by the function that applies them — so a
+        // regression here would be an arm that reads zero and cannot say why.
+        'src/containment-pairs.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',
