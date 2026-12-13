@@ -324,8 +324,13 @@ describe('RCAEval runner configuration ownership', () => {
     // at the construction site is a SECOND owner of the option list, and the field present in one
     // and absent from the other is exactly how the line came to omit three of its own values — and
     // how the topology switches came to be restated by hand beside an argument that also carried them.
+    // The profile expression is asserted WITH its cell lookup: `--fault-free-band corpus` estimates one band
+    // per cell, so a run that hoisted the resolution beside the profile FILE could score three cells against
+    // one band fitted on windows of three different lengths. The lookup is the property, not a spelling —
+    // and a hoisted variable (`buildRCAEvalEngineOptions(opts, profile)`) fails this assertion, which is why
+    // the nullish chain is written here rather than tucked into a local.
     expect(source).toMatch(
-      /createContainer\(buildRCAEvalEngineOptions\(opts, faultFreeProfile\)\)/,
+      /createContainer\(\s*buildRCAEvalEngineOptions\(opts, bands\?\.get\(groupKey\)\?\.profile \?\? faultFreeProfile\),\s*\)/,
     );
     expect(source).toMatch(/function createContainer\(engine: RCAEvalEngineOptions\)/);
     expect(source).toContain("from './rcaeval-engine-options.js'");

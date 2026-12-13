@@ -939,6 +939,72 @@ describe('RCAEvalLoader', () => {
     });
   });
 
+  // ── loadMetricSnapshot ─────────────────────────────────
+
+  describe('loadMetricSnapshot', () => {
+    it('builds the same series toBenchmarkCase builds, in milliseconds', () => {
+      // The band is estimated from these series and the engine ranks the case from `toBenchmarkCase`'s, so a
+      // second conversion would be a second convention for timestamps and units — the one thing a per-cell
+      // band cannot survive. The fixture carries the corpus's own shape: seconds in, milliseconds out.
+      const metrics = {
+        adservice: [
+          { timestamp: 1000, value: 50, metric_name: 'latency-90' },
+          { timestamp: 1002, value: 52, metric_name: 'latency-90' },
+          { timestamp: 1001, value: 51, metric_name: 'latency-90' },
+        ],
+      };
+      const casePath = createCaseDir(tempDir, 're1ob_adservice_cpu_1', {
+        metrics,
+        injectTime: 1001,
+      });
+
+      const snapshot = loader.loadMetricSnapshot(casePath);
+      const converted = loader.toBenchmarkCase(
+        loader.loadCase(casePath),
+        { nodes: new Map(), edges: [], systemLoad: 0 },
+        'rcaeval-re1',
+      );
+      const fromSnapshot = snapshot.metrics.get('adservice')!;
+      const fromCase = converted.metrics.get('adservice')!;
+
+      expect(fromSnapshot).toHaveLength(1);
+      expect(fromSnapshot[0]!.label).toBe('latency-90');
+      // Sorted by timestamp even though the file was not, and in ms: 1 000 000, 1 001 000, 1 002 000.
+      expect([...fromSnapshot[0]!.timestamps]).toEqual([1_000_000, 1_001_000, 1_002_000]);
+      expect([...fromSnapshot[0]!.values]).toEqual([50, 51, 52]);
+      expect([...fromSnapshot[0]!.timestamps]).toEqual([...fromCase[0]!.timestamps]);
+      expect([...fromSnapshot[0]!.values]).toEqual([...fromCase[0]!.values]);
+      expect(snapshot.injectTimeMs).toBe(1_001_000);
+      expect(snapshot.provenance).toBe('declared');
+    });
+
+    it('carries the RESOLVED anchor, so an absent declaration is the midpoint rather than zero', () => {
+      // The band's floor reads `injectTimeMs > 0`, and the corpus declares nothing on some cases. Handing the
+      // builder the raw declaration would silently drop those windows; the snapshot hands it what the case
+      // was split on, labelled with how that number was obtained.
+      const casePath = createCaseDir(tempDir, 're1ob_adservice_cpu_2', {
+        metrics: {
+          adservice: [
+            { timestamp: 1000, value: 1, metric_name: 'cpu' },
+            { timestamp: 1720, value: 1, metric_name: 'cpu' },
+          ],
+        },
+      });
+
+      const snapshot = loader.loadMetricSnapshot(casePath);
+      expect(snapshot.injectTimeMs).toBe(1_360_000);
+      expect(snapshot.provenance).toBe('centred');
+    });
+
+    it('refuses a case with no metrics rather than answering an empty band contribution', () => {
+      const casePath = path.join(tempDir, 're1ob_adservice_cpu_3');
+      fs.mkdirSync(casePath, { recursive: true });
+      fs.writeFileSync(path.join(casePath, 'inject_time.txt'), '100');
+
+      expect(() => loader.loadMetricSnapshot(casePath)).toThrow(/Metrics file not found/);
+    });
+  });
+
   // ── getGroundTruth ─────────────────────────────────────
 
   describe('getGroundTruth', () => {

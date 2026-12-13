@@ -1,0 +1,100 @@
+# The fault-free band, estimated from the corpus it ranks
+
+**Status:** built and instrumented; the RE1 measurement is dispatched and its numbers are NOT in this document yet.
+Everything below is the pre-registration — the design, the prediction, and the test that would falsify it — written
+before the artifacts existed.
+
+## 1. The gap this closes
+
+`containmentOrder` is the engine default (`DEFAULT_CONTAINMENT_ORDER = true`). It compares ADJACENT positions of the
+fused ranking against the **direct** call edges between the two services, and it reads one instrument no scoring term
+produces: `containmentExcursions`, a per-service flag that says the service's latency left the band it holds when
+nothing is wrong. `latencyExcursions` answers an **empty map** when the engine has no `faultFreeProfile`, and the pass
+then returns the fused order unchanged — silently, from inside a pass that was asked for.
+
+Every RCAEval artifact this repository has published therefore carries:
+
+```
+containmentOrder=true failureContainment=true containmentExcursions=absent
+```
+
+and the published **666 / 735** is a pure term-vector reading. On FSE'26 the same pass with a profile is worth
+**+2.95 pp** (1 073 → 1 115, 47 cases gained, 5 lost), which is the only measurement the pass has ever had. The pass
+has never run on the corpus that decides the goal, because that corpus has no profile: `--fault-free-profile` is on
+the dispatch census's refused-by-design list, and it is refused for a good reason — a dispatch that could name a FILE
+could name a stale one, and a band fitted on another corpus reads as a measurement of this one.
+
+## 2. What the corpus already contains
+
+RCAEval injects each fault midway through the case's own telemetry window: of 701 cases with a readable
+`inject_time.txt`, the anchor sits at the span's midpoint in **all 701**. So every case carries a **fault-free
+pre-segment** — the window before its own injection — and a cell of 125 cases is 125 fault-free windows of one
+deployment. That is the same estimator `build-fault-free-profile` applies to FSE'26 (one window per case, median of
+medians, robust band), one corpus over.
+
+`--fault-free-band corpus` estimates the band from the corpus the run is about to rank, which is why it is a **mode**
+rather than a path: the word can only mean "the corpus this run reads", so it cannot name a stale artifact and the
+census's refusal is not weakened — it is avoided.
+
+## 3. Why per CELL, and not per system
+
+The suite decides the window's length: 720 s on RE1's OnlineBoutique and SockShop, 960 s on RE1's TrainTicket,
+1 440 s on RE2/RE3, 1 800 s on RE3's TrainTicket. A band's scale is a WITHIN-window dispersion, so pooling windows of
+two resolutions would average two statistics and call it one. Per cell also makes the band a function of the cell and
+of nothing the dispatch can vary: the same case scored under `--suite re1` and under `--suite all` is scored against
+the same band.
+
+## 4. What the band is NOT
+
+- **Not a label leak.** The estimator reads only `timestamps < anchor` — never the post segment, never the ground
+  truth. A test asserts that a case whose post segment is multiplied by 100 leaves the centre bit-identical.
+- **Not a per-case leave-one-out.** A case's own pre-segment does contribute to the band it is scored against, which
+  pulls the band's centre toward that case's resting level and therefore makes the case LESS likely to fire. The
+  error runs against the gain the experiment is looking for, which is why it is acceptable rather than repaired.
+- **Not silent when empty.** A cell whose band publishes no channel is REFUSED by name, with its case and anchor
+  counts: an empty profile is not a small one — the pass would run against it and publish the control's order under a
+  line saying the band was measured.
+
+## 5. The instrument
+
+| file | role |
+| --- | --- |
+| `packages/kinetic/src/benchmarks/loaders/rcaeval-loader.ts` | `loadMetricSnapshot` — the two fields a band is estimated from (series + resolved anchor), built by the same converter `toBenchmarkCase` uses |
+| `benchmarks/src/cell-band.ts` | `buildCellBands` — one band per cell, streamed one case at a time, with the three refusals; `formatBandCoverage` |
+| `benchmarks/src/band-ab.ts` | the paired A/B: builds both arms, **refuses to pair them unless their configuration lines differ in exactly one token** — the band's |
+| `benchmarks/src/run-band-ab.ts` | the entry point: two processes, then the table |
+| `.github/workflows/benchmark-rcaeval.yml` | job `rcaeval-re1-band`, dispatch-only: one invocation, both arms, one artifact |
+
+The single-token refusal is the part worth reading twice. The `signals:` line is 1 200 characters and the difference
+between the arms is one word in it; an A/B read by eye across two artifacts cannot tell "the band moved this cell"
+from "the embedding backend degraded between the arms". So the comparison is token-wise, and a second difference — a
+weight, a floor, a backend — fails the run rather than producing a table.
+
+## 6. The pre-registration
+
+**Prediction.** On RE1 the pass will move at least one cell, and the expected direction is **up on TrainTicket**. The
+reason is the same one that made the pass worth +2.95 pp on FSE'26: a fault whose latency rise CONTAINS its callee's
+should be ranked below that callee, and the excursion flag is what lets the pass tell an abnormal caller from one that
+was always slow. TrainTicket is the cell where the topology is largest (63-69 nodes) and where the term vector's own
+head is most often a caller; OnlineBoutique and SockShop are 11-15 nodes, where a containment reversal has fewer
+positions to move through.
+
+**Falsifier.** The band is built, its coverage is printed on the run's transcript, `containmentExcursions=measured
+(corpus)` reaches the artifact's line, and the paired table answers **0 / 0 on every cell**. That outcome would say
+the pass has no purchase on this corpus even with its input, which is a stronger and more useful statement than the
+current "no band" — and it would retire the pass's golden claim rather than leaving it untested.
+
+**Kill rule.** If the falsifier holds, the pass stays ON (it is the FSE'26 default and that corpus measures it) but
+`docs/sota-comparison.md` stops describing the golden reading as "one instrument short" and states instead that the
+instrument was supplied and moved nothing. The band is then read only by the fault-free WEIGHT term, which ships at 0
+and is a separate axis with its own ladder.
+
+**Cost.** One dispatch, two RE1 runs (375 cases each), no LLM calls, no new corpus download. The band's own pass reads
+`metrics.json` only, which is why the estimator has a dedicated loader method rather than a flag on `loadCase`: on
+this corpus `loadCase` also parses 17 000 log rows and 10 000 spans per case that a latency band reads nothing from.
+
+## 7. What this does not decide
+
+Whether `pin(stratify(score))` is the right published function (`docs/pass-ledger.md`); whether the flow pass's 18/17
+losses on FSE'26 have a single mechanism; and whether the label prior's `tail` jurisdiction should be armed on RE1 at
+all — the prior is a separate axis with its own history, and this experiment moves the band only.

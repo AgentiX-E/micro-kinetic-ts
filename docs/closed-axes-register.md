@@ -12299,3 +12299,36 @@ mechanism, and `docs/arm-diff.md` §6's band for `RE1` is still unbuilt — the 
 produced answer the same two readings to the case: **1 470 of 1 470** `terms-explain` with the identical
 jurisdiction counts (26 / 43, 14 / 25, 14 / 29), and the ledger's **666 / 735** with `gave 0 / cost 0` on every cell
 — so the number is reproducible against artifacts the change itself caused to exist.
+
+## §399 Iteration 457 — the band, built before it is measured
+
+§398 closed with one sentence that named the next experiment: `docs/arm-diff.md` §6's band for `RE1` is still unbuilt.
+It is built. `--fault-free-band corpus` estimates one band per CELL from that cell's own pre-injection segments — the
+same estimator `build-fault-free-profile` applies to FSE'26, one corpus over, with no new download and no dispatch
+naming a file. The design, the refusals, the prediction and the falsifier are pre-registered in `docs/cell-band.md`
+BEFORE any artifact exists; this entry records what changed in the code and why each piece had to exist.
+
+**The estimator is per cell, not per system.** The suite decides the window's length (720 s on RE1's OnlineBoutique and
+SockShop, 960 s on its TrainTicket, 1 440 s on RE2/RE3, 1 800 s on RE3's TrainTicket), and a band's scale is a
+WITHIN-window dispersion — pooling two resolutions would average two statistics and call it one. Per cell also makes
+the band independent of which suites a dispatch happens to request.
+
+**The loader gained a method rather than a flag.** `loadMetricSnapshot` returns the two fields a band is estimated
+from — the per-service series and the RESOLVED anchor in milliseconds — and skips ground truth, logs and spans, which
+are 40-90 MB of parse per case a latency band reads nothing from. A boolean on `loadCase` would give the loader two
+shapes and let a caller misread absent logs as a case without logs; a method returning a smaller type cannot be
+misread.
+
+**The A/B refuses to be an A/B unless the arms are one field apart.** `band-ab.ts` builds both arms from one suite
+name and compares their `signals:` lines TOKEN-WISE: exactly one difference is accepted, and it must be
+`containmentExcursions=`. Two arms that differ in a weight, a floor or a backend fail the run instead of producing a
+table — which is the failure an eye cannot catch, because the line is 1 200 characters and the difference is one word.
+
+**The refusals are the claim.** An empty cell, a cell of anchorless cases, and a cell whose pre-segments are all below
+the sample floor each throw with the cell's name and counts, because an empty profile is not a small one:
+`latencyExcursions` answers an empty map for it, the pass returns the fused order unchanged, and the run publishes the
+control's numbers under a line that says the band was measured.
+
+**What is NOT claimed yet.** No number from the experiment is in this entry. The prediction (up on TrainTicket, the
+cell where the topology is largest) and the falsifier (0 / 0 on every cell with the band demonstrably read) are on the
+record in `docs/cell-band.md` §6 so that the reading cannot be written after the fact.

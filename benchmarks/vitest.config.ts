@@ -93,6 +93,17 @@ export default defineConfig({
         // a ranking change. Every branch is asserted on a fixture where the arms disagree in exactly one way, plus
         // the three refusals (dropped case, invented case, edited truth) and the empty population.
         'src/arm-diff.ts',
+        // Added with the module: the band the relational pass reads, estimated per cell from that cell's own
+        // pre-injection segments. Registered because the three refusals are the claim — an empty cell, a cell
+        // of anchorless cases, and a cell whose pre-segments are all below the sample floor — and each is a
+        // shape a real corpus can take; the per-cell separation and the pre-segment-only reading are asserted
+        // on fixtures whose two readings differ, so a builder that pooled or that read the post segment fails.
+        'src/cell-band.ts',
+        // Added with the module: the paired A/B that prices the band. Registered because the comparison is the
+        // measurement and its refusal is the guard — two arms whose configuration lines differ in a second
+        // field would publish a weight's effect under the band's name, and every field-count and field-name
+        // shape of that refusal is asserted separately.
+        'src/band-ab.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',

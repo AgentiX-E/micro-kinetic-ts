@@ -973,6 +973,68 @@ jobs:
           if-no-files-found: error
           path: rcaeval-diagnose-re1-noinject.txt
 
+  # ── The containment pass's fault-free band: one paired A/B, both arms in one job ─────
+  #
+  # The pass is ASKED FOR by every dispatch (it is the engine default) and the only thing that can stop it
+  # is a missing band. On this corpus every published artifact says `containmentExcursions=absent`, so the
+  # pass has never moved a golden case — the published 666/735 is a term-vector reading, and `docs/arm-diff.md`
+  # §6 names this band as the missing artifact. `--fault-free-band corpus` estimates one band per cell from
+  # that cell's own pre-injection segments; this job measures it against its own control.
+  #
+  # ONE INVOCATION, of `run-band-ab.ts`, which runs both arms in their own processes and REFUSES to pair them
+  # unless their configuration lines differ in exactly one token. Three reasons it is a wrapper rather than
+  # two benchmark steps: the arms cannot be left differing in a second field (a backend, a knob, a path) by a
+  # later edit; the pairing is a function a test can call; and the nine-cell invocations this workflow
+  # exists for stay the only thing the every-invocation fences count.
+  #
+  # DISPATCH-ONLY. It is a measurement rather than a gate: a push measures the shipped configuration, and a
+  # human asking a question about a pass is what a dispatch says. It costs no dispatch INPUT — the suite is
+  # fixed in this job — so the 25-input ceiling that fenced every other knob here is untouched.
+  rcaeval-re1-band:
+    needs: [synthetic, artifact]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Restore cached RCAEval JSON
+        uses: ./.github/actions/rcaeval-json
+        with:
+          mode: consume
+      - name: Run RCAEval — RE1, band A/B (both arms, one process pair)
+        env:
+          ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
+          BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: |
+          set -o pipefail
+          pnpm exec tsx benchmarks/src/run-band-ab.ts re1 --fault-free-band corpus 2>&1 | tee rcaeval-band-ab-re1.txt
+      - name: Upload RE1 band A/B
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rcaeval-re1-band-ab
+          if-no-files-found: error
+          path: |
+            rcaeval-band-ab-re1.txt
+            rcaeval-re1-bandcontrol-results.txt
+            rcaeval-re1-bandcontrol.ndjson
+            rcaeval-re1-bandcontrol-census.jsonl
+            rcaeval-re1-bandband-results.txt
+            rcaeval-re1-bandband.ndjson
+            rcaeval-re1-bandband-census.jsonl
+
   rcaeval-re2:
     needs: [synthetic, artifact]
     runs-on: ubuntu-latest

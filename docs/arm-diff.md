@@ -146,6 +146,15 @@ not running, and the other one requires evidence the edge does not have.**
   **Kill rule:** the census entry for `--fault-free-profile` is removed with its reason recorded, because the new path
   is derived from the corpus digest rather than named by a dispatch — the distinction the entry itself already draws.
 
+**Status of that pre-registration (iteration 457).** Executed, with one change of estimator. ``--fault-free-band
+corpus`` estimates one band per CELL rather than one per system: the suite decides the window's length (720 s on RE1's
+OnlineBoutique and SockShop, 960 s on its TrainTicket, 1 440 s on RE2/RE3, 1 800 s on RE3's TrainTicket), and a band's
+scale is a WITHIN-window dispersion, so pooling two resolutions would average two statistics and call it one. The knob
+is a MODE (`off` | `corpus`) rather than the path this section predicted, and that is the same distinction the census
+entry draws: a word that can only mean "the corpus this run reads" cannot name a stale file, so the pass becomes
+measurable here without removing the refusal the kill rule was prepared to remove. Design, refusals, prediction and
+falsifier: `docs/cell-band.md`.
+
 ## 5. What was added
 
 | file | change |

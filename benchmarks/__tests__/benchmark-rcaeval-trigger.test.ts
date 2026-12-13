@@ -480,13 +480,19 @@ describe('the golden benchmark ships the per-case loss census', () => {
         `name: rcaeval-${stem}-results`,
       );
     }
-    // One declaration per artifact that carries a census or a diagnose dump — two per suite — and NO others,
-    // so a declaration added to an artifact whose file is genuinely optional fails here rather than shipping
-    // a red job for a configuration nobody asked for.
-    const mustFail = uploadSteps(WORKFLOW).filter((one) =>
-      one.paths.some((p) => CENSUS_FILES.includes(p) || p.includes('rcaeval-diagnose-')),
+    // One declaration per artifact that carries a census or a diagnose dump — two per suite — plus the ONE
+    // artifact that carries the band A/B's pair, which is two arms and therefore two censuses in one upload.
+    // The `+ 1` is spelled rather than derived from the file list, because the band artifact is not a suite:
+    // deriving it would make a suite's census that went missing look like the band's.
+    const mustFail = uploadSteps(WORKFLOW).filter(
+      (one) =>
+        // The band A/B's artifact is named rather than derived: its two censuses are not suite files (they are
+        // one arm each), so a filter built only from `CENSUS_ARG`'s list would leave the one artifact that
+        // carries TWO censuses out of the count that exists to notice exactly that.
+        one.name.includes('band') ||
+        one.paths.some((p) => CENSUS_FILES.includes(p) || p.includes('rcaeval-diagnose-')),
     );
-    expect(mustFail.length).toBe(CENSUS_FILES.length * 2);
+    expect(mustFail.length).toBe(CENSUS_FILES.length * 2 + 1);
     expect((WORKFLOW.match(/if-no-files-found: error/g) ?? []).length).toBe(mustFail.length);
   });
 

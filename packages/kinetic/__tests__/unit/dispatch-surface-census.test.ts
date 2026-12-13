@@ -295,6 +295,14 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
     'the file IS the measurement the term consumes. A runner cannot invent it either — a non-zero weight ' +
     'without a profile is refused rather than silently read as zero — which is why it travels beside ' +
     '`faultFreeWeight` instead of being defaultable. `docs/architecture-audit-265.md` owns the profile it names',
+  faultFreeBand:
+    'selects WHERE the band comes from — `off`, or `corpus` (this run’s own cells, one band each, from their ' +
+    'pre-injection segments). A selector of the estimator’s population and not a term: the pass it feeds is ' +
+    '`containmentOrder`, which has its own row and its own constant. It exists as a MODE rather than as a ' +
+    'path because the refusal the row above records is about a dispatch naming a FILE that could be stale — ' +
+    'a word that can only mean "the corpus this run is about to read" cannot name anything stale, so the ' +
+    'pass becomes measurable on the golden corpus without weakening the census. The artifact renders which ' +
+    'of the three states produced its order (`containmentExcursions=absent|measured(file)|measured(corpus)`)',
   fingerprintOut:
     'writes the per-case elimination FINGERPRINT; an OUTPUT PATH, and the engine never reads it back. It is not ' +
     'a knob because it multiplies nothing: it serialises the bounded view of the ranking a layer that runs AFTER ' +

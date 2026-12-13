@@ -326,6 +326,12 @@ export const NON_ENGINE_OPTION_KEYS: readonly string[] = [
   // PATH is a harness option on the same rule as `dataDir` — two runs of one configuration from two files are
   // one configuration.
   'faultFreeProfilePath',
+  // Where the band is DERIVED from instead of read. A mode, not a path, and neither a knob nor an output:
+  // it selects the estimator's population (`off` = no band, `corpus` = this run's own cells' pre-segments)
+  // and the profile reaches the engine through the projection's second argument like any other profile. It
+  // is on this list rather than in the artifact's option list because it multiplies nothing — the pass it
+  // feeds is `containmentOrder`, which has its own row and its own constant.
+  'faultFreeBand',
 ];
 
 /**
@@ -566,6 +572,16 @@ export function formatSignalLine(opts: CliOptions): string {
     // without one `latencyExcursions` returns an empty map and the sweep returns the ranking unchanged, silently.
     // On the FSE 26 corpus that state reads 1 141 against 1 156 Top@1, so the two are different configurations
     // and this line is the only place that can say which one produced a cell.
-    ` containmentExcursions=${opts.faultFreeProfilePath === undefined ? 'absent' : 'measured'}`
+    ` containmentExcursions=${
+      // Three states, because the pass's silence has two causes and they are different configurations. A
+      // run with no band at all is every artifact published before `--fault-free-band`; a run reading a
+      // file and a run estimating from its own cells are two bands, and the second one cannot be checked
+      // against any file a reader might still have. The word after `measured` names which.
+      opts.faultFreeProfilePath !== undefined
+        ? 'measured(file)'
+        : opts.faultFreeBand === 'corpus'
+          ? 'measured(corpus)'
+          : 'absent'
+    }`
   );
 }

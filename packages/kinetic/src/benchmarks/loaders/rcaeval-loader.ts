@@ -79,6 +79,23 @@ export interface InjectionAnchor {
 }
 
 /**
+ * The two fields of a case a fault-free band is estimated from, and nothing else.
+ *
+ * Returned by {@link RCAEvalLoader.loadMetricSnapshot}. The anchor is carried in Unix MILLISECONDS, the unit
+ * every split in the engine reads, so a caller cannot hand the profile builder the corpus's SECONDS by
+ * accident — a band fitted on a 1970 anchor is empty rather than wrong, which is a failure that reads as
+ * "this corpus has no pre-segment" and would be debugged in the wrong file.
+ */
+export interface MetricBandSnapshot {
+  /** Per service, the channel series exactly as `toBenchmarkCase` would build them. */
+  readonly metrics: MetricMap;
+  /** The injection anchor in Unix milliseconds; `<= 0` means the case has no usable boundary. */
+  readonly injectTimeMs: number;
+  /** How that anchor was obtained, so a builder can count the cases that could not contribute. */
+  readonly provenance: InjectionAnchorProvenance;
+}
+
+/**
  * The shortest span this corpus uses for a COMPLETE window, in seconds.
  *
  * Measured, not chosen: over the 735-case RCAEval corpus, the full windows are 720 s (RE1 OnlineBoutique and
@@ -972,6 +989,40 @@ export class RCAEvalLoader {
       groundTruth,
       logs,
       traces,
+    };
+  }
+
+  /**
+   * Load the two fields a fault-free band is estimated from, and nothing else.
+   *
+   * A band is a property of a case's PRE-injection segment, so its builder needs exactly two things: the
+   * per-service series and the anchor that says where the fault began. Everything else `loadCase` assembles —
+   * ground truth, seventeen thousand log rows, ten thousand spans — is 40-90 MB of parse per case a band
+   * reads nothing from. On a cell of 125 cases that is the difference between a pass measured in seconds and
+   * one measured in minutes, and the profile it feeds is a few hundred numbers.
+   *
+   * Deliberately NOT a flag on `loadCase`. A boolean that makes a loader skip fields gives the loader two
+   * shapes, and a caller that forgot to set it would read the absent logs as a case WITH no logs — a defect
+   * that already exists in this package as a shape and does not need a second spelling. A method returning a
+   * SMALLER type cannot be misread: the type says what was read.
+   *
+   * The metric map comes from the same private converter `toBenchmarkCase` uses, so the series a band is
+   * fitted on are the series the engine ranks. A second converter here would be a second convention for
+   * timestamps and units — the duplication this package keeps paying for in `resolveInjectionAnchor`.
+   *
+   * @param casePath - Path to the case directory.
+   * @returns The metric map and the injection anchor in Unix milliseconds, with the anchor's provenance.
+   */
+  loadMetricSnapshot(casePath: string): MetricBandSnapshot {
+    const rawMetrics = this.loadMetricsJson(path.join(casePath, 'metrics.json'));
+    const anchor = resolveInjectionAnchor(
+      this.tryLoadInjectTime(casePath),
+      metricTimeSpan(rawMetrics),
+    );
+    return {
+      metrics: this.buildMetricMap(rawMetrics),
+      injectTimeMs: anchor.seconds * 1000,
+      provenance: anchor.provenance,
     };
   }
 

@@ -103,6 +103,7 @@ import {
   type FailedEdgeMutualRule,
   type FailedEdgeOverrideRule,
 } from '../../packages/tree/src/pruning/pruner.js';
+import { BAND_MODES, isBandMode, type BandMode } from './cell-band.js';
 
 import { SERVICE_FIELD_DECIMALS } from '../../packages/kinetic/src/benchmarks/fse26-diagnose.js';
 import type {
@@ -375,6 +376,23 @@ export interface CliOptions {
   faultFreeWeight: number;
   /** Where the profile is read from. A harness option: two runs of one configuration from two files agree. */
   faultFreeProfilePath?: string;
+  /**
+   * Whether the run estimates its band from the corpus it is ranking.
+   *
+   * `off` is every artifact this repository has published, and the reason the containment pass has never
+   * spoken on the golden corpus. `corpus` estimates one band per CELL from that cell's own cases' pre
+   * segments — fault-free by construction — and is the only way the pass can be measured here at all,
+   * because a dispatch may not name a profile FILE (`--fault-free-profile` is refused by the dispatch
+   * census for naming a possibly stale artifact).
+   *
+   * A MODE rather than a path, and that is the whole distinction: a path can point at a band fitted on a
+   * different corpus, while this word can only mean "the corpus this run is about to read", so the
+   * reproducibility rule the census protects stays true without an exemption.
+   *
+   * Mutually exclusive with {@link faultFreeProfilePath}: two sources for one input is a configuration
+   * whose artifact could not say which produced it, and the runner refuses the pair.
+   */
+  faultFreeBand: BandMode;
   /** Which channel the term reads: `rarest` (the paper's aggregation) or `dominant` (this engine's own). */
   faultFreeSelection: FaultFreeSelection;
   /**
@@ -952,6 +970,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     stabilityScope: DEFAULT_STABILITY_SCOPE,
     faultFreeWeight: DEFAULT_FAULT_FREE_WEIGHT,
     faultFreeProfilePath: undefined,
+    faultFreeBand: 'off',
     faultFreeSelection: 'rarest',
     selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
     selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
@@ -1103,7 +1122,15 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
       opts.faultFreeWeight = parseWeight(args[++i]!, DEFAULT_FAULT_FREE_WEIGHT);
     else if (args[i] === '--fault-free-profile' && hasValue(args, i + 1))
       opts.faultFreeProfilePath = args[++i]!;
-    else if (args[i] === '--fault-free-selection' && hasValue(args, i + 1)) {
+    else if (args[i] === '--fault-free-band' && hasValue(args, i + 1)) {
+      // Refused rather than defaulted on an unknown word, on the rule every mode in this parser follows: a
+      // dispatch that asked for a band and silently ran without one would publish the control's cells under
+      // the experiment's name, and the configuration line would agree with the wrong answer.
+      const value = args[++i]!;
+      if (!isBandMode(value))
+        throw new Error(`--fault-free-band must be one of ${BAND_MODES.join(', ')}, got ${value}`);
+      opts.faultFreeBand = value;
+    } else if (args[i] === '--fault-free-selection' && hasValue(args, i + 1)) {
       // Fails rather than falls back, on the rule the FSE'26 half records: a run that asked for `dominant`
       // and silently read `rarest` would publish one aggregation's numbers under the other's name.
       const value = args[++i]!;

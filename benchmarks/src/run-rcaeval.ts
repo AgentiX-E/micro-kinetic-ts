@@ -117,6 +117,7 @@ import {
 // The direction term's gate, as DECISIONS rather than as capability. The `direction-gate[...]` verdict above
 // reads the corpus (how many latency rows a view supplied); this reads the predicate's own verdicts, which is
 // the reading that says the term fired once in 735 cases while the corpus line said it COULD fire on four cells.
+import { buildCellBands, formatBandCoverage } from './cell-band.js';
 import {
   classifyCell,
   formatCellCoverageLine,
@@ -1271,6 +1272,13 @@ async function main(): Promise<void> {
   if (opts.faultFreeWeight !== 0 && opts.faultFreeProfilePath === undefined) {
     throw new Error('--fault-free-weight requires --fault-free-profile');
   }
+  // Two sources for one band is a configuration whose artifact could not say which produced its order, and
+  // the failure would be invisible: both arms would print a line saying the pass was measured.
+  if (opts.faultFreeBand === 'corpus' && opts.faultFreeProfilePath !== undefined) {
+    throw new Error(
+      '--fault-free-band corpus and --fault-free-profile name two sources for one band; pass one',
+    );
+  }
   const faultFreeProfile =
     opts.faultFreeProfilePath === undefined
       ? undefined
@@ -1491,6 +1499,37 @@ async function main(): Promise<void> {
     console.log(`Label prior histories: ${sizes.join(', ')}`);
   }
 
+  // ── The fault-free band, estimated from the cells this run is about to rank ─────────────────────
+  //
+  // The containment pass is ASKED FOR on every dispatch (it is the engine default) and the only thing that
+  // can stop it is a missing band: `latencyExcursions` answers an empty map without one, and the pass then
+  // returns the fused order unchanged — which is what every published golden artifact did, so the pass has
+  // never been measured on this corpus. `--fault-free-band corpus` is the arm that gives it one, and it
+  // derives the band from the corpus rather than reading a file, which is why this is a MODE and not the
+  // `--fault-free-profile` path the dispatch census refuses.
+  //
+  // Built BEFORE the loop and per cell, so every case of a cell is scored against one band and that band
+  // cannot depend on the slice a case happened to land in (`--case-chunk` is a memory knob and must not be
+  // able to move a cell). The cells are keyed exactly as `groups` is, so the lookup inside the loop cannot
+  // miss; the guard below states that rather than trusting it, because a cell that ran with no band while
+  // the line said `measured(corpus)` is the defect this whole path exists to make impossible.
+  const bandLoader = new RCAEvalLoader();
+  const bands =
+    opts.faultFreeBand === 'corpus'
+      ? buildCellBands(
+          new Map([...groups].map(([key, metas]) => [key, metas.map((one) => one.dirPath)])),
+          (dir) => bandLoader.loadMetricSnapshot(dir),
+        )
+      : undefined;
+  if (bands !== undefined) {
+    if (bands.size !== groups.size) {
+      throw new Error(
+        `fault-free band: ${bands.size} bands for ${groups.size} cells — a cell would run without one`,
+      );
+    }
+    console.log(formatBandCoverage(bands));
+  }
+
   for (const [groupKey, metas] of groups) {
     const [systemName, suiteName] = groupKey.split(':') as [string, string];
     // Built per CELL, and this is a memory decision rather than a semantic one: these three objects are the only
@@ -1498,7 +1537,12 @@ async function main(): Promise<void> {
     // Measured with them hoisted, the heap at each cell's end ran 73 MB, 106 MB, 176 MB, 634 MB, 2339 MB — a climb
     // that tracks the CELL INDEX rather than the cell's size, which is what a retained case looks like. Rebuilding
     // them makes a cell's last record unreachable at the same moment its cases are.
-    const container = createContainer(buildRCAEvalEngineOptions(opts, faultFreeProfile));
+    // The band is the CELL's own, so it is resolved here rather than hoisted beside the profile file: one
+    // run can carry a band for three cells whose windows have three different lengths, and a single map
+    // shared by all three would be a band fitted on a resolution two of them never had.
+    const container = createContainer(
+      buildRCAEvalEngineOptions(opts, bands?.get(groupKey)?.profile ?? faultFreeProfile),
+    );
     const classifier = new RegexFaultClassifier(DEFAULT_CLASSIFICATION_RULES);
     const runner = new BenchmarkRunner(container, classifier, undefined, !opts.noInjectTime);
     const loader = new RCAEvalLoader();

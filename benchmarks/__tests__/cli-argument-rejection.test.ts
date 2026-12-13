@@ -148,6 +148,9 @@ const rcaevalAccepted = acceptedFlags(rcaevalSource, 'args');
  */
 const MODE_VALUES: Readonly<Record<string, string>> = {
   '--drop-deviation-mode': 'log',
+  // The band's SOURCE. A word union of two, so `1` is refused — and the probe names `corpus` because that is
+  // the arm the flag exists to reach; `off` is the shipped state and is spelled by omitting the flag.
+  '--fault-free-band': 'corpus',
   // A mode flag whose vocabulary is a word: `1` is not a member of it, and the probe's job is to prove the
   // option MOVES, so the value has to be one the parser can accept.
   '--dual-family-gate-mode': 'channel',
