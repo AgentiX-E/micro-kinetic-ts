@@ -370,6 +370,17 @@ const RECORDED: Readonly<Record<string, readonly RecordedComparator[]>> = {
       population: '`cases`, whose datapacks the headroom join has already made unique',
     },
   ],
+  'benchmarks/src/pass-ledger.ts': [
+    // The ledger's row order among cells with equal net. Names are the KEYS of the bucket `Map`, so two names handed
+    // to this comparator are never equal and the two-arm `1` is never a direction claimed between equals — the same
+    // argument `channel-label-census.ts` makes for its own row order, and the reason `localeCompare` is refused here:
+    // it consults the host's ICU data, so the same population could render in two orders on two machines and a
+    // report that reorders itself is a report nobody can diff.
+    {
+      signature: 'a < b',
+      population: 'the cell names of `byCell`, a Map whose keys are unique by construction',
+    },
+  ],
   'packages/ai/src/agent/evidence.ts': [
     // The channel order that three modules used to answer three different ways. Every arm is reached only after the
     // arm above it has established an INEQUALITY, so none of them claims an order between values it cannot separate:
