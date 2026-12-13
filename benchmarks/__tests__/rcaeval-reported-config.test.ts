@@ -695,6 +695,7 @@ describe('the RCAEval configuration line carries the configuration that produced
         // could speak: the two are different questions — which comparator ran, and whether it had a band — and a
         // line carrying only the second could not attribute a delta to an arm that changed the first.
         'containmentScale=band ' +
+        'containmentSourceScreen=off ' +
         // The pass runs on this half unconditionally (it cannot dispatch the switch), so the only thing that
         // can silence it is a missing profile — which is the state this field names.
         'containmentExcursions=absent',

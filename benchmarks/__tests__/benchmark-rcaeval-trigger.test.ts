@@ -480,18 +480,19 @@ describe('the golden benchmark ships the per-case loss census', () => {
         `name: rcaeval-${stem}-results`,
       );
     }
-    // One declaration per artifact that carries a census or a diagnose dump — two per suite — plus the TWO
-    // A/B artifacts, which are not suites: the band pair (two arms, two censuses in one upload) and the
-    // comparison-unit triple (three arms, three censuses). The constants are spelled rather than derived from the
-    // file list, because neither artifact is a suite: deriving them would make a suite's census that went missing
-    // look like an arm's.
+    // One declaration per artifact that carries a census or a diagnose dump — two per suite — plus the THREE
+    // A/B artifacts, which are not suites: the band pair (two arms, two censuses in one upload), the
+    // comparison-unit triple (three arms) and the source-screen quadruple (four arms). The constants are spelled
+    // rather than derived from the file list, because none of the three is a suite: deriving them would make a
+    // suite's census that went missing look like an arm's.
     const mustFail = uploadSteps(WORKFLOW).filter(
       (one) =>
-        // Both A/B artifacts are named rather than derived: their censuses are one arm each and therefore not
-        // suite files, so a filter built only from `CENSUS_ARG`'s list would leave the two artifacts that carry
+        // All three A/B artifacts are named rather than derived: their censuses are one arm each and therefore not
+        // suite files, so a filter built only from `CENSUS_ARG`'s list would leave the three artifacts that carry
         // more than one census each out of the count that exists to notice exactly that.
         one.name.includes('band') ||
         one.name.includes('scale') ||
+        one.name.includes('source') ||
         one.paths.some(
           (p) =>
             CENSUS_FILES.includes(p) ||
@@ -502,7 +503,7 @@ describe('the golden benchmark ships the per-case loss census', () => {
             p.endsWith('-census.jsonl'),
         ),
     );
-    expect(mustFail.length).toBe(CENSUS_FILES.length * 2 + 2);
+    expect(mustFail.length).toBe(CENSUS_FILES.length * 2 + 3);
     expect((WORKFLOW.match(/if-no-files-found: error/g) ?? []).length).toBe(mustFail.length);
   });
 

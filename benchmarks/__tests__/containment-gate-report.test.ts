@@ -53,6 +53,7 @@ const READING: GateReading = {
     'no-failed-interface': 0,
     unmeasured: 100,
     'callee-in-band': 0,
+    'carrier-callee': 0,
     'not-larger': 300,
     'excursion-licensed': 0,
     'prior-absent': 5,

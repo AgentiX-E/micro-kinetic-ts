@@ -201,12 +201,15 @@ export {
   DEFAULT_CONTAINMENT_SCALE,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
+  DEFAULT_SOURCE_SCREEN,
+  SOURCE_SCREENS,
   applyContainmentOrder,
   bandWidthsOf,
   departuresOf,
   inspectContainmentOrder,
   isContainmentScale,
   isLatencyChannel,
+  isSourceScreen,
   latencyExcursions,
   latencyMeasurements,
 } from './pruning/containment-order.js';
@@ -220,6 +223,7 @@ export type {
   ContainmentVerdict,
   LatencyExcursionInput,
   LatencyMeasurement,
+  SourceScreen,
 } from './pruning/containment-order.js';
 
 export {
@@ -434,8 +438,14 @@ export type {
 
 // The observation priced in the units the profile counts: a candidate's own post-injection window measured
 // against the rate its channels fire at when nothing is wrong. See `pruning/fault-free-surprise.ts`.
-export { channelSurprise, smoothedFiringRate } from './pruning/fault-free-surprise.js';
-export type { ChannelSurpriseInput } from './pruning/fault-free-surprise.js';
+export {
+  DEFAULT_SURPRISE_SCOPE,
+  SURPRISE_SCOPES,
+  channelSurprise,
+  isSurpriseScope,
+  smoothedFiringRate,
+} from './pruning/fault-free-surprise.js';
+export type { ChannelSurpriseInput, SurpriseScope } from './pruning/fault-free-surprise.js';
 
 // The LABEL prior — the deployment's own incident history as a score term, and the margin gate that decides when
 // a ranking has room for it. The only input to the ranking that is true before the case is read, and the only term

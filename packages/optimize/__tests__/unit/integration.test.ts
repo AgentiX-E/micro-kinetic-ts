@@ -226,6 +226,9 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // are — band widths and channel units are two claims about the same pair (a relative deviation against a
       // propagated delay), so a continuous search has nothing to interpolate and a dispatch has everything to say.
       'containmentScale',
+      // Iteration 461: the containment pass's SOURCE SCREEN. Held for the reason the unit is — whether the callee
+      // moved on its own account is a yes/no the band already answers, so there is no coefficient in it.
+      'containmentSourceScreen',
       'decayBeta',
       'defaultTopK',
       'dualFamilyGate',

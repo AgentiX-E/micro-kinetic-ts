@@ -155,6 +155,12 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'channel units are the delay a call chain propagates, so the two are two claims about the same pair rather than ' +
     'two settings of one coefficient — a continuous search interpolating between a ratio and a duration would be ' +
     'averaging two orderings, which is why this is a dispatch axis like the scope fields above',
+  containmentSourceScreen:
+    'whether the containment pass asks its CALLEE to be a source, shipped OFF: the screen reads a fault-free ' +
+    'surprise over the callee own channels and refuses an inversion where nothing the callee spent moved, which is ' +
+    'a discrete question about WHICH pairs the axiom speaks about rather than how much any term weighs — a dispatch ' +
+    'axis on the same rule as the pass, and a continuous search interpolating it would be averaging two ' +
+    'populations of candidate pairs',
   licenseByExcursion:
     'the excursion LICENCE on the containment pass, shipped ON: it decides WHETHER a silent-interface pair may be inverted when the callee resolves above the floor — a discrete axiom on the same structural rule as the containment order, not a term magnitude, so a continuous search interpolating it would be averaging two populations of candidate pairs',
   failureContainment:

@@ -17,19 +17,27 @@ import type {
   ServiceNode,
   TimeSeries,
 } from '@agentix-e/micro-kinetic-core';
-import type { ContainmentPrior, FaultFreeProfile } from '@agentix-e/micro-kinetic-tree';
+import type {
+  ContainmentOrderInput,
+  ContainmentPrior,
+  FaultFreeProfile,
+} from '@agentix-e/micro-kinetic-tree';
 import {
   DEFAULT_CONTAINMENT_MARGIN,
   DEFAULT_CONTAINMENT_ORDER,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
+  DEFAULT_SOURCE_SCREEN,
+  SOURCE_SCREENS,
   TreePruner,
   applyContainmentOrder,
   bandWidthsOf,
   departuresOf,
   failureEdgeKey,
   inspectContainmentOrder,
+  isContainmentScale,
   isLatencyChannel,
+  isSourceScreen,
   latencyExcursions,
   latencyMeasurements,
 } from '@agentix-e/micro-kinetic-tree';
@@ -1858,5 +1866,314 @@ describe('comparisonScale', () => {
       const swept = sweepPair(590, [500, 20], 5.096, [5, 0.2], { comparisonScale });
       expect(swept.verdicts[0]?.decision, comparisonScale).toBe('callee-in-band');
     }
+  });
+});
+
+describe('sourceScreen', () => {
+  /**
+   * `u` calls `v`, the pair is adjacent, its interface carried a failed call, `v` is 2.8 band widths out and `u`
+   * 0.25 — the inversion the eleven demotions of `docs/cell-band.md` §12 took. `own` is the callee's own-channel
+   * surprise: `0` is "measured, and nothing it spent moved", `undefined` is "not measured at all".
+   */
+  function sweepPair(
+    own: number | undefined,
+    options: {
+      readonly sourceScreen?: 'off' | 'callee';
+      readonly dropMap?: boolean;
+    } = {},
+  ) {
+    const metrics: MetricMap = new Map([
+      ['u', [series(LATENCY, [...Array<number>(5).fill(500), ...Array<number>(5).fill(530)])]],
+      ['v', [series(LATENCY, [...Array<number>(5).fill(5), ...Array<number>(5).fill(8.4)])]],
+    ]);
+    const measured = latencyMeasurements({
+      metrics,
+      profile: profileOf([
+        ['u', LATENCY, 500, 20],
+        ['v', LATENCY, 5, 0.2],
+      ]),
+      injectTimeMs: INJECT,
+    });
+    return inspectContainmentOrder({
+      ranking: [{ service: 'u' }, { service: 'v' }],
+      edges: [{ from: 'u', to: 'v' }],
+      excursions: bandWidthsOf(measured),
+      failingEdges: new Map([[failureEdgeKey('u', 'v'), true]]),
+      ...(options.sourceScreen === undefined ? {} : { sourceScreen: options.sourceScreen }),
+      ...(options.dropMap === true || own === undefined
+        ? {}
+        : { ownSurprises: new Map([['v', own]]) }),
+    });
+  }
+
+  it('names its two settings, and the shipped one is off', () => {
+    expect(SOURCE_SCREENS).toEqual(['off', 'callee']);
+    expect(DEFAULT_SOURCE_SCREEN).toBe('off');
+    expect(isSourceScreen('callee')).toBe(true);
+    expect(isSourceScreen('caller')).toBe(false);
+  });
+
+  it('is inert when off, whatever the map says', () => {
+    // The shipment pin: every published cell was measured with the screen unread, so the map must not be able
+    // to move an order under the default.
+    const withMap = sweepPair(0, { dropMap: false });
+    const withoutMap = sweepPair(undefined, { dropMap: true });
+    expect(withMap.order.map((one) => one.service)).toEqual(['v', 'u']);
+    expect(withMap.verdicts[0]?.decision).toBe('inverted');
+    expect(withoutMap.verdicts[0]?.decision).toBe('inverted');
+  });
+
+  it('refuses the inversion when the callee is measured clean on its own channels', () => {
+    // A callee whose response time left its band while nothing it spent did is a CARRIER: the fault arrived at
+    // it, and the pair's deeper latency is the propagation rather than the source.
+    const swept = sweepPair(0, { sourceScreen: 'callee' });
+    expect(swept.order.map((one) => one.service)).toEqual(['u', 'v']);
+    expect(swept.verdicts[0]?.decision).toBe('carrier-callee');
+    // The measurements stay on the row: the refusal is evidence about the pair, not silence about it.
+    expect(swept.verdicts[0]?.lowerExcursion).toBeCloseTo(2.8 / 1.2, 12);
+  });
+
+  it('keeps the inversion when the callee spent something of its own', () => {
+    const swept = sweepPair(2.1, { sourceScreen: 'callee' });
+    expect(swept.order.map((one) => one.service)).toEqual(['v', 'u']);
+    expect(swept.verdicts[0]?.decision).toBe('inverted');
+  });
+
+  it('is silent, not a refusal, when the callee has no own channel measured', () => {
+    // The same rule the excursion map follows: an unmeasured side is not a side measured to be quiet, and a
+    // screen that read the absence as `0` would refuse inversions on missing data.
+    const swept = sweepPair(undefined, { sourceScreen: 'callee', dropMap: true });
+    expect(swept.order.map((one) => one.service)).toEqual(['v', 'u']);
+    expect(swept.verdicts[0]?.decision).toBe('inverted');
+  });
+
+  it('names a pair by what refused it, so a pair the measurements already refused keeps its reason', () => {
+    // `v` moved 0.08 band widths here: `callee-in-band` is the statement, and the screen never speaks.
+    const metrics: MetricMap = new Map([
+      ['u', [series(LATENCY, [...Array<number>(5).fill(500), ...Array<number>(5).fill(530)])]],
+      ['v', [series(LATENCY, [...Array<number>(5).fill(5), ...Array<number>(5).fill(5.096)])]],
+    ]);
+    const measured = latencyMeasurements({
+      metrics,
+      profile: profileOf([
+        ['u', LATENCY, 500, 20],
+        ['v', LATENCY, 5, 0.2],
+      ]),
+      injectTimeMs: INJECT,
+    });
+    const swept = inspectContainmentOrder({
+      ranking: [{ service: 'u' }, { service: 'v' }],
+      edges: [{ from: 'u', to: 'v' }],
+      excursions: bandWidthsOf(measured),
+      failingEdges: new Map([[failureEdgeKey('u', 'v'), true]]),
+      sourceScreen: 'callee',
+      ownSurprises: new Map([['v', 0]]),
+    });
+    expect(swept.verdicts[0]?.decision).toBe('callee-in-band');
+  });
+
+  it('asks the CALLEE whether it is a source, never the caller', () => {
+    // The upper's own channels are irrelevant to whether the lower can be the source of the pair's delay: a
+    // caller burning cpu says nothing about whether its callee arrived there. Pinned because the symmetric
+    // version of this rule would refuse the pair for a reason that is not about the inversion.
+    const swept = inspectContainmentOrder({
+      ranking: [{ service: 'u' }, { service: 'v' }],
+      edges: [{ from: 'u', to: 'v' }],
+      excursions: new Map([
+        ['u', 0.25],
+        ['v', 2.8],
+      ]),
+      failingEdges: new Map([[failureEdgeKey('u', 'v'), true]]),
+      sourceScreen: 'callee',
+      ownSurprises: new Map([
+        ['u', 0],
+        ['v', 1.4],
+      ]),
+    });
+    expect(swept.verdicts[0]?.decision).toBe('inverted');
+  });
+});
+
+describe('the source screen in the engine', () => {
+  /** The fixture's own-channel profile: `cpu` centred on 10 with unit scale, on both services. */
+  function profileWithOwn(): FaultFreeProfile {
+    return profileOf([
+      ['a', LATENCY, 5, 1],
+      ['b', LATENCY, 5, 1],
+      ['a', 'cpu', 10, 1],
+      ['b', 'cpu', 10, 1],
+    ]);
+  }
+
+  function engine(sourceScreen: 'off' | 'callee'): {
+    readonly services: string[];
+    readonly own: ReadonlyMap<string, number> | undefined;
+  } {
+    const { callGraph, metrics, injectTimeMs, failedTraceEdges } = propagationCase();
+    const pruner = new TreePruner({
+      failedEdgeWeight: 0,
+      failureContainment: false,
+      faultFreeProfile: profileWithOwn(),
+      containmentSourceScreen: sourceScreen,
+    });
+    const graph = pruner.buildFaultGraph(callGraph, metrics, { injectTimeMs, failedTraceEdges });
+    return {
+      services: pruner
+        .analyze(graph, 2)
+        .map((result) => String(result.serviceId))
+        .slice(0, 2),
+      own: graph.containmentOwnSurprises,
+    };
+  }
+
+  it('measures the own-channel map on the graph whether or not the screen is on', () => {
+    // The scope is a MEASUREMENT of the case, not a decision of the run — the phase rule the excursion map was
+    // moved into at iteration 386. `a` burned cpu after the anchor and `b` did not, which is the whole reading.
+    const off = engine('off');
+    expect(off.own?.get('b')).toBe(0);
+    expect(off.own?.get('a')).toBeGreaterThan(0);
+  });
+
+  it('leaves the shipped order alone, and refuses the carrier pair under the arm', () => {
+    // `b`'s latency left its band and nothing of its own moved: the shipped rule promotes it over its caller,
+    // which is the demotion §12 measured eleven times; the screen names it for what it is.
+    expect(engine('off').services).toEqual(['b', 'a']);
+    expect(engine('callee').services).toEqual(['a', 'b']);
+  });
+
+  it('does not attach the map when the run has no profile at all', () => {
+    const { callGraph, metrics, injectTimeMs, failedTraceEdges } = propagationCase();
+    const graph = new TreePruner({ containmentSourceScreen: 'callee' }).buildFaultGraph(
+      callGraph,
+      metrics,
+      { injectTimeMs, failedTraceEdges },
+    );
+    expect(graph.containmentOwnSurprises).toBeUndefined();
+  });
+});
+
+describe('the recording window and the refusals', () => {
+  /**
+   * Every refusal has two arms — record the row, or decide the pair and write nothing — and only the first had a
+   * test. A window of one position records nothing at position zero, so one sweep per refusal reason covers the
+   * silent half of all seven. The ORDER is asserted to be unchanged in every case, because the window is a
+   * statement about what the caller measures and never about what the pass does.
+   */
+  const reasons: readonly {
+    readonly name: string;
+    readonly input: Omit<ContainmentOrderInput<{ service: string }>, 'ranking' | 'edges'>;
+  }[] = [
+    {
+      name: 'no-failed-interface',
+      input: {
+        excursions: new Map([
+          ['u', 0],
+          ['v', 3],
+        ]),
+        failingEdges: new Map(),
+        licenseByExcursion: false,
+      },
+    },
+    {
+      name: 'unmeasured',
+      input: { excursions: new Map([['u', 0]]) },
+    },
+    {
+      name: 'callee-in-band',
+      input: {
+        excursions: new Map([
+          ['u', 0],
+          ['v', 0.05],
+        ]),
+      },
+    },
+    {
+      name: 'not-larger (band)',
+      input: {
+        excursions: new Map([
+          ['u', 3],
+          ['v', 1],
+        ]),
+      },
+    },
+    {
+      name: 'unmeasured (absolute)',
+      input: {
+        excursions: new Map([
+          ['u', 0],
+          ['v', 3],
+        ]),
+        comparisonScale: 'absolute',
+      },
+    },
+    {
+      name: 'not-larger (absolute)',
+      input: {
+        excursions: new Map([
+          ['u', 0],
+          ['v', 3],
+        ]),
+        comparisonScale: 'absolute',
+        departures: new Map([
+          ['u', 40],
+          ['v', 4],
+        ]),
+      },
+    },
+    {
+      name: 'carrier-callee',
+      input: {
+        excursions: new Map([
+          ['u', 0],
+          ['v', 3],
+        ]),
+        sourceScreen: 'callee',
+        ownSurprises: new Map([['v', 0]]),
+      },
+    },
+  ];
+
+  for (const reason of reasons) {
+    it(`decides a ${reason.name} pair outside the window and records nothing`, () => {
+      const swept = inspectContainmentOrder({
+        ranking: [{ service: 'u' }, { service: 'v' }],
+        edges: [{ from: 'u', to: 'v' }],
+        ...reason.input,
+        recordWindow: 1,
+      });
+      expect(swept.verdicts, reason.name).toEqual([]);
+      expect(
+        swept.order.map((one) => one.service),
+        reason.name,
+      ).toEqual(['u', 'v']);
+    });
+  }
+
+  it('lets the absolute arm past a band-width refusal, which is the whole point of the axis', () => {
+    // `u` is a 10 ms service that added 2 ms (3.3 band widths out); `v` is a 100 ms service that added 100 ms
+    // (0.83 band widths out). In band widths the caller is the deeper measurement and the pair is refused; in
+    // milliseconds the callee added fifty times the delay, so the same pair qualifies. A test that only ever ran
+    // the absolute arm on pairs the band arm already inverts would never reach this branch.
+    const swept = inspectContainmentOrder({
+      ranking: [{ service: 'u' }, { service: 'v' }],
+      edges: [{ from: 'u', to: 'v' }],
+      excursions: new Map([
+        ['u', 3.33],
+        ['v', 0.83],
+      ]),
+      comparisonScale: 'absolute',
+      departures: new Map([
+        ['u', 2],
+        ['v', 100],
+      ]),
+    });
+    expect(swept.verdicts[0]?.decision).toBe('inverted');
+    expect(swept.order.map((one) => one.service)).toEqual(['v', 'u']);
+  });
+
+  it('names the two comparison units, and refuses a third word', () => {
+    expect(isContainmentScale('band')).toBe(true);
+    expect(isContainmentScale('absolute')).toBe(true);
+    expect(isContainmentScale('milliseconds')).toBe(false);
   });
 });

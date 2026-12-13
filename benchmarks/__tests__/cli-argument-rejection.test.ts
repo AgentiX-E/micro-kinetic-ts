@@ -65,6 +65,7 @@ import {
   ONSET_SHAPES,
   POOL_ADMISSIONS,
   PRISM_POOLINGS,
+  SOURCE_SCREENS,
   TOPO_CLOSURES,
   TOPO_PRECEDENCES,
   TRANSIENT_GUARD_TESTS,
@@ -154,6 +155,9 @@ const MODE_VALUES: Readonly<Record<string, string>> = {
   // The containment pass's UNIT. Same shape of word union, and the probe names the arm that is not the default —
   // `band` is the shipped reading and is spelled by omitting the flag.
   '--containment-scale': 'absolute',
+  // Iteration 461: whether the containment pass asks its callee to be a source. A word union of two, and the probe
+  // names `callee` — the arm — because `off` is the shipped state and is spelled by omitting the flag.
+  '--containment-source-screen': 'callee',
   // A mode flag whose vocabulary is a word: `1` is not a member of it, and the probe's job is to prove the
   // option MOVES, so the value has to be one the parser can accept.
   '--dual-family-gate-mode': 'channel',
@@ -575,6 +579,10 @@ describe('every option the golden runner forwards can be set from the command li
       // holds `everywhere`, so a set with only the shipped member would pass over a flag that never reaches the
       // order.
       ...Object.keys(LABEL_PRIOR_JURISDICTIONS),
+      // Iteration 461: the containment pass's SOURCE SCREEN. Probed from the union for the reason every other entry
+      // is, and this one needs naming for a second reason: no other union in this list contains `callee` or `off`,
+      // so a set built only from the vocabularies above would have passed over the flag without ever setting it.
+      ...SOURCE_SCREENS,
     ];
     const moved = new Set<string>();
     for (const branch of branches) {

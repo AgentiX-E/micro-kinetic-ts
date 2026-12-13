@@ -12,7 +12,12 @@
 
 import type { MetricMap, TimeSeries } from '@agentix-e/micro-kinetic-core';
 import type { FaultFreeProfile } from '@agentix-e/micro-kinetic-tree';
-import { channelSurprise, smoothedFiringRate } from '@agentix-e/micro-kinetic-tree';
+import {
+  channelSurprise,
+  isSurpriseScope,
+  smoothedFiringRate,
+  SURPRISE_SCOPES,
+} from '@agentix-e/micro-kinetic-tree';
 import { describe, expect, it } from 'vitest';
 
 // ── Helpers ───────────────────────────────────────────────
@@ -90,12 +95,14 @@ function surpriseOf(
   profile: FaultFreeProfile | undefined,
   injectTimeMs = INJECT,
   sigma?: number,
+  scope?: 'all' | 'own',
 ): Map<string, number> {
   return channelSurprise({
     metrics,
     profile,
     injectTimeMs,
     ...(sigma === undefined ? {} : { sigma }),
+    ...(scope === undefined ? {} : { scope }),
   });
 }
 
@@ -281,5 +288,94 @@ describe('channelSurprise measurement', () => {
     expect(surprises.has('b')).toBe(true);
     expect(surprises.get('b')).toBe(0);
     expect(surprises.get('a')).toBeCloseTo(Math.log(7), 12);
+  });
+});
+
+// ── The scope: whose channels the measurement reads ───────
+
+describe('channelSurprise scope', () => {
+  /**
+   * One candidate, three channels, and the one question the containment screen asks of it: of the channels this
+   * service SPENT, did any leave its band? `latency` is what the service was seen to deliver, `workload` is what
+   * it was handed, and `cpu` is what it burned — a carrier raises the first, a busy service the second, and only
+   * a source the third.
+   */
+  const profile = profileOf([
+    { service: 'a', label: 'latency-90', centre: 100, scale: 1, rate: 0, windows: 5 },
+    { service: 'a', label: 'workload', centre: 100, scale: 1, rate: 0, windows: 5 },
+    { service: 'a', label: 'cpu', centre: 100, scale: 1, rate: 0, windows: 5 },
+  ]);
+
+  function threeChannels(after: { latency: number; workload: number; cpu: number }): MetricMap {
+    const half = (level: number): number[] => [
+      100,
+      100,
+      100,
+      100,
+      100,
+      level,
+      level,
+      level,
+      level,
+      level,
+    ];
+    return metricsOf([
+      ['a', series('latency-90', half(after.latency))],
+      ['a', series('workload', half(after.workload))],
+      ['a', series('cpu', half(after.cpu))],
+    ]);
+  }
+
+  it('names its two scopes, and refuses a third word', () => {
+    expect(SURPRISE_SCOPES).toEqual(['all', 'own']);
+    expect(isSurpriseScope('own')).toBe(true);
+    expect(isSurpriseScope('all')).toBe(true);
+    expect(isSurpriseScope('resource')).toBe(false);
+  });
+
+  it('reads every channel by default, which is the measurement the FSE 26 arm was priced on', () => {
+    // The regression pin: `scope` absent and `scope: 'all'` are one configuration, and the fired latency channel
+    // is worth log 7 nats even when the service spent nothing.
+    const fired = threeChannels({ latency: 200, workload: 100, cpu: 100 });
+    const implicit = surpriseOf(fired, profile);
+    const explicit = surpriseOf(fired, profile, INJECT, undefined, 'all');
+    expect(implicit.get('a')).toBeCloseTo(Math.log(7), 12);
+    expect(explicit.get('a')).toBe(implicit.get('a'));
+  });
+
+  it("reads only the service's own channels under `own`, so a delayed carrier is measured clean", () => {
+    // The case the screen exists for: the callee's response time left its band and nothing it SPENT moved.
+    const carrier = threeChannels({ latency: 900, workload: 100, cpu: 100 });
+    expect(surpriseOf(carrier, profile).get('a')).toBeCloseTo(Math.log(7), 12);
+    expect(surpriseOf(carrier, profile, INJECT, undefined, 'own').get('a')).toBe(0);
+  });
+
+  it('still prices a resource channel that fired, so a source is not silent', () => {
+    const source = threeChannels({ latency: 100, workload: 100, cpu: 900 });
+    expect(surpriseOf(source, profile, INJECT, undefined, 'own').get('a')).toBeCloseTo(
+      Math.log(7),
+      12,
+    );
+  });
+
+  it('excludes demand, because the work a service was handed is not work it did', () => {
+    // `workload` is the load generator's count of requests aimed at the service: a caller retrying raises it
+    // without the callee having spent anything, so counting it would licence exactly the pairs this refuses.
+    const handed = threeChannels({ latency: 100, workload: 900, cpu: 100 });
+    expect(surpriseOf(handed, profile).get('a')).toBeCloseTo(Math.log(7), 12);
+    expect(surpriseOf(handed, profile, INJECT, undefined, 'own').get('a')).toBe(0);
+  });
+
+  it('is ABSENT, not zero, when every channel it may read was excluded', () => {
+    // The distinction the screen turns on: a candidate with no own channel MEASURED is not a candidate measured
+    // clean, and a screen that read the absence as quiet would refuse inversions on missing evidence.
+    const latencyOnly = profileOf([
+      { service: 'a', label: 'latency-90', centre: 100, scale: 1, rate: 0, windows: 5 },
+    ]);
+    const metrics = metricsOf([
+      ['a', series('latency-90', [100, 100, 100, 100, 100, 900, 900, 900, 900, 900])],
+    ]);
+    expect(surpriseOf(metrics, latencyOnly, INJECT, undefined, 'own').has('a')).toBe(false);
+    expect(surpriseOf(metrics, latencyOnly).get('a')).toBeCloseTo(Math.log(7), 12);
   });
 });

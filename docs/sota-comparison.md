@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 45859433294 on 7b1d3e4f, read 2026-11-27, config 4383baf862ae -->
+<!-- standing-anchor: battery 45859433294 on 7b1d3e4f, read 2026-11-27, config e659b5634e6d -->
 
 ```text
 RE1:OnlineBoutique 113 125
@@ -260,6 +260,13 @@ TOTAL 666 735
 > reader can make is the cell block below, unchanged to the digit, and the arm itself — `--containment-scale` is
 > unreachable from every workflow except the dedicated `rcaeval-re1-scale` A/B job, which is a dispatch and not a
 > push.
+
+> **THE MARKER MOVED A SECOND TIME IN ITERATION 461, BY ONE FIELD AND THE SAME ARGUMENT.** The containment pass's
+> source screen became a dispatched axis, so the line gained `containmentSourceScreen=off|callee` and the digest
+> moved `4383baf862ae → e659b5634e6d`. `off` is the shipped reading and is what the anchor was measured under, so
+> the block below is again unchanged; the twelve-hex marker is a statement about which configuration produced the
+> numbers, and a field that ships at `off` cannot move them. The arm is reachable from one dispatch-only job
+> (`rcaeval-re1-source`), which is the same containment `--containment-scale` has.
 
 **Reproduced, because a standing figure has to be one a stranger can obtain rather than one this document remembers.** The readings above were taken TWICE, on one revision and one configuration, from two independent dispatches of the golden half — `41853861726` (16:15) and `41865456632` (16:57) — and **every one of the fifteen per-cell counts and all four totals is identical between them**, read off each run's own `rcaeval-re{1,2,3}-results.txt` and never off a suite line. The anchor names the second because it is the one whose artifact is complete; the first is the same number and is what the pre-registration of this flip was written against.
 

@@ -69,6 +69,11 @@ DECLARED = {
     # band built from the corpus. Two arms fitted the band job's 120 minutes with room; three is the ceiling that
     # still leaves a diagnostic run time to fail loudly rather than be killed at the timeout.
     'rcaeval-re1-scale': 120,
+    # The source-screen A/B runs FOUR arms of RE1 in one process, each a full 375-case pass with a band built from
+    # the corpus. Three arms measured under 120 minutes at the scale job, so four is bounded at 160 rather than at
+    # the 4/3 projection: the fourth arm is the only one that also carries the common unit, and a bound that bit
+    # would be read as a hang rather than as a slow corpus.
+    'rcaeval-re1-source': 160,
     'rcaeval-re2': 60,
     'rcaeval-re3': 60,
     # The three ablation jobs moved when the CORPUS did: `ablation-re2` measured **54.3 min** at RE2's capped

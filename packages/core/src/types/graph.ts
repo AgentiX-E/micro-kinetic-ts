@@ -631,6 +631,21 @@ export interface FaultPropagationGraph {
    */
   readonly containmentSurprises?: ReadonlyMap<ServiceId, number>;
   /**
+   * Per-service FAULT-FREE SURPRISE over the service's OWN channels, in nats — the same estimator as
+   * {@link containmentSurprises} reading only the channels that measure what the service SPENT or what its own
+   * interfaces failed, and excluding the ones that measure what it was seen to deliver (`latency`) and what it was
+   * handed (`workload`).
+   *
+   * The second scope of one measurement rather than a second quantity, and it is the only reading that can answer
+   * "is this candidate a SOURCE or a CARRIER": a carrier's own channels are quiet by construction. `0` is a
+   * measured clean window on every channel it may read and is the value the containment pass's source screen
+   * refuses on; a service is ABSENT when none of those channels could be measured — which a consumer must read as
+   * silence, not as quiet.
+   *
+   * ABSENT (not empty) when the run was given no fault-free profile.
+   */
+  readonly containmentOwnSurprises?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-service FAILURE FLOW — how many net failed calls each service's interfaces reported inbound and how many
    * its own calls reported outbound.
    *

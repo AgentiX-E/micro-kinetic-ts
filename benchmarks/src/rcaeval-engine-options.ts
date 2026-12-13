@@ -63,6 +63,7 @@ import {
   DEFAULT_FAILURE_CONTAINMENT,
   formatTopoEdgeRise,
   type ContainmentScale,
+  type SourceScreen,
 } from '../../packages/tree/src/index.js';
 
 import type { CliOptions } from './rcaeval-cli.js';
@@ -129,6 +130,14 @@ export interface RCAEvalSignalOptions {
    * pruner's default silently, and the shipped default is exactly what a dropped option produces.
    */
   readonly containmentScale: ContainmentScale;
+  /**
+   * Whether the containment pass asks its callee to be a source — see `CliOptions.containmentSourceScreen`.
+   *
+   * REQUIRED rather than optional, on the rule `containmentScale` states beside it: a signal block that omitted it
+   * would inherit the default silently, and a run that meant to carry the screen would publish the control's cells
+   * under a configuration line that agreed with them.
+   */
+  readonly containmentSourceScreen: SourceScreen;
   /** The internal/external symmetry mask — see `CliOptions.victimWeight`. */
   readonly victimWeight: number;
   /** The dual-family presence bonus — see `CliOptions.dualFamilyWeight`. */
@@ -377,6 +386,7 @@ export function buildRCAEvalEngineOptions(
       // A MODE rather than a magnitude, forwarded because this half CAN dispatch it: the pass is a measurement of
       // the case and a decision of the run, and the axis this runner only lacks is the profile's origin.
       containmentScale: opts.containmentScale,
+      containmentSourceScreen: opts.containmentSourceScreen,
       victimWeight: opts.victimWeight,
       dualFamilyWeight: opts.dualFamilyWeight,
       dualFamilyGate: opts.dualFamilyGate,
@@ -586,6 +596,9 @@ export function formatSignalLine(opts: CliOptions): string {
     // Which UNIT that pass compares a pair in. Unconditional on the same rule as the fields above: `band` is the
     // shipped reading and a line that omitted it would render the arm and the published run identically.
     ` containmentScale=${opts.containmentScale}` +
+    // Which QUESTION that comparison is asking. Unconditional on the same rule as the field above: `off` is the
+    // shipped reading and a line that omitted it would render the arm and the published run identically.
+    ` containmentSourceScreen=${opts.containmentSourceScreen}` +
     ` containmentExcursions=${
       // Three states, because the pass's silence has two causes and they are different configurations. A
       // run with no band at all is every artifact published before `--fault-free-band`; a run reading a

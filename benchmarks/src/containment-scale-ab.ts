@@ -32,9 +32,18 @@
 
 import type { ArmDiffRow } from './arm-diff.js';
 import { diffArms, formatArmDiff } from './arm-diff.js';
-import { assertBandOnlyDifference, configurationLine, type RunnableArm } from './band-ab.js';
+import {
+  assertBandOnlyDifference,
+  assertFieldsDiffer,
+  configurationLine,
+  type RunnableArm,
+} from './band-ab.js';
 import { corpusCellOf } from './pass-ledger.js';
 import { parseTermsDump } from './terms-dump.js';
+
+// Re-exported so that the experiment's own tests and its callers keep importing the guard from the experiment it
+// guards, while the implementation lives beside the line parser it reads.
+export { assertFieldsDiffer };
 
 /** The three configurations this experiment separates. */
 export type ScaleAbArmName = 'noband' | 'band' | 'absolute';
@@ -88,53 +97,6 @@ export function scaleAbArms(suite: string): readonly [ScaleAbArm, ScaleAbArm, Sc
     arm('band', ['--fault-free-band', 'corpus']),
     arm('absolute', ['--fault-free-band', 'corpus', '--containment-scale', 'absolute']),
   ];
-}
-
-/**
- * Refuse a pair whose arms differ in more than one field, and name the field.
- *
- * Token-wise, because the configuration line is a sequence of `key=value` fields. A difference of two tokens is
- * not thereby wrong — the no-band arm differs from the absolute one in the band AND the comparator — but it has
- * to be the two tokens the caller MEANT, so the expected set is passed in rather than inferred from the count.
- *
- * @param left - The first arm's `signals:` line.
- * @param right - The second arm's.
- * @param fields - The field names this pair is allowed to differ in, in any order.
- * @returns The differing tokens, for the report.
- * @throws When the lines differ in a field outside `fields`, or in a different number of them.
- */
-export function assertFieldsDiffer(
-  left: string,
-  right: string,
-  fields: readonly string[],
-): readonly { readonly left: string; readonly right: string }[] {
-  const a = left.split(/\s+/);
-  const b = right.split(/\s+/);
-  if (a.length !== b.length) {
-    throw new Error(
-      `containment-scale-ab: the arms' configuration lines carry ${a.length} and ${b.length} fields — ` +
-        `the runs are not one configuration apart`,
-    );
-  }
-  const differing = a
-    .map((token, index) => ({ left: token, right: b[index]! }))
-    .filter((entry) => entry.left !== entry.right);
-  if (differing.length !== fields.length) {
-    throw new Error(
-      `containment-scale-ab: the arms differ in ${differing.length} fields (${differing
-        .map((entry) => entry.left.split('=')[0])
-        .join(', ')}) where this pair is allowed ${fields.join(' + ')}`,
-    );
-  }
-  for (const entry of differing) {
-    const field = entry.left.split('=')[0]!;
-    if (!fields.includes(field)) {
-      throw new Error(
-        `containment-scale-ab: the arms differ in ${field}, which is not this pair's axis`,
-      );
-    }
-  }
-  return differing;
 }
 
 /** One comparison between two of the three arms. */

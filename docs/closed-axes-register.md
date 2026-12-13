@@ -12608,3 +12608,49 @@ answer.
 are an order of magnitude apart, which is four of the seven); that the three lost promotions are a property of
 TrainTicket alone (n = 3); and nothing about FSE'26, where the arm is unreachable and the shipped comparator's
 +2.95 pp stands.
+
+## §406 — The source screen: the pair asks whether its callee moved on its own account (pre-registration)
+
+Iteration 460 closed the containment pass's comparison **unit** with a measurement (`docs/cell-band.md` §12): the
+absolute arm took one case, and on the seven head-crossing pairs where the two units disagree the split was 4–3 —
+a coin flip, so the scale gap carries no information about which end of a pair is the source. The seven demotions
+that survive **both** units are the residue: `checkoutservice_mem_4`, `ts-order-service_cpu_3/5`,
+`ts-train-service_disk_2`, `ts-travel-service_disk_2/4/5`, in every one of which the truth is the CALLER and the
+callee's departure is larger **in milliseconds as well**. No comparator over those two numbers can refuse them, so
+the question is not how far the callee moved but whether it moved **on its own account**.
+
+### 406.1 The arm
+
+`channelSurprise` — the fault-free surprise this repository already publishes over every channel, in nats, priced
+by each channel's own fault-free rate — gained a **scope**: `'all'` (the measurement §301 walked) and `'own'`,
+which excludes `latency*` (what a service was seen to deliver) and `workload` (what it was handed). The containment
+pass gained `sourceScreen: 'off' | 'callee'`: under `'callee'` a pair that has already qualified on latency, on the
+floor, and on its own interface record is **additionally** refused when the callee's own-channel surprise is a
+measured `0` — the carrier signature. Absent is silence, not zero: a callee with no own channel measured keeps the
+shipped decision, which is the same rule the excursion map follows for the same reason.
+
+There is **no threshold**: `0` is the band's own edge, so the screen asks a yes/no question the profile answers.
+That is deliberate — a positive floor in nats would be a number with no derivation, which is what the unit axis was
+refused for one iteration earlier.
+
+### 406.2 The pre-registration
+
+Written in `docs/cell-band.md` §13 before the artifact exists. The population is the fifteen head-crossing pairs:
+eleven demotions (`disk` 8, `cpu` 2, `mem` 1) and four promotions (`loss` 3, `disk` 1). Predictions: the screen
+refuses **≥ 8 of the 11** demotions; it loses **≤ 1 of the 4** promotions; `screen` reads **≥ 343/375** and
+`absolute` (band + screen + unit) **≥ 345/375**, with `AC@3`/`AC@5` no lower than 97.87 %/99.20 %.
+
+**F1** — ≤ 3 refusals means the callee's own channels move with its caller's on this corpus, the source/carrier
+distinction does not exist at this granularity, and the containment axis closes on RCAEval **permanently**; the
+pass keeps its FSE'26 role. **F2** — ≥ 3 promotions lost means the screen reads resource faults and not network
+ones, and is refused even if the net is positive. **F3** — `absolute` ≥ 2 below `screen` means the two corrections
+interact and the composition is not shipped. **F4** — a pair of arms differing outside its own axis is a refused
+experiment.
+
+### 406.3 What this does not settle
+
+Nothing about the fault **domain** — the eight `disk` cases are eight cases, and this corpus carries no node
+attribute with which to test a co-location hypothesis; a positive reading is evidence about the *reading*, not
+about where the pods sat. Nothing about FSE'26, where the screen is unreachable and the shipped pass is `+15 / −0`
+— a filter can only remove gains there, which is why the screen ships `off` and is reachable from one dispatch-only
+job (`rcaeval-re1-source`, four arms).

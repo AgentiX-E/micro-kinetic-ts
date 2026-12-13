@@ -109,6 +109,11 @@ export default defineConfig({
         // keeps the original single-token guard, and the no-band pair is held to an exact two-field set by name —
         // so a drift in a weight is refused rather than published as the comparator's effect.
         'src/containment-scale-ab.ts',
+        // Added with the module: the four-arm A/B that prices the pass's SOURCE SCREEN. Registered for the reason
+        // the unit A/B is — the experiment is four configurations that must differ only in the tokens naming the
+        // axis, so a drift in a weight, or a screen arm that also moved the unit, is refused rather than published
+        // as the screen's effect.
+        'src/containment-source-ab.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',

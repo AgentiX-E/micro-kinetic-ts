@@ -1199,6 +1199,15 @@ const KNOBS: Readonly<
     fse26: null,
     rcaeval: null,
   },
+  containmentSourceScreen: {
+    // Whether the containment pass asks its CALLEE to be a source. A knob on the containmentScale rule: it is
+    // FORWARDED to the engine, and unreachable from any dispatch INPUT because the dedicated `rcaeval-re1-source`
+    // job passes it as a literal in one step, beside the band flag. `docs/cell-band.md` §13 owns the measurement.
+    flag: '--containment-source-screen',
+    owner: 'cell-band.md',
+    fse26: null,
+    rcaeval: null,
+  },
   failureContainment: {
     // The SECOND relational pass, and unlike the containment order it needs no corpus artifact — so it is the one
     // of the two a dispatch can state, and it travels in the packed `ranking_knobs` block on the FSE'26 half. The
@@ -1481,6 +1490,10 @@ const UNDISPATCHABLE_ON_RCAEVAL: readonly string[] = [
   // the dedicated `rcaeval-re1-scale` job, which is the only place the arm exists, so no user-set input can reach
   // it. It travels as `containmentScale=<value>` on the configuration line, so a run that sets it is attributable.
   '--containment-scale',
+  // Iteration 461: the containment pass's SOURCE SCREEN, on this list for the unit's reason — the golden workflow
+  // is at the 25-input ceiling and the arm is passed as a literal by the dedicated `rcaeval-re1-source` job, so no
+  // user-set input can reach it. It travels as `containmentSourceScreen=<value>` on the configuration line.
+  '--containment-source-screen',
   // Iteration 252: the emission term, on this list for the credit's reason — the golden workflow is at GitHub's
   // 25-input ceiling, so the packed block has no spare input. It travels as `emissionWeight=<value>` on the
   // configuration line, so a run that sets it is attributable even though no dispatch can ask for it.

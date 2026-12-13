@@ -47,8 +47,12 @@ import { join } from 'node:path';
 import {
   CONTAINMENT_SCALES,
   DEFAULT_CONTAINMENT_SCALE,
+  DEFAULT_SOURCE_SCREEN,
   isContainmentScale,
+  isSourceScreen,
+  SOURCE_SCREENS,
   type ContainmentScale,
+  type SourceScreen,
 } from '@agentix-e/micro-kinetic-tree';
 import type { TopoDiscountScope } from '../../packages/tree/src/causal/topology-fault-graph.js';
 import {
@@ -411,6 +415,19 @@ export interface CliOptions {
    * supplies one without naming a possibly stale file.
    */
   containmentScale: ContainmentScale;
+  /**
+   * Whether the containment pass asks its callee to be a SOURCE before it may take the head.
+   *
+   * `off` is every artifact this repository has published. `callee` adds one requirement to a pair that has
+   * already qualified on latency: the callee must have left a reading on a channel that measures what it SPENT or
+   * what its own interfaces failed — not what it was seen to deliver (`latency`) and not what it was handed
+   * (`workload`). A callee further out on latency while nothing of its own moved is a CARRIER, and the delay the
+   * pair measured arrived at it rather than came from it.
+   *
+   * This half can dispatch it for the same reason it can dispatch the unit: the screen reads a measurement of the
+   * case, and the only axis it cannot supply is which profile the band came from.
+   */
+  containmentSourceScreen: SourceScreen;
   /** Which channel the term reads: `rarest` (the paper's aggregation) or `dominant` (this engine's own). */
   faultFreeSelection: FaultFreeSelection;
   /**
@@ -990,6 +1007,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     faultFreeProfilePath: undefined,
     faultFreeBand: 'off',
     containmentScale: DEFAULT_CONTAINMENT_SCALE,
+    containmentSourceScreen: DEFAULT_SOURCE_SCREEN,
     faultFreeSelection: 'rarest',
     selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
     selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
@@ -1158,6 +1176,15 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
           `--containment-scale must be one of ${CONTAINMENT_SCALES.join(', ')}, got ${value}`,
         );
       opts.containmentScale = value;
+    } else if (args[i] === '--containment-source-screen' && hasValue(args, i + 1)) {
+      // Refused on an unknown word, on the rule every mode in this parser follows: a dispatch that asked for the
+      // screen and silently ran the control would publish the control's cells under the arm's name.
+      const value = args[++i]!;
+      if (!isSourceScreen(value))
+        throw new Error(
+          `--containment-source-screen must be one of ${SOURCE_SCREENS.join(', ')}, got ${value}`,
+        );
+      opts.containmentSourceScreen = value;
     } else if (args[i] === '--fault-free-selection' && hasValue(args, i + 1)) {
       // Fails rather than falls back, on the rule the FSE'26 half records: a run that asked for `dominant`
       // and silently read `rarest` would publish one aggregation's numbers under the other's name.

@@ -154,6 +154,7 @@ function readingOf(overrides: Partial<GateReading['arms']['prior']> = {}): GateR
       'no-failed-interface': 0,
       unmeasured: 0,
       'callee-in-band': 0,
+      'carrier-callee': 0,
       'not-larger': 0,
       'excursion-licensed': 0,
       'prior-absent': 0,

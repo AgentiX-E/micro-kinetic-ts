@@ -90,11 +90,13 @@ import {
   DEFAULT_CONTAINMENT_SCALE,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
+  DEFAULT_SOURCE_SCREEN,
   applyContainmentOrder,
   bandWidthsOf,
   departuresOf,
   latencyMeasurements,
   type ContainmentScale,
+  type SourceScreen,
 } from './containment-order.js';
 import {
   CollisionContributionAnalyzer,
@@ -1277,6 +1279,20 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * (`docs/cell-band.md` §9). The two arms are dispatched and priced; neither is a tuned number.
    */
   readonly containmentScale: ContainmentScale;
+  /**
+   * Whether the containment pass asks its CALLEE to be a source before it may take the head.
+   *
+   * Ships at {@link DEFAULT_SOURCE_SCREEN} = `off`, which is the configuration every published cell was measured
+   * under. `callee` adds one requirement to a pair that has already qualified on latency: the callee must have
+   * left a reading on a channel that measures what it SPENT or what its own interfaces failed — not what it was
+   * seen to deliver (`latency`) and not what it was handed (`workload`). A callee that is further out on latency
+   * while nothing of its own moved is a CARRIER: the delay arrived at it.
+   *
+   * The screen can only refuse, never manufacture, an inversion, so its cost is bounded by the inversions the
+   * shipped rule already makes. It is a MODE rather than a coefficient because there is no number in it: `0` is
+   * the band's own edge, so the question the screen asks is the yes/no one the profile already answers.
+   */
+  readonly containmentSourceScreen: SourceScreen;
   /**
    * Apply the FAILURE-FLOW order to the published ranking: a caller whose own interface failures are explained
    * by the calls it makes may not outrank the callee those failures were reported against.
@@ -2747,6 +2763,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   minCalleeExcursion: DEFAULT_MIN_CALLEE_EXCURSION,
   licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
   containmentScale: DEFAULT_CONTAINMENT_SCALE,
+  containmentSourceScreen: DEFAULT_SOURCE_SCREEN,
   failureContainment: DEFAULT_FAILURE_CONTAINMENT,
   failureAttribution: DEFAULT_FAILURE_ATTRIBUTION,
   failureContainmentScope: DEFAULT_FAILURE_CONTAINMENT_SCOPE,
@@ -3194,6 +3211,20 @@ export class TreePruner {
           })
         : undefined;
 
+    // The SAME estimator restricted to the channels that measure what each service SPENT or what its own
+    // interfaces failed — the source screen's input (`containmentSourceScreen`). A second scope of one
+    // measurement rather than a second measurement: the pricing is identical, and the only difference is which
+    // channels may speak. Built only when a profile exists, on the rule the map above follows.
+    const containmentOwnSurprises =
+      this.options.faultFreeProfile !== undefined
+        ? channelSurprise({
+            metrics,
+            profile: this.options.faultFreeProfile,
+            injectTimeMs,
+            scope: 'own',
+          })
+        : undefined;
+
     // The FAILURE FLOW: how many net failed calls each service's interfaces reported inbound and how many its own
     // calls reported outbound. The second relational measurement, and a property of the CASE rather than of the
     // run — the same phase decision the excursion map above records, for the same reason: `analyze` takes a graph
@@ -3317,6 +3348,7 @@ export class TreePruner {
       containmentExcursions,
       containmentDepartures,
       containmentSurprises,
+      containmentOwnSurprises,
       failureFlows: failureFlowMap,
       failingEdges,
       failedInterfaces,
@@ -3684,6 +3716,16 @@ export class TreePruner {
         ? {}
         : { departures: graph.containmentDepartures }),
       comparisonScale: this.options.containmentScale,
+      // The source screen and the map it reads. The map is supplied only when the screen can use it, so the shipped
+      // arm's input is byte-identical to the pre-461 one: a switch that shipped `off` must not add a field a replay
+      // of an old artifact would then have to interpret.
+      ...(this.options.containmentSourceScreen === 'off' ||
+      graph.containmentOwnSurprises === undefined
+        ? {}
+        : {
+            sourceScreen: this.options.containmentSourceScreen,
+            ownSurprises: graph.containmentOwnSurprises,
+          }),
       margin: this.options.containmentMargin,
       minCalleeExcursion: this.options.minCalleeExcursion,
       licenseByExcursion: this.options.licenseByExcursion,

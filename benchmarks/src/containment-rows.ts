@@ -251,6 +251,14 @@ export interface ContainmentRowsSummary {
   readonly unmeasured: number;
   /** Callees refused by the shipped 0.1-band noise floor: a median too near its band edge to be an excursion. */
   readonly calleeInBand: number;
+  /**
+   * Pairs refused because the CALLEE's own channels were measured and did not move — a delay that arrived at it.
+   *
+   * Always `0` on a run that does not ask the source screen, which is every FSE'26 arm this repository has walked:
+   * the counter is here so that the vocabulary the dump writes is the sweep's, and a decision a later arm produces
+   * is not silently folded into a neighbouring one.
+   */
+  readonly carrierCallee: number;
   readonly notLarger: number;
   /** Pairs inverted by a resolvable callee excursion over a call that carried no failed interface. */
   readonly excursionLicensed: number;
@@ -362,6 +370,7 @@ const SUMMARY_FIELDS = [
   'noFailedInterface',
   'unmeasured',
   'calleeInBand',
+  'carrierCallee',
   'notLarger',
   'excursionLicensed',
   'priorAbsent',
@@ -385,6 +394,7 @@ const DECISION_FIELD: Record<
   | 'noFailedInterface'
   | 'unmeasured'
   | 'calleeInBand'
+  | 'carrierCallee'
   | 'notLarger'
   | 'excursionLicensed'
   | 'priorAbsent'
@@ -395,6 +405,7 @@ const DECISION_FIELD: Record<
   'no-failed-interface': 'noFailedInterface',
   unmeasured: 'unmeasured',
   'callee-in-band': 'calleeInBand',
+  'carrier-callee': 'carrierCallee',
   'not-larger': 'notLarger',
   'excursion-licensed': 'excursionLicensed',
   'prior-absent': 'priorAbsent',
@@ -420,6 +431,7 @@ export class ContainmentRowDump {
     noFailedInterface: 0,
     unmeasured: 0,
     calleeInBand: 0,
+    carrierCallee: 0,
     notLarger: 0,
     excursionLicensed: 0,
     priorAbsent: 0,
@@ -486,6 +498,7 @@ function decisionAt(value: unknown, field: string, line: number): ContainmentDec
     value === 'no-failed-interface' ||
     value === 'unmeasured' ||
     value === 'callee-in-band' ||
+    value === 'carrier-callee' ||
     value === 'not-larger' ||
     value === 'excursion-licensed' ||
     value === 'prior-absent' ||

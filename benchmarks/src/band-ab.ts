@@ -146,6 +146,51 @@ export function assertBandOnlyDifference(
   return { controlToken: only!.left, bandToken: only!.right };
 }
 
+/**
+ * Refuse a pair whose arms differ in more than the fields the caller names.
+ *
+ * The general form of {@link assertBandOnlyDifference}, added when a second experiment needed the same guard on a
+ * different axis: a pair of arms is a measurement only if the fields that moved are the ones it MEANT to move.
+ * Token-wise, because the configuration line is a sequence of `key=value` fields.
+ *
+ * @param left - The first arm's `signals:` line.
+ * @param right - The second arm's.
+ * @param fields - The field names this pair is allowed to differ in, in any order.
+ * @returns The differing tokens, for the report.
+ * @throws When the lines differ in a field outside `fields`, or in a different number of them.
+ */
+export function assertFieldsDiffer(
+  left: string,
+  right: string,
+  fields: readonly string[],
+): readonly { readonly left: string; readonly right: string }[] {
+  const a = left.split(/\s+/);
+  const b = right.split(/\s+/);
+  if (a.length !== b.length) {
+    throw new Error(
+      `band-ab: the arms' configuration lines carry ${a.length} and ${b.length} fields — ` +
+        `the runs are not one configuration apart`,
+    );
+  }
+  const differing = a
+    .map((token, index) => ({ left: token, right: b[index]! }))
+    .filter((entry) => entry.left !== entry.right);
+  if (differing.length !== fields.length) {
+    throw new Error(
+      `band-ab: the arms differ in ${differing.length} fields (${differing
+        .map((entry) => entry.left.split('=')[0])
+        .join(', ')}) where this pair is allowed ${fields.join(' + ')}`,
+    );
+  }
+  for (const entry of differing) {
+    const field = entry.left.split('=')[0]!;
+    if (!fields.includes(field)) {
+      throw new Error(`band-ab: the arms differ in ${field}, which is not this pair's axis`);
+    }
+  }
+  return differing;
+}
+
 /** What one A/B reports. */
 export interface BandAbReport {
   /** The paired per-cell table, from `arm-diff`. */

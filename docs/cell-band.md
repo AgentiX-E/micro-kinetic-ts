@@ -395,3 +395,94 @@ demotions, and a `disk` fault on a pod stresses the node's I/O, so two pods on o
 between them. A per-case **co-movement** test — both ends' latency rise with a bounded ratio while neither one's
 internal channels are independently out — is the shape that could separate a shared domain from a propagated
 delay, and it needs no new corpus artifact: the excursion map already carries every channel.
+
+## 13. The source screen: pre-registration, written before the artifact exists
+
+§12 closed the unit axis with a measurement and named what is left: **the seven demotions that survive both units
+are not magnitude failures**, so what remains is a statement about the callee being a **source** rather than a
+**carrier**. This section pre-registers the arm that makes that statement, before any artifact of it exists.
+
+### 13.1 What the arm is, and what it is not
+
+A pair that has already qualified on latency — callee further out than caller, callee past the noise floor, the
+pair's own interface recorded — is **additionally** required to have left a reading on one of the **callee's own
+channels**:
+
+```
+own(v, c) = [ max over the post-injection window of |x − centre_c|  >  σ · scale_c ]      c ∉ latency ∪ demand
+sources(v) = max over c of  own(v, c) ? log(1 / q_c) : 0                                   (the surprise, NARROWED)
+```
+
+The map is the fault-free **surprise** this repository already publishes across every channel
+(`pruning/fault-free-surprise.ts`), read at a scope that excludes the two channel families that are not the
+service's own account: `latency*` is what it was seen to deliver and `workload` is what it was handed. The three
+states are the design:
+
+| `sources(callee)` | what it means                                     | what the pass does                |
+| ----------------- | ------------------------------------------------- | --------------------------------- |
+| **absent**        | none of the callee's own channels could be priced  | the screen is **silent**          |
+| **`0`**           | measured, and nothing it spent left its band       | the pair is refused, `carrier-callee` |
+| **`> 0`**         | at least one own channel fired, by the band's rule | the pair keeps its decision       |
+
+**There is no threshold to tune.** `0` is the profile's own boundary — a channel fires when its extreme passes
+`σ · scale` — so the screen asks a yes/no question the band has already answered. A positive floor in nats would be
+a number with no derivation, which is exactly what the comparison-unit axis was refused for in §12. The screen is a
+**conjunction**, never a substitution: it can only turn an inversion into a refusal, so its cost is bounded by the
+inversions the shipped rule already makes.
+
+**What was NOT implemented, and why.** §12's closing paragraph also described a *co-movement* half — both ends'
+latency rising with a bounded ratio. That half is not built: a ratio bound is a tuned number with no derivation,
+and the ratio of the two departures was measured in §12 as a **4–3 coin flip** over the seven pairs where the two
+units disagree. A screen that reads a quantity already measured to carry no information would be fitting the seven
+cases, not testing a mechanism. The half that is built is the one §12 named second — "does the callee's own
+internal channel leave its band" — and it is the half that decides.
+
+### 13.2 The predictions, written before the run
+
+The population is the fifteen head-crossing pairs of §12: eleven demotions (truth = the caller) and four
+promotions (truth = the callee). Their fault types, from the census:
+
+| group                | n   | fault types                  | callee in the pair                    |
+| -------------------- | --: | ---------------------------- | ------------------------------------- |
+| demotions            |  11 | `disk` 8, `cpu` 2, `mem` 1   | emailservice 4, payment 1, ts-travel 2, ts-route 4 |
+| promotions (band)    |   4 | `loss` 3, `disk` 1           | the truth: ts-route 2, ts-travel 1, productcatalog 1 |
+
+1. **The screen refuses at least 8 of the 11 demotions.** A `disk` or `cpu` fault on the caller stresses the
+   caller's own container; the callee's `cpu`/`mem` are its own account and should be quiet. The `mem` case joins
+   them for the same reason. If the callee's channels move on these pairs too, the two pods share a domain at the
+   metric level — which is a finding, and it is F1 below.
+2. **The screen loses at most 1 of the 4 promotions.** Three of the four are `loss` faults on the callee, whose own
+   **`error`** channel is part of the callee's account (a lost packet is a failed call on its interface), and the
+   fourth is a `disk` fault on the callee, whose `cpu` should move. If `loss` sources are indistinguishable from
+   carriers at this granularity, this clause fails and F2 fires.
+3. **`screen` (band + screen) reads at least 343/375**, and **`absolute` (band + screen + common unit) at least
+   345/375** — the second because the four `emailservice`/`payment` demotions are refused by the unit and the seven
+   survivors by the screen, so the two corrections are complementary rather than redundant. `AC@3` and `AC@5` must
+   not fall below 97.87 % / 99.20 %: the screen is a filter on adjacent pairs, and neither may move a case out of
+   the top five.
+
+**F1** — if the screen refuses **3 or fewer** of the eleven, the callee's own channels move with its caller's on
+this corpus, the source/carrier distinction does not exist at this granularity, and the containment axis is
+**closed on RCAEval permanently**: the pass keeps its measured FSE'26 role (+2.95 pp) and no further containment
+arm is run here.
+**F2** — if it loses **3 or more** of the four promotions, the screen reads resource faults and cannot read a
+network one, so it is refused even if the net is positive: a rule that promotes only the faults it can see is a
+rule that will invert on the ones it cannot.
+**F3** — if `absolute` reads **two or more below** `screen`, the unit and the screen interact and their composition
+is not additive; the composition is then not shipped even if both single-axis arms are positive.
+**F4** — a pair of arms whose lines differ in a field outside that pair's axis is a refused experiment, not
+evidence either way. The instruments assert this before any table is printed.
+
+### 13.3 What is not claimed, and what is owed
+
+- **No number.** The arm is dispatched (job `rcaeval-re1-source`, artifact `rcaeval-re1-source-ab`, four arms:
+  no band / band / band+screen / band+screen+unit), not read.
+- **Nothing about FSE'26.** `--containment-source-screen` is unreachable from that half, the shipped comparator's
+  +2.95 pp stands, and a screen that helps here could cost there: the FSE'26 pass gains 47 against 5, so a filter
+  can only remove gains. That is why the screen ships `off` and is reachable from one dispatch-only job.
+- **Nothing about `disk` as a fault DOMAIN.** The eight `disk` cases are eight cases: the screen tests the
+  source/carrier reading, not a node-topology hypothesis. If F1 fires, the domain hypothesis is not thereby
+  confirmed — it is left untested, because this corpus carries no node attribute to test it with.
+- **Owed next**, if the arm holds: the screen becomes the third member of the rerank stage, `containmentSourceScreen`
+  gets a real dispatch input rather than a literal, and the FSE'26 half is re-read under it — a filter that earns
+  +9 here and −2 there is a corpus-specific rule and has to be said to be one.

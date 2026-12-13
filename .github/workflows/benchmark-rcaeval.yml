@@ -1087,6 +1087,64 @@ jobs:
             rcaeval-re1-scaleabsolute.ndjson
             rcaeval-re1-scaleabsolute-census.jsonl
 
+  # The containment pass's third axis: whether its CALLEE has to be a source. Iteration 460 closed the comparison
+  # UNIT with a measurement (+1 case, 4–3 on the pairs where the two units disagree) and left seven demotions that
+  # survive both units — cases where the callee's departure is larger in milliseconds as well, so no comparator can
+  # refuse them. The question those seven pose is not how far the callee moved but whether it moved on its own
+  # account: a callee whose response time left its band while nothing it SPENT did is a carrier, and the screen is
+  # the rule that refuses on it. Four arms, because the screen composes with the comparator instead of replacing
+  # it; the script refuses a pair whose lines differ in anything but that pair's own axis.
+  rcaeval-re1-source:
+    needs: [synthetic, artifact]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Restore cached RCAEval JSON
+        uses: ./.github/actions/rcaeval-json
+        with:
+          mode: consume
+      - name: Run RCAEval — RE1, source-screen A/B (four arms, one process)
+        env:
+          ZHIPU_EMBEDDING_ENDPOINT: https://api.z.ai/api/paas/v4/embeddings
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY || '' }}
+          BENCHMARK_EMBEDDING_FALLBACK: ${{ vars.BENCHMARK_EMBEDDING_FALLBACK || '' }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY || '' }}
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: |
+          set -o pipefail
+          pnpm exec tsx benchmarks/src/run-containment-source-ab.ts re1 --containment-source-screen callee 2>&1 | tee rcaeval-source-ab-re1.txt
+      - name: Upload RE1 source-screen A/B
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rcaeval-re1-source-ab
+          if-no-files-found: error
+          path: |
+            rcaeval-source-ab-re1.txt
+            rcaeval-re1-srcnoband-results.txt
+            rcaeval-re1-srcnoband.ndjson
+            rcaeval-re1-srcnoband-census.jsonl
+            rcaeval-re1-srcband-results.txt
+            rcaeval-re1-srcband.ndjson
+            rcaeval-re1-srcband-census.jsonl
+            rcaeval-re1-srcscreen-results.txt
+            rcaeval-re1-srcscreen.ndjson
+            rcaeval-re1-srcscreen-census.jsonl
+            rcaeval-re1-srcabsolute-results.txt
+            rcaeval-re1-srcabsolute.ndjson
+            rcaeval-re1-srcabsolute-census.jsonl
+
   rcaeval-re2:
     needs: [synthetic, artifact]
     runs-on: ubuntu-latest

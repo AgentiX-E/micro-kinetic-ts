@@ -47,8 +47,37 @@
 
 import type { MetricMap, ServiceId } from '@agentix-e/micro-kinetic-core';
 
-import { injectionSplitIndex } from '../causal/topology-fault-graph.js';
+import { injectionSplitIndex, isDemandMetric } from '../causal/topology-fault-graph.js';
+import { isLatencyChannel } from './containment-order.js';
 import { DEFAULT_FAULT_FREE_SIGMA, type FaultFreeProfile } from './fault-free-profile.js';
+
+/**
+ * Which channels a surprise is measured over.
+ *
+ * - `all` — every published channel of the candidate, which is the measurement §301 walked and the one every
+ *   FSE'26 number on this axis was priced in.
+ * - `own` — the channels that measure what the service SPENT or what its own interfaces FAILED, excluding what it
+ *   was seen to deliver (`latency`) and what it was handed (`workload`). This is the scope that can answer "is
+ *   this candidate a source or a carrier", because a carrier's own channels are quiet by construction: it is slow
+ *   because something else is, and the work it did not do leaves no reading of its own.
+ */
+export const SURPRISE_SCOPES = ['all', 'own'] as const;
+
+/** One of {@link SURPRISE_SCOPES}. */
+export type SurpriseScope = (typeof SURPRISE_SCOPES)[number];
+
+/** The scope every published surprise reading was measured in. */
+export const DEFAULT_SURPRISE_SCOPE: SurpriseScope = 'all';
+
+/**
+ * Is this word a surprise scope?
+ *
+ * @param value - The candidate word.
+ * @returns `true` when it names a scope.
+ */
+export function isSurpriseScope(value: string): value is SurpriseScope {
+  return (SURPRISE_SCOPES as readonly string[]).includes(value);
+}
 
 /** What {@link channelSurprise} needs. */
 export interface ChannelSurpriseInput {
@@ -60,6 +89,15 @@ export interface ChannelSurpriseInput {
   readonly injectTimeMs: number;
   /** Band half-width in robust standard deviations. Defaults to the profile builder's own. */
   readonly sigma?: number | undefined;
+  /**
+   * Which channels the measurement may read. Absent means {@link DEFAULT_SURPRISE_SCOPE}.
+   *
+   * The scope changes WHICH channels can speak, never how one is priced, so the two arms are one estimator on two
+   * channel sets rather than two estimators. Under `own` a candidate whose every channel is latency or demand is
+   * ABSENT — the honest reading of "nothing it spent was measurable" — and a consumer must not mistake that for
+   * the measured clean `0` that a quiet-but-measured candidate reports.
+   */
+  readonly scope?: SurpriseScope | undefined;
 }
 
 /**
@@ -93,6 +131,7 @@ export function channelSurprise(input: ChannelSurpriseInput): Map<ServiceId, num
   if (profile === undefined || profile.size === 0) return surprises;
   if (!(injectTimeMs > 0)) return surprises;
   const sigma = input.sigma ?? DEFAULT_FAULT_FREE_SIGMA;
+  const scope = input.scope ?? DEFAULT_SURPRISE_SCOPE;
 
   for (const [serviceId, seriesList] of metrics) {
     const published = profile.get(serviceId);
@@ -101,6 +140,10 @@ export function channelSurprise(input: ChannelSurpriseInput): Map<ServiceId, num
     let worst = 0;
     let measured = false;
     for (const series of seriesList) {
+      // The scope's exclusion, placed before everything else: a channel the scope cannot read is not a channel
+      // the profile was unable to price, so it must not set `measured` either.
+      if (scope === 'own' && (isLatencyChannel(series.label) || isDemandMetric(series.label)))
+        continue;
       const entry = published.get(series.label);
       if (entry === undefined) continue;
       const halfWidth = sigma * entry.scale;

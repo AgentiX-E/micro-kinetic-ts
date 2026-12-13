@@ -306,6 +306,39 @@ export function isContainmentScale(value: string): value is ContainmentScale {
   return (CONTAINMENT_SCALES as readonly string[]).includes(value);
 }
 
+/**
+ * Whether the pass asks a callee to be a SOURCE before it may be inverted over its caller.
+ *
+ * - `off` — the shipped reading. The pair is decided by the two latency excursions alone.
+ * - `callee` — the pair is additionally required to have left a reading on the callee's OWN channels: a channel
+ *   that measures what the service spent or what its own interfaces failed, not what it was seen to deliver
+ *   (`latency`) and not what it was handed (`workload`).
+ */
+export const SOURCE_SCREENS = ['off', 'callee'] as const;
+
+/** One of {@link SOURCE_SCREENS}. */
+export type SourceScreen = (typeof SOURCE_SCREENS)[number];
+
+/**
+ * The screen every published containment number was measured under.
+ *
+ * `off` because it is what the artifacts were taken with — not because it is known to be the weaker reading. The
+ * eleven demotions the band arm takes on RE1 are all pairs whose callee was further out on latency, and whether
+ * that callee was a source or only a carrier had never been asked of them; `docs/cell-band.md` §13 is the arm
+ * that asks it.
+ */
+export const DEFAULT_SOURCE_SCREEN: SourceScreen = 'off';
+
+/**
+ * Is this word a source screen?
+ *
+ * @param value - A mode word from a CLI or a config line.
+ * @returns `true` for the two screens above.
+ */
+export function isSourceScreen(value: string): value is SourceScreen {
+  return (SOURCE_SCREENS as readonly string[]).includes(value);
+}
+
 /** One directed call edge, in the orientation the call graph uses (`from` calls `to`). */
 export interface ContainmentEdge {
   readonly from: ServiceId;
@@ -400,6 +433,38 @@ export interface ContainmentOrderInput<T> {
    */
   readonly departures?: ReadonlyMap<ServiceId, number> | undefined;
   /**
+   * Whether a callee must show a reading of its OWN before the pair may be inverted — see {@link SOURCE_SCREENS}.
+   *
+   * Absent means `'off'`, which is the configuration every published cell was measured in. The arm exists because
+   * the eleven demotions of `docs/cell-band.md` §12 are pairs whose callee was further out on latency in **both**
+   * units, so no comparator on those two numbers can refuse them: the callee is a CARRIER there — its response
+   * time left its band while nothing it spent did — and the question is not how far it moved but whether it moved
+   * on its own account.
+   *
+   * The screen is a CONJUNCTION, never a substitution: a pair still has to pass the floor, the inequality and the
+   * interface record, and the screen can only refuse. It therefore cannot manufacture an inversion, which is what
+   * makes its downside bounded by the inversions that were already qualified.
+   */
+  readonly sourceScreen?: SourceScreen | undefined;
+  /**
+   * Per-service surprise over the service's OWN channels, in nats, from `channelSurprise({ scope: 'own' })`.
+   *
+   * Read only by `sourceScreen: 'callee'`; absent means the screen is silent and the shipped decision stands. The
+   * three states are the whole design:
+   *
+   * - **absent** — the profile could not measure any of the callee's own channels. Not evidence of quiet, so the
+   *   screen does not speak. Reading it as `0` would refuse inversions on missing data.
+   * - **`0`** — measured, and nothing the callee spent left its band. This is the carrier signature, and it is
+   *   the only state that refuses.
+   * - **`> 0`** — at least one own channel left its band strictly, by the profile's own fire rule. The callee is
+   *   a candidate source, and the pair keeps whatever decision the measurements gave it.
+   *
+   * There is no threshold to tune: `0` is the profile's own boundary, so the screen asks a yes/no question the
+   * band already answers. A positive floor would be a number with no derivation, which is the defect the
+   * comparison-unit axis was refused for (`docs/cell-band.md` §12).
+   */
+  readonly ownSurprises?: ReadonlyMap<ServiceId, number> | undefined;
+  /**
    * Whether a resolvable callee excursion licenses an inversion whose own interface recorded no failed call.
    *
    * A completed call is evidence that a CONTENT fault did not travel — a 200-OK delivered the value. It is not
@@ -493,6 +558,11 @@ interface RankedService {
  * case and was stopped by what the corpus fitted elsewhere. A single `refused` would make a corpus that had no
  * evidence indistinguishable from one whose evidence pointed the other way.
  *
+ * `carrier-callee` is the seventh and the only one that is a statement about the callee's ACCOUNT rather than
+ * about its movement: the pair is further out on the callee's side, and the callee's own channels were measured
+ * and did not move, so what the pair measured is a delay that arrived at the callee rather than one it caused.
+ * It exists only under `sourceScreen: 'callee'` and can only ever turn an inversion into a refusal.
+ *
  * The last two are two statements rather than one on the same principle: an edge nobody fitted is not an edge
  * measured to be independent, and a gate that merged them would report unmeasured edges as edges that
  * disagreed with it.
@@ -512,6 +582,7 @@ export type ContainmentDecision =
   | 'unmeasured'
   | 'callee-in-band'
   | 'not-larger'
+  | 'carrier-callee'
   | 'excursion-licensed'
   | 'prior-absent'
   | 'prior-below';
@@ -655,6 +726,20 @@ export function inspectContainmentOrder<T extends RankedService>(
       }
       if (!(lowerDeparture > upperDeparture + margin)) {
         if (recording) verdicts.push({ ...pair, decision: 'not-larger' });
+        continue;
+      }
+    }
+    // The SOURCE screen: the callee qualified on the two latency measurements, and the question is now whether it
+    // moved on its own account. Placed after every measurement and before the prior, on the rule the prior itself
+    // follows — a `carrier-callee` row is a pair this case would have inverted, so the count of them is the price
+    // of the screen rather than a relabelling of refusals the measurements had already made. Before the prior
+    // because the two are different kinds of evidence: this is the case's own reading, the prior is a number fitted
+    // on other cases, and a pair the case's own channels refuse should not be re-asked of a corpus statistic.
+    if (input.sourceScreen === 'callee') {
+      const own = input.ownSurprises?.get(lower.service);
+      // `undefined` is silence, not zero: see `ContainmentOrderInput.ownSurprises`.
+      if (own === 0) {
+        if (recording) verdicts.push({ ...pair, decision: 'carrier-callee' });
         continue;
       }
     }
