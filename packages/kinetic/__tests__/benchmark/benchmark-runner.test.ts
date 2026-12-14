@@ -3,6 +3,7 @@ import {
   DI_TOKENS,
   invariant,
   type FaultCategory,
+  type FaultPropagationGraph,
   type IContainer,
   type IRCAEngine,
   type RootCauseResult,

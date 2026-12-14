@@ -98,9 +98,11 @@ describe('parsePairDump', () => {
     expect(() => parsePairDump(line('c1', [], { empty: 'no-profile' }), 'x.ndjson')).toThrow(
       /x\.ndjson:1 carries an unknown emptiness reason: no-profile/,
     );
-    expect(() => parsePairDump(line('c1', ['not-a-pair']), 'x.ndjson')).toThrow(
-      /x\.ndjson:1 carries a pair that is not an object/,
-    );
+    // A pair that is a string rather than an object: the reader's shape guard, reachable only from a hand-edited
+    // artifact, which is why the value is cast past the helper's type rather than produced by it.
+    expect(() =>
+      parsePairDump(line('c1', ['not-a-pair'] as unknown as Record<string, unknown>[]), 'x.ndjson'),
+    ).toThrow(/x\.ndjson:1 carries a pair that is not an object/);
     expect(() => parsePairDump(line('c1', [pair({ lower: '' })]), 'x.ndjson')).toThrow(
       /x\.ndjson:1 carries no lower/,
     );
