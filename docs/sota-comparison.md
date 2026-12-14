@@ -7697,3 +7697,22 @@ and NEW items that sharpen our reading of the field:
   client without `maxAttempts`, unwired budget abstraction) is deliberately NOT patched this cycle: the retry
   traffic is mostly non-billed error responses, so the "under-reported spend" claim lacks billing evidence;
   changing it would move the benchmark cost accounting without a measured defect, contrary to evidence-over-assumption.
+
+## 2e. The two FSE'26 baselines RCAEval now ships, and one 2026 framework for the population we are weakest on
+
+Verified 2026-12-14 against the released package's own metadata (`RCAEval 1.12.3`, PyPI): the benchmark now
+advertises **nine datasets / 735 cases** and lists its lineage as `PhD Thesis | FSE 2026 TORAI | FSE 2026 EventADL |
+WWW 2025 RCAEval | ASE 2024 RCAEval v1 | FSE 2024 BARO`. Two of those are comparators this table did not carry.
+
+| comparator | what it is | population it publishes on | status here |
+| --- | --- | --- | --- |
+| **TORAI** (FSE'26) | multi-source RCA that removes the service call graph; source code posted at `10.6084/m9.figshare.31938495.v1` | RCAEval's nine cells; per-cell `Top@1` in `docs/rcatlas-crosswalk.md` (33.3 / 46.8 / 35.6 / 40.0 / 9.1 / 63.0 on the cells it prints) | **already in this table**, and its graph-free premise is the 2026 consensus §2c records |
+| **EventADL** (FSE'26, `arXiv:2605.00936`) | event-data ADL: event-semantic and event-frequency patterns, then an *intervention graph* for localisation; same group as RCAEval itself | **its own** two real-world event datasets and three cloud systems — **not** the nine cells: ≥ 90 % F1 on detection, 100 % `Top@3` on localisation | **new to this table.** Not a number we may place against ours: `Top@3` on a different population is not comparable with `Top@1` on ours, and the package ships it as a *runnable* baseline, which is the form in which it is worth reproducing later |
+| **Active Intervention** (FSE'26, `10.1145/3808180`, vol. 3, 3931–3953) | active-intervention framework for **multi-root-cause** failures, motivated by cascading-alert floods | multi-root-cause populations | **new to this table**, and the most directly relevant external work on the population we are weakest on: RE2 is the multi-fault suite and its 92.22 % (249/270) is the cell with the largest absolute number of misses in the nine (§15.2: 21 of 39) |
+
+What the two additions change about the standing: **nothing about the nine cells**, and one thing about the
+mapping — `EventADL` is the first comparator in this table whose *published* headline is a different metric family
+(F1 + `Top@3`) on its own event corpora, so a reader who wants it on our cells must run the package's baseline
+rather than quote its paper. That is a dispatch, not a citation, and it is the honest form of the comparison.
+
+**Not claimed:** any reading of `EventADL` or the intervention framework on the nine cells. Neither was run here.
