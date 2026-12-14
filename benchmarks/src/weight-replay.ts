@@ -174,19 +174,51 @@ export function orderFor(one: ParsedTermCase, overrides: ReplayOverrides): reado
   // builds when a `tail` arm is armed — the ONLY definition under which the invariance claim is a construction.
   // It is a subtraction rather than a zero weight because the prior may be absent from a case's triples, and an
   // override for a term the row does not carry is a refusal everywhere else in this module.
-  const silentScore = (candidate: ParsedTermCase['candidates'][number]): number =>
-    scoreUnder(candidate, overrides) - priorContribution(candidate);
-  const silent = ordered(one.candidates, silentScore);
-  const gap =
-    silent.length < 2
-      ? Number.POSITIVE_INFINITY
-      : silentScore(silent[0]!) - silentScore(silent[1]!);
+  const silent = separation(one, overrides).order;
+  const gap = silentGapOf(one, overrides);
   const speaks = gap >= gate;
   if (!speaks) return silent.map((candidate) => candidate.id);
   if (jurisdiction === 'everywhere') return live.map((candidate) => candidate.id);
   const head = silent[0]!.id;
   const rest = live.map((candidate) => candidate.id).filter((id) => id !== head);
   return [head, ...rest];
+}
+
+/** A candidate row of a dump, as `terms-dump.ts` declares it. */
+type Candidate = ParsedTermCase['candidates'][number];
+
+/** The score a candidate would carry with the prior's contribution read as zero. */
+function silentScoreOf(candidate: Candidate, overrides: ReplayOverrides): number {
+  return scoreUnder(candidate, overrides) - priorContribution(candidate);
+}
+
+/** The order the ranking would publish with the label prior silent, and the head-to-head gap it leaves. */
+function separation(
+  one: ParsedTermCase,
+  overrides: ReplayOverrides,
+): { readonly order: readonly Candidate[]; readonly gap: number } {
+  const order = ordered(one.candidates, (candidate) => silentScoreOf(candidate, overrides));
+  const gap =
+    order.length < 2
+      ? Number.POSITIVE_INFINITY
+      : silentScoreOf(order[0]!, overrides) - silentScoreOf(order[1]!, overrides);
+  return { order, gap };
+}
+
+/**
+ * The separation the engine's own gate reads: the distance between the two best scores with the prior removed.
+ *
+ * Exported because it is the quantity a JURISDICTION keys on, and the band table below is a partition of the
+ * population by it. Reading it from the same subtraction the gate reads is what keeps a band a measurement of the
+ * case rather than a second opinion about it.
+ *
+ * @param one - The case, as the dump recorded it.
+ * @param overrides - The weights to replace; absent ones keep the recorded value. Omitted means the artifact's own
+ *   configuration, which is the only one a band may describe.
+ * @returns The gap; `Infinity` when the pool holds a single candidate, which has nothing to be separated from.
+ */
+export function silentGapOf(one: ParsedTermCase, overrides: ReplayOverrides = {}): number {
+  return separation(one, overrides).gap;
 }
 
 /**
@@ -242,4 +274,153 @@ export function formatReplayReport(name: string, report: ReplayReport): string {
   if (report.cases === 0) throw new Error(`${name}: a replay over no cases has no reading`);
   const rate = ((report.correct / report.cases) * 100).toFixed(2);
   return `${name}: ${report.correct}/${report.cases} (${rate} %) · ${report.diverged} case(s) decided by a relational pass`;
+}
+
+/**
+ * The separations a band table cuts the population at, in ascending order.
+ *
+ * Round numbers fixed before any table was read, for the reason `fault-family.ts` states about its own edges: an
+ * edge placed at the observed median manufactures the difference it then reports. A hundredth is "the same number
+ * twice at the resolution the engine computes in", a tenth is "the last decimal of a log", a third of a unit is
+ * roughly what one term of the blend can move, and beyond that the head is not in question.
+ */
+export const GAP_BANDS = [0.01, 0.05, 0.15, 0.35] as const;
+
+/** One band's label: the interval `[previous edge, this edge)`, and the open-ended band above the last edge. */
+export type GapBand = '<0.01' | '<0.05' | '<0.15' | '<0.35' | '>=0.35';
+
+/**
+ * The band a separation falls in.
+ *
+ * Half-open intervals, so the bands partition the line and a case belongs to exactly one — the table's column sums
+ * are the population's size, which is the property that makes "how many cases sit below a tenth" a count.
+ *
+ * @param gap - A separation, as {@link silentGapOf} produces it.
+ * @returns The band label.
+ * @throws When the gap is not a number and not the infinite separation a one-candidate pool has: a `NaN` compares
+ *   false against every edge and would be filed in the widest band, reporting a population as separated when the
+ *   quantity was never computed.
+ */
+export function gapBandOf(gap: number): GapBand {
+  if (Number.isNaN(gap) || gap === Number.NEGATIVE_INFINITY) {
+    throw new Error(`a separation must be a number or positive infinity, got ${String(gap)}`);
+  }
+  for (const edge of GAP_BANDS) {
+    if (gap < edge) return `<${edge}` as GapBand;
+  }
+  return '>=0.35';
+}
+
+/** One band of a replay: how many cases it holds, and what the control and the arm answered there. */
+export interface BandReplayRow {
+  /** The band the CONTROL configuration placed the case in. */
+  readonly band: GapBand;
+  /** Cases in this band. */
+  readonly cases: number;
+  /** How many of them the artifact's own configuration answered. */
+  readonly control: number;
+  /** How many the replayed term vector answers. */
+  readonly arm: number;
+  /** Cases the arm converts: wrong under the control, right under the arm. */
+  readonly fixed: number;
+  /** Cases the arm loses: right under the control, wrong under the arm. */
+  readonly broken: number;
+}
+
+/**
+ * Replay a population band by band, so a term's leverage can be located rather than totalled.
+ *
+ * ## The question this answers
+ *
+ * A replay reports one net, and a net cannot say WHERE a term acts. That distinction decides the FORM of a repair:
+ * a term that helps where the head is a near-tie and hurts where it is separated wants a JURISDICTION keyed on the
+ * separation, while a term whose gains and losses sit in the same band wants a different weight or no term at all.
+ * The two are indistinguishable in the total and opposite in what they license.
+ *
+ * ## Why the band is read from the CONTROL
+ *
+ * The band describes the case as the engine met it, so it is computed from the artifact's own configuration — the
+ * weights the run recorded, the prior silent. A band computed from the arm's arithmetic would be the term choosing
+ * its own jurisdiction, which is the one thing a jurisdiction may not do.
+ *
+ * @param cases - The dumps of one arm, in the order they were read.
+ * @param overrides - The term vector to price. Every case is also replayed at the recorded configuration, because
+ *   `fixed` and `broken` are differences between the two and not statements about either.
+ * @returns One row per band that holds a case, in ascending order of separation.
+ * @throws When the population is empty: a table over no cases has no reading, and an empty return would print as
+ *   one that does.
+ */
+export function replayBands(
+  cases: readonly ParsedTermCase[],
+  overrides: ReplayOverrides,
+): readonly BandReplayRow[] {
+  if (cases.length === 0) throw new Error('a band replay over no cases has no reading');
+  const rows = new Map<
+    GapBand,
+    { cases: number; control: number; arm: number; fixed: number; broken: number }
+  >();
+  for (const one of cases) {
+    const band = gapBandOf(silentGapOf(one));
+    const control = replayCase(one, {}).correct;
+    const arm = replayCase(one, overrides).correct;
+    const row = rows.get(band) ?? { cases: 0, control: 0, arm: 0, fixed: 0, broken: 0 };
+    row.cases += 1;
+    if (control) row.control += 1;
+    if (arm) row.arm += 1;
+    if (!control && arm) row.fixed += 1;
+    if (control && !arm) row.broken += 1;
+    rows.set(band, row);
+  }
+  const order: readonly GapBand[] = [...GAP_BANDS.map((edge) => `<${edge}` as GapBand), '>=0.35'];
+  return order.filter((band) => rows.has(band)).map((band) => ({ band, ...rows.get(band)! }));
+}
+
+/**
+ * Render a band table as aligned lines: the header, one row per band, and a total.
+ *
+ * The total is a row and not a sentence, because the numbers a reader checks are the columns: the `cases` column
+ * must sum to the population and the `fixed`/`broken` columns must difference to the net the replay reported.
+ *
+ * @param rows - The rows {@link replayBands} produced.
+ * @returns The lines, header first.
+ * @throws When there are no rows — the same refusal, for the same reason.
+ */
+export function formatReplayBands(rows: readonly BandReplayRow[]): readonly string[] {
+  if (rows.length === 0) throw new Error('a band table over no cases has no reading');
+  const headers = ['band', 'cases', 'control', 'arm', 'fixed', 'broken'];
+  const cells = rows.map((row) => [
+    row.band,
+    String(row.cases),
+    String(row.control),
+    String(row.arm),
+    String(row.fixed),
+    String(row.broken),
+  ]);
+  const total = rows.reduce(
+    (sum, row) => ({
+      cases: sum.cases + row.cases,
+      control: sum.control + row.control,
+      arm: sum.arm + row.arm,
+      fixed: sum.fixed + row.fixed,
+      broken: sum.broken + row.broken,
+    }),
+    { cases: 0, control: 0, arm: 0, fixed: 0, broken: 0 },
+  );
+  const lines = [
+    ...cells,
+    [
+      'ALL',
+      String(total.cases),
+      String(total.control),
+      String(total.arm),
+      String(total.fixed),
+      String(total.broken),
+    ],
+  ];
+  const widths = headers.map((header, column) =>
+    Math.max(header.length, ...lines.map((line) => line[column]!.length)),
+  );
+  const render = (line: readonly string[]): string =>
+    `  ${line.map((value, column) => (column === 0 ? value.padEnd(widths[0]!) : value.padStart(widths[column]!))).join('  ')}`;
+  return [render(headers), ...lines.map(render)];
 }

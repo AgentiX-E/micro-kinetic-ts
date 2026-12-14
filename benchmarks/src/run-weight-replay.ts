@@ -14,10 +14,12 @@
 
 import { readFileSync } from 'node:fs';
 
-import { parseTermsDump } from './terms-dump.js';
+import { parseTermsDump, type ParsedTermCase } from './terms-dump.js';
 import {
   REPLAY_JURISDICTIONS,
+  formatReplayBands,
   formatReplayReport,
+  replayBands,
   replaySuite,
   type ReplayJurisdiction,
   type ReplayOverrides,
@@ -86,6 +88,7 @@ console.log(`overrides: ${JSON.stringify(overrides)}`);
 let controlCases = 0;
 let controlCorrect = 0;
 let armCorrect = 0;
+const allCases: ParsedTermCase[] = [];
 for (const path of dumps) {
   const cases = parseTermsDump(readFileSync(path, 'utf8'));
   const control = replaySuite(cases, {});
@@ -95,6 +98,7 @@ for (const path of dumps) {
   controlCases += control.cases;
   controlCorrect += control.correct;
   armCorrect += arm.correct;
+  allCases.push(...cases);
 }
 console.log(
   formatReplayReport('control, all dumps', {
@@ -110,3 +114,18 @@ console.log(
     diverged: 0,
   }),
 );
+// WHERE the arm acts, not only by how much. A net is a sum over two populations that want opposite treatment, and
+// the separation the control configuration left is the observable that tells them apart — which is the whole
+// question a jurisdiction asks. The band is read from the CONTROL, so the table describes the cases as the engine
+// met them rather than as the arm arranged them.
+console.log(
+  'band table — the cases partitioned by the separation the CONTROL configuration left, with the',
+);
+console.log(
+  'arm read inside each band. `fixed` is control-wrong → arm-right, `broken` the converse; a band',
+);
+console.log(
+  'that carries both is a band the arm trades inside, and a band that carries only one is where its',
+);
+console.log('leverage lives.');
+for (const line of formatReplayBands(replayBands(allCases, overrides))) console.log(line);

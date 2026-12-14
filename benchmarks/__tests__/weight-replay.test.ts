@@ -3,11 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { ParsedTermCase } from '../src/terms-dump.js';
 import {
   byServiceId,
+  formatReplayBands,
   formatReplayReport,
+  gapBandOf,
   orderFor,
+  replayBands,
   replayCase,
   replaySuite,
   scoreUnder,
+  silentGapOf,
 } from '../src/weight-replay.js';
 
 /**
@@ -236,5 +240,94 @@ describe('replaySuite', () => {
     expect(() => formatReplayReport('arm', { cases: 0, correct: 0, diverged: 0 })).toThrow(
       /no cases/,
     );
+  });
+});
+
+describe('gapBandOf', () => {
+  it('places each edge in the band ABOVE it, so the bands partition the line with no gap', () => {
+    // Half-open intervals stated once: a gap of exactly an edge belongs to the next band, which is what makes
+    // "the cases below a tenth" a set a reader can count rather than two sets that overlap at a point.
+    expect(gapBandOf(0)).toBe('<0.01');
+    expect(gapBandOf(0.009999)).toBe('<0.01');
+    expect(gapBandOf(0.01)).toBe('<0.05');
+    expect(gapBandOf(0.05)).toBe('<0.15');
+    expect(gapBandOf(0.15)).toBe('<0.35');
+    expect(gapBandOf(0.35)).toBe('>=0.35');
+  });
+
+  it('reads an infinitely separated pool as the widest band', () => {
+    // A one-candidate pool has no second score, so the arithmetic's separation is infinite rather than unknown;
+    // reporting it as a near-tie would inflate the band a jurisdiction is decided on.
+    expect(gapBandOf(Number.POSITIVE_INFINITY)).toBe('>=0.35');
+  });
+
+  it('refuses a gap that is not a number, rather than filing it in the widest band', () => {
+    // A NaN comparison is false against every edge, so the loop would return the widest band and the table would
+    // report a population as separated when the quantity was never computed.
+    expect(() => gapBandOf(Number.NaN)).toThrow(/separation/);
+  });
+});
+
+describe('silentGapOf', () => {
+  it('measures the head-to-head distance the engine gate reads, with the prior removed', () => {
+    // 2.0 against 1.9 + 0.3 = 2.2: the prior inverts the head, and the SILENT gap is 0.1 — the quantity a
+    // jurisdiction keys on, because the prior is the thing the gap must not be computed from.
+    const one = caseOf([node('a', 2.0, 0), node('b', 1.9, 0.3)]);
+    expect(silentGapOf(one)).toBeCloseTo(0.1, 12);
+  });
+
+  it('reads a one-candidate pool as infinitely separated', () => {
+    expect(silentGapOf(caseOf([node('a', 1, 0.2)]))).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('replayBands', () => {
+  it('attributes a fix to the band the control configuration produced', () => {
+    // The control is the ARTIFACT's configuration, not the arm's: the band describes the case as the engine saw
+    // it, and a band computed from the arm's own arithmetic would be the term choosing its own jurisdiction.
+    const nearTie = caseOf([node('a', 2.0, 0), node('b', 1.9, 0.3)], ['b']);
+    const separated = caseOf([node('a', 3.0, 0), node('b', 1.0, 0.4)], ['a']);
+    const rows = replayBands([nearTie, separated], { labelPriorJurisdiction: 'everywhere' });
+    expect(rows).toEqual([
+      { band: '<0.15', cases: 1, control: 0, arm: 1, fixed: 1, broken: 0 },
+      { band: '>=0.35', cases: 1, control: 1, arm: 1, fixed: 0, broken: 0 },
+    ]);
+  });
+
+  it('counts a case as broken only when the control answered it and the arm did not', () => {
+    const lost = caseOf([node('a', 3.0, 0), node('b', 1.0, 0.4)], ['a']);
+    const rows = replayBands([lost], { weights: { labelPrior: 20 } });
+    expect(rows).toEqual([{ band: '>=0.35', cases: 1, control: 1, arm: 0, fixed: 0, broken: 1 }]);
+  });
+
+  it('orders the rows by band and drops the ones no case fell in', () => {
+    // An empty band is a fact about the population, and a printed zero row reads as a measurement of a population
+    // that was not there. The rows that ARE printed must be in ascending order so the curve can be read down.
+    const wide = caseOf([node('a', 3, 0), node('b', 1, 0)], ['a']);
+    const tight = caseOf([node('a', 2.0, 0), node('b', 1.999, 0)], ['a']);
+    const rows = replayBands([wide, tight], { labelPriorGate: 0 });
+    expect(rows.map((row) => row.band)).toEqual(['<0.01', '>=0.35']);
+    expect(rows.reduce((sum, row) => sum + row.cases, 0)).toBe(2);
+  });
+
+  it('refuses an empty population, where every rate would be a rate over nothing', () => {
+    expect(() => replayBands([], { labelPriorGate: 0 })).toThrow(/no cases/);
+  });
+});
+
+describe('formatReplayBands', () => {
+  it('prints a header, one row per band and an ALL row that sums the population', () => {
+    const rows = [
+      { band: '<0.01' as const, cases: 61, control: 45, arm: 61, fixed: 6, broken: 0 },
+      { band: '>=0.35' as const, cases: 396, control: 390, arm: 390, fixed: 0, broken: 0 },
+    ];
+    const text = formatReplayBands(rows).join('\n');
+    expect(text).toMatch(/band\s+cases\s+control\s+arm\s+fixed\s+broken/);
+    expect(text).toMatch(/<0\.01\s+61\s+45\s+61\s+6\s+0/);
+    expect(text).toMatch(/ALL\s+457\s+435\s+451\s+6\s+0/);
+  });
+
+  it('refuses to print a table over no rows', () => {
+    expect(() => formatReplayBands([])).toThrow(/no cases/);
   });
 });
