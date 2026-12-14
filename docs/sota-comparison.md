@@ -7799,3 +7799,63 @@ module 100/100. TS benchmark coverage: new modules 100% on all four dimensions.
 **Not claimed.** Still no engine score on the 335 OpenRCA ICLR'25 queries: the six dataset
 slices (~68 GB) have no cache and the repaired workflows have not yet completed a download.
 The next step is to run the six shards and score the union with the pinned evaluator.
+
+
+## §77 — Iteration 472: real OpenRCA ICLR'25 acquisition, first measured score, and one real-data entity bug (2026-12-14)
+
+**What blocked the first dispatch.** Dispatching the repaired Telecom-late workflow produced a fast
+failure with an honest log: Google Drive answered gdown with the daily quota message "Too many users
+have viewed or downloaded this file recently" for Bank.zip, Market.zip and Telecom.zip. The old
+sibling download script then treated the merely-existing `dataset` directory as success and proceeded,
+so conversion failed later on missing date directories. All six sibling download scripts now pull only
+their own date slice from the pinned Hugging Face mirror of the dataset (cdreetz/OpenRCA at revision
+7a29a7c3600cc07b7760a6c5097d36ac8573f039) with allow_patterns, verify every expected date directory is
+non-empty, and fail hard otherwise; all six cache keys are bumped to v3. A shard now completes its
+download, conversion and engine pass in minutes (Telecom late 29 queries in 3.5 minutes, 0 fallback
+rows, 0 engine errors).
+
+**Secret-free handoff.** The main evaluation workflow used dawidd6/action-download-artifact with
+secrets.OPENRCA_PAT, which is not configured, and its first step failed with "Input required and not
+supplied: github_token". Each sibling workflow now publishes its few-kilobyte CSV to a public
+`predictions` branch with its own workflow token; `openrca-evaluate.yml` clones the six public branches
+with a plain git clone and needs no cross-repository secret. The first full evaluation run completed
+green.
+
+**Real-data defect found and fixed.** Market mesh ids carry both `.source.` and `.destination.`
+forms. The converter normalized only the former, so real cloudbed output contained composite entities
+such as cartservice2-0.destination.checkoutservice2.cartservice2 that are not in the corpus component
+vocabulary. `normalize_entity` now splits on `.destination.` as well; one assertion was added first
+and the converter stays at 100.00% statements / 100.00% branches (Python coverage total 99.11%).
+
+**First measured OpenRCA ICLR'25 baseline (deterministic, zero model tokens).**
+- Before the entity fix: **strict 14/335 = 4.18%**, **partial 39.14/335 = 11.68%**.
+- After the entity fix: **strict 15/335 = 4.48%** (+1 query, +0.30 pp), **partial 38.47/335 = 11.48%**
+  (-0.67 points, -0.20 pp). Market cloudbed-2 gained one strict query; cloudbed-1 lost 0.67 partial
+  points because two composite-entity rankings had coincided with a partial criterion. The fix is
+  kept: fake entities are wrong by construction even when one happened to score a partial point.
+- Per file after the fix: Bank strict 6/136 (18.24 partial), Telecom 3/51 (5.32), Market cloudbed-1
+  1/70 (3.83), Market cloudbed-2 5/78 (11.08). Per task: task_3 component-only is strongest (7/38
+  strict, 8.5 partial); task_2 reason 7/57 (8.0); task_1 time 1/54 (2.0); tasks 4/5/6/7 are 0 strict.
+- Error analysis: across time-bearing tasks the median absolute datetime error is 14-15 minutes
+  against the 60-second tolerance; only 3-5 of roughly 50-66 evaluated tuples land within one
+  minute. The MAD first-crossing detector fires at the query start or falls back to the query
+  midpoint. Component hits are 10/49 in task_3 (raw criterion count) and reason hits 10/69 in
+  task_2, with systematic Bank/Telecom reason confusion (network delay vs CPU fault, memory vs CPU).
+
+**Comparison.** This first honest baseline sits below the official archive RCA-agent baseline
+(strict 38/335 = 11.34%, partial 63.73/335 = 19.02%) and far below the February 2026 Claude system
+card reports now catalogued by Benchmark Almanac: Claude Opus 4.6 **34.9%** overall (3-run average,
+author's agent harness; Market 33.6, Banking 37.3, Telecom 32.7) and Claude Sonnet 4.6 **27.9%**
+(high effort; 26.4 max effort), with the trend 11% (Claude 3.5 + RCA-agent, ICLR'25) to 27% (Opus
+4.5) to 35% (Opus 4.6). Those scores use an LLM agent harness; ours is deterministic and costs zero
+tokens. The next iteration targets the measured bottlenecks: sustained change-point onset, component
+ranking, and reason classification.
+
+**New external reading (online verification).** arXiv 2609.27069 v1 (controlled graph-vs-flat study
+on RCAEval) reports no reliable graph-specific effect (0.003 Avg@5, p = 0.844) and shows the Avg@5
+floor from a system prior is 0.488 in-distribution because faults are injected into only five
+services; useful as a caution for our own graph ablation claims. arXiv 2608.21310 (DiagGuard)
+reports Acc@1 43.5% -> 52.5% from grounding plus verification stages; RCAEval 1.12.3 changelog adds
+RCAEval agent export/evaluate (Oct 2026) and a retrieval-reranking decomposition (Sep 2026). All
+four checks remain unchanged: package structure adds no workspace; evaluation corpora complete on
+the OpenRCA axis; theory unchanged; post-commit workflows checked separately.

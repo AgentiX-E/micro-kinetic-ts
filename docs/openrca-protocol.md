@@ -171,8 +171,11 @@ The producer landed in iteration 471 as two halves, matching the FSE'26 bridge p
   error-like logs, and writes one normalised `case.json` per query. Entity identifiers are
   normalised to the corpus's label space: Market container ids keep the pod name, service
   metrics strip the `-grpc` suffix, runtime ids keep the service prefix, and mesh ids keep the
-  source pod. The row id is always the global 0-based query row even when `--dates` selects a
-  shard slice, so the six shard artifacts assemble into one exact 0..N-1 cover.
+  source pod on both the `.source.` and `.destination.` forms (the destination form was added in
+  iteration 472 after real Market output exposed composite ids such as
+  cartservice2-0.destination.checkoutservice2.cartservice2 as fake entities). The row id is
+  always the global 0-based query row even when `--dates` selects a shard slice, so the six
+  shard artifacts assemble into one exact 0..N-1 cover.
 * **`benchmarks/src/run-openrca-agent.ts`** reads those cases, builds the shipped `TreePruner`
   fault graph, ranks candidates, detects each candidate's onset by a robust MAD threshold on its
   own series (falling back to the query midpoint), maps the engine's fault category into the
@@ -188,10 +191,38 @@ with the pinned query fixture and shard date slice; and the runner is invoked at
 with `--cases`/`--out`. The Telecom late shard's date filter also gained the missing
 2020_05_29 and 2020_05_30 dates, without which eight of the 51 Telecom queries had no shard.
 
-**What remains.** No OpenRCA ICLR'25 score is claimed yet: the repaired sibling workflows have
-not completed a telemetry download (the six slices total ~68 GB and their caches are empty) and
-no shard artifact has been scored. The converter and runner are verified end-to-end on synthetic
-telemetry; the first real dispatch is the remaining step.
+**Telemetry acquisition (iteration 472).** The first real dispatch exposed a fourth class of
+sibling failure: the official Google Drive folder answers `gdown` with the daily-quota message
+"Too many users have viewed or downloaded this file recently", and the old download script treated
+any existing dataset/` directory as success and let the conversion fail later on missing date
+directories. All six sibling download scripts now fetch only their own date slice from the pinned
+Hugging Face mirror of the dataset (cdreetz/OpenRCA at revision
+7a29a7c3600cc07b7760a6c5097d36ac8573f039) through `allow_patterns`, verify every expected date
+directory is present and non-empty, and exit non-zero otherwise. The cache key was bumped to
+`-v3` for all six shards. A repaired shard now finishes end-to-end in minutes and uploads a few
+kilobytes of predictions.
+
+**Handoff without a cross-repository secret (iteration 472).** The evaluation workflow previously
+used `dawidd6/action-download-artifact` with `secrets.OPENRCA_PAT`, which is unset in this
+repository, so its very first step failed with "Input required and not supplied: github_token".
+Each sibling workflow now publishes its CSV to a public `predictions` branch with its own
+workflow token, and the evaluation workflow clones the six public branches with no secret at all.
+The evaluation run therefore completes on a fresh checkout.
+
+**First measured score (iteration 472).** All six shards ran on real telemetry and produced
+complete global row covers (Telecom 22+29, Bank 80+56, Market cloudbed-1 70 and cloudbed-2 78;
+335 rows total). The pinned evaluator scores the deterministic, LLM-free producer at **strict
+15/335 = 4.48%** and **partial 38.47/335 = 11.48%** (before the `.destination.` entity fix the
+same pipeline read strict 14 and partial 39.14; the fix added one strict query on Market
+cloudbed-2 and removed 0.67 partial points on cloudbed-1 because two composite-entity rankings
+had coincidentally matched a partial criterion). Per task, component-only `task_3` is the
+strongest slice (7/38 strict, 8.5 partial), while all time-bearing tasks are weak: the MAD onset
+mostly fires at the query start or falls back to the query midpoint, with a median absolute time
+error near 15 minutes against a 60-second tolerance. This is below the official archive agent
+baseline (strict 38/335 = 11.34%, partial 63.73/335 = 19.02%) and is recorded as the first
+honest deterministic baseline, not as a SOTA claim. The next step is replacing first-crossing
+MAD onset with a sustained change-point estimator and strengthening component ranking and reason
+classification.
 
 ## 8. Reproduce
 
@@ -209,6 +240,13 @@ python3 scripts/openrca_convert.py --system Telecom \
   --out cases/telecom-early --dates 2020_04_11,2020_05_22
 pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
   --cases cases/telecom-early --out results/predictions.csv --system Telecom
+
+# Acquire one shard's date slice from the pinned Hugging Face mirror (what the sibling
+# workflows run): allow_patterns = "Bank/telemetry/<date>/**" for each date in the shard,
+# snapshot_download(repo_id="cdreetz/OpenRCA", repo_type="dataset",
+#   revision="7a29a7c3600cc07b7760a6c5097d36ac8573f039", local_dir="dataset_hf",
+#   allow_patterns=patterns), then move dataset_hf/Bank/telemetry/<date> to
+# dataset/Bank/telemetry/<date> and fail if any date is missing.
 
 # Evaluate a complete prediction extraction with the packaged query fixtures:
 python3 scripts/evaluate-openrca.py \

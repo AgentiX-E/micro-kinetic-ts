@@ -13244,3 +13244,25 @@ date filter now includes 2020_05_29 and 2020_05_30.
 **Not closed.** The six telemetry slices (~68 GB) are not cached and no shard artifact has been
 scored, so the engine's first OpenRCA ICLR'25 number remains unmeasured. The official archive
 baseline stays the only scored reference (strict 38/335 = 11.34%, partial 63.73/335 = 19.02%).
+
+
+## §422 — OpenRCA ICLR'25 acquired from a pinned mirror, scored at strict 15/335; one real-data entity defect fixed
+
+The official Google Drive link is quota-blocked for gdown, and the old sibling script masked the
+failure because the dataset directory existed. All six sibling download scripts now fetch only
+their own date slice from Hugging Face cdreetz/OpenRCA at pinned revision
+7a29a7c3600cc07b7760a6c5097d36ac8573f039 via allow_patterns and fail hard on any missing or empty
+date directory. Each sibling publishes its CSV to a public predictions branch; the evaluation
+workflow clones the six branches with no cross-repository secret (the OpenRCA PAT secret was unset
+and had failed the first evaluation attempt at step one).
+
+All six shards were dispatched on real telemetry and scored by the pinned evaluator: **strict
+15/335 = 4.48%, partial 38.47/335 = 11.48%** (pre-normalization-fix baseline strict 14, partial
+39.14). Real Market output exposed an unnormalized `.destination.` mesh id form; `normalize_entity`
+now splits it, with a new assertion and converter coverage still 100.00%/100.00%. Median absolute
+time error is 14-15 minutes against a 60-second tolerance because the MAD first-crossing onset fires
+at query start or falls back to the midpoint.
+
+**Not closed.** The engine is below the official archive baseline (strict 11.34%, partial 19.02%)
+and far below Claude Opus 4.6's reported 34.9%; onset, component ranking and reason classification
+are the next measured targets. Existing nine-cell and RCAEval readings are unchanged.
