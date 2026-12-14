@@ -327,3 +327,8 @@ return the charged set through a transform that keeps it at the bottom — which
 it is a change of space rather than of the operator, and it belongs to whoever measures `rank` against `minmax`
 first. It is recorded here rather than attempted, because the two arms above are the measurement that says the
 question is real.
+
+**And a third question was left open here that `docs/pool-absence-ledger.md` now owns:** whether an absent truth
+with a positive pre-deduction anomaly was charged by the OPERATOR or floored by the TRANSFORM. On the nine cells
+§9 read six such truths and called all six `explained`; that label is an inference, and the ledger replaces it with
+three measured classes (`zeroed` / `partial` / `floored`) plus the callee the charge was attributed to.

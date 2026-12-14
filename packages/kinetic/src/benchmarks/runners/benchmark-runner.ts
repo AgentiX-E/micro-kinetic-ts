@@ -18,6 +18,7 @@ import {
   type IContainer,
   type IFaultClassifier,
   type IRCAEngine,
+  type PassInputDeduction,
   type RootCauseResult,
   type ServiceCallGraph,
   type ServiceId,
@@ -310,6 +311,41 @@ export interface CasePrediction {
    * Absent for a truth that is not a node of this case's graph, which is a third and unrelated absence.
    */
   readonly truthAnomalyBefore?: number | undefined;
+  /**
+   * The truth's anomaly AFTER the topological deduction, in the SAME space as {@link truthAnomalyBefore}.
+   *
+   * The measurement that turns the census's `explained` from an inference into a reading. Before it existed the
+   * label was derived from the pair (`before > 0` and absent ⇒ the operator deleted it), which is valid only when
+   * the pool filter reads the same space the operator wrote — and it does not on a graph the builder normalised.
+   * There, `rankNormalizeScores` maps the least anomalous node to exactly `0` whatever the operator did, so an
+   * absent truth with a positive `before` can be a node the TRANSFORM floored rather than one the operator
+   * charged. `after === 0` with a share of 1 is a deletion; `after > 0` reads 0 to the filter and is a floor.
+   *
+   * Absent when the engine reports no deduction, which is `topoDiscount = 0` and every engine that has none.
+   */
+  readonly truthAnomalyAfter?: number | undefined;
+  /**
+   * The deduction's own share for the truth: `min(anomaly, explained) / anomaly` in DEVIATION space.
+   *
+   * A RATIO, so it survives the graph's normalisation: the quantity is space-free even though the two maps it was
+   * computed from are not. `1` is "a callee accounts for all of it", which at `gate = 1` is the only share the
+   * shipped configuration charges; anything below is a share the gate refused and the node keeps its anomaly.
+   *
+   * Absent for a node the operator never considered — a scope refusal is not a measured zero — and for a truth
+   * outside the graph.
+   */
+  readonly truthShare?: number | undefined;
+  /**
+   * Which callee the deduction charged the truth to, and how much it contributed.
+   *
+   * The identity is what separates the two populations a share of 1 cannot: a caller charged by the injected
+   * service is a symptom being demoted, and a source charged by a louder callee is the operator comparing two
+   * deviations measured in two different series' dispersions. `docs/pool-absence-ledger.md` is the reading, and it
+   * pre-registers what the pair of level rises has to look like for the second story to be the true one.
+   *
+   * Absent when nothing explained the truth, which is a different fact from a contribution of zero.
+   */
+  readonly truthExplainer?: { readonly via: ServiceId; readonly contribution: number } | undefined;
   /**
    * The WINNER's `finalScore` broken into its named terms.
    *
@@ -647,6 +683,15 @@ export interface DiagnosedCaseRecord {
    * containment sweep did before this field existed: zero inversions on a corpus where sixteen heads moved.
    */
   readonly passInput?: readonly ServiceId[] | undefined;
+  /**
+   * The engine's topological deduction, when it ran one.
+   *
+   * Handed to the sink beside the ranking because it is the only account of a candidate the charge deleted: such a
+   * node has no `RootCauseResult`, so every per-candidate field downstream is unavailable for exactly the
+   * population a deletion is about. Absent means the engine reports no deduction — either it has none or its
+   * weight is zero — and a consumer must not read that absence as "nothing was deleted".
+   */
+  readonly deduction?: PassInputDeduction | undefined;
 }
 
 /**
@@ -969,6 +1014,7 @@ export class BenchmarkRunner {
         const analysis: {
           readonly results: readonly RootCauseResult[];
           readonly passInput?: readonly ServiceId[] | undefined;
+          readonly deduction?: PassInputDeduction | undefined;
         } =
           reported === undefined
             ? { results: await engine.analyze(faultGraph, depth) }
@@ -985,6 +1031,7 @@ export class BenchmarkRunner {
           ranking: results,
           callGraph: effectiveCallGraph,
           ...(analysis.passInput === undefined ? {} : { passInput: analysis.passInput }),
+          ...(analysis.deduction === undefined ? {} : { deduction: analysis.deduction }),
         });
 
         // Capture the full ranked service-ID list for correct Avg@K.
@@ -1050,6 +1097,14 @@ export class BenchmarkRunner {
           // means nothing moved at the origin, `> 0` means the operator deleted a node that HAD moved, and the
           // two were the same record until this field existed (`docs/topo-discount-scope.md` §7.4).
           truthAnomalyBefore: faultGraph.anomalyScores.get(caseTruth),
+          // …and the same quantity AFTER the deduction, with the share that produced it and the callee it was
+          // charged to. The three are one record rather than three because a deletion is only readable as a
+          // mechanism: `after` alone cannot distinguish the operator from the transform's floor, `share` alone
+          // cannot say whether the gate refused a measured share or the scope never looked, and the identity of
+          // the explainer is what says whether the charge is about a symptom or about a source.
+          truthAnomalyAfter: analysis.deduction?.after.get(caseTruth),
+          truthShare: analysis.deduction?.share.get(caseTruth),
+          truthExplainer: analysis.deduction?.explainer.get(caseTruth),
           // And the winner's breakdown, so the two sides of the gap are recorded where both are still in
           // hand. Without it the census can say a case was lost and not what it was lost to.
           top1Terms: results[0]?.terms,

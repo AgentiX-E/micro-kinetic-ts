@@ -720,6 +720,93 @@ describe('BenchmarkRunner', () => {
     });
   });
 
+  describe('the topological deduction’s account of an absent truth', () => {
+    /**
+     * A truth with no rank cannot describe itself: it has no `RootCauseResult`, so every per-candidate field is
+     * unavailable for exactly the population a deletion is about. The runner therefore carries the engine's own
+     * deduction — the after-map, the share and the callee the charge came from — to the sink AND onto the case's
+     * prediction, and reports its absence when the engine ran none.
+     */
+    it('records the after-anomaly, the share and the explainer for a truth the pool never admitted', async () => {
+      const generator = new SyntheticBenchmarkGenerator(42);
+      const base = generator.generateRCAEvalCase('CPU', 3);
+      const truth = base.groundTruth.serviceId;
+      const others = [...base.callGraph.nodes.keys()].filter((id) => id !== truth).slice(0, 2);
+      // The ranking excludes the truth, which is the shape under test: nothing to read its evidence from.
+      const ranked: RootCauseResult[] = others.map((serviceId, index) => ({
+        serviceId,
+        faultType: { category: 'CPU', subType: '', severity: 'major' },
+        confidence: 1 - index * 0.1,
+        rank: index + 1,
+        timestamp: Date.now(),
+        evidenceMetrics: [],
+        propagationDepth: 1,
+        propagationErrorBound: 0.01,
+        viaTreeSearch: false,
+      }));
+      const engine: IRCAEngine = {
+        buildFaultGraph: (callGraph) => ({
+          callGraph,
+          propagationWeights: new Float64Array(callGraph.edges.map(() => 0.5)),
+          anomalyScores: new Map([...callGraph.nodes.keys()].map((id) => [id, 1.85])),
+          rawAnomalyScores: new Map([...callGraph.nodes.keys()].map((id) => [id, 1.85])),
+          anomalyNormalization: 'none' as const,
+          anomalyOnsetTimes: new Map(),
+          detectedCycles: [],
+          totalCycleContribution: 0,
+          pruneThreshold: 0.001,
+        }),
+        analyze: async () => ranked,
+        analyzeWithPassInput: async () => ({
+          results: ranked,
+          passInput: ranked.map((one) => one.serviceId),
+          deduction: {
+            gate: 1,
+            share: new Map([[truth, 1]]),
+            after: new Map([...base.callGraph.nodes.keys()].map((id) => [id, id === truth ? 0 : 1])),
+            explainer: new Map([[truth, { via: others[0]!, contribution: 2.2 }]]),
+          },
+        }),
+        getCycleContributionBound: () => 0,
+      };
+      const container = new Container();
+      container.register(DI_TOKENS.RCA_ENGINE, () => engine);
+      const seen: (readonly string[] | undefined)[] = [];
+      const deductions: (unknown)[] = [];
+      const result = await new BenchmarkRunner(container).runSuite(
+        { name: 'deduction-ledger', cases: [base], totalCases: 1 },
+        (record) => {
+          seen.push(record.passInput);
+          deductions.push(record.deduction);
+        },
+      );
+      // The sink is handed the operator's accounting, not just the answer.
+      expect(deductions[0]).toMatchObject({ gate: 1 });
+      expect(seen[0]).toEqual(ranked.map((one) => one.serviceId));
+      const prediction = result.casePredictions[0]!;
+      expect(prediction.truthRank).toBeUndefined();
+      // The three fields a census needs to tell a deletion from a floor: a positive before, a zero after, and the
+      // share that produced it, plus the callee the charge was attributed to.
+      expect(prediction.truthAnomalyBefore).toBe(1.85);
+      expect(prediction.truthAnomalyAfter).toBe(0);
+      expect(prediction.truthShare).toBe(1);
+      expect(prediction.truthExplainer).toEqual({ via: others[0], contribution: 2.2 });
+    });
+
+    it('leaves the three fields absent when the engine reports no deduction', async () => {
+      const result = await new BenchmarkRunner(createContainer()).runSuite(
+        new SyntheticBenchmarkGenerator(42).generateRCAEvalSuite('no-deduction', 2),
+      );
+      for (const prediction of result.casePredictions) {
+        // Absent, not zero: an engine with no deduction has said nothing about a charge, and a `0` here would read
+        // as "the operator charged it to nothing".
+        expect(prediction.truthAnomalyAfter).toBeUndefined();
+        expect(prediction.truthShare).toBeUndefined();
+        expect(prediction.truthExplainer).toBeUndefined();
+      }
+    });
+  });
+
   describe('multi-label ground truth', () => {
     /**
      * The rule `BenchmarkGroundTruth.serviceIds` has always documented and that this runner alone did not

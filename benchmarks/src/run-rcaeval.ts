@@ -197,12 +197,15 @@ import {
   type LogRouteEntry,
 } from './log-route.js';
 import {
+  absenceCases,
   classifyWinnerRelation,
+  formatAbsenceLedger,
   formatLossReport,
   formatRankingLadder,
   formatTermZeroes,
   formatWinnerDirection,
   measureTruthLevelRise,
+  summarizeAbsenceLedger,
   summarizeLoss,
   summarizeTermZeroes,
   summarizeWinnerDirection,
@@ -1820,6 +1823,27 @@ async function main(): Promise<void> {
             // away. An older artifact carries neither, and `classifyTruthAbsence` reports that as `unmeasured`
             // rather than as either answer.
             truthAnomalyBefore: ep?.truthAnomalyBefore,
+            // …and the same quantity AFTER the deduction, with the share that produced it and the callee it was
+            // charged to. Three fields rather than one because `after` alone cannot tell the operator from the
+            // transform's floor on a normalised graph, and because the identity of the explainer is what says
+            // whether the charge is about a symptom or about a source (`docs/pool-absence-ledger.md`).
+            truthAnomalyAfter: ep?.truthAnomalyAfter,
+            truthShare: ep?.truthShare,
+            // The explainer's rise is measured HERE rather than in the engine because this is the only layer that
+            // holds both the case's series map and the census' own `measureTruthLevelRise`: the engine reports the
+            // charge, and the census is what turns a charge into a comparable magnitude. Same function, same cut,
+            // same minSamples as the truth's own rise two fields down, so the pair is one statistic twice.
+            truthExplainer:
+              ep?.truthExplainer === undefined
+                ? undefined
+                : {
+                    via: ep.truthExplainer.via,
+                    contribution: ep.truthExplainer.contribution,
+                    levelRise: measureTruthLevelRise(
+                      c.metrics.get(ep.truthExplainer.via),
+                      c.injectTime,
+                    ),
+                  },
             // …and whether the origin's own LEVEL moved, read from the series the engine was given rather than
             // from the score it produced. The score is an opinion about this question; on the RCABench archive
             // 61 misses carry a level rise of at least threefold and a score below 0.1, and no reading of the
@@ -2188,6 +2212,14 @@ async function main(): Promise<void> {
     // weight is zero, the graph field is missing, or the evidence is absent, and only the producer knows
     // which. Printed for the truth's side, because the loss is about the truth.
     for (const line of formatTermZeroes(summarizeTermZeroes(lossRecords))) console.log(line);
+    // The fourth: an absent truth's owner. The three census above can say a case is a `RETRIEVAL` miss and none of
+    // them can say whether the operator, the transform or the corpus deleted the node — nor which callee the charge
+    // was attributed to. `docs/pool-absence-ledger.md` is the pre-registration this print serves.
+    for (const line of formatAbsenceLedger(
+      summarizeAbsenceLedger(lossRecords),
+      absenceCases(lossRecords),
+    ))
+      console.log(line);
   }
 
   // ── Fusion-ceiling report ──

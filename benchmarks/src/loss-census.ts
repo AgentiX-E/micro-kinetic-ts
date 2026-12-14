@@ -31,6 +31,7 @@
 import type { ServiceCallGraph, TimeSeries } from '@agentix-e/micro-kinetic-core';
 
 import { rollupSuiteAccuracy } from '../../packages/kinetic/src/benchmarks/runners/suite-accuracy.js';
+import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
 
 import type { AnchorCensus } from './anchor-census.js';
 import type { LatencyRouteEntry } from './directional-evidence.js';
@@ -131,6 +132,36 @@ export interface LossRecord {
    * matters here is `0`, which the value states itself.
    */
   readonly truthAnomalyBefore?: number | undefined;
+  /**
+   * The truth's anomaly AFTER the topological deduction, in the same space as {@link truthAnomalyBefore}.
+   *
+   * The measurement that makes {@link classifyTruthAbsence} a reading rather than an inference. Without it, "the
+   * truth moved and is absent" is filed as the operator's deletion, which is true on a graph the builder never
+   * normalised and NOT true on one it did: `rankNormalizeScores` sends the least anomalous node to exactly `0`
+   * regardless of what the operator wrote there, so the pool filter can floor a node no charge touched.
+   *
+   * Absent when the artifact predates the column or the engine reports no deduction; the classifier falls back to
+   * the inference and says so in the name it returns.
+   */
+  readonly truthAnomalyAfter?: number | undefined;
+  /**
+   * The deduction's own share for the truth, `min(anomaly, explained) / anomaly` in deviation space.
+   *
+   * A ratio, and therefore comparable across the two spaces: `1` is a callee accounting for everything, which at
+   * the shipped `gate = 1` is the only share that is charged, and a value below `1` with an unchanged
+   * `truthAnomalyAfter` is the gate refusing a measured share.
+   */
+  readonly truthShare?: number | undefined;
+  /**
+   * Which callee the charge was attributed to, with that callee's own level rise on the same case.
+   *
+   * The pair of rises is the whole point: the operator compares `a_callee` with `a_caller`, two deviations each
+   * measured in its own series' dispersion, while a level rise is a ratio and needs no common unit. If a charged
+   * truth's explainer rose by LESS than the truth did, the charge rests on the incomparable quantity and the arm
+   * is a change of unit; if it rose by more, the operator read the data correctly and the case is a label or
+   * geometry problem instead (`docs/pool-absence-ledger.md` §4 is the pre-registration).
+   */
+  readonly truthExplainer?: TruthExplainer | undefined;
   /**
    * The truth's own LEVEL rise, measured on the series the engine was given — `max` over its metrics of the
    * post-injection median over the pre-injection median.
@@ -402,21 +433,40 @@ export function classifyLoss(
 }
 
 /**
- * Why the truth does or does not appear in the ranking, with the three ABSENCES kept apart.
+ * Why the truth does or does not appear in the ranking, with the ABSENCES kept apart.
  *
- * `RETRIEVAL` is one class and three different facts. Until iteration 166 the census could not separate them,
+ * `RETRIEVAL` is one class and several different facts. Until iteration 166 the census could not separate them,
  * because `truthRank === undefined` is the same record whether the graph never held the service, the service
  * never deviated, or the topological deduction deleted it — and the three have different owners: the first is a
  * corpus or graph-construction question, the second a detector or telemetry one, and the third is the operator
  * behaving exactly as `gate = 1` says it should (`docs/topo-discount-scope.md` §7.4).
  *
- * The split is decided by one measured number, {@link LossRecord.truthAnomalyBefore}, read against the only
- * threshold that needs no justification: zero. A truth that moved and is absent was explained away; a truth that
- * did not move was silent; a record from an artifact written before the column existed is `unmeasured` rather
- * than folded into either — the same rule this module applies to every other absence.
+ * ## The two generations of this answer, and why both are still here
+ *
+ * `explained` is an INFERENCE: `truthAnomalyBefore > 0` and no rank, therefore the operator deleted it. It is
+ * valid where the pool filter reads the space the operator wrote — a graph the builder never normalised, i.e.
+ * the OnlineBoutique and SockShop cells — and it is an assumption on the TrainTicket cells, where
+ * `rankNormalizeScores` sends the least anomalous node to exactly `0` whatever the operator wrote. There, an
+ * absent truth with a positive `before` can be a node the TRANSFORM floored: the operator charged nothing and the
+ * filter still refused it.
+ *
+ * `truthAnomalyAfter` and `truthShare` turn the inference into a reading. When they are present the three
+ * absences are decided by what the operator actually did — `zeroed` (charged in full, `after = 0`), `floored`
+ * (`after > 0`, so the filter's zero came from somewhere other than this operator), `partial` (`0 < after <
+ * before`, a charge the gate let through without reaching zero) — and `explained` survives only for the artifacts
+ * that carry no after-column. A record that cannot be measured is never reported as a measured answer, which is
+ * the rule this module applies to every other absence.
  */
 export type TruthAbsence =
-  'ranked' | 'explained' | 'silent' | 'not-in-graph' | 'errored' | 'unmeasured';
+  | 'ranked'
+  | 'zeroed'
+  | 'partial'
+  | 'floored'
+  | 'explained'
+  | 'silent'
+  | 'not-in-graph'
+  | 'errored'
+  | 'unmeasured';
 
 /**
  * Classify why the truth is or is not in the ranking — see {@link TruthAbsence}.
@@ -429,6 +479,7 @@ export function classifyTruthAbsence(record: {
   readonly errored?: boolean | undefined;
   readonly truthRank?: number | undefined;
   readonly truthAnomalyBefore?: number | undefined;
+  readonly truthAnomalyAfter?: number | undefined;
 }): TruthAbsence {
   if (record.errored === true) return 'errored';
   // The rank first: an admitted truth needs no explanation, and asking for one would make this function's
@@ -436,7 +487,35 @@ export function classifyTruthAbsence(record: {
   if (record.truthRank !== undefined) return 'ranked';
   if (!record.truthInGraph) return 'not-in-graph';
   if (record.truthAnomalyBefore === undefined) return 'unmeasured';
-  return record.truthAnomalyBefore > 0 ? 'explained' : 'silent';
+  // A truth that never deviated has nothing to be charged for, and the after-column cannot change that: the
+  // measured and the inferred answer are the same word here, which is why this branch comes before the split.
+  if (!(record.truthAnomalyBefore > 0)) return 'silent';
+  const after = record.truthAnomalyAfter;
+  if (after === undefined) return 'explained';
+  // `<= 0` rather than `=== 0`: a float that underflows to `-1e-18` is a node the filter refuses exactly as it
+  // refuses a zero, and reporting it as `partial` would name a charge that left a positive anomaly behind.
+  if (!(after > 0)) return 'zeroed';
+  return after < record.truthAnomalyBefore ? 'partial' : 'floored';
+}
+
+/**
+ * One callee's charge against the truth, with the two LEVEL rises the charge can be judged by.
+ *
+ * See {@link LossRecord.truthExplainer} for why the pair of rises is the reading rather than the contribution.
+ */
+export interface TruthExplainer {
+  /** The callee whose `weight × anomaly` was the largest single contribution to the truth's explanation. */
+  readonly via: string;
+  /** That contribution, in the space the operator worked in. */
+  readonly contribution: number;
+  /**
+   * The explainer's own LEVEL rise — `max` over its metrics of post-median over pre-median — or absent when no
+   * metric had enough samples.
+   *
+   * Measured on the same case, the same series map and the same cut as the truth's own rise, so the comparison
+   * is between two measurements of one statistic rather than between a statistic and a score.
+   */
+  readonly levelRise?: number | undefined;
 }
 
 /** The fewest samples a side of the injection boundary needs before its median is a median. */
@@ -1375,4 +1454,275 @@ export function formatWinnerDirection(rows: readonly WinnerDirectionRow[]): stri
       `${String(unrelated).padStart(8)} ${String(unstated).padStart(9)}   ${pct(caller, misses)}`,
   );
   return lines;
+}
+
+/** One cell's absent truths, split by what the DEDUCTION is measured to have done. */
+export interface AbsenceLedgerRow {
+  /** Suite name, as the case id declared it. */
+  readonly suite: string;
+  /** System name. */
+  readonly system: string;
+  /** Cases in the group, correct ones included. */
+  readonly cases: number;
+  /** Cases the ranking did not answer correctly. */
+  readonly misses: number;
+  /** Charged in full: `after` is not positive and `before` was. The operator deleted a node that had moved. */
+  readonly zeroed: number;
+  /** Charged in part: `0 < after < before`. The gate let a measured charge through without reaching zero. */
+  readonly partial: number;
+  /** `after` is positive and the filter still refused it — the pool's floor, not this operator. */
+  readonly floored: number;
+  /** Absent with `before > 0` and no after-column: the inference, kept for artifacts that cannot be measured. */
+  readonly explained: number;
+  /** Absent with `before` at zero: nothing moved at the origin. */
+  readonly silent: number;
+  /** Not a node of the graph the engine built. */
+  readonly notInGraph: number;
+  /** No anomaly column at all: the artifact predates it. */
+  readonly unmeasured: number;
+  /** The analysis threw. */
+  readonly errored: number;
+  /**
+   * Of {@link zeroed}, the ones whose explainer rose by LESS than the truth did.
+   *
+   * The pre-registered statistic of `docs/pool-absence-ledger.md` §4: the operator compares two deviations, each
+   * measured in its own series' dispersion, while the pair of rises is unitless and comparable. A majority here
+   * says the charge rests on a quantity with no common unit across nodes; a minority says the operator read the
+   * data correctly and the case is a label or geometry problem instead.
+   */
+  readonly weakerExplainer: number;
+}
+
+/** One absent truth, named, with the two rises that decide whose story it is. */
+export interface AbsenceLedgerCase {
+  /** The case identifier. */
+  readonly caseId: string;
+  /** Cell key. */
+  readonly cell: string;
+  /** Ground-truth service. */
+  readonly truth: string;
+  /** The measurement-based class. */
+  readonly absence: TruthAbsence;
+  /** The truth's anomaly before the deduction. */
+  readonly before?: number | undefined;
+  /** Its anomaly after, when the artifact carries it. */
+  readonly after?: number | undefined;
+  /** The deduction's share, when it considered the node. */
+  readonly share?: number | undefined;
+  /** The callee the charge was attributed to. */
+  readonly via?: string | undefined;
+  /** The truth's own level rise. */
+  readonly truthRise?: number | undefined;
+  /** The explainer's level rise, on the same case and the same cut. */
+  readonly viaRise?: number | undefined;
+  /**
+   * Whether the explainer's rise is below the truth's.
+   *
+   * ABSENT rather than `false` when either rise is unmeasured: a comparison this record could not make is not a
+   * comparison that came out negative, and the count above is the one place a missing measurement may not read as
+   * a zero.
+   */
+  readonly explainerWeaker?: boolean | undefined;
+}
+
+/**
+ * Split every absent truth by what the deduction did to it, per cell.
+ *
+ * The classes come from {@link classifyTruthAbsence} rather than from a second set of thresholds spelled here, so
+ * a change to the boundary moves the report and the classifier together.
+ *
+ * @param records - The census rows, one per case.
+ * @returns One row per cell, ordered by suite then system.
+ */
+export function summarizeAbsenceLedger(records: readonly LossRecord[]): AbsenceLedgerRow[] {
+  const groups = new Map<string, LossRecord[]>();
+  for (const r of records) {
+    const at = groups.get(r.cell);
+    if (at === undefined) groups.set(r.cell, [r]);
+    else at.push(r);
+  }
+  const rows: AbsenceLedgerRow[] = [];
+  for (const cell of [...groups.keys()].sort()) {
+    const members = groups.get(cell)!;
+    const [suite, system] = splitCell(cell);
+    const counts = {
+      zeroed: 0,
+      partial: 0,
+      floored: 0,
+      explained: 0,
+      silent: 0,
+      notInGraph: 0,
+      unmeasured: 0,
+      errored: 0,
+      weakerExplainer: 0,
+    };
+    let correct = 0;
+    for (const m of members) {
+      if (m.correct) correct++;
+      switch (classifyTruthAbsence(m)) {
+        case 'ranked':
+          break;
+        case 'zeroed':
+          counts.zeroed++;
+          if (explainerWeaker(m) === true) counts.weakerExplainer++;
+          break;
+        case 'partial':
+          counts.partial++;
+          break;
+        case 'floored':
+          counts.floored++;
+          break;
+        case 'explained':
+          counts.explained++;
+          break;
+        case 'silent':
+          counts.silent++;
+          break;
+        case 'not-in-graph':
+          counts.notInGraph++;
+          break;
+        case 'unmeasured':
+          counts.unmeasured++;
+          break;
+        case 'errored':
+          counts.errored++;
+          break;
+      }
+    }
+    rows.push({
+      suite,
+      system,
+      cases: members.length,
+      misses: members.length - correct,
+      ...counts,
+    });
+  }
+  return rows;
+}
+
+/**
+ * Did the explainer rise by less than the truth, on one case?
+ *
+ * @param record - A census row.
+ * @returns `true`/`false` when both rises are measured, `undefined` when the comparison cannot be made.
+ */
+export function explainerWeaker(record: {
+  readonly truthLevelRise?: number | undefined;
+  readonly truthExplainer?: TruthExplainer | undefined;
+}): boolean | undefined {
+  const truthRise = record.truthLevelRise;
+  const viaRise = record.truthExplainer?.levelRise;
+  if (truthRise === undefined || viaRise === undefined) return undefined;
+  return viaRise < truthRise;
+}
+
+/**
+ * Every absent truth, named, with the two rises beside it.
+ *
+ * Ordered by cell then case id so two artifacts can be diffed line by line — the whole point of a named
+ * population is that the same names come back in the same order.
+ *
+ * @param records - The census rows, one per case.
+ * @returns One entry per absent truth, in a stable order.
+ */
+export function absenceCases(records: readonly LossRecord[]): AbsenceLedgerCase[] {
+  const out: AbsenceLedgerCase[] = [];
+  for (const r of records) {
+    const absence = classifyTruthAbsence(r);
+    if (absence === 'ranked') continue;
+    out.push({
+      caseId: r.caseId,
+      cell: r.cell,
+      truth: r.truth,
+      absence,
+      before: r.truthAnomalyBefore,
+      after: r.truthAnomalyAfter,
+      share: r.truthShare,
+      via: r.truthExplainer?.via,
+      truthRise: r.truthLevelRise,
+      viaRise: r.truthExplainer?.levelRise,
+      explainerWeaker: explainerWeaker(r),
+    });
+  }
+  // The repository's ONE order convention, twice: a cell key and a case id are both strings a reader diffs, and
+  // `localeCompare` would answer from the machine's ICU rather than from the bytes.
+  out.sort((a, b) => compareCasePaths(a.cell, b.cell) || compareCasePaths(a.caseId, b.caseId));
+  return out;
+}
+
+/** Render the absence ledger: the per-cell split, then every named case. */
+export function formatAbsenceLedger(
+  rows: readonly AbsenceLedgerRow[],
+  cases: readonly AbsenceLedgerCase[],
+): string[] {
+  const lines = [
+    '  absence ledger — why a truth has no rank. `zeroed` and `partial` are MEASURED (the after-column),',
+    '  `explained` is the INFERENCE kept for artifacts without it, `floored` is a positive after that the pool',
+    '  filter still refused, `silent` is an origin that never moved. `weaker` counts the zeroed cases whose',
+    '  explainer rose by LESS than the truth — the pre-registered test in `docs/pool-absence-ledger.md` §4.',
+    `  ${'cell'.padEnd(22)} ${'misses'.padStart(7)} ${'zeroed'.padStart(7)} ${'partial'.padStart(8)} ` +
+      `${'floored'.padStart(8)} ${'explain'.padStart(8)} ${'silent'.padStart(7)} ${'off-graph'.padStart(10)} ` +
+      `${'weaker'.padStart(7)}`,
+  ];
+  const total = {
+    misses: 0,
+    zeroed: 0,
+    partial: 0,
+    floored: 0,
+    explained: 0,
+    silent: 0,
+    notInGraph: 0,
+    unmeasured: 0,
+    errored: 0,
+    weakerExplainer: 0,
+  };
+  for (const r of rows) {
+    lines.push(
+      `  ${`${r.suite}:${r.system}`.padEnd(22)} ${String(r.misses).padStart(7)} ` +
+        `${String(r.zeroed).padStart(7)} ${String(r.partial).padStart(8)} ${String(r.floored).padStart(8)} ` +
+        `${String(r.explained).padStart(8)} ${String(r.silent).padStart(7)} ${String(r.notInGraph).padStart(10)} ` +
+        `${String(r.weakerExplainer).padStart(7)}`,
+    );
+    total.misses += r.misses;
+    total.zeroed += r.zeroed;
+    total.partial += r.partial;
+    total.floored += r.floored;
+    total.explained += r.explained;
+    total.silent += r.silent;
+    total.notInGraph += r.notInGraph;
+    total.unmeasured += r.unmeasured;
+    total.errored += r.errored;
+    total.weakerExplainer += r.weakerExplainer;
+  }
+  lines.push(
+    `  ${'ALL'.padEnd(22)} ${String(total.misses).padStart(7)} ${String(total.zeroed).padStart(7)} ` +
+      `${String(total.partial).padStart(8)} ${String(total.floored).padStart(8)} ` +
+      `${String(total.explained).padStart(8)} ${String(total.silent).padStart(7)} ` +
+      `${String(total.notInGraph).padStart(10)} ${String(total.weakerExplainer).padStart(7)}`,
+  );
+  if (total.unmeasured > 0 || total.errored > 0) {
+    // Its own line rather than two more columns: both are populations the split cannot describe, and a reader who
+    // saw them as a zero in a column would read them as a class that is empty.
+    lines.push(
+      `  not in the split: ${String(total.unmeasured)} unmeasured (no anomaly column), ` +
+        `${String(total.errored)} errored`,
+    );
+  }
+  for (const c of cases) {
+    const rises =
+      c.truthRise === undefined || c.viaRise === undefined
+        ? 'rise unmeasured'
+        : `rise ${c.truthRise.toFixed(2)} vs via ${c.viaRise.toFixed(2)}` +
+          (c.explainerWeaker === true ? '  WEAKER' : '');
+    const numbers =
+      `before ${fmt(c.before)} after ${fmt(c.after)} share ${fmt(c.share)}` +
+      (c.via === undefined ? ' no explainer' : ` via ${c.via}`);
+    lines.push(`  ${c.absence.padEnd(12)} ${c.cell.padEnd(20)} ${c.caseId}  ${numbers}  ${rises}`);
+  }
+  return lines;
+}
+
+/** A number at three decimals, or `-` when it was never measured. */
+function fmt(value: number | undefined): string {
+  return value === undefined ? '-' : value.toFixed(3);
 }

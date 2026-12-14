@@ -12806,3 +12806,79 @@ denominator named.
 `0 / 0.02`. The engine ships `0.1 / 0` (`DEFAULT_LABEL_PRIOR_WEIGHT`, promoted from the ablation in iteration
 369). A reader of the workflow would have described the shipped configuration wrongly, which is the class of drift
 this register exists to catch.
+
+## §411 — The nine absent truths get a ledger, and the charge gets a unit
+
+`docs/pool-absence-ledger.md` is the instrument iteration 463 owed the candidate side. The class is nine cases of
+sixty-nine misses on the nine cells, and the label the census has put on them since iteration 166 is an
+INFERENCE: `truthAnomalyBefore > 0` with no rank therefore the deduction deleted it. That argument is valid only
+where the pool filter reads the space the operator wrote, and `buildTopologyFaultGraph` step 1b breaks the
+equality on every TrainTicket cell: `rankNormalizeScores` sends the least anomalous node to exactly `0`, so one
+node per case is refused by the TRANSFORM whatever the operator did.
+
+Three fields replace it, and one is measured outside the engine:
+
+| field | producer | what it settles |
+| --- | --- | --- |
+| `truthAnomalyAfter` | the operator's output map, via `PassInputDeduction` | `zeroed` vs `floored` vs `partial` — a measurement, not an inference |
+| `truthShare` | the operator's own gate input | a charge the gate refused from a charge it made |
+| `truthExplainer` | the fold's argmax, newly reported by `deductExplainedAnomalies` | **which** callee, and its own level rise |
+
+The six absent truths with a positive pre-deduction anomaly are `re2ob_checkoutservice_delay_1/2/3`
+(1.85 / 1.87 / 1.84, rises 21.04 / 22.50 / 22.97), `re2ss_orders_delay_1` (0.73), `re1ss_orders_loss_4` (1.14) and
+`re1ss_orders_loss_5` (1.64). On the delay cases the ranking's own candidates say the callee side of the story:
+`emailservice` 2.23, `paymentservice` 2.15, `shippingservice` 2.04 against the truth's 1.85, all three callees of
+the truth. The operator's `min(a, e)` is capped at `a`, so `e ≥ a` is a full charge and `gate = 1` charges it.
+
+**The hypothesis the ledger tests is a UNIT, not a weight.** `a_v` and `a_c` are deviations normalised by their own
+series' dispersion, so `min(a_v, e_v)` compares two measurements whose units are two different noise scales — the
+objection this register already recorded against `victimWeight` (§`prism-symmetry-mask.md` §4). A level rise is a
+ratio and needs no common unit. If the explainer's rise is BELOW the truth's in the charged cases, the z-comparison
+is the defect; the repair would be a second value of `TopoPrecedence` (withhold an edge when the callee's rise is
+below the caller's), which is the same question asked in a comparable unit rather than a fifth coefficient.
+
+**Pre-registration**, written before the artifact exists: P1 the six read `zeroed` and `floored` is empty (both
+families read `anomalyNormalization = none`); P2 share 1 with a positive contribution on the three delay cases; P3
+the explainer's rise is below the truth's in at least those three; P4 no cell moves, because the instrument is
+additive. **Refusal rule:** if P3 fails, the operator read the data correctly, §4 of the ledger is refused, and the
+class closes with "the charge is right about the wrong node" rather than with an arm. If P1 fails, the arm belongs
+to `docs/pool-admission.md`'s territory and not to the charge at all.
+
+**What this cannot be worth:** nine of 735 is 1.2 %, and the three delay cases are +0.41 pp — below this corpus's
+binomial standard error. The ledger's value is that the class stops being an open question, and that the only term
+whose two sides are measured in different units gets a measurement instead of an argument.
+
+## §412 — Three 2026 comparators the inventories cannot yet hold, and the one that shares our population exactly
+
+Checked online on 2026-12-14. Three references were found that `docs/sota-comparison.md` §2e does not carry, and the
+reason is the same for all three: §2e's population is DERIVED from artefact tokens (`competitor-artefact-availability.md`
+and `sota-populations.md` must have exactly one row per token), and none of the three publishes a token the grammar
+can see — no `arXiv:` id, no repository URL, no DOI in the retrieved text. A row without a resolvable token is an
+opinion, which is the defect that inventory exists to prevent, so they are recorded here with what was read and
+what was not.
+
+| reference | what it is | population it states | headline | why it is not in §2e |
+| --- | --- | --- | --- | --- |
+| **Prior Guided Graph Fusion** (IEEE, 2026, document 11745412) | deterministic merge of a prior graph (topology + trace co-occurrence + historical anomalies) with an online telemetry graph | **375 fault-injection cases across OnlineBoutique, SockShop and TrainTicket** — RE1's population, exactly | **74.67 % combined Top@1**, stated as +34.4 pp over BARO's default | no token in the retrieved abstract; the IEEE document number is not one of the grammar's shapes |
+| **RunbookFX** (ICFP 2026, PACMPL vol. 10, article 277) | type- and effect-safe LLM synthesis of executable diagnosis and mitigation runbooks, with a Coq-checked core | RCAEval (population not stated in the abstract) and ITBench | **64 % Top@1 on RCAEval**, stated as above the best LLM baseline's 53 %; 38 % mitigation success on ITBench | DOI not printed in the retrieved text |
+| **OpsHarness** (CUHK + ByteDance, 2026-08) | a self-evolving harness that turns a general agent into an RCA specialist | RCAEval, OpenRCA and a production dataset (773 340 points, 88 confirmed anomalies) | generic agents 36.1 % Top@1 (best configuration 51.2 %); a specialised agent tuned on OpenRCA **collapses to 5.1 % on RCAEval** | no artefact identifier found |
+
+**The one that matters is the first, and it matters because it is the only external number on OUR population.**
+74.67 % on 375 cases is 280 correct; this engine's RE1 reads **345/375 = 92.00 %** on the same three systems and the
+same 125-case splits (§15.2's census). That is a **+17.33 pp** gap on an identical population, and it is the
+strongest external comparison this project has — stronger than any of the 735-case aggregates, because those mix
+RE2's multi-fault and RE3's code-level populations into one rate.
+
+Two cautions, both recorded rather than smoothed:
+
+- **The 375-case figure is the paper's own reading on the published corpus**, not a run of their code here. Their
+  split of the 375 into per-cell numbers is not in the retrieved text, so the comparison is at the aggregate and
+  cannot say where the gap sits.
+- **`OpsHarness`'s 5.1 % is the most useful negative result in the table**: a specialised agent tuned on one
+  benchmark collapsing on another is the failure mode this project's own `LLM-on` config has to be measured
+  against, and it is the reason the agentic layer here is a *switch* (`docs/agentic-*.md`) rather than a
+  replacement for the deterministic engine.
+
+**What would move any of these into §2e:** resolving an artefact token for it — a repository, an `arXiv` id, a
+Zenodo record — at which point it needs one row in each of the three inventories and a population statement. Until
+then they are references, not comparators, and the register says which is which.

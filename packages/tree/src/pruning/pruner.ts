@@ -45,6 +45,7 @@ import {
   type LabelPriorProfile,
   type MetricMap,
   type PassInputAnalysis,
+  type PassInputDeduction,
   type PrismPooling,
   type PrunedEdgeRecord,
   type PrunedTree,
@@ -2791,6 +2792,14 @@ export interface FusionAnalysis {
   readonly results: RootCauseResult[];
   /** The order the relational passes were given — `results` before either pass ran. */
   readonly passInput: readonly ServiceId[];
+  /**
+   * The topological deduction's accounting, absent at `topoDiscount = 0`.
+   *
+   * Carried on the ANALYSIS rather than read off the graph because the graph is the operator's INPUT: the
+   * post-deduction map exists only inside this call, and the truth it may have deleted is a node with no
+   * `RootCauseResult` — so a consumer holding only `results` can see that a candidate is missing and never why.
+   */
+  readonly deduction?: PassInputDeduction | undefined;
 }
 
 /**
@@ -3602,6 +3611,9 @@ export class TreePruner {
     return {
       results: this.contained(graph, passInput),
       passInput: passInput.map((result) => result.serviceId),
+      // Absent at `topoDiscount = 0` by construction, which is the same rule the evidence row follows: a run that
+      // never looked must not report what it would have found.
+      ...(deduction.deduction === undefined ? {} : { deduction: deduction.deduction }),
     };
   }
 
@@ -3790,6 +3802,7 @@ export class TreePruner {
   private discountedAnomalies(graph: FaultPropagationGraph): {
     readonly scores: ReadonlyMap<ServiceId, number>;
     readonly audit?: TopoDeductionAudit;
+    readonly deduction?: PassInputDeduction;
   } {
     const rho = this.options.topoDiscount;
     // At the shipped weight the map is not built at all, so the ranking is bit-identical to the one
@@ -3832,9 +3845,20 @@ export class TreePruner {
     // The share is reported in the space the operator computed it in and NOT mapped through the
     // normalisation below: `rankNormalizeScores` would turn it into a rank share, which is a different
     // quantity with a different meaning (a fraction of a step count rather than a fraction of an anomaly).
+    const scores = applyAnomalyNormalization(deducted.discounted, graph.anomalyNormalization);
     return {
-      scores: applyAnomalyNormalization(deducted.discounted, graph.anomalyNormalization),
+      scores,
       audit: { share: deducted.share, gate: this.options.topoDiscountGate },
+      // The same three facts, addressed to a consumer that has no `RootCauseResult` to read them from — a
+      // candidate the charge deleted. `after` is the map the ranking actually read, i.e. the operator's output
+      // after the graph's own transform, because a filter's verdict is about that number and not about the
+      // deviation that produced it.
+      deduction: {
+        gate: this.options.topoDiscountGate,
+        share: deducted.share,
+        after: scores,
+        explainer: deducted.explainer,
+      },
     };
   }
 

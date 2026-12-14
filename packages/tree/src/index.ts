@@ -167,6 +167,7 @@ export {
   type TopoDeductionInput,
   type TopoDeductionResult,
   type TopoEdgeRise,
+  type TopoExplainer,
   type TopoPrecedence,
 } from './causal/topo-deduction.js';
 // `minMaxNormalizeScores` and `scoreRange` are public for the same reason `rankNormalizeScores` is:

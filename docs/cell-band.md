@@ -713,7 +713,10 @@ address at most 10 of them, which is the strongest statement yet that closing th
 The 7 absent-from-pool cases are the only ones with a named cause rather than a magnitude: 4 are `delay` injections
 whose truth has a **positive pre-deduction anomaly** (`truthAnomalyBefore` 1.85–2.02) and is nonetheless not in the
 pool, so the deduction erased it. That is the class `docs/absent-census.md` and `docs/pool-admission.md` opened, and
-it is a candidate-side defect for a later iteration, not a ranking one.
+it is a candidate-side defect for a later iteration, not a ranking one. **That iteration is 464 and its instrument
+is `docs/pool-absence-ledger.md`:** `explained` was an inference that holds only where the pool filter reads the
+space the operator wrote, the operator now reports which callee it charged and with what contribution, and the
+ledger pre-registers the unit test that decides whether the charge is the defect.
 
 ### 15.3 The prior is worth 25 cases, and the invariance is what forbids it
 

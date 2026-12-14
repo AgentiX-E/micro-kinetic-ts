@@ -308,6 +308,43 @@ export interface PassInputAnalysis {
   readonly results: readonly RootCauseResult[];
   /** The order the engine's relational passes were given — `results` before any of them ran. */
   readonly passInput: readonly string[];
+  /**
+   * The topological deduction's own accounting, when the engine ran one.
+   *
+   * OPTIONAL for the reason `analyzeWithPassInput` is: an engine with no deduction has nothing to report, and
+   * an engine whose deduction is switched off has nothing to report for a second and unrelated reason — the
+   * operator never looked. A reader must be able to tell those two absences apart from a zero, which is why
+   * this is absent rather than an object of zeroes.
+   *
+   * It exists because `share` and the post-deduction anomaly are the only quantities that can describe a
+   * candidate the deduction REMOVED: such a node has no `RootCauseResult` at all, so every per-candidate field
+   * on `results` is unavailable for exactly the population the operator is accused of deleting
+   * (`docs/pool-absence-ledger.md`).
+   */
+  readonly deduction?: PassInputDeduction | undefined;
+}
+
+/**
+ * What a deduction did, per node, in the space it did it in.
+ *
+ * ## Why every map here is keyed over the graph and may be MISSING an entry
+ *
+ * The three maps are three different questions and none of them is total. `share` covers the nodes the scope
+ * let the operator consider whose anomaly was positive — a node it never looked at has no share, and a zero
+ * would report a configuration's refusal as a corpus's silence. `after` covers every node the operator wrote,
+ * which is every node it was handed. `explainer` covers the nodes something actually explained. A consumer that
+ * needed totality would have to invent the missing entries, and the three inventions would be three different
+ * lies about three different objects.
+ */
+export interface PassInputDeduction {
+  /** The gate this run judged shares against, so a share can be read without the configuration line. */
+  readonly gate: number;
+  /** `min(anomaly, explained) / anomaly`, in deviation space, for every node considered with `anomaly > 0`. */
+  readonly share: ReadonlyMap<string, number>;
+  /** The anomaly the ranking read — the operator's output mapped back through the graph's own transform. */
+  readonly after: ReadonlyMap<string, number>;
+  /** The callee that supplied the largest single contribution to each node's explanation. */
+  readonly explainer: ReadonlyMap<string, { readonly via: string; readonly contribution: number }>;
 }
 
 export interface IRCAEngine {

@@ -456,6 +456,37 @@ export interface TopoDeductionResult {
   readonly discounted: ReadonlyMap<ServiceId, number>;
   /** `min(anomaly, explained) / anomaly` for every node the operator considered with `anomaly > 0`. */
   readonly share: ReadonlyMap<ServiceId, number>;
+  /**
+   * Which callee supplied the LARGEST single contribution to each node's explanation, and how large it was.
+   *
+   * ## Why the identity is part of the result and not a diagnostic
+   *
+   * A share of 1 says a node was charged in full. It does not say BY WHOM, and on the two populations this
+   * operator has to be right about, that difference is the whole question: a caller charged by the service that
+   * was actually injected is a symptom being demoted (the operator working), while a caller charged by a node
+   * that merely reads louder is a source being deleted (the operator working on a quantity that has no common
+   * unit across nodes — each `anomaly` is measured in its own series' dispersion, so `min(a_v, e_v)` compares
+   * two numbers that are only commensurable if the two series' noise scales are).
+   *
+   * `share` cannot separate those two, because both read 1. The identity of the explainer can, and so can its
+   * own LEVEL rise — a ratio, which is unitless and therefore comparable across nodes — and that is the pair the
+   * instrument exists to put side by side. The cost of carrying it is nothing: the fold that computes the
+   * maximum already visits the contribution the answer is about.
+   *
+   * Under `closure = 'sum'` this is the largest SINGLE contributor, not the total; the total is
+   * `min(anomaly, explained)` and is recoverable from {@link share} and the input anomaly. Reporting the argmax
+   * under both closures rather than only under `max` is deliberate: a diagnostic that is absent in one
+   * configuration is a diagnostic whose absence a reader cannot tell from "nothing explained this node".
+   */
+  readonly explainer: ReadonlyMap<ServiceId, TopoExplainer>;
+}
+
+/** One callee's contribution to its caller's explanation — see {@link TopoDeductionResult.explainer}. */
+export interface TopoExplainer {
+  /** The callee that supplied the largest `weight(caller→callee) × anomaly(callee)`. */
+  readonly via: ServiceId;
+  /** That contribution, in the same deviation space as the input and the result. */
+  readonly contribution: number;
 }
 
 /**
@@ -495,8 +526,9 @@ export interface TopoDeductionAudit {
  *   rule as the four above, and here the omission would be particularly quiet: the operator would run its
  *   channel predicate on a corpus where that predicate has no true instance, and report a deduction that never
  *   fired as a deduction that found nothing to explain.
- * @returns The discounted map and the share it was discounted by, both in the SAME space as
- *   `input.anomalies`; the input is untouched.
+ * @returns The discounted map, the share it was discounted by, and the callee that supplied the largest
+ *   contribution to each node's explanation — all three in the SAME space as `input.anomalies`; the input is
+ *   untouched.
  * @throws RangeError if `rho` or `gate` is outside [0, 1] or not finite, if `edgeRise` is neither `null` nor a
  *   positive finite number, if the weight vector is not aligned with the edges, or if `closure` or
  *   `precedence` is not a reachable value.
@@ -696,8 +728,19 @@ export function deductExplainedAnomalies(
   // fan-out (`docs/topo-closure.md` measures the second).
   const fold = closure === 'max' ? keepLargest : accumulate;
 
-  // The largest single-callee explanation per caller for `max`, or the total influx for `sum`. A maximum is
-  // the reading for a request that takes one branch; a sum is the reading for one that fans out and waits.
+  // The largest single term, kept BESIDE the fold rather than derived from it: under `sum` the total is a sum of
+  // contributions and its largest term is not recoverable from the total, so a consumer that wanted the identity
+  // would have to re-walk the edges — a second answer to a question this loop has already answered
+  // ({@link TopoDeductionResult.explainer}).
+  const explainer = new Map<ServiceId, TopoExplainer>();
+  /** Keep the largest contribution seen so far; a TIE keeps the earlier edge, so the report is deterministic. */
+  const recordExplainer = (from: ServiceId, via: ServiceId, contribution: number): void => {
+    const current = explainer.get(from);
+    if (current === undefined || contribution > current.contribution) {
+      explainer.set(from, { via, contribution });
+    }
+  };
+
   const explained = new Map<ServiceId, number>();
   for (let i = 0; i < input.edges.length; i++) {
     const edge = input.edges[i]!;
@@ -709,7 +752,9 @@ export function deductExplainedAnomalies(
     const calleeAnomaly = input.anomalies.get(edge.to) ?? 0;
     if (!(calleeAnomaly > 0)) continue;
     if (!canCarry(edge.from, edge.to)) continue;
-    fold(explained, edge.from, weight * calleeAnomaly);
+    const contribution = weight * calleeAnomaly;
+    fold(explained, edge.from, contribution);
+    recordExplainer(edge.from, edge.to, contribution);
   }
 
   const discounted = new Map<ServiceId, number>();
@@ -750,7 +795,7 @@ export function deductExplainedAnomalies(
     // than filed as 0, because a fraction of nothing is not a quantity and the 0 would read as a measurement.
     if (anomaly > 0) share.set(nodeId, capped / anomaly);
   }
-  return { discounted, share };
+  return { discounted, share, explainer };
 }
 
 /**
