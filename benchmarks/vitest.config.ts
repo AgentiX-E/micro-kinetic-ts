@@ -769,6 +769,13 @@ export default defineConfig({
         // term that spoke and agreed, so the two are counted apart — and a run that never armed the term is a
         // third state rather than a zero.
         'src/label-prior-reach.ts',
+        // Added with the cross-corpus ledger, and it should have existed when the second corpus was measured: the
+        // three readings of one term lived in three documents, and a sentence written from memory of them was
+        // published with one carrying the wrong sign. Included because the module is where the units are kept apart
+        // — a `Top@1` over services is not a `CA@1` over candidates, an unmeasured depth is not a zero, and a
+        // corpus with two shipped arms has no zero for its deltas — so the tests that hold those apart are the
+        // tests that keep the table from rejoining the prose.
+        'src/label-prior-ledger.ts',
         // Added with the module, and it should have existed before the enrolment: the Cloud-OpsBench runner answered
         // "is the label prior priced?" from the RAW command line, which agreed with the engine only while the shipped
         // weight was `0`. The projection answers it from the resolved options, and what is measured here is the pair
