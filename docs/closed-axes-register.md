@@ -13130,5 +13130,52 @@ TT +3, RE2:TT +6, RE3:SS +1, TT +3, three level) and every fault family is up or
 conversion the arithmetic predicts.** That is the methodological residue this entry records as a rule — *a band
 table is an upper bound on an arm's gain wherever the passes are active, and a lower bound nowhere* — and it is why
 the per-cell bar had to be measured at the engine rather than read off §410's total. The arm remains a
-**capability**, not a default, for the reason §410 gives: on FSE'26 the same word costs `Top@1` two cases and on
-Cloud-OpsBench eleven `CA@1`.
+**capability**, not a default, for the reason §410 gives — that on a benchmark the prior's head is the corpus's label
+distribution speaking — and **not** for the cross-corpus cost this entry first named. That sentence had both halves
+wrong: FSE'26's `Top@1` moves −2 of 1 422 at `p = 0.878` while the same arm gains +3 at `Top@5`, and
+Cloud-OpsBench's `CA@1` moves **+10 for the flip**, the `−11` being `enrolled vs max-CA@1`, i.e. the pin's loss.
+`docs/label-prior-axis-closure.md` §1 is the correction read off both artifacts, and §3-§4 are why the axis closes
+as a class: the gate's sign is a property of the corpus, and the one separator that does exist (the prior's own
+swing, `AUC` 0.968) separates a single quantised value repeated six times, five of them onto one label.
+
+## §419 — The label prior closes as a class on three corpora at once, and the gate's sign is a corpus property
+
+`docs/label-prior-axis-closure.md` is the owner. This entry is the verdict and the two artifacts it rests on.
+
+**The measurement that had never been taken is the COMPARISON.** Twelve arms of one term across three corpora, one
+table, each corpus declaring the unit of its head count — `Top@1` over services on RCAEval and FSE'26, `CA@1` over
+candidate sets on Cloud-OpsBench. `benchmarks/baselines/label-prior-arms.json` is the single owner and
+`benchmarks/src/label-prior-ledger.ts` renders it (29 tests, 97.19 / 96.34 / 100 / 100).
+
+**Three findings, in the order they close the axis.**
+
+1. **The gate's sign is a property of the corpus, not of the term.** On FSE'26 the prior's WINS sit at smaller base
+   margins than its LOSSES (0.0142 against 0.0531), so `priorSpeaks = gap >= τ` withholds exactly the wins: the gated
+   arm reads `1 176` against the ungated `1 184`. On RCAEval RE1 the relation is inverted (0.2241 against 0.0078) and
+   the same operator stops withholding them (replay 358 against 356). On RCAEval RE2 there are no breaks at all in 270
+   cases, so every gate is a pure loss (−5). The corpora's median base margins span two orders of magnitude —
+   FSE'26 `0.6277`, RCAEval `0.3563`–`0.7952`, Cloud-OpsBench's Train Ticket cell `0.0102` — so a fixed `τ` is a gate
+   on one corpus, a no-op on another, and a loss on a third. **No value of `τ` transports, and the reason is not the
+   scale but the sign.**
+2. **The one separator that works is the leak.** On the flip set of the `everywhere` replay (31 fixes, 6 breaks over
+   733 analysable cases) the prior's own swing — `prior(promoted) − prior(head)` — separates at **AUC 0.968**, far
+   above the base margin's 0.766. It must not be used, and the six breaks say why twice: their swings are
+   `0.032` to three decimals, **one quantised value printed six times**, and **five of the six promote onto
+   `ts-route-service`**. The statistic is how confident the label histogram is, which is the quantity §410 forbids a
+   benchmark to read.
+3. **The population changes owner.** `fault-family-census.md` §4 filed the 19 TrainTicket near-ties as the only
+   strong-band group with no owner. They now have one: a leave-one-out label prior takes them, and no legitimate
+   instrument has been shown to. That does not close them — it says they are **not addressable by this family of
+   terms**, which is the more useful fact, and it re-reads the 95.37 % ceiling as a ceiling for any instrument rather
+   than a reachable target for a telemetry one.
+
+**The 468 entry's stated reason is corrected here rather than left standing.** "`everywhere` costs `Top@1` two cases
+on FSE'26 and eleven `CA@1` on Cloud-OpsBench" had both halves wrong as stated: FSE'26 moves −2 of 1 422 at
+`p = 0.878` while the same arm gains **+3 at `Top@5`**, and Cloud-OpsBench's `CA@1` moves **+10 FOR the flip** — the
+`−11` is `enrolled vs max-CA@1`, i.e. the pin's loss, with subject and object exchanged. §410's argument is what
+refuses the flip, and it is stronger than the sentence that replaced it.
+
+**The fence.** The ledger's tests refuse, by name: a Cloud-OpsBench row that is not digit-identical to
+`cloudopsbench-arms.json` (the drift that produced the `−11`), a delta across corpora, a corpus without a declared
+metric, an unmeasured depth written as `0`, a second `shipped` row in one corpus, a field the reader does not know,
+and a sum across corpora.
