@@ -661,3 +661,100 @@ What the negative result also settles, and this is why it was worth a dispatch: 
 source/carrier confusion, so no rule that asks "did the callee move on its own account" can remove them. The remaining
 readings on that population are about magnitude and about the topology the pair sits in — the directions §12 left
 open — and the corpus's own answer to both is a null so far.
+
+## 15. What the residual error actually is, and the price of the prior's honesty
+
+Iteration 463 read the three suites' own loss censuses — 375 + 270 + 90 cases, every miss carrying the ranking's
+full order, the truth's rank and the winner's relation to it — and then replayed each suite's term dump under
+weight vectors nobody dispatched. Both readings cost nothing; both change what the next experiment should be.
+
+### 15.1 The band's error is not separable by any pair-local predicate
+
+The four-arm A/B of §14 read `band` at 338 against `noband`'s 345. The census names the exchange rate exactly:
+**4 gains against 11 losses**, and the losses are not a different kind of case from the gains.
+
+| case | pair the pass inverted | caller excursion | callee excursion |
+| --- | --- | ---: | ---: |
+| `re1tt_ts-route-service_loss_3` | `ts-travel → ts-route` | 46.00 | **91.29** |
+| `re1tt_ts-route-service_loss_5` | `ts-travel2 → ts-route` | 59.50 | **84.78** |
+| `re1ob_productcatalogservice_disk_5` | `recommendation → productcatalog` | 14.41 | **31.91** |
+| `re1tt_ts-travel-service_loss_5` | `ts-admin-travel → ts-travel` | 41.13 | **137.51** |
+| `re1tt_ts-travel-service_disk_2` | `ts-travel → ts-route` | 0.00 | **1.00** |
+| `re1tt_ts-travel-service_disk_4` | `ts-travel → ts-route` | 0.00 | **1.07** |
+| `re1tt_ts-travel-service_disk_5` | `ts-travel → ts-route` | 0.00 | **0.66** |
+| `re1ob_checkoutservice_disk_1` | `checkout → email` | 2.84 | **14.93** |
+
+The third and fifth rows are **the same pair in the same direction**: `ts-travel → ts-route` is a GAIN in
+`loss_3`/`loss_5` and a LOSS in `disk_2`/`disk_4`/`disk_5`. No predicate over the pair can separate them, because
+the pair is the same object; only the magnitude differs (91.29 against 0.66–1.07 band widths), and a floor at that
+magnitude would be a threshold fitted on the 15 cases it separates. This is the mechanism §14 closes the axis on,
+stated in the artifact rather than inferred from a total: on this corpus the pass's error is a wrong conclusion
+about a propagation's **size**, and the size is what the excursion column already publishes.
+
+### 15.2 The residual is near-misses on nodes with no relation to the truth
+
+The three censuses partition 39 misses as follows.
+
+| bucket | RE2 | RE3 | reading |
+| --- | ---: | ---: | --- |
+| the truth is **absent from the pool** | 4 | 3 | a candidate the engine never ranked: no reweighting can reach it |
+| ranked, truth at rank 2 | 7 | 6 | a head decided by a margin, not by a missing signal |
+| ranked, rank 3 | 3 | 4 | |
+| ranked, rank 4–6 | 7 | 5 | |
+| **winner unrelated to the truth (0 hops)** | 11 | 11 | **22 of the 32 ranked misses** |
+
+Two facts follow, and neither was visible from any published number. First, **23 of the 32 ranked misses sit at
+rank 2 or 3** — the corpus's residual error is mostly a near-tie, which is why every weight ablation since §4 has
+read ±1–2 cases: the terms are not missing the evidence, they are splitting it. Second, **22 of 32 have a winner
+with no call edge to the truth at all** — not a caller (8), not a callee (2), but a node in another region of the
+graph. The propagation-geometry family of mechanisms — the containment order, its unit, its source screen — can
+address at most 10 of them, which is the strongest statement yet that closing that axis was right.
+
+The 7 absent-from-pool cases are the only ones with a named cause rather than a magnitude: 4 are `delay` injections
+whose truth has a **positive pre-deduction anomaly** (`truthAnomalyBefore` 1.85–2.02) and is nonetheless not in the
+pool, so the deduction erased it. That is the class `docs/absent-census.md` and `docs/pool-admission.md` opened, and
+it is a candidate-side defect for a later iteration, not a ranking one.
+
+### 15.3 The prior is worth 25 cases, and the invariance is what forbids it
+
+`benchmarks/src/weight-replay.ts` re-scores a dump under a weight vector it was not dispatched with. It is exact
+where it can be: `finalScore` is the sum of its own breakdown on **735 of 735 cases**, so the arithmetic is not an
+approximation. What it cannot predict is the ORDER, because two relational passes permute a finished list reading
+instruments no term scores — so the module reports that denominator instead of absorbing it (`N case(s) decided by
+a relational pass`), and its control is the configuration the artifact recorded.
+
+| arm | RE1 | RE2 | RE3 | total |
+| --- | ---: | ---: | ---: | ---: |
+| published (dispatch) | 345 | 249 | 72 | **666 (90.61 %)** |
+| replay control (`tail`, gate 0) | 345 | 248 | 71 | 664 (90.34 %) |
+| `everywhere`, gate 0.5 | 345 | 248 | 71 | 664 (90.34 %) |
+| `everywhere`, gate 0.1 | 354 | 249 | 74 | 677 (92.11 %) |
+| `everywhere`, gate 0.05 | 355 | 249 | 77 | 681 (92.65 %) |
+| `everywhere`, gate 0 | 356 | 254 | 79 | **689 (93.74 %)** |
+
+The control reproduces the published order to within the cases the passes decided (5 on RE1, 2 on RE2, 28 on RE3),
+which is the check that the replay is measuring the engine's arithmetic rather than its own.
+
+The 23-case difference is **the price of the `tail` jurisdiction**, and the price is not a defect: `tail` publishes
+the head the prior-SILENT order would have reported, which makes "Top@1 is invariant under the label prior" a
+construction rather than a hope. The prior is a statement about the deployment — `p(v)` is how often `v` was the
+labelled root cause of the deployment's past incidents — and it is built leave-one-out (`priorExcludingTruth`), so
+it never sees the case's own truth. It still does not follow that it may decide the case: on a benchmark the
+"past incidents" are the other 734 cases of the same corpus, and a Top@1 a service-frequency table can move by
+3.1 pp is a Top@1 that reports the corpus's label distribution as much as its telemetry.
+
+**The gate's direction is the counter-intuitive half and it is the engine's**: `priorSpeaks = gap >= gate`, where
+`gap` is the engine's own top-two separation BEFORE the term is added. A head the evidence already separated is a
+head an external statement cannot hurt, so that is where the term is allowed to speak; at gate 0 it speaks
+everywhere, and the curve above is monotone in how much of the corpus it is allowed to decide.
+
+So the shipped default stands, and this section exists so that no later iteration discovers `689` and calls it a
+gain. What is new is that the number is now **measured, reproducible from an artifact, and priced**: 23 cases,
+CNY 0, one `pnpm exec tsx benchmarks/src/run-weight-replay.ts` away.
+
+### 15.4 What the replay changes about the cost of an experiment
+
+Every weight, gate and jurisdiction question in this project used to cost a dispatch: a corpus walk per cell, in a
+workflow queue that is the scarcest resource here. A replay answers the arithmetic half in seconds on a dump that
+is already uploaded, and states the half it cannot answer. The rule for using it is therefore narrow and exact:
+**a replay prices a term vector; a dispatch publishes an engine.**

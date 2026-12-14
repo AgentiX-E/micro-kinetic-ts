@@ -12751,3 +12751,58 @@ mechanism, and which any future arm on this pass should carry.
 **What is left on the population**: the eleven demotions are a wrong conclusion about a propagation's MAGNITUDE, not
 about its source. The open directions are the ones §12 named — the unit (measured: a coin flip) and the topology the
 pair sits in (unmeasured; this corpus carries no node attribute to test it with).
+
+## §409 — The residual error is 23 near-misses and 22 unrelated winners, not propagation geometry
+
+Iteration 463 read the three suites' loss censuses (375 + 270 + 90 cases) rather than a total. Of **39 misses**,
+**7 have a truth absent from the pool** and **32 are ranked**, of which **23 sit at rank 2 or 3** and **22 have a
+winner with no call edge to the truth at all** (8 callers, 2 callees, 22 unrelated).
+
+Three consequences, each of which closes or narrows an axis rather than opening one:
+
+1. **The containment family was the wrong family.** It can address the 8 caller-relation misses at most; the other
+   22 have no pair to invert. §408's closure on `≤ 3` refusals is now explained by the miss structure rather than
+   only by the arm's total.
+2. **The band's exchange rate on RE1 is 4 gains against 11 losses**, and the pair `ts-travel → ts-route` is a
+   GAIN in `ts-route-service_loss_3/5` and a LOSS in `ts-travel-service_disk_2/4/5` — same pair, same direction.
+   No predicate over the pair separates them; only the excursion MAGNITUDE differs (91.29 band widths against
+   0.66–1.07). A floor at that magnitude is a threshold fitted on 15 cases, which is why none was shipped.
+3. **The 7 absent-from-pool cases are a candidate-side defect, not a ranking one.** Four of them are `delay`
+   injections whose truth carries a POSITIVE pre-deduction anomaly (`truthAnomalyBefore` 1.85–2.02) and is
+   nonetheless not in the pool: the deduction erased it. `docs/absent-census.md` and `docs/pool-admission.md` own
+   the class; this section hands them a measured population instead of an anecdote.
+
+**Not claimed:** any cell. No engine behaviour changed; the readings are of artifacts already uploaded.
+
+## §410 — The label prior is worth 25 cases, and the `tail` jurisdiction is what forbids them
+
+`benchmarks/src/weight-replay.ts` re-scores an uploaded term dump under a weight vector the run was not dispatched
+with. `finalScore` is the sum of its own breakdown on **735 of 735 cases**, so the arithmetic half is exact; the
+relational passes are not, and the module reports them as a denominator rather than absorbing them.
+
+| arm | total | rate |
+| --- | ---: | ---: |
+| published | 666/735 | 90.61 % |
+| replay control (`tail`, gate 0) | 664/735 | 90.34 % |
+| `everywhere`, gate 0.5 / 0.1 / 0.05 / 0 | 664 / 677 / 681 / **689** | 90.34 / 92.11 / 92.65 / **93.74 %** |
+
+The 23-case difference is the price of the invariance the shipped jurisdiction buys: under `tail` the published
+head is the one the prior-SILENT order would have reported, so "Top@1 is invariant under the label prior" is a
+construction. The prior is a **deployment** statement — how often a service was the labelled root cause of the
+deployment's past incidents — built leave-one-out, so it never sees the case's own truth; on a benchmark the past
+incidents are the other 734 cases of the same corpus, and a 3.1 pp move in Top@1 is a label distribution being
+reported as telemetry.
+
+**The gate's direction is `priorSpeaks = gap >= gate`** (the engine's top-two margin BEFORE the term is added): a
+head the evidence already separated is a head an external statement cannot hurt. At gate 0 the term speaks
+everywhere, and the curve is monotone in how much of the corpus it may decide.
+
+**Decision: the shipped configuration stands** (`0.1 / 0 / tail`), and the number is registered so that a later
+iteration cannot discover `689` and bank it. What it buys is the capability: every future weight, gate and
+jurisdiction question is now priced in seconds at CNY 0 on an artifact already on disk, with its unreachable
+denominator named.
+
+**Correction shipped in the same iteration:** the dispatch surface's own comment described the prior as shipping
+`0 / 0.02`. The engine ships `0.1 / 0` (`DEFAULT_LABEL_PRIOR_WEIGHT`, promoted from the ablation in iteration
+369). A reader of the workflow would have described the shipped configuration wrongly, which is the class of drift
+this register exists to catch.

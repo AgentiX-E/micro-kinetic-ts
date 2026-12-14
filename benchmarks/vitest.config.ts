@@ -123,6 +123,7 @@ export default defineConfig({
         // could measure — and a reader that silently under-counted (a skipped line, an absent number read as zero)
         // would publish a screen that looks silent for the wrong reason.
         'src/containment-pair-study.ts',
+        'src/weight-replay.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',
