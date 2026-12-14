@@ -1,103 +1,214 @@
 import { describe, expect, it } from 'vitest';
 
-import type { OpenRcaCase } from '../src/openrca-model.js';
-import { detectComponentOnset, selectOpenRcaFailures } from '../src/openrca-rank.js';
+import type { OpenRcaCase, OpenRcaSeries } from '../src/openrca-model.js';
+import {
+  detectComponentOnset,
+  OPENRCA_ANOMALY_WEIGHTS,
+  OPENRCA_MARKET_SERVICE_BALANCE,
+  OPENRCA_MARKET_SERVICE_MIN_PEAK,
+  OPENRCA_ONSET_PROFILES,
+  promoteBalancedMarketService,
+  rankOpenRcaComponents,
+  selectOpenRcaFailures,
+} from '../src/openrca-rank.js';
+
+const MIN = 60_000;
+/** Minute 47 of an hour, away from the clock-hour artifact band. */
+const BASE = 3_600_000 * 1000 + 47 * MIN;
+const SERIES_START = BASE - 10 * MIN;
+
+function makeSeries(
+  pulseStartIndex: number | null,
+  pulseEndIndex = 0,
+  label = 'cpu',
+): OpenRcaSeries {
+  const values = Array.from({ length: 31 }, (_, index) =>
+    pulseStartIndex !== null && index >= pulseStartIndex && index <= pulseEndIndex ? 30 : 10,
+  );
+  return {
+    label,
+    values,
+    timestamps: values.map((_, index) => SERIES_START + index * MIN),
+  };
+}
+
+function makeBurst(pulseStartIndex: number | null, pulseEndIndex = 0): OpenRcaSeries[] {
+  return ['cpu', 'mem', 'net', 'fs', 'io'].map((label) =>
+    makeSeries(pulseStartIndex, pulseEndIndex, label),
+  );
+}
 
 function makeCase(overrides: Partial<OpenRcaCase> = {}): OpenRcaCase {
   return {
     rowId: 0,
     taskIndex: 7,
     failureCount: 1,
-    windowStartMs: 0,
-    windowEndMs: 600_000,
-    queryStartMs: 100_000,
-    queryEndMs: 400_000,
-    injectTimeMs: 100_000,
+    windowStartMs: BASE - 10 * MIN,
+    windowEndMs: BASE + 20 * MIN,
+    queryStartMs: BASE,
+    queryEndMs: BASE + 12 * MIN,
+    injectTimeMs: BASE,
     traceEdges: [],
     logs: [],
     entities: {
-      A: [
-        {
-          label: 'cpu',
-          timestamps: [10_000, 40_000, 100_000, 160_000, 220_000],
-          values: [1, 1, 1, 8, 9],
-        },
-      ],
-      B: [
-        {
-          label: 'cpu',
-          timestamps: [10_000, 40_000, 100_000, 160_000, 220_000],
-          values: [2, 2, 2, 2, 2],
-        },
-      ],
+      A: [makeSeries(12, 15)],
+      B: [makeSeries(null)],
     },
     ...overrides,
   };
 }
 
 describe('detectComponentOnset', () => {
-  it('uses the detected onset when one exists', () => {
+  it('uses the sustained change peak when one exists', () => {
     const data = makeCase();
     expect(detectComponentOnset(data.entities['A']!, data.queryStartMs, data.queryEndMs)).toBe(
-      160_000,
+      BASE + MIN,
     );
   });
 
-  it('falls back to the query midpoint when no series deviates', () => {
+  it('falls back to the query midpoint when no series changes', () => {
     const data = makeCase();
     expect(detectComponentOnset(data.entities['B']!, data.queryStartMs, data.queryEndMs)).toBe(
-      250_000,
+      BASE + 6 * MIN,
     );
   });
 });
 
+describe('rankOpenRcaComponents', () => {
+  it('lets anomaly evidence lead in Market and preserves entity ties', () => {
+    const data = makeCase();
+    const ordered = rankOpenRcaComponents('Market', data, [
+      { serviceId: 'B' },
+      { serviceId: 'B' },
+      { serviceId: 'A' },
+      { serviceId: 'Ghost' },
+    ]);
+    expect(ordered[0]).toBe('A');
+    expect(ordered).toContain('Ghost');
+    expect(OPENRCA_ANOMALY_WEIGHTS.Market).toBe(0.9);
+  });
+
+  it('balances the engine prior in Bank when no anomaly evidence exists', () => {
+    const data = makeCase({
+      entities: {
+        A: [makeSeries(null)],
+        B: [makeSeries(null)],
+      },
+    });
+    const ordered = rankOpenRcaComponents('Bank', data, [{ serviceId: 'B' }, { serviceId: 'A' }]);
+    expect(ordered).toEqual(['B', 'A']);
+  });
+
+  it('falls back to sorted entity names when both signals are empty', () => {
+    const data = makeCase({
+      entities: {
+        Z: [makeSeries(null)],
+        M: [makeSeries(null)],
+      },
+    });
+    expect(rankOpenRcaComponents('Telecom', data, [])).toEqual(['M', 'Z']);
+  });
+
+  it('orders equal anomaly peaks by name deterministically', () => {
+    const data = makeCase({
+      entities: {
+        Z: [makeSeries(12, 15)],
+        A: [makeSeries(12, 15)],
+      },
+    });
+    expect(rankOpenRcaComponents('Market', data, [])).toEqual(['A', 'Z']);
+    const three = makeCase({
+      entities: {
+        M: [makeSeries(12, 15)],
+        Z: [makeSeries(12, 15)],
+        A: [makeSeries(12, 15)],
+      },
+    });
+    expect(rankOpenRcaComponents('Market', three, [])).toEqual(['A', 'M', 'Z']);
+  });
+});
+
 describe('selectOpenRcaFailures', () => {
-  it('uses ranking order and maps fault categories', () => {
+  it('uses the global onset and maps fault categories', () => {
     const data = makeCase();
     const failures = selectOpenRcaFailures('Bank', data, [
       { serviceId: 'A', faultType: { category: 'CPU' } },
       { serviceId: 'A', faultType: { category: 'MEMORY' } },
       { serviceId: 'B', faultType: { category: 'DISK' } },
     ]);
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toEqual({
-      timeMs: 160_000,
-      component: 'A',
-      reason: 'high CPU usage',
-    });
+    expect(failures).toEqual([
+      { timeMs: BASE + 2 * MIN, component: 'A', reason: 'high CPU usage' },
+    ]);
   });
 
-  it('produces two failures sorted by onset then component', () => {
-    const data = makeCase({ failureCount: 2 });
+  it('falls back to the midpoint when no entity changes', () => {
+    const data = makeCase({
+      entities: { A: [makeSeries(null)] },
+    });
     const failures = selectOpenRcaFailures('Bank', data, [
       { serviceId: 'A', faultType: { category: 'CPU' } },
-      { serviceId: 'B', faultType: { category: 'MEMORY' } },
     ]);
-    expect(failures).toEqual([
-      { timeMs: 160_000, component: 'A', reason: 'high CPU usage' },
-      { timeMs: 250_000, component: 'B', reason: 'high memory usage' },
-    ]);
+    expect(failures[0]!.timeMs).toBe(BASE + 6 * MIN);
   });
 
-  it('sorts equal-time failures by component name in both directions', () => {
+  it('pairs two failures with their own onset peaks', () => {
     const data = makeCase({
       failureCount: 2,
       entities: {
-        B: [{ label: 'cpu', timestamps: [10_000, 40_000, 100_000, 160_000], values: [1, 1, 1, 9] }],
-        A: [{ label: 'cpu', timestamps: [10_000, 40_000, 100_000, 160_000], values: [1, 1, 1, 9] }],
+        A: [makeSeries(12, 15)],
+        B: [makeSeries(17, 20)],
       },
     });
     const failures = selectOpenRcaFailures('Bank', data, [
-      { serviceId: 'B', faultType: { category: 'CPU' } },
+      { serviceId: 'B', faultType: { category: 'MEMORY' } },
       { serviceId: 'A', faultType: { category: 'CPU' } },
     ]);
-    expect(failures.map((failure) => failure.component)).toEqual(['A', 'B']);
+    expect(failures).toEqual([
+      { timeMs: BASE + 2 * MIN, component: 'A', reason: 'high CPU usage' },
+      { timeMs: BASE + 7 * MIN, component: 'B', reason: 'high memory usage' },
+    ]);
+  });
 
-    const reverse = selectOpenRcaFailures('Bank', data, [
-      { serviceId: 'A', faultType: { category: 'CPU' } },
-      { serviceId: 'B', faultType: { category: 'CPU' } },
-    ]);
-    expect(reverse.map((failure) => failure.component)).toEqual(['A', 'B']);
+  it('assigns the fallback time to a second failure without its own peak', () => {
+    const data = makeCase({
+      failureCount: 2,
+      entities: {
+        A: [makeSeries(12, 15)],
+        B: [makeSeries(null)],
+      },
+    });
+    const failures = selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }, { serviceId: 'B' }]);
+    expect(failures.map((failure) => failure.component)).toEqual(['A', 'B']);
+    expect(failures[0]!.timeMs).toBe(BASE + 2 * MIN);
+    expect(failures[1]!.timeMs).toBe(BASE + 7 * MIN);
+  });
+
+  it('uses the midpoint when a second failure has neither own nor global onset', () => {
+    const at = BASE + 2 * MIN;
+    const data = makeCase({
+      failureCount: 2,
+      queryStartMs: at,
+      queryEndMs: at + 1000,
+      entities: {
+        A: [makeSeries(12, 15)],
+        B: [makeSeries(null)],
+      },
+    });
+    const failures = selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }, { serviceId: 'B' }]);
+    expect(failures.map((failure) => failure.component)).toEqual(['A', 'B']);
+    expect(failures.map((failure) => failure.timeMs)).toEqual([at, at]);
+  });
+
+  it('sorts equal-time failures by component name', () => {
+    const data = makeCase({
+      failureCount: 2,
+      entities: {
+        B: [makeSeries(12, 15)],
+        A: [makeSeries(12, 15)],
+      },
+    });
+    const failures = selectOpenRcaFailures('Bank', data, [{ serviceId: 'B' }, { serviceId: 'A' }]);
+    expect(failures.map((failure) => failure.component)).toEqual(['A', 'B']);
   });
 
   it('falls back to sorted entity names when ranking is empty', () => {
@@ -108,14 +219,17 @@ describe('selectOpenRcaFailures', () => {
   });
 
   it('repeats the only candidate and uses unknown when entities are empty', () => {
-    const one = makeCase({ failureCount: 2, entities: { A: makeCase().entities['A']! } });
+    const one = makeCase({
+      failureCount: 2,
+      entities: { A: makeCase().entities['A']! },
+    });
     const repeated = selectOpenRcaFailures('Telecom', one, []);
     expect(repeated.map((failure) => failure.component)).toEqual(['A', 'A']);
 
     const empty = makeCase({ entities: {} });
     const unknown = selectOpenRcaFailures('Telecom', empty, []);
     expect(unknown[0]).toEqual({
-      timeMs: 250_000,
+      timeMs: BASE + 6 * MIN,
       component: 'unknown',
       reason: 'CPU fault',
     });
@@ -123,21 +237,141 @@ describe('selectOpenRcaFailures', () => {
 
   it('treats a missing fault category as UNKNOWN', () => {
     const data = makeCase();
-    const noCategory = selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }]);
-    expect(noCategory[0]!.reason).toBe('high CPU usage');
-    const noFaultType = selectOpenRcaFailures('Bank', data, [{ serviceId: 'A', faultType: {} }]);
-    expect(noFaultType[0]!.reason).toBe('high CPU usage');
+    expect(selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }])[0]!.reason).toBe(
+      'high CPU usage',
+    );
+    expect(
+      selectOpenRcaFailures('Bank', data, [{ serviceId: 'A', faultType: {} }])[0]!.reason,
+    ).toBe('high CPU usage');
   });
 
   it('uses the fallback onset for a ranked component with no series', () => {
-    const data = makeCase();
+    const data = makeCase({
+      entities: {
+        A: [makeSeries(null)],
+        B: [makeSeries(null)],
+      },
+    });
     const failures = selectOpenRcaFailures('Bank', data, [
       { serviceId: 'Missing', faultType: { category: 'DISK' } },
     ]);
     expect(failures[0]).toEqual({
-      timeMs: 250_000,
+      timeMs: BASE + 6 * MIN,
       component: 'Missing',
       reason: 'high disk I/O read usage',
     });
+  });
+});
+
+describe('OpenRCA onset profiles', () => {
+  it('matches the detector settings to each system telemetry profile', () => {
+    expect(OPENRCA_ONSET_PROFILES.Bank).toEqual({
+      adaptiveWindows: true,
+      minPostConsistency: 0.1,
+    });
+    expect(OPENRCA_ONSET_PROFILES.Market).toEqual({
+      adaptiveWindows: false,
+      minPostConsistency: 0,
+    });
+    expect(OPENRCA_ONSET_PROFILES.Telecom).toEqual({
+      adaptiveWindows: true,
+      minPostConsistency: 0.1,
+    });
+  });
+
+  it('applies the profile consistency to Bank losses and not to Market', () => {
+    const data = makeCase();
+    const bank = selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }]);
+    const market = selectOpenRcaFailures('Market', data, [{ serviceId: 'A' }]);
+    expect(bank[0]!.timeMs).toBe(BASE + 2 * MIN);
+    expect(market[0]!.timeMs).toBe(BASE + MIN);
+  });
+});
+
+describe('promoteBalancedMarketService', () => {
+  const peaks = new Map<string, number>();
+  peaks.set('svc-0', 10);
+  peaks.set('svc-1', 9);
+  peaks.set('svc-2', 8);
+  const entities = ['svc', 'svc-0', 'svc-1', 'svc-2', 'other-0'];
+
+  it('leaves empty, non-replica, and missing-base leads untouched', () => {
+    expect(promoteBalancedMarketService([], entities, peaks)).toEqual([]);
+    expect(promoteBalancedMarketService(['node-1', 'svc-0'], entities, peaks)).toEqual([
+      'node-1',
+      'svc-0',
+    ]);
+    expect(promoteBalancedMarketService(['ghost-0', 'svc-0'], entities, peaks)).toEqual([
+      'ghost-0',
+      'svc-0',
+    ]);
+  });
+
+  it('requires at least two replicas and a minimum peak', () => {
+    const lone = new Map<string, number>([['lone-0', 10]]);
+    expect(
+      promoteBalancedMarketService(['lone-0', 'svc-0'], ['lone', 'lone-0', 'svc-0'], lone),
+    ).toEqual(['lone-0', 'svc-0']);
+    const low = new Map<string, number>([
+      ['svc-0', 2],
+      ['svc-1', 2],
+      ['svc-2', 2],
+    ]);
+    expect(promoteBalancedMarketService(['svc-0', 'svc-1'], entities, low)).toEqual([
+      'svc-0',
+      'svc-1',
+    ]);
+    expect(OPENRCA_MARKET_SERVICE_MIN_PEAK).toBe(3);
+  });
+
+  it('keeps the replica when sibling anomalies are unbalanced or missing', () => {
+    const skewed = new Map<string, number>([
+      ['svc-0', 10],
+      ['svc-1', 2],
+      ['svc-2', 9],
+    ]);
+    expect(promoteBalancedMarketService(['svc-0', 'svc-1'], entities, skewed)).toEqual([
+      'svc-0',
+      'svc-1',
+    ]);
+    const partial = new Map<string, number>([
+      ['svc-0', 10],
+      ['svc-1', 9],
+    ]);
+    expect(promoteBalancedMarketService(['svc-0', 'svc-1'], entities, partial)).toEqual([
+      'svc-0',
+      'svc-1',
+    ]);
+    const absent = new Map<string, number>([
+      ['svc-0', 10],
+      ['svc-1', 9],
+      ['svc-2', 0],
+    ]);
+    expect(promoteBalancedMarketService(['svc-0', 'svc-1'], entities, absent)).toEqual([
+      'svc-0',
+      'svc-1',
+    ]);
+    expect(OPENRCA_MARKET_SERVICE_BALANCE).toBe(0.4);
+  });
+
+  it('promotes the base service when replicas are balanced and drops duplicates', () => {
+    expect(promoteBalancedMarketService(['svc-0', 'other-0', 'svc'], entities, peaks)).toEqual([
+      'svc',
+      'svc-0',
+      'other-0',
+    ]);
+  });
+
+  it('collapses balanced Market replicas inside selectOpenRcaFailures', () => {
+    const data = makeCase({
+      entities: {
+        svc: [makeSeries(null)],
+        'svc-0': makeBurst(12, 15),
+        'svc-1': makeBurst(12, 15),
+        'svc-2': makeBurst(12, 15),
+      },
+    });
+    const failures = selectOpenRcaFailures('Market', data, []);
+    expect(failures[0]!.component).toBe('svc');
   });
 });

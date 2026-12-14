@@ -268,6 +268,17 @@ const RECORDED: Readonly<Record<string, readonly RecordedComparator[]>> = {
     { signature: 'a.key < b.key', population: '`counter.entries()`, a Map' },
     { signature: 'a.key < b.key', population: '`perType.entries()`, a Map' },
   ],
+  'benchmarks/src/openrca-rank.ts': [
+    // The fused component order: score first, then peak, then entity name. The list is built from the
+    // `candidates` Set, so entity names are unique by construction and the two-arm tie-break never sees
+    // equal operands. The failure-tuple sort beside it carries a full equality arm and returns 0 on a
+    // repeated component, so it is deliberately not a `? -1 : 1` site.
+    {
+      signature: 'a.entity < b.entity',
+      population:
+        '`scored`, one entry per entity name built from the `candidates` Set (unique by construction)',
+    },
+  ],
   'packages/kinetic/src/benchmarks/case-order.ts': [
     // The ONE comparator here whose tie-break cannot be reached, and the reason it is the exception: its keys
     // ARE its parameters, and its first arm answers `0` for equal ones. Every other row in this table sorts on a

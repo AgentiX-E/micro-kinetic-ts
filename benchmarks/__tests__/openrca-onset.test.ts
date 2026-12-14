@@ -1,7 +1,35 @@
 import { describe, expect, it } from 'vitest';
 
 import type { OpenRcaSeries } from '../src/openrca-model.js';
-import { detectOnsetFromSeries, fallbackQueryMidpointMs, median } from '../src/openrca-onset.js';
+import {
+  detectOnsetFromSeries,
+  fallbackQueryMidpointMs,
+  median,
+  scoreEntityAnomalies,
+  scoreSustainedChanges,
+  selectGlobalOnsetTimes,
+  summarizeEntityAnomaly,
+  type EntityAnomaly,
+} from '../src/openrca-onset.js';
+
+const MIN = 60_000;
+/** Minute 47 of an hour, away from the clock-hour artifact band. */
+const BASE = 3_600_000 * 1000 + 47 * MIN;
+
+function makeSeries(
+  values: readonly number[],
+  startMs = BASE - 10 * MIN,
+  label = 'cpu',
+): OpenRcaSeries {
+  return {
+    label,
+    timestamps: values.map((_, index) => startMs + index * MIN),
+    values,
+  };
+}
+
+const BASELINE = Array.from({ length: 21 }, () => 10);
+const PULSE = BASELINE.map((value, index) => (index >= 12 && index <= 15 ? 30 : value));
 
 describe('median', () => {
   it('returns the middle element for odd samples', () => {
@@ -13,108 +41,239 @@ describe('median', () => {
   });
 });
 
+describe('scoreSustainedChanges', () => {
+  it('detects the start of a sustained rectangular pulse', () => {
+    const scores = scoreSustainedChanges([makeSeries(PULSE)], BASE, BASE + 6 * MIN);
+    expect(scores.size).toBeGreaterThan(0);
+    const peak = [...scores.entries()].sort((left, right) => right[1] - left[1])[0]!;
+    expect(peak[0]).toBe(BASE + MIN);
+    expect(peak[1]).toBeGreaterThan(0.5);
+  });
+
+  it('sums contributions from several series at the same bucket', () => {
+    const single = scoreSustainedChanges([makeSeries(PULSE)], BASE, BASE + 6 * MIN);
+    const double = scoreSustainedChanges(
+      [makeSeries(PULSE, undefined, 'cpu'), makeSeries(PULSE, undefined, 'memory')],
+      BASE,
+      BASE + 6 * MIN,
+    );
+    expect(double.get(BASE + MIN)).toBeCloseTo(2 * single.get(BASE + MIN)!, 10);
+  });
+
+  it('ignores flat series and rounded sub-threshold jitter', () => {
+    expect(scoreSustainedChanges([makeSeries(BASELINE)], BASE, BASE + 6 * MIN).size).toBe(0);
+    const jitter = BASELINE.map((value, index) => (index >= 12 ? value + 0.1 : value));
+    expect(scoreSustainedChanges([makeSeries(jitter)], BASE, BASE + 6 * MIN).size).toBe(0);
+  });
+
+  it('rejects a robustly significant but relatively tiny step', () => {
+    const values = Array.from({ length: 21 }, (_, index) => (index >= 12 ? 105 : 100));
+    // MAD is zero, so the 5% relative floor makes the scale 5.25 and z ~ 0.95, below threshold.
+    expect(scoreSustainedChanges([makeSeries(values)], BASE, BASE + 6 * MIN).size).toBe(0);
+  });
+
+  it('handles a zero baseline with a non-zero excursion', () => {
+    const values = BASELINE.map((_, index) => (index >= 12 && index <= 14 ? 5 : 0));
+    const scores = scoreSustainedChanges([makeSeries(values)], BASE, BASE + 5 * MIN);
+    expect(scores.get(BASE + MIN)).toBeGreaterThan(0);
+  });
+
+  it('suppresses candidates inside the clock-hour artifact band', () => {
+    const hour = 3_600_000;
+    const values = Array.from({ length: 21 }, (_, index) => (index >= 10 && index <= 12 ? 30 : 10));
+    const series = makeSeries(values, hour - 10 * MIN);
+    const start = hour;
+    const end = hour + 4 * MIN;
+    expect(scoreSustainedChanges([series], start, end).size).toBe(0);
+    const unguarded = scoreSustainedChanges([series], start, end, { hourArtifactMinutes: 0 });
+    expect(unguarded.get(hour)).toBeGreaterThan(0);
+  });
+
+  it('skips buckets outside the query window and respects custom options', () => {
+    const scores = scoreSustainedChanges([makeSeries(PULSE)], BASE + 60 * MIN, BASE + 70 * MIN);
+    expect(scores.size).toBe(0);
+    const custom = scoreSustainedChanges([makeSeries(PULSE)], BASE, BASE + 6 * MIN, {
+      preWindow: 3,
+      postWindow: 2,
+      zThreshold: 1,
+      minRelativeChange: 0.01,
+      relativeFloor: 0.01,
+      contributionCap: 2,
+      hourArtifactMinutes: 0,
+    });
+    expect(custom.size).toBeGreaterThan(0);
+  });
+
+  it('keeps scores that start at the query start and excludes earlier ones', () => {
+    const scores = scoreSustainedChanges([makeSeries(PULSE)], BASE + 2 * MIN, BASE + 6 * MIN);
+    expect(scores.has(BASE + 2 * MIN)).toBe(true);
+    expect([...scores.keys()].every((timestamp) => timestamp >= BASE + 2 * MIN)).toBe(true);
+  });
+
+  it('scales windows to a coarse series cadence when adaptiveWindows is enabled', () => {
+    const start = BASE - 6 * MIN;
+    const values = [10, 10, 10, 10, 30, 30, 30, 30];
+    const series: OpenRcaSeries = {
+      label: 'cpu',
+      values,
+      timestamps: values.map((_, index) => start + index * 2 * MIN),
+    };
+    expect(scoreSustainedChanges([series], BASE, BASE + 8 * MIN).size).toBe(0);
+    const adaptive = scoreSustainedChanges([series], BASE, BASE + 8 * MIN, {
+      adaptiveWindows: true,
+    });
+    expect(adaptive.get(BASE + 2 * MIN)).toBeGreaterThan(0);
+  });
+
+  it('defaults the adaptive spacing when a series has no positive interval', () => {
+    const single: OpenRcaSeries = { label: 'cpu', timestamps: [BASE], values: [10] };
+    expect(
+      scoreSustainedChanges([single], BASE, BASE + 6 * MIN, { adaptiveWindows: true }).size,
+    ).toBe(0);
+    const repeated: OpenRcaSeries = {
+      label: 'cpu',
+      timestamps: [BASE, BASE, BASE + 2 * MIN, BASE + 4 * MIN, BASE + 6 * MIN, BASE + 8 * MIN],
+      values: [10, 10, 10, 30, 30, 30],
+    };
+    expect(
+      scoreSustainedChanges([repeated], BASE, BASE + 8 * MIN, { adaptiveWindows: true }).size,
+    ).toBeGreaterThan(0);
+  });
+
+  it('rejects a high-z step whose relative change is below the threshold', () => {
+    const values = Array.from({ length: 21 }, (_, index) => (index >= 12 ? 101 : 100));
+    expect(
+      scoreSustainedChanges([makeSeries(values)], BASE, BASE + 6 * MIN, {
+        relativeFloor: 0.001,
+      }).size,
+    ).toBe(0);
+  });
+
+  it('requires every post sample to clear the consistency fraction of the step', () => {
+    const unguarded = scoreSustainedChanges([makeSeries(PULSE)], BASE, BASE + 6 * MIN);
+    expect(unguarded.has(BASE + MIN)).toBe(true);
+    const guarded = scoreSustainedChanges([makeSeries(PULSE)], BASE, BASE + 6 * MIN, {
+      minPostConsistency: 0.1,
+    });
+    expect(guarded.has(BASE + MIN)).toBe(false);
+    expect(guarded.get(BASE + 2 * MIN)).toBeGreaterThan(0);
+
+    const down = BASELINE.map((value, index) => (index >= 12 && index <= 15 ? 0 : 30));
+    const downGuarded = scoreSustainedChanges([makeSeries(down)], BASE, BASE + 6 * MIN, {
+      minPostConsistency: 0.1,
+    });
+    expect(downGuarded.get(BASE + 2 * MIN)).toBeGreaterThan(0);
+
+    const mixed = BASELINE.map((value, index) =>
+      index >= 12 && index <= 14 ? 30 : index === 15 ? 10 : value,
+    );
+    const mixedUnguarded = scoreSustainedChanges([makeSeries(mixed)], BASE, BASE + 6 * MIN);
+    expect(mixedUnguarded.has(BASE + MIN)).toBe(true);
+    const mixedGuarded = scoreSustainedChanges([makeSeries(mixed)], BASE, BASE + 6 * MIN, {
+      minPostConsistency: 0.1,
+    });
+    expect(mixedGuarded.has(BASE + MIN)).toBe(false);
+    expect(mixedGuarded.size).toBeLessThan(mixedUnguarded.size);
+  });
+});
+
+describe('summarizeEntityAnomaly and scoreEntityAnomalies', () => {
+  it('reports the earliest bucket holding the peak score', () => {
+    const anomaly = summarizeEntityAnomaly(
+      'A',
+      new Map([
+        [3, 0],
+        [2, 4],
+        [1, 4],
+      ]),
+    );
+    expect(anomaly).toMatchObject({ entity: 'A', peak: 4, peakTimeMs: 1 });
+  });
+
+  it('reports a null peak time when no bucket is positive', () => {
+    const anomaly = summarizeEntityAnomaly('B', new Map([[1, 0]]));
+    expect(anomaly).toMatchObject({ entity: 'B', peak: 0, peakTimeMs: null });
+  });
+
+  it('scores all entities and keeps an empty map for series-free entities', () => {
+    const anomalies = scoreEntityAnomalies({ A: [makeSeries(PULSE)], B: [] }, BASE, BASE + 6 * MIN);
+    expect(anomalies.map((entry) => entry.entity)).toEqual(['A', 'B']);
+    expect(anomalies[0]!.peakTimeMs).toBe(BASE + MIN);
+    expect(anomalies[1]!.peak).toBe(0);
+  });
+});
+
 describe('detectOnsetFromSeries', () => {
-  const series = (timestamps: number[], values: number[], label = 'cpu'): OpenRcaSeries => ({
-    label,
-    timestamps,
-    values,
+  it('returns the sustained change peak and null without evidence', () => {
+    expect(detectOnsetFromSeries([makeSeries(PULSE)], BASE, BASE + 6 * MIN)).toBe(BASE + MIN);
+    expect(detectOnsetFromSeries([makeSeries(BASELINE)], BASE, BASE + 6 * MIN)).toBeNull();
+    expect(detectOnsetFromSeries([], BASE, BASE + 6 * MIN)).toBeNull();
+  });
+});
+
+describe('selectGlobalOnsetTimes', () => {
+  const entity = (
+    name: string,
+    peak: number,
+    entries: readonly (readonly [number, number])[],
+  ): EntityAnomaly => ({
+    entity: name,
+    peak,
+    peakTimeMs: peak > 0 ? entries[0]![0] : null,
+    scores: new Map(entries),
   });
 
-  it('returns the first post-start excursion from a stable baseline', () => {
-    const start = 10_000_000;
-    const result = detectOnsetFromSeries(
-      [
-        series(
-          [
-            start - 180_000,
-            start - 120_000,
-            start - 60_000,
-            start,
-            start + 60_000,
-            start + 120_000,
-          ],
-          [1, 1.02, 0.98, 1.01, 9, 9.5],
-        ),
-      ],
-      start,
-      start + 120_000,
-    );
-    expect(result).toBe(start + 60_000);
+  it('returns an empty list when no onset is requested', () => {
+    expect(selectGlobalOnsetTimes([entity('A', 5, [[10, 5]])], 0)).toEqual([]);
   });
 
-  it('picks the earliest onset across all series', () => {
-    const start = 10_000_000;
-    const result = detectOnsetFromSeries(
-      [
-        series([start - 120_000, start - 60_000, start, start + 60_000], [1, 1, 1, 10], 'a'),
-        series([start - 120_000, start - 60_000, start, start + 60_000], [2, 2.1, 10, 10.2], 'b'),
-      ],
-      start,
-      start + 60_000,
-    );
-    expect(result).toBe(start);
+  it('picks the strongest bucket per timestamp across entities', () => {
+    const anomalies = [
+      entity('zero', 0, [[10, 99]]),
+      entity('A', 5, [
+        [0, 0],
+        [100, 3],
+        [200, 5],
+      ]),
+      entity('B', 8, [
+        [100, 7],
+        [200, 4],
+        [400, 6],
+      ]),
+    ];
+    const times = selectGlobalOnsetTimes(anomalies, 2, 50);
+    // 100 wins with 7 over 3; 200 is within 50 ms of 100 and skipped; 400 is separated.
+    expect(times).toEqual([100, 400]);
   });
 
-  it('keeps the existing onset when a later series starts at the same timestamp', () => {
-    const start = 10_000_000;
-    const result = detectOnsetFromSeries(
-      [
-        series([start - 120_000, start - 60_000, start, start + 60_000], [1, 1, 1, 10], 'a'),
-        series([start - 120_000, start - 60_000, start, start + 60_000], [2, 2, 2, 12], 'b'),
-      ],
-      start,
-      start + 60_000,
-    );
-    expect(result).toBe(start + 60_000);
+  it('keeps peaks separated in the first pass and fills leftovers in score order', () => {
+    const anomalies = [
+      entity('A', 10, [
+        [1000, 10],
+        [1001, 9],
+        [5000, 4],
+        [9000, 2],
+      ]),
+    ];
+    expect(selectGlobalOnsetTimes(anomalies, 3, 2000)).toEqual([1000, 5000, 9000]);
+    expect(selectGlobalOnsetTimes(anomalies, 4, 2000)).toEqual([1000, 1001, 5000, 9000]);
   });
 
-  it('returns null when the baseline has fewer than two points', () => {
-    const start = 10_000_000;
+  it('breaks equal scores by timestamp and handles no positive candidates', () => {
     expect(
-      detectOnsetFromSeries(
-        [series([start - 60_000, start, start + 60_000], [1, 5, 9])],
-        start,
-        start + 60_000,
-      ),
-    ).toBeNull();
-  });
-
-  it('returns null when no series crosses the threshold', () => {
-    const start = 10_000_000;
-    expect(
-      detectOnsetFromSeries(
+      selectGlobalOnsetTimes(
         [
-          series(
-            [start - 120_000, start - 60_000, start, start + 60_000],
-            [1, 1.001, 1.0005, 1.0015],
-          ),
+          entity('A', 3, [
+            [20, 3],
+            [10, 3],
+          ]),
         ],
-        start,
-        start + 60_000,
+        1,
+        0,
       ),
-    ).toBeNull();
-  });
-
-  it('skips points outside the query window', () => {
-    const start = 10_000_000;
-    expect(
-      detectOnsetFromSeries(
-        [series([start - 120_000, start - 60_000, start - 1000, start + 180_000], [1, 1, 99, 99])],
-        start,
-        start + 120_000,
-      ),
-    ).toBeNull();
-  });
-
-  it('handles a zero-median constant baseline with a non-zero excursion', () => {
-    const start = 10_000_000;
-    expect(
-      detectOnsetFromSeries(
-        [series([start - 120_000, start - 60_000, start, start + 60_000], [0, 0, 0, 2])],
-        start,
-        start + 60_000,
-      ),
-    ).toBe(start + 60_000);
+    ).toEqual([10]);
+    expect(selectGlobalOnsetTimes([entity('A', 0, [])], 1)).toEqual([]);
+    expect(selectGlobalOnsetTimes([entity('A', 5, [[10, 0]])], 1)).toEqual([]);
   });
 });
 

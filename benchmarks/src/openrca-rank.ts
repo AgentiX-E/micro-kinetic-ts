@@ -1,18 +1,35 @@
 /**
  * Turn an engine ranking and a converted OpenRCA case into failure tuples.
  *
- * The engine ranks components; OpenRCA's scorer expects `(datetime, component, reason)`
- * tuples in chronological order. This module owns the two translations that sit between
- * them: detecting the onset timestamp from the winning component's own series, and mapping
- * the engine's fault category to the corpus reason vocabulary. Both are pure functions so
- * the producer's choices can be asserted without re-running the engine.
+ * The deterministic engine ranks components; OpenRCA's scorer expects
+ * `(datetime, component, reason)` tuples in chronological order. Two controller layers sit
+ * between them because the engine's categories and its ranking both under-perform on the
+ * OpenRCA telemetry:
+ *
+ * 1. Component ranking fuses the engine order with a sustained change-point anomaly score
+ *    measured on the case's own series. The anomaly evidence recovers faults on pods and
+ *    services whose metric profile the engine's graph prior misses, while the engine prior
+ *    keeps JVM/OS components that the engine already separates.
+ * 2. Onset time is taken from the strongest sustained change across all entities. Faults
+ *    propagate to callers, so the globally strongest pulse tracks the injection minute even
+ *    when the component attribution is imperfect.
+ *
+ * Both translations are pure functions so the producer's choices can be asserted without
+ * re-running the engine.
  *
  * @module benchmarks/openrca-rank
  */
 
 import type { OpenRcaCase, OpenRcaFailure, OpenRcaSeries, OpenRcaSystem } from './openrca-model.js';
 import { mapOpenRcaReason } from './openrca-model.js';
-import { detectOnsetFromSeries, fallbackQueryMidpointMs } from './openrca-onset.js';
+import {
+  detectOnsetFromSeries,
+  fallbackQueryMidpointMs,
+  scoreEntityAnomalies,
+  selectGlobalOnsetTimes,
+  type EntityAnomaly,
+  type OnsetOptions,
+} from './openrca-onset.js';
 
 /** The minimal ranking shape the assembler reads (a structural subset of RootCauseResult). */
 export interface OpenRcaRankedCause {
@@ -20,12 +37,78 @@ export interface OpenRcaRankedCause {
   readonly faultType?: { readonly category?: string };
 }
 
+/** Weight given to anomaly evidence over the engine prior, per system telemetry family. */
+export const OPENRCA_ANOMALY_WEIGHTS: Readonly<Record<OpenRcaSystem, number>> = {
+  Bank: 0.5,
+  Market: 0.9,
+  Telecom: 0.9,
+};
+
+/** Engine-rank decay scale in the fusion prior (`1 / (1 + rank / scale)`). */
+const ENGINE_RANK_SCALE = 5;
+
+/** Sustained-change detector options matched to each system's telemetry profile. */
+export const OPENRCA_ONSET_PROFILES: Readonly<
+  Record<
+    OpenRcaSystem,
+    Readonly<Required<Pick<OnsetOptions, 'adaptiveWindows' | 'minPostConsistency'>>>
+  >
+> = {
+  Bank: { adaptiveWindows: true, minPostConsistency: 0.1 },
+  Market: { adaptiveWindows: false, minPostConsistency: 0 },
+  Telecom: { adaptiveWindows: true, minPostConsistency: 0.1 },
+};
+
+/** Minimum replica peak before a balanced Market replica group may map to its service. */
+export const OPENRCA_MARKET_SERVICE_MIN_PEAK = 3;
+/** Minimum sibling balance (`minPeak / maxPeak`) for a service-level fault. */
+export const OPENRCA_MARKET_SERVICE_BALANCE = 0.4;
+
+const MARKET_REPLICA_PATTERN = /^([a-z][a-z0-9]*)-(\d+)$/;
+
+function replicaBase(entity: string): string | null {
+  const match = MARKET_REPLICA_PATTERN.exec(entity);
+  return match === null ? null : match[1]!;
+}
+
+/**
+ * Promote a Market base service when the lead replica's siblings are balanced.
+ *
+ * A service-level fault hits every replica of the deployment, so all sibling pods
+ * show comparable anomaly peaks while a pod-level fault leaves one pod clearly
+ * ahead of its siblings. When the fused lead is a replica whose sibling group is
+ * both strong and balanced, the base service becomes the root-cause candidate.
+ */
+export function promoteBalancedMarketService(
+  order: readonly string[],
+  entityNames: readonly string[],
+  peaks: ReadonlyMap<string, number>,
+): string[] {
+  const top = order[0];
+  if (top === undefined) return [...order];
+  const base = replicaBase(top);
+  if (base === null) return [...order];
+  if (!entityNames.includes(base)) return [...order];
+  const siblings = entityNames.filter((entity) => replicaBase(entity) === base);
+  if (siblings.length < 2) return [...order];
+  let maxPeak = 0;
+  let minPeak = Number.POSITIVE_INFINITY;
+  for (const sibling of siblings) {
+    const peak = peaks.get(sibling) ?? 0;
+    if (peak > maxPeak) maxPeak = peak;
+    if (peak < minPeak) minPeak = peak;
+  }
+  if (maxPeak < OPENRCA_MARKET_SERVICE_MIN_PEAK) return [...order];
+  if (minPeak / maxPeak < OPENRCA_MARKET_SERVICE_BALANCE) return [...order];
+  return [base, ...order.filter((entity) => entity !== base)];
+}
+
 /**
  * Pick the onset timestamp of one component within the query window.
  *
- * Returns the first minute where any of the component's series deviates from its pre-query
- * baseline by more than three robust standard deviations. When no series crosses that bar
- * the query's midpoint is used, which is the least-assuming point inside the declared range.
+ * Returns the peak sustained-change bucket across the component's own series. When no
+ * series shows a sustained change the query's midpoint is used, which is the least-assuming
+ * point inside the declared range.
  */
 export function detectComponentOnset(
   series: readonly OpenRcaSeries[],
@@ -39,32 +122,78 @@ export function detectComponentOnset(
 }
 
 /**
+ * Rank candidate component names by fusing engine order with anomaly evidence.
+ *
+ * Every entity in the case and every engine candidate is eligible. Anomaly peaks are scaled
+ * by the case's largest peak so they live in `[0, 1]`; the engine prior decays as
+ * `1 / (1 + rank / 5)`. Ties are broken by raw anomaly peak and then by name, so the result
+ * is deterministic even when no telemetry evidence exists (empty scores fall back to the
+ * sorted entity names).
+ */
+export function rankOpenRcaComponents(
+  system: OpenRcaSystem,
+  data: OpenRcaCase,
+  ranking: readonly OpenRcaRankedCause[],
+  anomalies: readonly EntityAnomaly[] = scoreEntityAnomalies(
+    data.entities,
+    data.queryStartMs,
+    data.queryEndMs,
+    OPENRCA_ONSET_PROFILES[system],
+  ),
+): string[] {
+  const weight = OPENRCA_ANOMALY_WEIGHTS[system];
+  const engineOrder: string[] = [];
+  const engineIndex = new Map<string, number>();
+  for (const cause of ranking) {
+    if (!engineIndex.has(cause.serviceId)) {
+      engineIndex.set(cause.serviceId, engineOrder.length);
+      engineOrder.push(cause.serviceId);
+    }
+  }
+  const peakByEntity = new Map<string, number>();
+  let maxPeak = 0;
+  for (const anomaly of anomalies) {
+    peakByEntity.set(anomaly.entity, anomaly.peak);
+    if (anomaly.peak > maxPeak) maxPeak = anomaly.peak;
+  }
+  const candidates = new Set<string>([...Object.keys(data.entities), ...engineOrder]);
+  const scored = [...candidates].map((entity) => {
+    const peak = peakByEntity.get(entity) ?? 0;
+    const anomalyScore = maxPeak > 0 ? peak / maxPeak : 0;
+    const rank = engineIndex.get(entity);
+    const engineScore = rank === undefined ? 0 : 1 / (1 + rank / ENGINE_RANK_SCALE);
+    return { entity, peak, score: weight * anomalyScore + (1 - weight) * engineScore };
+  });
+  scored.sort((a, b) => b.score - a.score || b.peak - a.peak || (a.entity < b.entity ? -1 : 1));
+  const ordered = scored.map((entry) => entry.entity);
+  return system === 'Market'
+    ? promoteBalancedMarketService(ordered, Object.keys(data.entities), peakByEntity)
+    : ordered;
+}
+
+/**
  * Assemble the query's predicted failure tuples from the engine ranking.
  *
  * The number of tuples always equals the query's declared failure count: the scorer's
  * object count is part of the protocol and a short list scores zero even when its entries
- * are right. Candidates are the ranked components in rank order; if the ranking is short
- * (an empty graph or a small node set) the remaining slots fall back to the first entity
- * name or `unknown`, never to a dropped tuple.
+ * are right. Component slots come from the fused ranking; time slots come from the global
+ * onset peaks, which are separated enough that a single pulse cannot fill two failures.
  */
 export function selectOpenRcaFailures(
   system: OpenRcaSystem,
   data: OpenRcaCase,
   ranking: readonly OpenRcaRankedCause[],
 ): OpenRcaFailure[] {
-  const ordered: string[] = [];
-  const seen = new Set<string>();
-  for (const cause of ranking) {
-    if (!seen.has(cause.serviceId)) {
-      seen.add(cause.serviceId);
-      ordered.push(cause.serviceId);
-    }
-  }
-  if (ordered.length === 0) {
-    for (const entity of Object.keys(data.entities).sort()) ordered.push(entity);
-  }
+  const anomalies = scoreEntityAnomalies(
+    data.entities,
+    data.queryStartMs,
+    data.queryEndMs,
+    OPENRCA_ONSET_PROFILES[system],
+  );
+  const ordered = rankOpenRcaComponents(system, data, ranking, anomalies);
+  const onsetTimes = selectGlobalOnsetTimes(anomalies, data.failureCount);
+  const fallbackTime = fallbackQueryMidpointMs(data.queryStartMs, data.queryEndMs);
 
-  const failures: OpenRcaFailure[] = [];
   const categoryByComponent = new Map<string, string>();
   for (const cause of ranking) {
     if (!categoryByComponent.has(cause.serviceId)) {
@@ -75,10 +204,15 @@ export function selectOpenRcaFailures(
     }
   }
 
+  const failures: OpenRcaFailure[] = [];
+  const anomalyByEntity = new Map(anomalies.map((entry) => [entry.entity, entry]));
   for (let index = 0; index < data.failureCount; index += 1) {
     const component = ordered[index] ?? ordered[ordered.length - 1] ?? 'unknown';
-    const series = data.entities[component] ?? [];
-    const timeMs = detectComponentOnset(series, data.queryStartMs, data.queryEndMs);
+    const ownPeak = anomalyByEntity.get(component)?.peakTimeMs ?? null;
+    const timeMs =
+      data.failureCount === 1
+        ? (onsetTimes[0] ?? fallbackTime)
+        : (ownPeak ?? onsetTimes[index] ?? fallbackTime);
     const category = categoryByComponent.get(component) ?? 'UNKNOWN';
     failures.push({
       timeMs,
@@ -87,8 +221,10 @@ export function selectOpenRcaFailures(
     });
   }
 
-  return failures.sort((left, right) => {
-    if (left.timeMs !== right.timeMs) return left.timeMs - right.timeMs;
-    return left.component < right.component ? -1 : left.component > right.component ? 1 : 0;
+  return failures.sort((a, b) => {
+    if (a.timeMs !== b.timeMs) return a.timeMs - b.timeMs;
+    if (a.component < b.component) return -1;
+    if (a.component > b.component) return 1;
+    return 0;
   });
 }

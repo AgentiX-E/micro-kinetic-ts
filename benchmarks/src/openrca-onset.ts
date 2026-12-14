@@ -1,16 +1,113 @@
 /**
- * Onset timestamp detection for OpenRCA component series.
+ * Sustained change-point onset detection for OpenRCA telemetry.
  *
- * A converted case carries minute-averaged metric series with a pre-query baseline. The
- * onset is the first point inside the query window that departs from the baseline median by
- * more than three robust standard deviations (1.4826 × MAD). When the baseline is constant
- * the MAD is zero, so the scale falls back to 1% of the median magnitude to keep a
- * non-informative denominator from classifying every value as an anomaly.
+ * A converted case carries minute-averaged series with a pre-query roll-in. OpenRCA faults
+ * are injected as rectangular pulses: a component's metrics step away from their recent
+ * level, stay displaced for several minutes, and recover. The detector therefore scores each
+ * query bucket by comparing the robust median of the next `postWindow` samples against the
+ * robust median of the previous `preWindow` samples, normalised by both the pre-window MAD
+ * and a relative floor (5% of the level). Requiring a simultaneous relative jump (>20%) keeps
+ * monotonic counters and tiny jitter from registering, while summing one capped contribution
+ * per anomalous series lets a multi-metric fault outrank a single noisy spike.
+ *
+ * Market telemetry resets at every clock hour (metric counters restart and warm-up bursts
+ * appear in the first minutes). Candidates inside the first five minutes after a clock hour
+ * are therefore suppressed by default, which removes clock-aligned artifacts without
+ * obstructing real onsets.
  *
  * @module benchmarks/openrca-onset
  */
 
 import type { OpenRcaSeries } from './openrca-model.js';
+
+/** Default rolling window sizes (buckets). */
+export const ONSET_PRE_WINDOW = 5;
+export const ONSET_POST_WINDOW = 4;
+export const ONSET_Z_THRESHOLD = 8;
+export const ONSET_MIN_RELATIVE_CHANGE = 0.2;
+export const ONSET_RELATIVE_FLOOR = 0.05;
+export const ONSET_CONTRIBUTION_CAP = 50;
+export const ONSET_HOUR_ARTIFACT_MINUTES = 5;
+export const ONSET_MIN_SEPARATION_MS = 5 * 60_000;
+export const ONSET_ADAPTIVE_PRE_MINUTES = 5;
+export const ONSET_ADAPTIVE_POST_MINUTES = 4;
+
+/** Tunable scoring parameters for the sustained change-point detector. */
+export interface OnsetOptions {
+  readonly preWindow?: number;
+  readonly postWindow?: number;
+  readonly zThreshold?: number;
+  readonly minRelativeChange?: number;
+  readonly relativeFloor?: number;
+  readonly contributionCap?: number;
+  readonly hourArtifactMinutes?: number;
+  /** Scale the rolling windows to each series' sampling cadence. */
+  readonly adaptiveWindows?: boolean;
+  /**
+   * Fraction of the measured step that every sample in the post window must clear
+   * in the step's direction. Zero disables the check.
+   */
+  readonly minPostConsistency?: number;
+}
+
+/** One entity's anomaly score per candidate query bucket. */
+export interface EntityAnomaly {
+  readonly entity: string;
+  readonly peak: number;
+  readonly peakTimeMs: number | null;
+  readonly scores: ReadonlyMap<number, number>;
+}
+
+interface ResolvedOptions {
+  readonly preWindow: number;
+  readonly postWindow: number;
+  readonly zThreshold: number;
+  readonly minRelativeChange: number;
+  readonly relativeFloor: number;
+  readonly contributionCap: number;
+  readonly hourArtifactMinutes: number;
+  readonly adaptiveWindows: boolean;
+  readonly minPostConsistency: number;
+}
+
+function resolveOptions(options: OnsetOptions): ResolvedOptions {
+  return {
+    preWindow: options.preWindow ?? ONSET_PRE_WINDOW,
+    postWindow: options.postWindow ?? ONSET_POST_WINDOW,
+    zThreshold: options.zThreshold ?? ONSET_Z_THRESHOLD,
+    minRelativeChange: options.minRelativeChange ?? ONSET_MIN_RELATIVE_CHANGE,
+    relativeFloor: options.relativeFloor ?? ONSET_RELATIVE_FLOOR,
+    contributionCap: options.contributionCap ?? ONSET_CONTRIBUTION_CAP,
+    hourArtifactMinutes: options.hourArtifactMinutes ?? ONSET_HOUR_ARTIFACT_MINUTES,
+    adaptiveWindows: options.adaptiveWindows ?? false,
+    minPostConsistency: options.minPostConsistency ?? 0,
+  };
+}
+
+/** Median positive spacing between consecutive timestamps, defaulting to one minute. */
+function seriesSpacingMs(timestamps: readonly number[]): number {
+  const diffs: number[] = [];
+  for (let index = 1; index < timestamps.length; index += 1) {
+    const diff = timestamps[index]! - timestamps[index - 1]!;
+    if (diff > 0) diffs.push(diff);
+  }
+  return diffs.length === 0 ? 60_000 : median(diffs);
+}
+
+/** Sample counts matching the rolling wall-clock windows at a series' cadence. */
+function windowSizesFor(
+  timestamps: readonly number[],
+  resolved: ResolvedOptions,
+): { readonly preWindow: number; readonly postWindow: number } {
+  if (!resolved.adaptiveWindows) {
+    return { preWindow: resolved.preWindow, postWindow: resolved.postWindow };
+  }
+  const spacing = seriesSpacingMs(timestamps);
+  return {
+    preWindow: Math.max(2, Math.round((ONSET_ADAPTIVE_PRE_MINUTES * 60_000) / spacing)),
+    postWindow: Math.max(1, Math.round((ONSET_ADAPTIVE_POST_MINUTES * 60_000) / spacing)),
+  };
+}
 
 /** Median of a non-empty numeric sample. */
 export function median(values: readonly number[]): number {
@@ -20,35 +117,152 @@ export function median(values: readonly number[]): number {
   return (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
 
+/** Median absolute deviation scaled to a robust standard deviation. */
+function robustDeviation(values: readonly number[], center: number): number {
+  return median(values.map((value) => Math.abs(value - center))) * 1.4826;
+}
+
+/** Whether a bucket sits inside the clock-hour reset band that carries Market artifacts. */
+function isHourArtifact(timestamp: number, minutes: number): boolean {
+  if (minutes <= 0) return false;
+  const minuteOfHour = Math.floor((((timestamp % 3_600_000) + 3_600_000) % 3_600_000) / 60_000);
+  return minuteOfHour < minutes;
+}
+
 /**
- * First timestamp in `[startMs, endMs]` where any series crosses the robust threshold,
- * or `null` when no series has a usable backbaseline or excursions.
+ * Sum the capped per-series contributions at every bucket in `[startMs, endMs]`.
+ *
+ * Each series contributes `min(1, log1p(z) / log1p(cap))` at a bucket only when both the
+ * robust z-score and the relative change clear their thresholds. Buckets without enough
+ * surrounding samples are skipped rather than imputed.
+ */
+export function scoreSustainedChanges(
+  seriesList: readonly OpenRcaSeries[],
+  startMs: number,
+  endMs: number,
+  options: OnsetOptions = {},
+): Map<number, number> {
+  const resolved = resolveOptions(options);
+  const capLog = Math.log1p(Math.max(2, resolved.contributionCap));
+  const scores = new Map<number, number>();
+  for (const series of seriesList) {
+    const { timestamps, values } = series;
+    const { preWindow, postWindow } = windowSizesFor(timestamps, resolved);
+    for (let index = preWindow; index + postWindow <= timestamps.length; index += 1) {
+      const timestamp = timestamps[index]!;
+      if (timestamp < startMs || timestamp > endMs) continue;
+      if (isHourArtifact(timestamp, resolved.hourArtifactMinutes)) continue;
+      const pre = values.slice(index - preWindow, index);
+      const post = values.slice(index, index + postWindow);
+      const preMedian = median(pre);
+      const postMedian = median(post);
+      const delta = postMedian - preMedian;
+      const magnitude = Math.max(Math.abs(preMedian), Math.abs(postMedian));
+      const scale = Math.max(
+        robustDeviation(pre, preMedian),
+        resolved.relativeFloor * magnitude,
+        1e-12,
+      );
+      const z = Math.abs(delta) / scale;
+      if (!(z > resolved.zThreshold)) continue;
+      const relative = Math.abs(delta) / Math.max(Math.abs(preMedian), 1e-9);
+      if (!(relative > resolved.minRelativeChange)) continue;
+      if (resolved.minPostConsistency > 0) {
+        const direction = delta >= 0 ? 1 : -1;
+        const required = resolved.minPostConsistency * Math.abs(delta);
+        if (!post.every((value) => direction * (value - preMedian) >= required)) continue;
+      }
+      scores.set(timestamp, (scores.get(timestamp) ?? 0) + Math.min(1, Math.log1p(z) / capLog));
+    }
+  }
+  return scores;
+}
+
+/** Summarise one entity's change scores into peak evidence. */
+export function summarizeEntityAnomaly(
+  entity: string,
+  scores: ReadonlyMap<number, number>,
+): EntityAnomaly {
+  let peak = 0;
+  let peakTimeMs: number | null = null;
+  const ordered = [...scores.entries()].sort((left, right) => left[0] - right[0]);
+  for (const [timestamp, score] of ordered) {
+    if (score > peak) {
+      peak = score;
+      peakTimeMs = timestamp;
+    }
+  }
+  return { entity, peak, peakTimeMs, scores };
+}
+
+/** Score every entity in a converted case's entity map. */
+export function scoreEntityAnomalies(
+  entities: Readonly<Record<string, readonly OpenRcaSeries[]>>,
+  startMs: number,
+  endMs: number,
+  options: OnsetOptions = {},
+): EntityAnomaly[] {
+  return Object.entries(entities).map(([entity, seriesList]) =>
+    summarizeEntityAnomaly(entity, scoreSustainedChanges(seriesList, startMs, endMs, options)),
+  );
+}
+
+/**
+ * Peak change timestamp of one component's own series, or `null` when no series shows a
+ * sustained change (`startMs`/`endMs` bounds the candidate query window).
  */
 export function detectOnsetFromSeries(
   seriesList: readonly OpenRcaSeries[],
   startMs: number,
   endMs: number,
+  options: OnsetOptions = {},
 ): number | null {
-  let earliest: number | null = null;
-  for (const series of seriesList) {
-    const baseline: number[] = [];
-    for (let i = 0; i < series.timestamps.length; i += 1) {
-      if (series.timestamps[i]! < startMs) baseline.push(series.values[i]!);
-    }
-    if (baseline.length < 2) continue;
-    const center = median(baseline);
-    const deviation = median(baseline.map((value) => Math.abs(value - center))) * 1.4826;
-    const scale = deviation > 0 ? deviation : Math.max(1e-9, Math.abs(center) * 0.01);
-    for (let i = 0; i < series.timestamps.length; i += 1) {
-      const timestamp = series.timestamps[i]!;
-      if (timestamp < startMs || timestamp > endMs) continue;
-      if (Math.abs(series.values[i]! - center) > 3 * scale) {
-        if (earliest === null || timestamp < earliest) earliest = timestamp;
-        break;
-      }
+  const scores = scoreSustainedChanges(seriesList, startMs, endMs, options);
+  return summarizeEntityAnomaly('', scores).peakTimeMs;
+}
+
+/**
+ * Global onset times across all entities.
+ *
+ * Each candidate bucket is scored by the strongest entity at that bucket. Peaks are picked
+ * greedily by score and must sit at least `separationMs` away from every already picked
+ * peak, which keeps the two halves of one pulse from filling two failure slots. If the
+ * separation constraint leaves fewer peaks than requested, the remaining positive buckets
+ * fill the slots in score order. Returned timestamps are ascending.
+ */
+export function selectGlobalOnsetTimes(
+  anomalies: readonly EntityAnomaly[],
+  count: number,
+  separationMs = ONSET_MIN_SEPARATION_MS,
+): number[] {
+  if (count <= 0) return [];
+  const global = new Map<number, number>();
+  for (const anomaly of anomalies) {
+    if (anomaly.peak <= 0) continue;
+    for (const [timestamp, score] of anomaly.scores) {
+      if (score <= 0) continue;
+      const current = global.get(timestamp) ?? 0;
+      if (score > current) global.set(timestamp, score);
     }
   }
-  return earliest;
+  const ranked = [...global.entries()].sort(
+    (left, right) => right[1] - left[1] || left[0] - right[0],
+  );
+  const picked: number[] = [];
+  const used = new Set<number>();
+  for (const [timestamp] of ranked) {
+    if (picked.length >= count) break;
+    if (picked.some((other) => Math.abs(other - timestamp) < separationMs)) continue;
+    picked.push(timestamp);
+    used.add(timestamp);
+  }
+  for (const [timestamp] of ranked) {
+    if (picked.length >= count) break;
+    if (used.has(timestamp)) continue;
+    picked.push(timestamp);
+    used.add(timestamp);
+  }
+  return picked.sort((left, right) => left - right);
 }
 
 /** Midpoint of the declared query range rounded down to a whole second. */
