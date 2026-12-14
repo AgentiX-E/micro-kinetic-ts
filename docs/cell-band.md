@@ -716,11 +716,13 @@ pool, so the deduction erased it. That is the class `docs/absent-census.md` and 
 it is a candidate-side defect for a later iteration, not a ranking one. **That iteration is 464 and its instrument
 is `docs/pool-absence-ledger.md`:** `explained` was an inference that holds only where the pool filter reads the
 space the operator wrote, the operator now reports which callee it charged and with what contribution, and the
-ledger pre-registers the unit test that decides whether the charge is the defect. **Iteration 465 read it, and the
-class closes:** all six are `zeroed` with `floored` empty (so the operator, not the transform's floor), and the
-explainer rose by MORE than the truth in four of the six — 47.83 against 21.04 / 22.50 / 22.97 on the three `delay`
-cases — so the charge was right in both units and the residual is a label-and-provenance problem, not a defect of
-the operator (`pool-absence-ledger.md` §7–§8).
+ledger pre-registers the unit test that decides whether the charge is the defect. **Iterations 465–466 read it, and
+the answer is three defects rather than one:** all six are `zeroed` with `floored` empty (the operator, not the
+transform's floor); the explainer rose by MORE than the truth in four of the six when both sides are read as a
+maximum; and the channel read shows why that comparison is not a comparison at all — the truth's median latency rose
+4.6×–26× while its explainer's median rose 1.03×–1.67×, so `min(a_v, e_v)` puts one service's **tail** against
+another's **body**. The label, the operator and the anomaly composition are separable, and the composition is
+upstream of this band (`pool-absence-ledger.md` §7–§12).
 
 ### 15.3 The prior is worth 25 cases, and the invariance is what forbids it
 

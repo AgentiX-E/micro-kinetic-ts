@@ -12961,3 +12961,37 @@ both report — with a population of four `delay` cases plus whatever R2 finds, 
 compared to a maximum without either argmax being named (§413's fix), and the second is that *naming* the argmax
 turned a refutation into an undecided comparison on four cases — the check was one field away from being wrong in
 the direction that would have closed an axis prematurely.
+
+## §415 — The charge compares one service's TAIL with another's BODY, on six of six
+
+The pairwise reading (`docs/pool-absence-ledger.md` §11–§12) settles the question §413 and §414 each answered
+half-wrong, and it does so with a table no single number per service could produce. Dispatch `49207810012` (push
+`6adff10`) reads the nine cells at **666/735** for the third time — inertness is now measured three times — and
+`split` = **6 of 6**: every zeroed truth has a sign that differs between the channels both sides report.
+
+| case | truth `latency-50` | explainer `latency-50` | truth `latency-90` | explainer `latency-90` |
+| --- | ---: | ---: | ---: | ---: |
+| `re2ob_checkoutservice_delay_1/2/3` | 21.04 / 22.50 / 22.97 | 1.67 | 19.41 / 20.10 / 19.64 | **47.83** |
+| `re2ss_orders_delay_1` | 4.61 | 1.65 | 1.43 | **47.42** |
+| `re1ss_orders_loss_4` | 26.07 | 1.03 | **56.24** | 26.01 |
+| `re1ss_orders_loss_5` | 23.90 | 1.07 | **92.56** | 17.57 |
+
+**The median column is the finding.** On all six the truth's median latency rose 4.6×–26× while its named
+explainer's median rose **1.03×–1.67×** — the callee's body did not move. What moved was its p90, and because each
+node's anomaly is a MAXIMUM over its channels, the two sides of `min(a_v, e_v)` land on different order statistics:
+the operator compares one service's tail with another's body. That is upstream of the operator, upstream of the
+gate, scope and closure axes this register has closed five times, and it is the first *composition-level* defect
+this class has produced.
+
+Three defects are now separable, and the register records all three rather than the one that happens to be loudest:
+the **label** names the injection point and not the biggest mover (the four `delay` cases); the **operator** compares
+two dispersions (6 of 6, but never decisive); and the **composition** compares a tail to a body (6 of 6, decisive).
+
+**No arm is dispatched, and the reason is a written prediction rather than a judgement call.** The repair the data
+supports is a channel-consistency rule at the operator's boundary — withhold a charge unless the callee rose on the
+channel where the caller rose — and its population is six cases whose ceiling is **+0.82 pp**, below the corpus's
+standard error. More importantly, the arithmetic says most of that ceiling is not reachable by the rule at all: a
+withheld charge restores the truth at its own `before` (0.73–1.87) while the callee keeps an anomaly of 2.04–2.23,
+so the truth returns **at rank 2**. `S2` therefore predicts a **class** move and explicitly not an accuracy move —
+the first pre-registration in this register whose predicted outcome is "the population is restored and the score is
+unchanged", which is what a correctness property looks like when the ranking cannot yet use it.

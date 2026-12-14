@@ -322,3 +322,83 @@ data can evaluate. Its population would be the four `delay` cases plus whatever 
 every arm here clears — no cell down, no fault type down, none of the 13 boundary fixes lost. That arm is *still*
 not dispatched by this document: this document's job is to make its population measurable, and R1–R3 are the test of
 whether there is a population at all.
+
+## 11. R1, R2 and R3: the charge compares one service's TAIL with another's BODY
+
+The third golden battery (push `6adff10`) carries the pairwise reading. The nine cells read **666/735** again —
+`345/375`, `249/270`, `72/90`, to the case — so R3's inertness clause holds, and every zeroed case carries at least
+five shared channels (the `delay` family carries six), which is R3's second clause.
+
+| prediction | verdict | the artifact |
+| --- | --- | --- |
+| **R1** — the truth wins a shared channel in at least one `delay` case | **holds, on all four** | `latency-50` `21.04 / 22.50 / 22.97 / 4.61` against `1.67 / 1.67 / 1.67 / 1.65` |
+| **R2** — `split > 0` | **holds, 6 of 6** | `split` 2 (RE1:SockShop) + 4 (RE2) across 34 compared channels: 19 truth, 9 explainer, 6 tied |
+| **R3** — no cell moves, ≥1 shared channel per case, ≥2 on the delay family | **holds** | `666/735`; 5–6 pairs per zeroed case |
+
+The six, with the two channels that decide it:
+
+| case | truth `latency-50` | explainer `latency-50` | truth `latency-90` | explainer `latency-90` |
+| --- | ---: | ---: | ---: | ---: |
+| `re2ob_checkoutservice_delay_1` | **21.04** | 1.67 | 19.41 | **47.83** |
+| `re2ob_checkoutservice_delay_2` | **22.50** | 1.67 | 20.10 | **47.83** |
+| `re2ob_checkoutservice_delay_3` | **22.97** | 1.67 | 19.64 | **47.83** |
+| `re2ss_orders_delay_1` | **4.61** | 1.65 | 1.43 | **47.42** |
+| `re1ss_orders_loss_4` | **26.07** | 1.03 | **56.24** | 26.01 |
+| `re1ss_orders_loss_5` | **23.90** | 1.07 | **92.56** | 17.57 |
+
+**Read the two middle columns against the two right ones.** On every one of the six cases the truth's **median**
+latency rose 4.6× to 26× while its explainer's median rose **1.03× to 1.67×** — that is, the callee's body did not
+move. What moved was the callee's **p90**, and on the four `delay` cases it moved further than the truth's own p90
+ever did. So the charge is not a comparison of two deviations in the wrong unit (§4), and it is not a comparison of
+one quantity at all: **it compares one service's tail against another's body**, because each side's anomaly is a
+maximum over its channels and the two maxima land on different order statistics.
+
+That is why both of this document's earlier verdicts were half right and half wrong:
+
+- §7's "the operator read the data correctly" is true of the tail it read and false of the body it ignored.
+- §9's "the four `delay` cases are undecided" is true, and now decided: on the channel where the caller moved
+  21×, the callee moved 1.67×. The charge is on the wrong side of a like-for-like comparison in **six of six**.
+
+**Three separate defects are now named, and only one of them was known when this document was opened:**
+
+| defect | where it lives | measured |
+| --- | --- | --- |
+| the label names the injection point, not the biggest mover | the corpus | the four `delay` cases |
+| `min(a_v, e_v)` compares two dispersions | the operator | 6 of 6, but never decisive because — |
+| each side's anomaly is a **max over heterogeneous channels**, so the two maxima are a tail and a body | the anomaly composition, upstream of the operator | **6 of 6, decisive** |
+
+The third is the one that matters and it is upstream of every axis this project has spent five iterations closing.
+`docs/closed-axes-register.md` §`anomaly-composition` measured the composition's weights; nobody measured whether
+the two sides of a cross-node comparison are the same *kind* of channel.
+
+## 12. What the next arm would have to be, and why it is pre-registered rather than built
+
+The repair the data supports is a **channel-consistency rule**, not a new weight and not a change of unit: a charge
+may stand only if the callee rose on the channel where the caller rose. Stated at the operator's boundary that is a
+`TopoPrecedence`-shaped question ("which way did the movement travel"), asked of a channel instead of a time — and
+the evidence it needs is the one thing the engine already has and the census now reads twice: each node's metric
+map.
+
+Its population is the six cases, and its price is at most **+0.82 pp** (6 of 735), which is below the corpus's
+standard error — the same bar that refused the `rise` arm in §7. What makes it worth pre-registering anyway is not
+its size but its *direction*: unlike every arm in the register, it cannot break a cell by making a true charge
+stricter, because it withholds charges whose two sides are different quantities, and a true charge (boundary fixes,
+the 13 in `docs/topo-discount-scope.md`) reads both sides on the same channel by construction.
+
+**Pre-registration S1–S3, before any code:**
+
+- **S1 — none of the 13 boundary fixes is withheld.** A rule that removes the 13 has not measured the channel; those
+  are charges on a *caller of the truth* where the callee is the injected service and rose on every channel.
+- **S2 — all six absent truths return to the pool, and no cell loses a case.** This is a prediction that the rule is
+  a **class** mover and not necessarily an accuracy mover, and it is stated that way because the arithmetic says so:
+  a withheld charge restores the truth at its own `before` (1.85, 1.87, 1.84, 0.73, 1.14, 1.64) while the callee it
+  was charged to keeps an anomaly of `2.23` / `2.15` / `2.04` — so the truth comes back **at rank 2**, and a case
+  that returns to the pool without becoming top-1 is a different fact from a case that is fixed. Reading S2 as
+  "+6 cases" would be the error this document exists to prevent.
+- **S3 — the rule is inert on every case outside the six**, i.e. it changes no ranking anywhere else. If it does,
+  the channel predicate is reaching charges whose two sides already agree, and it is a weight in disguise.
+
+If S1 fails, the rule is refused and the class closes on the statement §11 can already make, which is that the
+corpus's absent truths are a consequence of a max-over-channels composition that this engine shares with every
+published baseline. If S2's first clause fails, the operator is not the deleter after all and §11's third defect is
+misattributed — which would send the question back to the pool filter with a measurement this time.

@@ -335,6 +335,11 @@ three measured classes (`zeroed` / `partial` / `floored`) plus the callee the ch
 
 **Answered (iteration 465):** the operator, on all six. Dispatch `49201502375` reads `zeroed` 2 in RE1 and 4 in
 RE2 with `partial`, `floored` and `explained` empty on all nine cells, so the transform's floor is not implicated in
-this population and the pool filter shares the operator's space on both families where the question was raised. The
-charge's own defence — that the callee it named rose more than the truth — holds in four of the six
-(`pool-absence-ledger.md` §7), which is why the class closes here rather than in `pool-absence-ledger.md`'s §4.
+this population and the pool filter shares the operator's space on both families where the question was raised.
+
+**And the charge itself was then read channel by channel (iteration 466), which changes the answer above from "a
+defect of the operator" to "a defect one level up":** the 34 channels the six cases share split 19 to the truth, 9 to
+the explainer and 6 ties, and the decisive column is the median — the truth's `latency-50` rose 4.6×–26× while its
+explainer's rose 1.03×–1.67×. Each node's anomaly is a MAXIMUM over its channels, so the two sides of
+`min(a_v, e_v)` land on different order statistics and the charge compares a tail with a body. That is a
+composition defect, not an admission one, and `pool-absence-ledger.md` §11–§12 is where it is now measured.
