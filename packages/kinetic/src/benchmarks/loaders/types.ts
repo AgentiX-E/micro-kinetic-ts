@@ -125,7 +125,8 @@ export interface BenchmarkCase {
     | 'aiops2025'
     | 'rca100'
     | 'fse26'
-    | 'cloudopsbench';
+    | 'cloudopsbench'
+    | 'openrca';
   /** The service call graph for this case. */
   readonly callGraph: ServiceCallGraph;
   /** Time-series metrics, keyed by service ID. */

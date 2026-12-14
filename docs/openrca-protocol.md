@@ -159,16 +159,39 @@ own event corpora (or a reimplementation of event-semantic/event-frequency patte
 KPI-change events), which is a different build with a different corpus — recorded as not done, not
 as one day of dispatch.
 
-## 7. What this does not do
+## 7. The prediction producer
 
-* **No OpenRCA ICLR'25 number is claimed for this engine.** The prediction contract is defined and
-  enforced, and evaluation runs offline against pinned ground truth, but no shard artifact exists yet:
-  the six sibling repositories' prediction jobs fail at step 2 and point at a runner that was never
-  written.
-* **The next step is the prediction producer**, not another scorer change: fix the sibling workflows'
-  `setup-node` ordering (clone the engine before caching `pnpm`), implement the runner that reads the
-  OpenRCA telemetry slices and emits `(row_id, prediction)` CSVs, and only then dispatch the evaluation
-  workflow. The scorer and baseline here are the acceptance target for that producer.
+The producer landed in iteration 471 as two halves, matching the FSE'26 bridge pattern:
+
+* **`scripts/openrca_convert.py`** (Python standard library) parses every query instruction into
+  its date, 30-minute time range and declared failure count (1 or 2, including cross-midnight
+  ranges such as 23:30 to March 7 00:00), streams the raw telemetry CSV files once per date, keeps
+  rows inside the query windows plus a 15-minute pre-roll baseline, aggregates metric samples to
+  one-minute buckets per entity, builds directed call edges from trace span parents, retains
+  error-like logs, and writes one normalised `case.json` per query. Entity identifiers are
+  normalised to the corpus's label space: Market container ids keep the pod name, service
+  metrics strip the `-grpc` suffix, runtime ids keep the service prefix, and mesh ids keep the
+  source pod. The row id is always the global 0-based query row even when `--dates` selects a
+  shard slice, so the six shard artifacts assemble into one exact 0..N-1 cover.
+* **`benchmarks/src/run-openrca-agent.ts`** reads those cases, builds the shipped `TreePruner`
+  fault graph, ranks candidates, detects each candidate's onset by a robust MAD threshold on its
+  own series (falling back to the query midpoint), maps the engine's fault category into the
+  system's closed reason vocabulary, and writes the `(row_id, prediction)` CSV. The path is
+  deterministic and LLM-free: zero model tokens per query. Tests cover case validation,
+  task-field projection, CSV escaping, onset detection, reason mapping and failure assembly at
+  100.00% statements / branches.
+
+**Sibling workflow repair.** Six sibling prediction workflows were repaired: `actions/setup-node`
+no longer requests a `pnpm` cache in a repository that has no lockfile (the action failed 60/60
+times before the engine was cloned); the engine is cloned before pnpm setup; the converter is run
+with the pinned query fixture and shard date slice; and the runner is invoked at its real path
+with `--cases`/`--out`. The Telecom late shard's date filter also gained the missing
+2020_05_29 and 2020_05_30 dates, without which eight of the 51 Telecom queries had no shard.
+
+**What remains.** No OpenRCA ICLR'25 score is claimed yet: the repaired sibling workflows have
+not completed a telemetry download (the six slices total ~68 GB and their caches are empty) and
+no shard artifact has been scored. The converter and runner are verified end-to-end on synthetic
+telemetry; the first real dispatch is the remaining step.
 
 ## 8. Reproduce
 
@@ -179,6 +202,13 @@ coverage run --branch --source=. \
   --omit='test_*,download-and-benchmark.py,evaluate-openrca.py' \
   -m unittest discover -s . -p 'test_openrca_eval.py'
 coverage report --include='openrca_eval.py' --precision=2   # 100.00% stmts / 100.00% branches
+
+# Convert one synthetic/mini telemetry slice, then run the engine producer:
+python3 scripts/openrca_convert.py --system Telecom \
+  --telemetry <telemetry-root> --query scripts/fixtures/openrca/Telecom.query.csv \
+  --out cases/telecom-early --dates 2020_04_11,2020_05_22
+pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
+  --cases cases/telecom-early --out results/predictions.csv --system Telecom
 
 # Evaluate a complete prediction extraction with the packaged query fixtures:
 python3 scripts/evaluate-openrca.py \

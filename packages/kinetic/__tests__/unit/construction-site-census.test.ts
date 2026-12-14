@@ -166,6 +166,9 @@ describe('every place that builds the engine, classified', () => {
     expect(sitesOfKind('shipped-defaults')).toEqual([
       'benchmarks/src/run-all.ts',
       'benchmarks/src/run-local-bench.ts',
+      // Iteration 471: the OpenRCA ICLR'25 producer runs the shipped defaults with no options, like the
+      // two benchmark entry points above.
+      'benchmarks/src/run-openrca-agent.ts',
       'packages/kinetic/src/di/container.ts',
     ]);
     expect(sitesOfKind('authored-literal')).toEqual(['packages/tree/src/di/factories.ts']);

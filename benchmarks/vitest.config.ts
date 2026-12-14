@@ -886,6 +886,14 @@ export default defineConfig({
         // the constants they name. One stale sentence cost this project two iterations, so the claim is now read
         // rather than trusted.
         'src/default-claims.ts',
+        // Iteration 471: OpenRCA ICLR'25 prediction producer. The converter emits normalised
+        // case JSON; these four modules own case validation, task-field projection, onset
+        // detection, reason mapping and failure assembly. Each has a direct unit test, so
+        // leaving them out would be a coverage hole rather than a runner-only boundary.
+        'src/openrca-model.ts',
+        'src/openrca-onset.ts',
+        'src/openrca-case.ts',
+        'src/openrca-rank.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

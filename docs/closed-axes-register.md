@@ -13223,3 +13223,24 @@ whole decision surface moved to the measured module.
 
 **Not closed.** No OpenRCA ICLR'25 number is claimed: the prediction producer (sibling workflow repair + runner
 emitting `(row_id, prediction)`) is the next step, and EventADL has no adapted time-series implementation here.
+
+
+## §421 — OpenRCA ICLR'25 prediction producer landed; sibling workflows repaired; no engine score claimed yet
+
+The converter `scripts/openrca_convert.py` and the TypeScript producer
+`benchmarks/src/run-openrca-agent.ts` implement the prediction contract defined in §420. The
+converter owns query-instruction parsing, per-date telemetry streaming, minute-bucket aggregation,
+trace-parent edges, error-log retention and global row ids; the producer owns engine ranking,
+robust-MAD onset detection, system reason mapping, task-field projection and CSV rendering.
+Both halves have dedicated tests (Python 35 tests / 100% statements / 100% branches; TS 43
+tests / 100% on all four dimensions). A synthetic end-to-end run produces a valid task_7 tuple
+on the injected step.
+
+The six sibling prediction workflows are repaired: `setup-node` no longer requests a pnpm cache
+before a lockfile exists, the engine is cloned first, and the converter/runner are invoked at
+their real paths with the pinned query fixture and shard date slice. The Telecom late shard's
+date filter now includes 2020_05_29 and 2020_05_30.
+
+**Not closed.** The six telemetry slices (~68 GB) are not cached and no shard artifact has been
+scored, so the engine's first OpenRCA ICLR'25 number remains unmeasured. The official archive
+baseline stays the only scored reference (strict 38/335 = 11.34%, partial 63.73/335 = 19.02%).

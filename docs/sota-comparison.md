@@ -7764,3 +7764,38 @@ rank gap against our service-level 90.61 % may be read from these numbers.
 **Not claimed.** No OpenRCA ICLR'25 score for this engine; the six sibling prediction producers still have to be
 repaired and written to the `(row_id, prediction)` contract before a score exists. Full record:
 `docs/openrca-protocol.md`, ledger `benchmarks/baselines/openrca-archive.json`.
+
+
+## §76 — Iteration 471: the OpenRCA ICLR'25 prediction producer lands (2026-12-14)
+
+**What landed.** The two missing halves of the OpenRCA ICLR'25 pipeline are now real code, not a
+roadmap line:
+
+1. **Converter** — `scripts/openrca_convert.py` parses all 335 query instructions (all four
+   shipped query files), streams each date's telemetry CSVs once, buckets metrics per entity and
+   minute, builds trace-parent call edges, retains error-like logs, and writes per-query case
+   JSON with global row ids so the six shard artifacts assemble into one exact 0..N-1 cover.
+   Cross-midnight query ranges (23:30 to next-day 00:00) and multi-failure counts (1 or 2) are
+   parsed explicitly. Tests: 35 cases, **100.00% statements (347) / 100.00% branches (154)**.
+2. **Engine producer** — `benchmarks/src/run-openrca-agent.ts` reads the case JSON, builds the
+   shipped `TreePruner` fault graph, ranks components, detects each candidate's onset by a robust
+   MAD threshold with a query-midpoint fallback, maps the engine's fault category into each
+   system's closed reason vocabulary, and emits the `(row_id, prediction)` CSV. The path is
+   deterministic and LLM-free (zero model tokens per query). Pure modules: `openrca-model.ts`,
+   `openrca-onset.ts`, `openrca-case.ts`, `openrca-rank.ts`; 43 tests, **100% statements / 100%
+   branches / 100% functions / 100% lines**.
+3. **Sibling workflow repair** — all six sibling prediction workflows had actions/setup-node
+   with `cache: pnpm` before cloning a repository with a lockfile (the 60/60 failure), pointed at
+   a non-existent `benchmark/` path, and the Telecom late shard's date filter omitted 2020_05_29
+   and 2020_05_30 (leaving eight of the 51 Telecom queries unowned). The workflows now clone the
+   engine before pnpm setup, call the converter with the pinned query fixture and date slice,
+   and invoke the runner at its real module path.
+
+**Verification.** Synthetic end-to-end run: converter -> engine producer -> CSV row with
+`row_id=0`, task_7 prediction `2021-03-04 14:35:00 / Tomcat01 / high CPU usage` (the injected
+step at 14:35 on the top-ranked service). Python coverage gate: 99.0%+ overall; converter
+module 100/100. TS benchmark coverage: new modules 100% on all four dimensions.
+
+**Not claimed.** Still no engine score on the 335 OpenRCA ICLR'25 queries: the six dataset
+slices (~68 GB) have no cache and the repaired workflows have not yet completed a download.
+The next step is to run the six shards and score the union with the pinned evaluator.
