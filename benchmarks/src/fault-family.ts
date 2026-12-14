@@ -34,6 +34,8 @@
  * @module benchmarks/fault-family
  */
 
+import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+
 /**
  * Below this, the truth's own level rose by less than roughly a third: inside the day-to-day variation a
  * pre-window median already carries on these corpora.
@@ -144,10 +146,12 @@ export function summarizeFaultFamilies(rows: readonly FamilyRowInput[]): readonl
         accuracy: entry.correct / entry.cases,
         bands: entry.bands,
       }))
-      // Family names are the Map's keys, so two rows can never carry the same name: the comparator's equality
-      // case is unreachable and is therefore not written. A three-way comparator here would put a dead arm in the
-      // branch denominator, which is a measurement cost paid for a state the data structure already forbids.
-      .sort((a, b) => b.cases - a.cases || (a.family < b.family ? -1 : 1))
+      // The tie-break is the repository's canonical string order rather than a hand-rolled one: `compareCasePaths`
+      // is the single owner of "code units, never `localeCompare`", and it is three-arm, so equal keys answer `0`
+      // instead of claiming an order they do not have. A second comparator written here would enter the population
+      // that `comparator-population.test.ts` derives from the sources — which is exactly how this line failed CI
+      // the first time it was written as `? -1 : 1`.
+      .sort((a, b) => b.cases - a.cases || compareCasePaths(a.family, b.family))
   );
 }
 
