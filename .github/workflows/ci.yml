@@ -260,11 +260,12 @@ jobs:
   # bridge, which the `--omit` below excluded — the file that produces
   # `~/RCAEval-json`, which every RCAEval benchmark including the golden is read
   # from. The omit list turned out to be exactly the three filenames containing a
-  # hyphen, i.e. a name `import` cannot address; `evaluate-openrca.py` is 264
-  # lines of pure standard library and was excluded by four characters of its
-  # name. The bridge is now measured at 100% (and its reader, pandas, is
-  # installed by the line above). The two that remain out are a RECORDED
-  # decision, checked in both directions by `scripts/test_coverage_omissions.py`.
+  # hyphen, i.e. a name `import` cannot address; `evaluate-openrca.py` is now a
+  # thin hyphenated launcher whose every decision lives in `openrca_eval.py`
+  # (measured at 100% line/branch coverage by `scripts/test_openrca_eval.py`).
+  # The bridge is measured at 100% (its reader, pandas, is installed by the line
+  # above). The two that remain out are a RECORDED decision, checked in both
+  # directions by `scripts/test_coverage_omissions.py`.
   converter-tests:
     runs-on: ubuntu-latest
     steps:

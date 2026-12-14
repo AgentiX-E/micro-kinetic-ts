@@ -57,10 +57,10 @@ DECIDED_OMISSIONS = {
         'and its only dependencies are an external package that appears in no requirements file'
     ),
     'evaluate-openrca.py': (
-        'three of its six functions are bound to the network (gdown, a GitHub clone, and a '
-        'subprocess into the repository it clones), so it cannot reach the 100% this gate holds '
-        'every measured module to — and a PARTLY measured module is worse than an honestly '
-        'omitted one, because it invites the belief that its network paths are checked'
+        'thin hyphenated launcher: it contains only `from openrca_eval import main`, and every '
+        'decision it used to own (network downloads, the upstream CLI invocation, the merged-CSV '
+        'alignment) now lives in openrca_eval.py, which this gate measures at 100% line and branch '
+        'coverage in test_openrca_eval.py — the launcher has no logic left to measure'
     ),
 }
 
@@ -163,9 +163,12 @@ class TheGateReadsWhatItClaims(unittest.TestCase):
             has_module_level_side_effects('download-and-benchmark.py'),
             'download-and-benchmark.py no longer runs at import — it can be measured now',
         )
-        text = (SCRIPTS / 'evaluate-openrca.py').read_text('utf-8')
-        self.assertIn('import subprocess', text)
-        self.assertIn('gdown', text)
+        launcher = (SCRIPTS / 'evaluate-openrca.py').read_text('utf-8')
+        self.assertIn('from openrca_eval import main', launcher)
+        self.assertNotIn('argparse', launcher)
+        self.assertNotIn('subprocess', launcher)
+        self.assertNotIn('gdown', launcher)
+        self.assertTrue((SCRIPTS / 'test_openrca_eval.py').exists())
 
 
 #: Measured modules whose tests are not NAMED for them: their contract is exercised by the test file

@@ -7707,7 +7707,7 @@ WWW 2025 RCAEval | ASE 2024 RCAEval v1 | FSE 2024 BARO`. Two of those are compar
 | comparator | what it is | population it publishes on | status here |
 | --- | --- | --- | --- |
 | **TORAI** (FSE'26) | multi-source RCA that removes the service call graph; source code posted at `10.6084/m9.figshare.31938495.v1` | RCAEval's nine cells; per-cell `Top@1` in `docs/rcatlas-crosswalk.md` (33.3 / 46.8 / 35.6 / 40.0 / 9.1 / 63.0 on the cells it prints) | **already in this table**, and its graph-free premise is the 2026 consensus §2c records |
-| **EventADL** (FSE'26, `arXiv:2605.00936`) | event-data ADL: event-semantic and event-frequency patterns, then an *intervention graph* for localisation; same group as RCAEval itself | **its own** two real-world event datasets and three cloud systems — **not** the nine cells: ≥ 90 % F1 on detection, 100 % `Top@3` on localisation | **new to this table.** Not a number we may place against ours: `Top@3` on a different population is not comparable with `Top@1` on ours, and the package ships it as a *runnable* baseline, which is the form in which it is worth reproducing later |
+| **EventADL** (FSE'26, `arXiv:2605.00936`) | event-data ADL: event-semantic and event-frequency patterns, then an *intervention graph* for localisation; same group as RCAEval itself | **its own** two real-world event datasets and three cloud systems — **not** the nine cells: ≥ 90 % F1 on detection, 100 % `Top@3` on localisation | **new to this table.** Not a number we may place against ours: `Top@3` on a different population is not comparable with `Top@1` on ours, and the package ships it inside `RCAEval 1.12.3` for event-corpus inputs only — it is not runnable on a nine-cell wide metrics frame (`AttributeError`), so the earlier "runnable on the nine cells" reading is withdrawn (see correction below and `docs/openrca-protocol.md` §6) |
 | **Active Intervention** (FSE'26, `10.1145/3808180`, vol. 3, 3931–3953) | active-intervention framework for **multi-root-cause** failures, motivated by cascading-alert floods | multi-root-cause populations | **new to this table**, and the most directly relevant external work on the population we are weakest on: RE2 is the multi-fault suite and its 92.22 % (249/270) is the cell with the largest absolute number of misses in the nine (§15.2: 21 of 39) |
 
 What the two additions change about the standing: **nothing about the nine cells**, and one thing about the
@@ -7716,3 +7716,51 @@ mapping — `EventADL` is the first comparator in this table whose *published* h
 rather than quote its paper. That is a dispatch, not a citation, and it is the honest form of the comparison.
 
 **Not claimed:** any reading of `EventADL` or the intervention framework on the nine cells. Neither was run here.
+
+**Correction (2026-12-14, iteration 470):** the sentence above that calls EventADL *"a runnable baseline"* on the
+cells this project scores is wrong. In `RCAEval 1.12.3`, `RCAEval/e2e/eventadl.py` expects `data["events"]` — a
+list of CloudTrail-style event dicts (`eventName`, `eventTime`, `errorCode`, AWS ARN resources) — and builds an
+actor→resource→anomaly MultiDiGraph; its packaged datasets are `eventadl-falcon/flask/live`. Called on a
+nine-cell-style wide metrics DataFrame it raises `AttributeError: 'str' object has no attribute 'get'`. There is
+no EventADL implementation for metric/trace time series to dispatch at ¥0, so the one-day baseline line is
+withdrawn rather than pending. Full evidence: `docs/openrca-protocol.md` §6.
+
+
+## §75 — Iteration 470: OpenRCA at its own protocol, the archive reproduced, and two record corrections (2026-12-14)
+
+**What was corrected.** The progress record had been naming **OpenRCA 2.0** as the unmeasured corpus and
+`openrca-evaluate.yml` as its never-run workflow. OpenRCA 2.0 is PAVE / OPS-Lite — 500 cases, already scored in
+§36–§39 (`73.0 %` Top@1 best config; Root EM `45.9 %`, AnySvc `80.0 %`, grounded `73.8 %`, molecule grounded
+`54.7 %`). The workflow belongs to **OpenRCA (ICLR'25)**: 335 queries scored as `(datetime, component, reason)`
+tuples. That corpus had a scorer which could not work and no predictions.
+
+**Seven defects, reproduced.** (1) the workflow's `workflow_run` names a workflow that exists only in the six
+sibling repos — zero runs ever; (2) all six sibling prediction workflows failed 10/10 at `actions/setup-node@v7`
+because `cache: pnpm` found no lockfile in the sibling repo (60 failures, 0 artifacts); (3) they invoke
+benchmark/run-openrca-agent.ts, which has never existed in this repository; (4) the wrapper passed one merged
+CSV against six `-q` flags while upstream requires matched lists and `nargs='+'` overwrote repeated `-q`;
+(5) upstream swallowed `ValueError` with `continue` and crashed on a relative `-r` path (`os.makedirs('')
+→ FileNotFoundError: ''`); (6) the leaderboard metrics were scraped from the last per-query report row; (7) the
+archive's stored `score` column uses an older unrounded evaluator and differs from current `evaluate.py` on 14 of
+335 rows.
+
+**What landed.** `scripts/openrca_eval.py` (761 lines, pure standard library) implements the official protocol,
+shard assembly and report/submission writers; `scripts/evaluate-openrca.py` is now a thin launcher; the four
+query files and four archive prediction CSVs are packaged as sha256-pinned fixtures; the workflow is repaired.
+Tests: 64 cases, **100.00 % statements / 100.00 % branches** over `openrca_eval.py` (315 statements, 90 branches).
+Conformance: our scorer matches the upstream evaluator (main/evaluate.py, blob `d6165a3c…`) on **335/335** per-query scores
+(canonical digest `52a55973…`).
+
+**The official archive baseline (agent predictions, 335 queries).** Strict **38/335 = 11.34 %**; partial
+**63.73/335 = 19.02 %**. Per difficulty: easy 149 / 25 / 29.5; middle 143 / 13 / 27.75; hard 43 / 0 / 6.48.
+Per file: Bank 136 (20 strict, 14.71 %), Market cloudbed-1 70 (3, 4.29 %), Market cloudbed-2 78 (3, 3.85 %),
+Telecom 51 (12, 23.53 %). By task: the full three-field tuple `task_7` reads **0/43 strict** (15.07 % partial),
+while reason-only `task_2` (13/57 = 22.81 %) beats component-only `task_3` (5/38 = 13.16 %). No cross-benchmark
+rank gap against our service-level 90.61 % may be read from these numbers.
+
+**EventADL withdrawn.** `RCAEval 1.12.3`'s EventADL is event-corpus only; on a nine-cell metrics frame it raises
+`AttributeError`. The "EventADL baseline on the nine cells, 1 day / ¥0" line is withdrawn.
+
+**Not claimed.** No OpenRCA ICLR'25 score for this engine; the six sibling prediction producers still have to be
+repaired and written to the `(row_id, prediction)` contract before a score exists. Full record:
+`docs/openrca-protocol.md`, ledger `benchmarks/baselines/openrca-archive.json`.

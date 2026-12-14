@@ -13186,3 +13186,40 @@ level, and **four short of the ungated 686**, which is the same four the replay 
 split is the law read off the engine: RE1 +2 (sharp breaks withheld), RE2 −5 (every win there sits at a 0.0072
 margin, so the gate can only withhold wins), RE3 −1. Recorded in the ledger as `everywhere-gated`: a reading, not a
 capability.
+
+
+## §420 — OpenRCA ICLR'25 gets a working evaluator; OpenRCA 2.0 was already measured; EventADL's nine-cell baseline is withdrawn
+
+`docs/openrca-protocol.md` is the owner. Two record errors are corrected here rather than left standing.
+
+1. **The corpus conflation.** Progress records 2026-12-14i/j/k called OpenRCA 2.0 "unmeasured" and named
+   `openrca-evaluate.yml` as its never-run workflow. OpenRCA 2.0 is PAVE / OPS-Lite (500 cases), already measured
+   in §36–§39 of `docs/sota-comparison.md` at 73.0 % Top@1 (73.8 % grounded, 54.7 % molecule grounded). The
+   workflow belongs to **OpenRCA ICLR'25** (335 queries, `(datetime, component, reason)` tuples, four query
+   files: Bank 136, Market cloudbed-1 70, Market cloudbed-2 78, Telecom 51), which had zero runs and a scorer
+   that could not work: the trigger named a workflow that exists only in the six sibling repositories; all six
+   sibling prediction workflows failed 10/10 at `setup-node` (60 failures, 0 artifacts) and invoke
+   `benchmark/run-openrca-agent.ts`, a path that never existed here; the evaluator passed one merged CSV against
+   six `-q` flags to an `nargs='+'` argument, upstream swallowed the resulting `ValueError`, and the wrapper
+   scraped metrics from the last per-query report row.
+2. **EventADL is not runnable on the nine cells.** `RCAEval 1.12.3` ships EventADL for CloudTrail-style events
+   (`data["events"]`, `errorCode`, ARN resources; datasets `eventadl-falcon/flask/live`). On a nine-cell wide
+   metrics frame it raises `AttributeError: 'str' object has no attribute 'get'`. The "1 day / ¥0 EventADL
+   baseline on the nine cells" roadmap line is withdrawn.
+
+**The measurement that landed.** `scripts/openrca_eval.py` implements the official protocol in pure standard
+library (100.00 % statements, 100.00 % branches; 64 tests), matching current `microsoft/OpenRCA`
+`main/evaluate.py` on **335/335** archive query scores (digest `52a55973…`). The archive baseline is strict
+**38/335 = 11.34 %**, partial **63.73/335 = 19.02 %**; `task_7` (full tuple) is **0/43 strict**, and reason-only
+`task_2` (22.81 %) beats component-only `task_3` (13.16 %). The archive's own stored `score` column is an older
+unrounded evaluator and drifts on 14/335 rows — counted by a fence rather than hidden.
+
+**The fence.** `scripts/fixtures/openrca/` (four query files + four archive prediction CSVs) is sha256-pinned in
+`benchmarks/baselines/openrca-archive.json`; `scripts/test_openrca_eval.py` refuses any fixture-byte change, any
+per-row score digest change, any drift-count change, and any input that would score a smaller population (missing
+or duplicate `row_id`, unknown shard directory, missing column, empty CSV). The launcher `evaluate-openrca.py`
+stays in the recorded omission list as a thin delegation, and `test_coverage_omissions.py` checks that the
+whole decision surface moved to the measured module.
+
+**Not closed.** No OpenRCA ICLR'25 number is claimed: the prediction producer (sibling workflow repair + runner
+emitting `(row_id, prediction)`) is the next step, and EventADL has no adapted time-series implementation here.

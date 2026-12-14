@@ -1,15 +1,39 @@
 name: OpenRCA Evaluation — MicroKinetic (TypeScript)
 
+# Scores the six OpenRCA ICLR'25 shard prediction artifacts (335 queries across Bank,
+# Market/cloudbed-1, Market/cloudbed-2 and Telecom) with `scripts/evaluate-openrca.py`,
+# which delegates to the measured protocol module `scripts/openrca_eval.py`.
+#
+# This is the OpenRCA ICLR'25 corpus, NOT OpenRCA 2.0: the latter is PAVE / OPS-Lite
+# (500 cases) and is already scored by the deterministic engine
+# (`docs/ops-lite-measurement.md`). Earlier revisions of this workflow's comments and
+# of the progress records conflated the two; `docs/openrca-protocol.md` §1 is the
+# correction.
+#
+# ## Why the old trigger was removed
+#
+# The workflow used to declare `workflow_run: workflows: [Prediction — MicroKinetic
+# TypeScript]`. That workflow exists only in the six sibling shard repositories
+# (`AgentiX-E/openrca-*`), never in this repository, and `workflow_run` matches only
+# workflows of the same repository — so the trigger could never fire, which is why
+# this workflow has zero runs since it was written. It is now dispatch-only.
+#
+# ## The prediction contract (what a shard artifact must carry)
+#
+# Each artifact is extracted under `predictions/<shard>/`. Every CSV found beneath
+# that directory must carry `row_id` (0-based query row within the system's query.csv;
+# `3` and `3.0` are both accepted) and `prediction`. The union of `row_id` values
+# across a system's shards must cover `0..N-1` exactly once: a missing row, a
+# duplicate or an unknown shard directory fails the run rather than scoring a smaller
+# population under the benchmark's name.
+#
+# The ground-truth query files are the four MIT-licensed `query.csv` files pinned by
+# sha256 in `benchmarks/baselines/openrca-archive.json` and packaged at
+# `scripts/fixtures/openrca/`; evaluation needs no Google Drive download and no
+# `git clone` of the upstream framework.
+
 on:
   workflow_dispatch:
-    inputs:
-      shards:
-        description: 'Comma-separated shard keys to evaluate (default: all 6)'
-        required: false
-        default: 'telecom-early,telecom-late,bank-early,bank-late,market-cb1,market-cb2'
-  workflow_run:
-    workflows: [Prediction — MicroKinetic TypeScript]
-    types: [completed]
 
 permissions:
   contents: read
@@ -21,20 +45,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      # ── Setup Python ──
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Install dependencies
-        run: pip install pandas gdown
-
-      # ── Create predictions directory ──
-      - name: Create predictions directory
-        run: mkdir -p predictions
-
-      # ── Download telecom-early predictions ──
+      # ── Download the six sibling-shard prediction artifacts ──
       - name: Download telecom-early predictions
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -45,7 +58,6 @@ jobs:
           path: predictions/telecom-early/
           search_artifacts: true
 
-      # ── Download telecom-late predictions ──
       - name: Download telecom-late predictions
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -56,7 +68,6 @@ jobs:
           path: predictions/telecom-late/
           search_artifacts: true
 
-      # ── Download bank-early predictions ──
       - name: Download bank-early predictions
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -67,7 +78,6 @@ jobs:
           path: predictions/bank-early/
           search_artifacts: true
 
-      # ── Download bank-late predictions ──
       - name: Download bank-late predictions
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -78,7 +88,6 @@ jobs:
           path: predictions/bank-late/
           search_artifacts: true
 
-      # ── Download market-cb1 predictions ──
       - name: Download market-cb1 predictions
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -89,7 +98,6 @@ jobs:
           path: predictions/market-cb1/
           search_artifacts: true
 
-      # ── Download market-cb2 predictions ──
       - name: Download market-cb2 predictions
         uses: dawidd6/action-download-artifact@v6
         with:
@@ -100,28 +108,21 @@ jobs:
           path: predictions/market-cb2/
           search_artifacts: true
 
-      # ── Verify downloaded artifacts ──
-      - name: Verify predictions
-        run: |
-          echo "=== Predictions directory structure ==="
-          find predictions/ -type f -name "*.csv" | sort
-          echo ""
-          total=$(find predictions/ -type f -name "*.csv" | wc -l)
-          echo "Total prediction CSV files: $total"
-          if [ "$total" -eq 0 ]; then
-            echo "[ERROR] No prediction CSVs downloaded!"
-            exit 1
-          fi
+      - name: List downloaded artifacts
+        run: find predictions/ -type f | sort
 
       # ── Evaluate ──
+      # Exit code 2 is an input-contract error (missing shard, incomplete row cover,
+      # missing column) and fails the job; there is no partial-population score.
       - name: Run OpenRCA evaluation
         run: |
-          python scripts/evaluate-openrca.py \
+          python3 scripts/evaluate-openrca.py \
             --project "MicroKinetic (TypeScript)" \
             --agent "MK-TS Agent (micro-kinetic graph engine)" \
             --repo "https://github.com/AgentiX-E/micro-kinetic-ts" \
             --predictions-dir ./predictions \
-            --output evaluation-report.csv
+            --output evaluation-report.csv \
+            --submission leaderboard-submission.json
 
       # ── Upload evaluation report ──
       - name: Upload evaluation report
@@ -145,5 +146,5 @@ jobs:
           if [ -f leaderboard-submission.json ]; then
             echo ""
             echo "=== Leaderboard Submission ==="
-            python -m json.tool leaderboard-submission.json
+            python3 -m json.tool leaderboard-submission.json
           fi
