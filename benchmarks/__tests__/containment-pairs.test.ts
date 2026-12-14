@@ -15,6 +15,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { FaultPropagationGraph, ServiceCallGraph } from '@agentix-e/micro-kinetic-core';
+import {
+  DEFAULT_CONTAINMENT_MARGIN,
+  DEFAULT_LICENSE_BY_EXCURSION,
+  DEFAULT_MIN_CALLEE_EXCURSION,
+  inspectContainmentOrder,
+} from '@agentix-e/micro-kinetic-tree';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -145,7 +151,10 @@ describe('containmentPairCensus', () => {
 
   it('carries the departures through, so an absolute-scale census decides in the unit it names', () => {
     // The `scale` field is a promise about the sweep that ran: a census that recorded `absolute` and then re-walked
-    // in band widths would name a unit it did not use, and the departures are what make the two arms two.
+    // in band widths would name a unit it did not use, and the departures are what make the two arms two. The pair
+    // below is one only the common unit qualifies — `b` is further out on its own band width scale but ADDED less
+    // delay — so `unmeasured` here would mean the departures never reached the sweep, and no other label could
+    // distinguish "the arm ran" from "the arm rejected it".
     const body = containmentPairCensus({
       graph: graphOf({
         containmentExcursions: new Map([
@@ -162,7 +171,36 @@ describe('containmentPairCensus', () => {
       screen: 'off',
     });
     expect(body.scale).toBe('absolute');
-    expect(body.pairs[0]?.decision).toBe('inverted');
+    expect(body.pairs[0]?.decision).not.toBe('unmeasured');
+    // `excursion-licensed` and not `inverted`, because this graph carries no failed-interface record and the shipped
+    // licence is what lets a measured callee win a pair the record was silent about — see the test below.
+    expect(body.pairs[0]?.decision).toBe('excursion-licensed');
+  });
+
+  it('supplies an ABSENT interface record rather than omitting it, which the label makes visible', () => {
+    // The pruner passes `graph.failedInterfaces ?? EMPTY`, so a graph with no record is a case where the record
+    // exists and this edge is not in it. The two walks are distinguishable on this corpus — the supplied-empty one
+    // falls through to the licence and names the pair `excursion-licensed`, the omitted one never asks the question
+    // and names it `inverted` — and a census that omitted the field would walk the ruled-out arm and report
+    // inversions the engine never made. That difference is the whole reason the fallback is written down.
+    const graph = graphOf({
+      containmentExcursions: new Map([
+        ['a', 0],
+        ['b', 2],
+      ]),
+    });
+    const body = containmentPairCensus({ graph, ranking: RANKING, scale: 'band', screen: 'off' });
+    expect(body.pairs[0]?.decision).toBe('excursion-licensed');
+    const withoutRecord = inspectContainmentOrder({
+      ranking: RANKING.map((service) => ({ service })),
+      edges: graph.callGraph.edges,
+      excursions: graph.containmentExcursions!,
+      comparisonScale: 'band',
+      margin: DEFAULT_CONTAINMENT_MARGIN,
+      minCalleeExcursion: DEFAULT_MIN_CALLEE_EXCURSION,
+      licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
+    });
+    expect(withoutRecord.verdicts[0]?.decision).toBe('inverted');
   });
 
   it('omits a side the profile could not price rather than writing a zero for it', () => {

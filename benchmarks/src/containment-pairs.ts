@@ -31,6 +31,23 @@
 
 import { appendFileSync, writeFileSync } from 'node:fs';
 
+/**
+ * The record the pruner passes when a graph carries none, so the census walks the same rule the engine walked.
+ *
+ * Empty is not the same input as absent: absent means the pass never asks whether the interface failed, and every
+ * measured pair it qualifies is `inverted`. Empty means the pass asks, finds no row for this edge, and — under the
+ * shipped {@link DEFAULT_LICENSE_BY_EXCURSION} — falls through to the excursion licence, naming the pair
+ * `excursion-licensed`. The two walks differ on the corpus, which is why the fallback is written down here rather
+ * than left to the field's own optionality.
+ *
+ * The licence the census passes is the engine DEFAULT rather than a run's, and that is a fact about this half of
+ * the corpus rather than a shortcut: `licenseByExcursion` has no golden-side dispatch field
+ * (`dispatch-surface-census.test.ts`, `rcaeval: null`), so every artifact this instrument annotates was produced
+ * under {@link DEFAULT_LICENSE_BY_EXCURSION}. A runner that gains the switch must thread it here in the same
+ * change, or the census would describe a walk its own run never took.
+ */
+const NO_FAILED_INTERFACES: ReadonlyMap<string, unknown> = new Map();
+
 import type { FaultPropagationGraph } from '../../packages/core/src/index.js';
 import {
   DEFAULT_CONTAINMENT_MARGIN,
@@ -130,7 +147,12 @@ export function containmentPairCensus(
     margin: DEFAULT_CONTAINMENT_MARGIN,
     minCalleeExcursion: DEFAULT_MIN_CALLEE_EXCURSION,
     licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
-    ...(graph.failedInterfaces === undefined ? {} : { failingEdges: graph.failedInterfaces }),
+    // The record is SUPPLIED even when it is empty, which is the difference between "the record exists and this
+    // edge is not in it" — a pair the record did not license, which the shipped licence then asks about — and
+    // "there is no record" (the ruled-out arm). The pruner passes the same `?? NO_FAILED_INTERFACES` fallback, so
+    // a census that omitted it would walk a different rule from the pass it is a census of, and would report
+    // `inverted` where the engine published `excursion-licensed`.
+    failingEdges: graph.failedInterfaces ?? NO_FAILED_INTERFACES,
     ...(screen === 'off' || graph.containmentOwnSurprises === undefined
       ? {}
       : { sourceScreen: screen, ownSurprises: graph.containmentOwnSurprises }),
