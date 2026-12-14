@@ -584,3 +584,80 @@ The F1 rule is unchanged and still unread: the counts that decide it (`carrier-c
 on the control) were zero for a reason that had nothing to do with the corpus. The re-dispatch carries the fix, and
 its prediction is falsifiable before it lands: the `band` arm must report **≥ 16** inversions, because sixteen heads
 moved and a sweep moves a head only by inverting the pair that holds it.
+
+## 14. The reading: F1 fires, and the screen refused one pair in 375 cases
+
+Dispatched 2026-12-14 on `3be755f0` (run `49185226808`, job `rcaeval-re1-source`, artifact
+`rcaeval-re1-source-ab`), the four arms carrying both the ARM reading and the pair census. The first census of the
+same arms read zero inversions for the reason §13.5 records; this one is taken over the list the pass was handed.
+
+### 14.1 The arms
+
+| arm | examined pairs | inversions | quiet-callee inversions | RE1 AC@1 |
+| --- | ---: | ---: | ---: | ---: |
+| `noband` | 0 (no band in 375 cases) | — | — | **92.0 %** (345/375) |
+| `band` | 432 | **85** | **1** | 90.1 % (338/375) |
+| `screen` | 432 | 84 | 0 | 90.1 % (338/375) |
+| `absolute` | 427 | 58 | 0 | 90.4 % (339/375) |
+
+The census's falsifiable prediction is met: the `band` arm reports **85** inversions where §13.6 required at least
+sixteen, and sixteen is exactly the number of heads it moved against `noband`.
+
+### 14.2 The decisions, and the one that matters
+
+| decision | `band` | `screen` | `absolute` |
+| --- | ---: | ---: | ---: |
+| `excursion-licensed` | 85 | 84 | 58 |
+| `carrier-callee` | — | **1** | — |
+| `not-larger` | 90 | 90 | 113 |
+| `callee-in-band` | 101 | 101 | 101 |
+| `unmeasured` | 156 | 156 | 155 |
+| `no-failed-interface` / `inverted` | 0 | 0 | 0 |
+
+Two facts are visible here that no arm-level number could give:
+
+- **The interface record never spoke.** Not one pair was licenced by a failed interface, and not one was refused by
+  its silence: on this corpus `failedInterfaces` is empty for every case, so the pass's `+15 / −0` interface
+  requirement has never been active on this half, and every inversion published here is `excursion-licensed`. The
+  FSE'26 result does not transfer to RCAEval, and this is what that looks like in an artifact.
+- **The carrier signature exists, and is almost never where the pair is.** Across 432 examined pairs the callee's own
+  channels were measured and quiet **6** times (1.4 %), measured and moving **426**, and unmeasured **0**. Of those
+  six, five were pairs the measurements had already refused (`unmeasured` or `not-larger`), where the screen is never
+  consulted; exactly **one** was a qualified inversion.
+
+### 14.3 F1 fires
+
+The pre-registration (§13.2) is explicit: **≤ 3 refusals** in the four arms closes the containment axis on RCAEval
+permanently. The arms recorded **one** — `re1ob_productcatalogservice_disk_1`, pair `checkoutservice → emailservice`,
+upper excursion 3.42 and callee 10.68, callee's own-channel surprise exactly `0` while the caller's was 0.211. That
+is the carrier signature in its textbook form, it is the only one in 375 cases, and refusing it changed no cell
+(338 → 338).
+
+The seven demotions that motivated the arm are the decisive part, and each one is recorded with its numbers:
+
+| case | pair the pass inverted | callee's own-channel surprise |
+| --- | --- | ---: |
+| `re1ob_checkoutservice_mem_4` | `checkoutservice → emailservice` | **0.241** |
+| `re1tt_ts-order-service_cpu_3` | `ts-order-service → ts-travel-service` | **0.144** |
+| `re1tt_ts-order-service_cpu_5` | `ts-order-service → ts-travel-service` | **0.144** |
+| `re1tt_ts-train-service_disk_2` | `ts-train-service → ts-route-service` | **0.016** |
+| `re1tt_ts-travel-service_disk_2` | `ts-travel-service → ts-route-service` | **0.048** |
+| `re1tt_ts-travel-service_disk_4` | `ts-travel-service → ts-route-service` | **0.048** |
+| `re1tt_ts-travel-service_disk_5` | `ts-travel-service → ts-route-service` | **0.048** |
+
+**Not one of them has a quiet callee.** Every callee in that table left its own fault-free band, so the reading the
+screen tests for — "the delay arrived here, it did not start here" — is not what is happening in these cases. The
+callee really did move, in both units and on its own channels, and the inversion is a wrong conclusion about the
+MAGNITUDE of a propagation, not a wrong conclusion about its source.
+
+### 14.4 The decision
+
+**The containment axis closes on RCAEval, permanently.** `sourceScreen` ships `off`, keeps no dispatch input, and
+`docs/closed-axes-register.md` §408 records the closure. What stays is the instrument: the census is a general
+measurement of the pass, it is what turned "338 against 338" into "one refusal, and the seven demotions have callees
+that moved", and it costs one `--containment-pairs` flag on any future arm.
+
+What the negative result also settles, and this is why it was worth a dispatch: the eleven demotions are **not** a
+source/carrier confusion, so no rule that asks "did the callee move on its own account" can remove them. The remaining
+readings on that population are about magnitude and about the topology the pair sits in — the directions §12 left
+open — and the corpus's own answer to both is a null so far.

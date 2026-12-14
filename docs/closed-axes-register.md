@@ -12712,3 +12712,42 @@ fallback, because a fallback to `ranking` would reintroduce the defect on exactl
 What this costs the axis: one dispatch, and nothing in the hypothesis. What it says about the axis's own literature:
 an instrument that reports a number without its population can be wrong in the direction that looks most like
 success — silence.
+
+## §408 — The containment axis on RCAEval is CLOSED: one refusal in 375 cases, and the demotions have callees that moved
+
+Reading of the arm pre-registered in §406/§407, dispatched 2026-12-14 on `3be755f0` (run `49185226808`). The four
+arms carried both the arm numbers and the pair census, the census over the list the pass was HANDED (§407.1).
+
+| arm | examined | inversions | quiet-callee inversions | RE1 AC@1 |
+| --- | ---: | ---: | ---: | ---: |
+| `noband` | 0 | — | — | 345 (92.0 %) |
+| `band` | 432 | 85 | 1 | 338 (90.1 %) |
+| `screen` | 432 | 84 | 0 | 338 (90.1 %) |
+| `absolute` | 427 | 58 | 0 | 339 (90.4 %) |
+
+**F1 fired.** The pre-registration's threshold was ≤ 3 `carrier-callee` pairs across the four arms; the arms recorded
+**1**, at `re1ob_productcatalogservice_disk_1` (`checkoutservice → emailservice`, callee excursion 10.68 against the
+caller's 3.42, callee own-channel surprise exactly `0`). It changed no cell.
+
+The seven demotions that motivated the arm are the decisive part: `re1ob_checkoutservice_mem_4` and the six
+`re1tt` cases (`ts-order-service_cpu_3/5`, `ts-train-service_disk_2`, `ts-travel-service_disk_2/4/5`) all have a
+callee whose own-channel surprise is **positive** — 0.241, 0.144, 0.144, 0.016, 0.048, 0.048, 0.048. Every callee
+left its own band. The source/carrier distinction therefore does not explain them, and no rule that asks "did the
+callee move on its own account" can refuse them.
+
+Two further facts the census records, and neither was visible from the arms:
+
+- **The interface record never spoke on this corpus**: 0 pairs licenced by a failed interface and 0 refused by its
+  silence, so every inversion published on this half is `excursion-licensed`. The pass's `+15 / −0` FSE'26 interface
+  result does not transfer here, and an artifact that reported `+15` as a general property would be wrong about the
+  golden half.
+- **The carrier signature exists but is not where the pairs are**: 6 of 432 examined pairs had a measured-and-quiet
+  callee; five of those the measurements had already refused, and the screen is not consulted on a refused pair.
+
+**Closed.** `sourceScreen` ships `off`, gains no dispatch input, and the axis is not reopened on this corpus. What
+stays is the instrument: `--containment-pairs` plus its reader, which is what turned "338 against 338" into a
+mechanism, and which any future arm on this pass should carry.
+
+**What is left on the population**: the eleven demotions are a wrong conclusion about a propagation's MAGNITUDE, not
+about its source. The open directions are the ones §12 named — the unit (measured: a coin flip) and the topology the
+pair sits in (unmeasured; this corpus carries no node attribute to test it with).
