@@ -12690,3 +12690,25 @@ recognised as one before it could be shipped.
 
 **Not claimed:** any reading of the arm. The four-table readout, including F1's ≤ 3 refusals, is owed and is what
 the census exists for.
+
+### 407.1 The first reading was zero, and zero was impossible
+
+The census's first dispatch (`49183431286`) reported **zero inversions on all four arms** — 347, 348 and 369 pairs
+examined — while the band arm read 338 against the no-band arm's 345. Sixteen cases changed their head between those
+two arms, so the pass inverted at least sixteen pairs: zero was not a small number, it was an impossible one.
+
+It was examining the answer. The census replayed the pass over `DiagnosedCaseRecord.ranking`, which is the pass's
+**output**, and a pass permutes the list it receives: an inverted pair sits in the correct order afterwards, and when
+the inversion reversed the direction of the call edge, `b → a` is not a call edge at all — so the pair is not
+examined, and 159 of 375 cases came back `no-edge-pair`. The instrument was blind to the event it was built to count
+and reported the blindness as a zero, which is the exact failure it was built to remove, one level up.
+
+`IRCAEngine.analyzeWithPassInput` is the fix, and it is the third statement of a rule this repository already had:
+**report the list, do not recompute it** (`docs/gate-replay.md` §9.6). `analyzeWithFusion` has returned `passInput`
+since the flow pass made the published head unreconstructible, and the FSE'26 half has read it since; the golden half
+went through the generic engine, which returns the answer alone. Absent is now a state — `no-order` — rather than a
+fallback, because a fallback to `ranking` would reintroduce the defect on exactly the runs nobody re-reads.
+
+What this costs the axis: one dispatch, and nothing in the hypothesis. What it says about the axis's own literature:
+an instrument that reports a number without its population can be wrong in the direction that looks most like
+success — silence.

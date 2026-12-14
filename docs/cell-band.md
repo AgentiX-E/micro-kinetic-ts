@@ -545,3 +545,42 @@ One number is printed that is **not** a defect count: `cases diverged`, the case
 inversions and the screened arm's refusals differ. A refusal leaves the pair in place, so the screened arm's next
 comparison is a different pair from the control's; equal totals would be a coincidence, and the divergence is the
 measure of how far the walk left the control's path.
+
+### 13.5 The first reading was zero, and zero was impossible
+
+The four-arm dispatch carrying `--containment-pairs` completed on 2026-12-14 (`49183431286`) and the census read:
+
+| arm | cases | no band | no edge pair | pairs | inversions | refusals |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `noband` | 375 | 375 | 0 | 0 | 0 | — |
+| `band` | 375 | 0 | 159 | 347 | **0** | 99 in-band, 92 not-larger, 156 unmeasured |
+| `screen` | 375 | 0 | 158 | 348 | **0** | the same, plus 1 `carrier-callee` |
+| `absolute` | 375 | 0 | 150 | 369 | **0** | 99 in-band, 115 not-larger, 155 unmeasured |
+
+Zero inversions on all four arms, on a corpus where the band arm reads 338 against the no-band arm's **345**. Zero is
+not a small number here — it is impossible. The pass moved **sixteen heads**, so it inverted at least sixteen pairs.
+
+The census was examining the wrong list. It replayed `inspectContainmentOrder` over
+`DiagnosedCaseRecord.ranking`, which is the pass's **output**: the pass permutes the list it receives, so an inverted
+pair sits in the correct order afterwards, and — when the inversion reversed the direction of the call edge — `b → a`
+is not a call edge at all, so the pair is not examined and not recorded. The 159 `no-edge-pair` cases are where that
+happened. **The instrument could not see the event it was built to count**, and it reported the blindness as a zero.
+
+The remedy is one this repository had already written down twice — *report the list, do not recompute it*.
+`analyzeWithFusion` has returned `passInput`, the order the relational passes were handed, since the flow pass made
+the published head unreconstructible; the FSE'26 runner has read it since. The golden half goes through the generic
+`IRCAEngine`, whose `analyze` returns the answer alone, so the list was never carried.
+`IRCAEngine.analyzeWithPassInput` is that reporting: optional, because an engine with no relational pass has nothing
+to report, and absent is a **state** (`no-order`) rather than a fallback — a fallback to `ranking` would reintroduce
+this defect on exactly the runs where nobody looks.
+
+## 13.6 What the zero changes about the arm
+
+Nothing about the hypothesis, and everything about the instrument. The four arm-level readings stand — 345 / 338 /
+338 / 339, and `absolute` is still +1 over `band` — because those are the runner's own numbers. What was missing was
+the examination underneath them, and the census that was supposed to supply it measured its own answer instead.
+
+The F1 rule is unchanged and still unread: the counts that decide it (`carrier-callee` pairs; quiet-callee inversions
+on the control) were zero for a reason that had nothing to do with the corpus. The re-dispatch carries the fix, and
+its prediction is falsifiable before it lands: the `band` arm must report **≥ 16** inversions, because sixteen heads
+moved and a sweep moves a head only by inverting the pair that holds it.
