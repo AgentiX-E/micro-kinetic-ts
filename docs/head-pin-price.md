@@ -167,6 +167,44 @@ default, and the next arm is a per-case jurisdiction keyed on an observable the 
 sign and size of the prior's swing against the candidate's distance from the head), which is a question this
 corpus can answer for the six cases and cannot answer for the other 729.
 
+## 6a. The readback: P3 holds, P1 and P2 each miss by a case or three, and the misses are the finding
+
+Arm `49235546561`, nine cells, `labelpriorjurisdiction=everywhere`, nothing else changed.
+
+| suite | baseline | arm | delta |
+| --- | ---: | ---: | ---: |
+| RE1 | 345/375 | **355/375** | +10 |
+| RE2 | 249/270 | **255/270** | +6 |
+| RE3 | 72/90 | **76/90** | +4 |
+| corpus | 666/735 | **686/735 = 93.33 %** | **+20 (+2.72 pp)** |
+
+**P3 holds, and it is the prediction that mattered.** No cell down, no family down:
+
+| cell | baseline → arm | | family | baseline → arm |
+| --- | --- | --- | --- | --- |
+| RE1:OnlineBoutique | 113 → **118** | | `loss` | 85 → **96** (+11) |
+| RE1:SockShop | 119 → **121** | | `delay` | 108 → **110** |
+| RE1:TrainTicket | 113 → **116** | | `f3` | 21 → **23** |
+| RE2:OnlineBoutique | 84 → 84 | | `f4` | 12 → **13** |
+| RE2:SockShop | 89 → 89 | | `cpu` / `disk` / `mem` | each +1 |
+| RE2:TrainTicket | 76 → **82** | | `f2` | +1 |
+| RE3:OnlineBoutique | 26 → 26 | | `f1` / `f5` / `socket` | 0 |
+| RE3:SockShop | 24 → **25** | | | |
+| RE3:TrainTicket | 22 → **25** | | | |
+
+That the eleven `loss` cases come back here is the point of the whole document: mechanism (c) was diagnosed on
+`loss`/`delay` and the repair returns **+13 of its +20** inside those two families, which are the two the census
+called defective.
+
+**P1 missed by one case and P2 by three, and the misses locate the replay's boundary.** The replay predicted
+RE1 356 / RE2 254 / RE3 79; the engine reads 355 / 255 / 76. The first two are within a case — the replay's own
+control already differs from the engine by one on each suite. **RE3 is the informative one: the replay said +8 and
+the engine says +4.** A replay reproduces the *arithmetic's* order; after the sort, relational passes permute a
+finished list using instruments no term scores, so a conversion the arithmetic predicts can be taken back by a pass.
+On RE3 that happened three times. The consequence is a rule this programme should now hold: **a band table is an
+upper bound on an arm's gain wherever the passes are active, and a lower bound nowhere** — which is exactly why the
+per-cell bar has to be measured at the engine and could not have been read off §410's total.
+
 ## 7. What this changes about the claim
 
 `finalScore`'s declaration said the gap between two candidates' `finalScore`s is "the engine's true ranking margin".

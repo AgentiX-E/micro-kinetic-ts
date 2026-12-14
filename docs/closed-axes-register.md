@@ -13121,3 +13121,14 @@ rule was written down; the held-out suite refuses it, so it stays recorded and u
 `<0.01`, where the base separation no longer discriminates (all six sit at 0.0074–0.0082). The observable still in
 hand is the *sign and size of the prior's swing against the promoted candidate's distance from the head*, which the
 dump carries and no arm has yet keyed on.
+
+**The engine's readback (arm `49235546561`, nine cells): 666 → 686/735 = 93.33 % (+20), and the per-cell bar
+holds.** RE1 345 → 355, RE2 249 → 255, RE3 72 → 76; every one of the nine cells is up or level (RE1:OB +5, SS +2,
+TT +3, RE2:TT +6, RE3:SS +1, TT +3, three level) and every fault family is up or level — **`loss` 85 → 96 (+11)**,
+`delay` +2, `f3` +2, five families +1, three level. The replay had predicted 356 / 254 / 79 against the engine's
+355 / 255 / 76: the first two differ by a case, and **RE3 by four, because a relational pass can take back a
+conversion the arithmetic predicts.** That is the methodological residue this entry records as a rule — *a band
+table is an upper bound on an arm's gain wherever the passes are active, and a lower bound nowhere* — and it is why
+the per-cell bar had to be measured at the engine rather than read off §410's total. The arm remains a
+**capability**, not a default, for the reason §410 gives: on FSE'26 the same word costs `Top@1` two cases and on
+Cloud-OpsBench eleven `CA@1`.
