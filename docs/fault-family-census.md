@@ -153,3 +153,31 @@ stronger:
 A published baseline that reports one number over the same corpus cannot show that split, which is why this census
 is also the correct instrument for comparing against one: a competitor's aggregate and this engine's aggregate can
 differ by 1 pp while the two engines disagree about which half of the corpus they are good at.
+
+## 7. The trade literature on `loss`, read as a check on this table
+
+The band result — `loss` at 70.8 %, and 26 of its 120 cases with the truth's own level below 2× — has an
+explanation outside the RCA literature, and it is worth stating because it predicts which half of the family is
+recoverable.
+
+**A small loss rate is invisible in a summary statistic and enormous in a tail.** The retransmission timer backs
+off exponentially, so one dropped segment costs a stall measured in round trips squared; a fraction of a percent
+of loss on a path with a healthy median produces a p99 floor whose height is the timeout, not the work — *"the
+tail of a latency distribution is where the losses live, because a loss is rare, and the requests that experience
+one are rare, and rare plus expensive is precisely the definition of the tail."* And a 0.1 % loss rate *"is
+invisible on a five-minute average graph, yet it can push the 99th-percentile latency of a busy API from tens of
+milliseconds to over a second."*
+
+That is this table's two halves, named from the other side:
+
+| observation here | the mechanism it corresponds to |
+| --- | --- |
+| `loss` cases whose truth's own level moved < 2× (26 of 120) | a loss rate too small to move a median; **silent drops** |
+| `loss` cases whose truth's `latency-90` moved 20–574× and which still lost | the tail moved, and a max-over-channels composition cannot say the tail *is* the fault |
+| the four `re2ob_checkoutservice_delay_*` cases (§11 of the ledger) | a delay's first victim is the caller's tail, not its body |
+
+The consequence for the next arm is a **split**, not a single repair: for the cases whose truth's own series is
+flat, the evidence exists only at the **peer** that measured the loss — the caller's error and retry counters —
+so the repair is a provenance rule about whose measurement may name the origin, and it belongs wherever that
+argument is made. For the cases whose truth's tail did move, the repair is the composition question §5(a) already
+opens. Re-weighting a level statistic reaches neither.
