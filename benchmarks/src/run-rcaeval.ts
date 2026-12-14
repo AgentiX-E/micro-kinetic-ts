@@ -204,7 +204,7 @@ import {
   formatRankingLadder,
   formatTermZeroes,
   formatWinnerDirection,
-  measureTruthLevelRise,
+  measureLevelRise,
   summarizeAbsenceLedger,
   summarizeLoss,
   summarizeTermZeroes,
@@ -1795,6 +1795,19 @@ async function main(): Promise<void> {
         const cell = `${suiteName}:${systemName}`;
         for (const c of stats.cases) {
           const ep = engineByCaseId.get(c.id);
+          // The two LEVEL rises, measured once each and carried with the channel that produced them. A rise is a
+          // maximum over the service's metrics, so the number alone does not say which quantity moved: `latency-90`
+          // and `error` are both ratios and neither is the other. Naming the argmax is what lets the ledger say
+          // whether a pair of rises is a like-for-like comparison, which §8 of `docs/pool-absence-ledger.md`
+          // needs before it can decide what the first pair's numbers meant.
+          const truthReading = measureLevelRise(
+            c.metrics.get(c.groundTruth.serviceId),
+            c.injectTime,
+          );
+          const explainerReading =
+            ep?.truthExplainer === undefined
+              ? undefined
+              : measureLevelRise(c.metrics.get(ep.truthExplainer.via), c.injectTime);
           // The direction of this case's answer, when there is an answer to direct: a correct case has no loss,
           // and a case that produced no prediction has nothing to place. Computed here because THIS is where the
           // graph is, and stored because the census is read after the run.
@@ -1830,28 +1843,25 @@ async function main(): Promise<void> {
             truthAnomalyAfter: ep?.truthAnomalyAfter,
             truthShare: ep?.truthShare,
             // The explainer's rise is measured HERE rather than in the engine because this is the only layer that
-            // holds both the case's series map and the census' own `measureTruthLevelRise`: the engine reports the
-            // charge, and the census is what turns a charge into a comparable magnitude. Same function, same cut,
-            // same minSamples as the truth's own rise two fields down, so the pair is one statistic twice.
+            // holds both the case's series map and the census' own `measureLevelRise`: the engine reports the
+            // charge, and the census is what turns a charge into a comparable magnitude. One reading each side,
+            // same function, same cut, same minSamples, and each carries the channel it was taken from — so the
+            // pair is one statistic twice, and the ledger can say whether it was the same statistic.
             truthExplainer:
               ep?.truthExplainer === undefined
                 ? undefined
                 : {
                     via: ep.truthExplainer.via,
                     contribution: ep.truthExplainer.contribution,
-                    levelRise: measureTruthLevelRise(
-                      c.metrics.get(ep.truthExplainer.via),
-                      c.injectTime,
-                    ),
+                    levelRise: explainerReading?.rise,
+                    levelRiseMetric: explainerReading?.metric,
                   },
             // …and whether the origin's own LEVEL moved, read from the series the engine was given rather than
             // from the score it produced. The score is an opinion about this question; on the RCABench archive
             // 61 misses carry a level rise of at least threefold and a score below 0.1, and no reading of the
             // score alone can tell those from a truth that genuinely stood still.
-            truthLevelRise: measureTruthLevelRise(
-              c.metrics.get(c.groundTruth.serviceId),
-              c.injectTime,
-            ),
+            truthLevelRise: truthReading?.rise,
+            truthLevelRiseMetric: truthReading?.metric,
             errored: ep?.errored,
             // The truth's own evidence, carried so a DEEP miss can be split by whether anything moved at the
             // origin. Read from the runner's record of the truth's own `RootCauseResult` rather than recomputed

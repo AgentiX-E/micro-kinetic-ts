@@ -150,3 +150,94 @@ grep -A40 'absence ledger' rcaeval-re2-results.txt
 
 The report block is printed beside the loss census, the winner-direction census and the term-zero census, in the
 same `--loss-census` block, so a single artifact carries all four and no run is needed to join them.
+
+## 7. The reading: P1, P2 and P4 hold, P3 does not
+
+Run `49201502375` (`scopes=golden`, the shipped configuration, three runners) is the first dispatch whose artifacts
+carry the after-column and the explainer's name. The nine cells read **666 / 735** — `345/375`, `249/270`, `72/90` —
+which is P4 exactly, and the same number the instrument-free anchor publishes: no cell moved, so the four fields
+are additive and nothing about the ranking changed.
+
+| prediction | verdict | what the artifact says |
+| --- | --- | --- |
+| **P1** — the class is `zeroed` on all six, `floored` empty | **holds** | `zeroed` 2 in RE1 and 4 in RE2; `partial` 0, `floored` 0, `explained` 0 on all nine cells. Not one absent truth in this population is the transform's floor, so §1's normalisation argument is intact where it was raised — and it is now a measurement rather than an argument. |
+| **P2** — the three `delay` cases are `zeroed`, share 1, explainer named | **holds** | `share 1.000` and `via emailservice` on all three. The operator's `min(a, e)` is capped at `a`, so `e ≥ a` is a full charge and the shipped `gate = 1` made it. |
+| **P3** — the explainer's rise is BELOW the truth's on the three `delay` cases | **refuted** | `47.83` against `21.04`, `22.50`, `22.97`. The explainer rose **2.2×** the truth, not less. |
+| **P4** — no cell moves | **holds** | `666/735`; every cell at its anchor value to the case. |
+
+The six, by name, exactly as the ledger printed them:
+
+| case | before | after | share | via | truth rise | explainer rise | weaker |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| `re2ob_checkoutservice_delay_1` | 1.852 | 0.000 | 1.000 | `emailservice` | 21.04 | 47.83 | no |
+| `re2ob_checkoutservice_delay_2` | 1.866 | 0.000 | 1.000 | `emailservice` | 22.50 | 47.83 | no |
+| `re2ob_checkoutservice_delay_3` | 1.842 | 0.000 | 1.000 | `emailservice` | 22.97 | 47.83 | no |
+| `re2ss_orders_delay_1` | 0.734 | 0.000 | 1.000 | `shippingservice` | 4.61 | 47.42 | no |
+| `re1ss_orders_loss_4` | 1.144 | 0.000 | 1.000 | `paymentservice` | 56.24 | 26.01 | **yes** |
+| `re1ss_orders_loss_5` | 1.640 | 0.000 | 1.000 | `shippingservice` | 92.56 | 17.57 | **yes** |
+
+**The refusal rule fires.** It was written in §3 before the artifact existed: "if the explainer rose by MORE than
+the truth in most of the `zeroed` cases, then the operator read the data correctly, §4 is refused, and the class
+closes with 'the charge is right about the wrong node' rather than with an arm." Four of six is most, and the four
+are the four `delay` injections — the population §4's mechanism was about. So:
+
+1. **No arm is dispatched.** The `TopoPrecedence: 'rise'` value §4 sketched has no population to buy on the
+   `delay` side, and its own bar — "the three `delay` cases back, no cell down, no fault type down" — can never be
+   met by a change that would *keep* a charge the rise test agrees with.
+2. **§4's mechanism is refused on its own terms.** The story was: the caller's egress delay inflates the latency its
+   callees are measured at, the callees' z-scores rise above the injected node's, and the operator mistakes the
+   symptom for the source. The first half is confirmed with a larger effect than the z-scores show (2.2× on the
+   rises against 1.2× on the anomalies); the second half is false, because at a ratio the caller is *still* the
+   smaller mover.
+3. **What the class is, instead:** the injections are point-labelled and the movement is relational. A delay at
+   `checkoutservice` is measured at every service that measures `checkoutservice`, and `emailservice`'s own series
+   rises 47.83× for a reason the label does not deny — the label names where the fault was injected, not which
+   series moved most. Recovering these three would need a *provenance* argument ("this rise is transit, not
+   service"), not a unit, and §2 of `docs/level-blind-census.md` is where that argument would have to live.
+
+The two `loss` cases are the interesting residue and §8 is about them: they are the only pair in the class where
+the rise test and the operator disagree in the direction §4 predicted, and they are `loss`, not `delay` — which is
+the opposite of the population §4 claimed.
+
+## 8. The hole this reading leaves, and the one field that closes it
+
+Both sides of the comparison in §7 are **maxima**: `max` over the truth's metrics, `max` over the explainer's. A
+maximum is not an aggregate — it names one channel and says nothing about the others — so a pair of maxima is a
+comparison of two ratios only if the argmax is the same on both sides. §7's table does not say which channel each
+column was read from, and three facts make that gap visible rather than theoretical:
+
+- **`47.83` appears three times, to the cent, on one service.** Three separate injections on the same caller
+  produce truth rises of `21.04`, `22.50` and `22.97` — the truth's windows differ, as they must — while the
+  explainer's reading is identical. A statistic that is constant across three windows and one that is not are
+  either reading different channels or reading one degenerate one.
+- **The comparison §4 needs is per-channel.** "The callee's latency rose less than the caller's" is a sentence
+  about `latency-90`; "the callee's `error` count rose more than the caller's `latency-90`" is not a refutation of
+  it, it is a category error that produces a number.
+- **The instrument already knows how to avoid this class of mistake.** Naming the operator's argmax is what turned
+  "the charge explains the truth" into "`emailservice` explains the truth"; the rise is the same kind of fold over
+  the same kind of set, and it went unnamed.
+
+So the correction is one field, on the same principle, and it is **inert by construction** like the four fields
+before it: `measureLevelRise` returns `{ rise, metric }`, `measureTruthLevelRise` becomes its `.rise`,
+`TruthExplainer` carries `levelRiseMetric`, `LossRecord` carries `truthLevelRiseMetric`, and the ledger prints each
+rise beside the channel that produced it and adds a `same` column — the zeroed cases whose two rises came from the
+**same** metric, which is the only subset that compares one quantity with itself. A tie resolves to the loader's
+order, so the name is reproducible.
+
+**Pre-registration, written before that artifact exists.** The dispatch is again a bare `scopes=golden`, and P4
+must read `666/735` again because nothing but a report field changed:
+
+- **Q1 — at least one of the four `delay` cases reads two DIFFERENT channels.** If none does, `same` = 4 and §7's
+  refutation stands exactly as written, with the like-for-like property now measured instead of assumed.
+- **Q2 — the two `loss` cases read the SAME channel on both sides.** They are the pair where the rise test and the
+  operator disagree, and if their two rises are one quantity compared with itself then a `loss`-only precedence
+  value is a real hypothesis with a population of two — worth **+0.27 pp**, below the corpus's standard error, and
+  therefore recorded as a hypothesis and *not* dispatched (the same bar §5 applies).
+- **Q3 — the `same` column is at most 2 on the whole corpus.** This follows from Q1 and Q2 together and is the one
+  prediction that can embarrass the instrument: a `same` above 2 means the channel argument is not what separates
+  the two populations, and §4 has to be re-read rather than closed.
+
+If Q1 holds and Q2 does not — different channels on the delay cases, different channels on the loss ones — then the
+class closes with §7's verdict and a stronger sentence than §7 can write today: the comparison was never
+like-for-like anywhere on this corpus, and the unit question was never measurable here at all. That is a negative
+result about a corpus, not about the operator, and it is worth stating in the one place that can state it.

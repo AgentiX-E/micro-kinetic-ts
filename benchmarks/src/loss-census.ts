@@ -176,6 +176,14 @@ export interface LossRecord {
    */
   readonly truthLevelRise?: number | undefined;
   /**
+   * The channel {@link truthLevelRise} was read from.
+   *
+   * Carried beside the number because the number is a maximum and a maximum names nothing: without it the ledger
+   * can only compare the truth's strongest channel against the explainer's strongest channel and call the result
+   * a comparison of two rises, which is how a pair of ratios of different quantities would pass for one.
+   */
+  readonly truthLevelRiseMetric?: string | undefined;
+  /**
    * Whether the engine threw before producing a ranking.
    *
    * Its own class rather than a kind of miss, because such a case has no candidate pool to be inside or
@@ -516,6 +524,15 @@ export interface TruthExplainer {
    * is between two measurements of one statistic rather than between a statistic and a score.
    */
   readonly levelRise?: number | undefined;
+  /**
+   * The channel {@link levelRise} was read from, when the artifact carries it.
+   *
+   * A maximum over a service's metrics is one channel's ratio rather than an aggregate, so a pair of rises is
+   * only a like-for-like comparison when both came from the SAME channel — `latency-90`'s twentyfold rise and
+   * `error`'s fortyfold one are not two readings of one quantity. Absent on artifacts that predate the field,
+   * and absent is not "different": an unnamed channel is a comparison the ledger declines to call.
+   */
+  readonly levelRiseMetric?: string | undefined;
 }
 
 /** The fewest samples a side of the injection boundary needs before its median is a median. */
@@ -564,9 +581,46 @@ export function measureTruthLevelRise(
   injectTimeMs: number,
   minSamples: number = DEFAULT_LEVEL_MIN_SAMPLES,
 ): number | undefined {
+  return measureLevelRise(series, injectTimeMs, minSamples)?.rise;
+}
+
+/** A level rise and the channel it came from. */
+export interface LevelRiseReading {
+  /** The largest post-over-pre median ratio over the service's metrics. */
+  readonly rise: number;
+  /**
+   * The metric that produced it.
+   *
+   * The maximum is not an aggregate: `10` is one channel's ratio and states nothing about the rest, so two of
+   * these compared without their names are two ratios of possibly different quantities. That is the objection
+   * `docs/pool-absence-ledger.md` §4 raises against comparing two z-scores, and a closure that takes a maximum
+   * over a per-service channel set can reintroduce it one level down. Naming the argmax is what makes the pair
+   * auditable; it is the same move the topological deduction's own `explainer` makes on `via`.
+   */
+  readonly metric: string;
+}
+
+/**
+ * Read a service's level rise and name the channel that carried it.
+ *
+ * One implementation behind both signatures: {@link measureTruthLevelRise} returns this reading's `rise` and
+ * nothing else, so a ledger comparing a rise with a rise cannot accidentally compare a rise with a different
+ * statistic. Ties resolve to the first series in the given order — the order the loader produced, which is stable
+ * across runs — so an artifact's own `metric` field is reproducible rather than "whichever channel happened to win".
+ *
+ * @param series - A service's metrics, as the engine received them.
+ * @param injectTimeMs - The case's injection anchor.
+ * @param minSamples - The fewest samples either side of the anchor needs.
+ * @returns The largest ratio with its channel name, or `undefined` when no channel qualified.
+ */
+export function measureLevelRise(
+  series: readonly TimeSeries[] | undefined,
+  injectTimeMs: number,
+  minSamples: number = DEFAULT_LEVEL_MIN_SAMPLES,
+): LevelRiseReading | undefined {
   if (series === undefined || series.length === 0) return undefined;
   if (!Number.isFinite(injectTimeMs)) return undefined;
-  let best: number | undefined;
+  let best: LevelRiseReading | undefined;
   for (const ts of series) {
     const pre: number[] = [];
     const post: number[] = [];
@@ -585,7 +639,7 @@ export function measureTruthLevelRise(
     if (!(before > 0)) continue;
     const rise = after / before;
     if (!Number.isFinite(rise)) continue;
-    if (best === undefined || rise > best) best = rise;
+    if (best === undefined || rise > best.rise) best = { rise, metric: ts.label };
   }
   return best;
 }
@@ -1476,6 +1530,7 @@ export type AbsenceRow = Pick<
   | 'truthShare'
   | 'truthExplainer'
   | 'truthLevelRise'
+  | 'truthLevelRiseMetric'
   | 'errored'
 >;
 
@@ -1514,6 +1569,15 @@ export interface AbsenceLedgerRow {
    * data correctly and the case is a label or geometry problem instead.
    */
   readonly weakerExplainer: number;
+  /**
+   * Of {@link zeroed}, the ones whose two rises came from the SAME metric.
+   *
+   * The population {@link weakerExplainer} would have to be counted on to be a test rather than an observation.
+   * A rise is a maximum over a service's channels, so two of them are one quantity compared with itself only when
+   * the argmax of both is the same channel; where the two maxima fall on different channels the comparison can be
+   * numerically correct and still be about two different quantities.
+   */
+  readonly likeForLike: number;
 }
 
 /** One absent truth, named, with the two rises that decide whose story it is. */
@@ -1536,8 +1600,20 @@ export interface AbsenceLedgerCase {
   readonly via?: string | undefined;
   /** The truth's own level rise. */
   readonly truthRise?: number | undefined;
+  /** The channel that rise was read from, when the artifact names it. */
+  readonly truthRiseMetric?: string | undefined;
   /** The explainer's level rise, on the same case and the same cut. */
   readonly viaRise?: number | undefined;
+  /** The channel the explainer's rise was read from, when the artifact names it. */
+  readonly viaRiseMetric?: string | undefined;
+  /**
+   * Whether the two rises are readings of the SAME channel.
+   *
+   * The condition under which the pair is one quantity compared with itself. `undefined` — not `false` — when
+   * either name is absent: an artifact that predates the field did not measure two different channels, it did not
+   * measure channels at all.
+   */
+  readonly likeForLike?: boolean | undefined;
   /**
    * Whether the explainer's rise is below the truth's.
    *
@@ -1578,6 +1654,7 @@ export function summarizeAbsenceLedger(records: readonly AbsenceRow[]): AbsenceL
       unmeasured: 0,
       errored: 0,
       weakerExplainer: 0,
+      likeForLike: 0,
     };
     let correct = 0;
     for (const m of members) {
@@ -1588,6 +1665,7 @@ export function summarizeAbsenceLedger(records: readonly AbsenceRow[]): AbsenceL
         case 'zeroed':
           counts.zeroed++;
           if (explainerWeaker(m) === true) counts.weakerExplainer++;
+          if (sameChannel(m) === true) counts.likeForLike++;
           break;
         case 'partial':
           counts.partial++;
@@ -1640,6 +1718,23 @@ export function explainerWeaker(record: {
 }
 
 /**
+ * Were the two rises read from the same channel?
+ *
+ * @param record - A census row.
+ * @returns `true`/`false` when both channels are named, `undefined` when either is not — the artifact did not
+ *   measure two different channels, it did not measure channels at all.
+ */
+export function sameChannel(record: {
+  readonly truthLevelRiseMetric?: string | undefined;
+  readonly truthExplainer?: TruthExplainer | undefined;
+}): boolean | undefined {
+  const truthMetric = record.truthLevelRiseMetric;
+  const viaMetric = record.truthExplainer?.levelRiseMetric;
+  if (truthMetric === undefined || viaMetric === undefined) return undefined;
+  return truthMetric === viaMetric;
+}
+
+/**
  * Every absent truth, named, with the two rises beside it.
  *
  * Ordered by cell then case id so two artifacts can be diffed line by line — the whole point of a named
@@ -1663,7 +1758,10 @@ export function absenceCases(records: readonly AbsenceRow[]): AbsenceLedgerCase[
       share: r.truthShare,
       via: r.truthExplainer?.via,
       truthRise: r.truthLevelRise,
+      truthRiseMetric: r.truthLevelRiseMetric,
       viaRise: r.truthExplainer?.levelRise,
+      viaRiseMetric: r.truthExplainer?.levelRiseMetric,
+      likeForLike: sameChannel(r),
       explainerWeaker: explainerWeaker(r),
     });
   }
@@ -1682,10 +1780,13 @@ export function formatAbsenceLedger(
     '  absence ledger — why a truth has no rank. `zeroed` and `partial` are MEASURED (the after-column),',
     '  `explained` is the INFERENCE kept for artifacts without it, `floored` is a positive after that the pool',
     '  filter still refused, `silent` is an origin that never moved. `weaker` counts the zeroed cases whose',
-    '  explainer rose by LESS than the truth — the pre-registered test in `docs/pool-absence-ledger.md` §4.',
+    '  explainer rose by LESS than the truth — the pre-registered test in `docs/pool-absence-ledger.md` §4 —',
+    '  and `same` counts the subset whose two rises came from the SAME metric, which is the only subset that',
+    '  compares one quantity with itself: a rise is a maximum over a service’s channels, and two maxima on',
+    '  different channels are two different quantities however close their numbers are.',
     `  ${'cell'.padEnd(22)} ${'misses'.padStart(7)} ${'zeroed'.padStart(7)} ${'partial'.padStart(8)} ` +
       `${'floored'.padStart(8)} ${'explain'.padStart(8)} ${'silent'.padStart(7)} ${'off-graph'.padStart(10)} ` +
-      `${'weaker'.padStart(7)}`,
+      `${'weaker'.padStart(7)} ${'same'.padStart(5)}`,
   ];
   const total = {
     misses: 0,
@@ -1698,13 +1799,14 @@ export function formatAbsenceLedger(
     unmeasured: 0,
     errored: 0,
     weakerExplainer: 0,
+    likeForLike: 0,
   };
   for (const r of rows) {
     lines.push(
       `  ${`${r.suite}:${r.system}`.padEnd(22)} ${String(r.misses).padStart(7)} ` +
         `${String(r.zeroed).padStart(7)} ${String(r.partial).padStart(8)} ${String(r.floored).padStart(8)} ` +
         `${String(r.explained).padStart(8)} ${String(r.silent).padStart(7)} ${String(r.notInGraph).padStart(10)} ` +
-        `${String(r.weakerExplainer).padStart(7)}`,
+        `${String(r.weakerExplainer).padStart(7)} ${String(r.likeForLike).padStart(5)}`,
     );
     total.misses += r.misses;
     total.zeroed += r.zeroed;
@@ -1716,12 +1818,14 @@ export function formatAbsenceLedger(
     total.unmeasured += r.unmeasured;
     total.errored += r.errored;
     total.weakerExplainer += r.weakerExplainer;
+    total.likeForLike += r.likeForLike;
   }
   lines.push(
     `  ${'ALL'.padEnd(22)} ${String(total.misses).padStart(7)} ${String(total.zeroed).padStart(7)} ` +
       `${String(total.partial).padStart(8)} ${String(total.floored).padStart(8)} ` +
       `${String(total.explained).padStart(8)} ${String(total.silent).padStart(7)} ` +
-      `${String(total.notInGraph).padStart(10)} ${String(total.weakerExplainer).padStart(7)}`,
+      `${String(total.notInGraph).padStart(10)} ${String(total.weakerExplainer).padStart(7)} ` +
+      `${String(total.likeForLike).padStart(5)}`,
   );
   if (total.unmeasured > 0 || total.errored > 0) {
     // Its own line rather than two more columns: both are populations the split cannot describe, and a reader who
@@ -1735,7 +1839,11 @@ export function formatAbsenceLedger(
     const rises =
       c.truthRise === undefined || c.viaRise === undefined
         ? 'rise unmeasured'
-        : `rise ${c.truthRise.toFixed(2)} vs via ${c.viaRise.toFixed(2)}` +
+        : `rise ${c.truthRise.toFixed(2)}[${c.truthRiseMetric ?? '-'}] vs via ` +
+          `${c.viaRise.toFixed(2)}[${c.viaRiseMetric ?? '-'}]` +
+          // The channel verdict sits beside the numbers it is about: a reader who sees only `weaker` would take a
+          // comparison of two different quantities for a comparison of one.
+          (c.likeForLike === undefined ? '' : c.likeForLike ? '  SAME' : '  DIFF') +
           (c.explainerWeaker === true ? '  WEAKER' : '');
     const numbers =
       `before ${fmt(c.before)} after ${fmt(c.after)} share ${fmt(c.share)}` +

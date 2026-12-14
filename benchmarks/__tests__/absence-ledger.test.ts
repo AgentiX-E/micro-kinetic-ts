@@ -128,6 +128,57 @@ describe('summarizeAbsenceLedger', () => {
     expect(rows[0]!.partial).toBe(1);
     expect(rows[0]!.weakerExplainer).toBe(1);
   });
+
+  it('counts the LIKE-FOR-LIKE population separately, because `max` over a channel set names no channel', () => {
+    // The pre-registered comparison is `max over the truth's metrics` against `max over the explainer's`, and a
+    // maximum is not a quantity: two ratios of ten and four are comparable only if they are ratios of the SAME
+    // channel. Until the channel is named the population cannot be split, so the count exists before the artifact
+    // that needs it — `weaker` says "the number was lower", `likeForLike` says "the numbers were about the same
+    // thing", and §4 needs both.
+    const rows = summarizeAbsenceLedger([
+      // Same channel on both sides: the comparison §4 wants.
+      record({
+        caseId: 'same',
+        truthAnomalyBefore: 1.85,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 56.24,
+        truthLevelRiseMetric: 'latency-90',
+        truthExplainer: {
+          via: 'paymentservice',
+          contribution: 2.2,
+          levelRise: 26.01,
+          levelRiseMetric: 'latency-90',
+        },
+      }),
+      // Different channels: the same arithmetic, but about two different quantities.
+      record({
+        caseId: 'different',
+        truthAnomalyBefore: 1.85,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 21.04,
+        truthLevelRiseMetric: 'latency-90',
+        truthExplainer: {
+          via: 'emailservice',
+          contribution: 2.2,
+          levelRise: 47.83,
+          levelRiseMetric: 'error',
+        },
+      }),
+      // One side unnamed: the artifact predates the field, and an unknown channel is not a matching one.
+      record({
+        caseId: 'unnamed',
+        truthAnomalyBefore: 1.85,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 9,
+        truthExplainer: { via: 'adservice', contribution: 1, levelRise: 2 },
+      }),
+    ]);
+    expect(rows[0]!.zeroed).toBe(3);
+    // Both the same-channel case and the different-channel one are numerically weaker here, and the count says
+    // so — but only one of them is a like-for-like reading, which is the distinction the column exists for.
+    expect(rows[0]!.weakerExplainer).toBe(2);
+    expect(rows[0]!.likeForLike).toBe(1);
+  });
 });
 
 describe('explainerWeaker', () => {
@@ -194,7 +245,54 @@ describe('absenceCases', () => {
       truthRise: 21.044303797468352,
       viaRise: 3.4,
       explainerWeaker: true,
+      truthRiseMetric: undefined,
+      viaRiseMetric: undefined,
+      likeForLike: undefined,
     });
+  });
+
+  it('says whether the two rises are about the same channel, and never guesses when one is unnamed', () => {
+    const [same, different, unnamed] = absenceCases([
+      record({
+        caseId: 're1ss_orders_loss_4',
+        truthAnomalyBefore: 1.144,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 56.24,
+        truthLevelRiseMetric: 'latency-90',
+        truthExplainer: {
+          via: 'paymentservice',
+          contribution: 1.1,
+          levelRise: 26.01,
+          levelRiseMetric: 'latency-90',
+        },
+      }),
+      record({
+        caseId: 're2ob_checkoutservice_delay_1',
+        truthAnomalyBefore: 1.852,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 21.04,
+        truthLevelRiseMetric: 'latency-90',
+        truthExplainer: {
+          via: 'emailservice',
+          contribution: 2.2,
+          levelRise: 47.83,
+          levelRiseMetric: 'error',
+        },
+      }),
+      record({
+        caseId: 'unnamed',
+        truthAnomalyBefore: 1,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 4,
+        truthExplainer: { via: 'adservice', contribution: 1, levelRise: 2 },
+      }),
+    ]);
+    expect(same!.likeForLike).toBe(true);
+    expect(different!.likeForLike).toBe(false);
+    // `undefined` rather than `false`: an artifact without the field cannot have measured two different channels.
+    expect(unnamed!.likeForLike).toBeUndefined();
+    expect(same!.truthRiseMetric).toBe('latency-90');
+    expect(different!.viaRiseMetric).toBe('error');
   });
 });
 
@@ -220,7 +318,9 @@ describe('formatAbsenceLedger', () => {
     expect(lines).toContain('zeroed');
     expect(lines).toContain('re2ob_checkoutservice_delay_1');
     expect(lines).toContain('via emailservice');
-    expect(lines).toContain('rise 21.04 vs via 3.10  WEAKER');
+    // A record without the channel fields prints `-` in both brackets and makes no channel claim: the marker is
+    // a reading of two names, and an artifact that carries neither did not read two different channels.
+    expect(lines).toContain('rise 21.04[-] vs via 3.10[-]  WEAKER');
     // …and a case the ledger cannot place says so rather than printing a comparison it did not make.
     expect(lines).toContain('rise unmeasured');
   });
@@ -232,5 +332,47 @@ describe('formatAbsenceLedger', () => {
     );
     expect(lines).toContain('before - after - share -');
     expect(lines).toContain('not in the split: 1 unmeasured');
+  });
+
+  it('prints each rise beside the channel it was read from, and marks a same-channel pair', () => {
+    const records = [
+      record({
+        caseId: 'same-channel',
+        truthAnomalyBefore: 1.144,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 56.24,
+        truthLevelRiseMetric: 'latency-90',
+        truthExplainer: {
+          via: 'paymentservice',
+          contribution: 1.1,
+          levelRise: 26.01,
+          levelRiseMetric: 'latency-90',
+        },
+      }),
+      record({
+        caseId: 'other-channel',
+        truthAnomalyBefore: 1.852,
+        truthAnomalyAfter: 0,
+        truthLevelRise: 21.04,
+        truthLevelRiseMetric: 'latency-90',
+        truthExplainer: {
+          via: 'emailservice',
+          contribution: 2.2,
+          levelRise: 47.83,
+          levelRiseMetric: 'error',
+        },
+      }),
+    ];
+    const lines = formatAbsenceLedger(summarizeAbsenceLedger(records), absenceCases(records)).join(
+      '\n',
+    );
+    // The name is inside the brackets beside the number it produced, so a reader never has to hold the two apart.
+    expect(lines).toContain('rise 56.24[latency-90] vs via 26.01[latency-90]  SAME  WEAKER');
+    expect(lines).toContain('rise 21.04[latency-90] vs via 47.83[error]  DIFF');
+    // The column is the aggregate of that marker, and it is the only column that says whether §4's comparison
+    // was ever made on this artifact: two zeroed cases, one weaker, and ONE of them like-for-like.
+    const all = lines.split('\n').find((l) => l.startsWith('  ALL'))!;
+    expect(lines.split('\n').find((l) => l.startsWith('  cell'))).toContain('same');
+    expect(all.trimEnd().endsWith('1     1')).toBe(true);
   });
 });

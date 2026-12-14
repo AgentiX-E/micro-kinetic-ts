@@ -12882,3 +12882,47 @@ Two cautions, both recorded rather than smoothed:
 **What would move any of these into §2e:** resolving an artefact token for it — a repository, an `arXiv` id, a
 Zenodo record — at which point it needs one row in each of the three inventories and a population statement. Until
 then they are references, not comparators, and the register says which is which.
+
+## §413 — The absent-truth class is read, and the unit hypothesis is refused by its own pre-registered test
+
+The ledger §411 built was read on dispatch `49201502375` (`scopes=golden`, shipped configuration, three runners),
+the first artifacts to carry `truthAnomalyAfter`, `truthShare` and `truthExplainer`. `docs/pool-absence-ledger.md`
+§7–§8 are the reading; this entry is the axis verdict.
+
+**P1, P2 and P4 hold, and P3 does not.** The nine cells read **666/735** — `345/375`, `249/270`, `72/90` — so the
+four fields are additive to the case (P4). All six absent truths with a positive pre-deduction anomaly are
+`zeroed`, with `partial`, `floored` and `explained` empty on every cell (P1): the normalisation argument that
+motivated the instrument is intact on this population, and the class is a measured charge rather than a transform
+floor. The three `delay` cases are charged in full at `share 1.000` with `emailservice` named as the explainer (P2).
+And the explainer's level rise is **47.83** against the truth's `21.04` / `22.50` / `22.97` — 2.2× the truth, not
+less (P3 refuted). The fourth non-weaker case is `re2ss_orders_delay_1` (`47.42` against `4.61`). Only
+`re1ss_orders_loss_4` (`56.24` vs `26.01`) and `_5` (`92.56` vs `17.57`) are weaker, and they are **`loss`**, the
+opposite of the population §4 of the ledger claimed.
+
+**The refusal rule, written before the artifact existed, fires.** Four of six rose more, so §4's mechanism — "the
+callee's z-score is inflated by the caller's own delay and the operator mistakes the symptom for the source" — is
+refused on its own terms: the first half is confirmed at a *larger* effect than the z-scores show, and the second
+half is false, because at a ratio the caller is still the smaller mover. No arm is dispatched. `TopoPrecedence:
+'rise'` has no `delay` population to buy, its own bar (the three `delay` cases back, no cell down) can never be met
+by a rule that agrees with those charges, and the two `loss` cases are worth +0.27 pp — below the corpus's standard
+error, recorded as a hypothesis rather than dispatched, the same bar §5 applies. **This is the axis closing with a
+measurement instead of an argument, which is what the instrument was built for.**
+
+**What the refutation could not establish, and the one field that fixes it.** Both sides of the comparison are
+`maxima` over a service's channels, and a maximum names one channel and says nothing about the others — so the pair
+is one quantity compared with itself only if the argmax is the same on both sides, which the artifact did not
+record. Three facts make the gap concrete: `47.83` is identical to the cent across three windows whose truth rises
+are not (`21.04` / `22.50` / `22.97`); "the callee's latency rose less than the caller's" is a sentence about
+`latency-90`, while "the callee's `error` rose more than the caller's `latency-90`" is a category error that still
+produces a number; and the instrument already knows the fix, because naming the operator's argmax is what turned
+"the charge explains the truth" into "`emailservice` explains the truth".
+
+So `measureLevelRise` now returns `{ rise, metric }`, `measureTruthLevelRise` is its `.rise`, `TruthExplainer`
+carries `levelRiseMetric`, `LossRecord` carries `truthLevelRiseMetric`, and the ledger prints each rise beside its
+channel and adds a `same` column — the zeroed cases whose two rises came from the same metric, the only subset that
+compares one quantity with itself. A tie resolves to the loader's order, so the name is reproducible. **It is inert
+by construction**, so the next `scopes=golden` dispatch is its own control and must read `666/735` again. The
+pre-registration is `Q1`–`Q3` in the ledger's §8: at least one `delay` case reads two different channels; the two
+`loss` cases read the same one; and `same ≤ 2` on the whole corpus. `Q3` is the prediction that can embarrass the
+instrument, and it is stated because a `same` above 2 would mean the channel is not what separates the two
+populations and §4 has to be re-read rather than closed.

@@ -23,6 +23,7 @@ import {
   formatRankingLadder,
   formatTermZeroes,
   LADDER_SCORE_DECIMALS,
+  measureLevelRise,
   measureTruthLevelRise,
   splitCell,
   summarizeLoss,
@@ -1031,6 +1032,57 @@ describe('measureTruthLevelRise — the INPUT, not the engine’s opinion of it'
     expect(measureTruthLevelRise(undefined, 0)).toBeUndefined();
     expect(measureTruthLevelRise([], 0)).toBeUndefined();
     expect(measureTruthLevelRise([series('cpu', [1, 2, 3])], Number.NaN)).toBeUndefined();
+  });
+});
+
+describe('measureLevelRise — the ratio and the channel it came from', () => {
+  it('names the metric that carried the maximum, because the maximum alone cannot be audited', () => {
+    // `max` over a service's channels answers "did anything move", and the NUMBER it returns is one channel's,
+    // not an aggregate: 10 here is `mem`'s ratio and nothing on `cpu`. A pair of rises compared without their
+    // names is therefore a comparison of two maxima over two different channel sets, which is silent about
+    // whether the two readings describe the same quantity — the defect `docs/pool-absence-ledger.md` §4 raises
+    // one level up, and naming the argmax is what closes it here.
+    const reading = measureLevelRise(
+      [series('cpu', [1, 1, 1, 1, 1, 1, 1, 1]), series('mem', [1, 1, 1, 1, 10, 10, 10, 10])],
+      4000,
+    );
+    expect(reading).toEqual({ rise: 10, metric: 'mem' });
+  });
+
+  it('breaks a tie by the order the series were given, so two runs name the same channel', () => {
+    // Identical ratios are common: `latency-50` and `latency-90` are monotone transforms of one another and a
+    // multiplicative delay lifts both by the same factor. A tie broken by iteration order is stable across runs
+    // because the map it came from is; one broken by "whichever" would make the artifact's own name field
+    // differ between two runs that measured the same thing.
+    const tied = measureLevelRise(
+      [series('latency-50', [1, 1, 1, 4, 4, 4]), series('latency-90', [1, 1, 1, 4, 4, 4])],
+      3000,
+    );
+    expect(tied).toEqual({ rise: 4, metric: 'latency-50' });
+  });
+
+  it('keeps a later, LARGER channel over an earlier one — the tie rule is not "first wins"', () => {
+    const reading = measureLevelRise(
+      [series('cpu', [1, 1, 1, 2, 2, 2]), series('mem', [1, 1, 1, 7, 7, 7])],
+      3000,
+    );
+    expect(reading).toEqual({ rise: 7, metric: 'mem' });
+  });
+
+  it('reports the same number the number-only reading reports, so the two cannot disagree', () => {
+    // One implementation, two signatures. If these ever diverge the ledger's `weaker` column would be a
+    // comparison between a statistic and a different statistic.
+    const metrics = [
+      series('cpu', [1, 1, 1, 3, 3, 3]),
+      series('mem', [1, 1, 1, 9, 9, 9]),
+      series('queue-size', [0, 0, 0, 5, 5, 5]),
+    ];
+    expect(measureLevelRise(metrics, 3000)?.rise).toBe(measureTruthLevelRise(metrics, 3000));
+  });
+
+  it('returns undefined where no channel had enough samples, never a named zero', () => {
+    expect(measureLevelRise([series('cpu', [1, 1, 9, 9])], 2000)).toBeUndefined();
+    expect(measureLevelRise(undefined, 0)).toBeUndefined();
   });
 });
 
