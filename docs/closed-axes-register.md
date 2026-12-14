@@ -12704,7 +12704,7 @@ examined, and 159 of 375 cases came back `no-edge-pair`. The instrument was blin
 and reported the blindness as a zero, which is the exact failure it was built to remove, one level up.
 
 `IRCAEngine.analyzeWithPassInput` is the fix, and it is the third statement of a rule this repository already had:
-**report the list, do not recompute it** (`docs/gate-replay.md` §9.6). `analyzeWithFusion` has returned `passInput`
+**report the list, do not recompute it** (`docs-repository:gate-replay.md` §9.6). `analyzeWithFusion` has returned `passInput`
 since the flow pass made the published head unreconstructible, and the FSE'26 half has read it since; the golden half
 went through the generic engine, which returns the answer alone. Absent is now a state — `no-order` — rather than a
 fallback, because a fallback to `ranking` would reintroduce the defect on exactly the runs nobody re-reads.
