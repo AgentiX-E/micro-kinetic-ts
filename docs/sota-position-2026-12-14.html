@@ -73,6 +73,11 @@
         fill: var(--ink);
         font-size: 11px;
       }
+      .inbar {
+        font-size: 10.5px;
+        fill: #0d1117;
+        text-anchor: end;
+      }
       .note {
         fill: var(--muted);
         font-size: 10px;
@@ -136,7 +141,8 @@
           <span><span class="swatch" style="background: var(--other)"></span>published comparator</span>
         </div>
         <svg viewBox="0 0 520 300" role="img" aria-label="accuracy by leaderboard">
-          <!-- axis -->
+          <!-- axis: 3.4 px per percentage point (150 px = 0 %, 490 px = 100 %); a bar shorter than 200 px
+               carries its value after its end, a longer one carries it inside right-aligned in dark ink -->
           <line class="rule" x1="150" y1="20" x2="150" y2="272" />
           <line class="rule" x1="150" y1="272" x2="500" y2="272" />
           <text class="tick" x="150" y="288">0 %</text>
@@ -144,35 +150,37 @@
           <text class="tick" x="490" y="288">100 %</text>
           <line class="rule" x1="325" y1="20" x2="325" y2="272" />
 
-          <!-- RCABench -->
+          <!-- RCABench: 90.0 -> 306, 93.3 -> 317, 79.6 -> 271 -->
           <text class="label" x="0" y="40">RCABench · Acc@1</text>
-          <rect x="150" y="28" width="226" height="9" fill="var(--other)" />
-          <text class="note" x="382" y="36">Sonnet·ThinkDepth.ai 90.0</text>
-          <rect x="150" y="42" width="230" height="9" fill="var(--us)" />
-          <text class="note" x="386" y="50" fill="var(--us)">this project 93.3</text>
-          <rect x="150" y="56" width="159" height="9" fill="var(--other)" opacity=".55" />
-          <text class="note" x="315" y="64">Qwen·ClaudeCode 79.6</text>
+          <rect x="150" y="28" width="306" height="9" fill="var(--other)" />
+          <text class="inbar" x="450" y="36">Sonnet·ThinkDepth.ai 90.0</text>
+          <rect x="150" y="42" width="317" height="9" fill="var(--us)" />
+          <text class="inbar" x="461" y="50">this project 93.3</text>
+          <rect x="150" y="56" width="271" height="9" fill="var(--other)" opacity=".55" />
+          <text class="inbar" x="415" y="64">Qwen·ClaudeCode 79.6</text>
 
-          <!-- RCAEval -->
+          <!-- RCAEval: 63.0 -> 214, 74.67 -> 254, 90.6 -> 308 -->
           <text class="label" x="0" y="104">RCAEval · nine cells</text>
-          <rect x="150" y="92" width="112" height="9" fill="var(--other)" />
-          <text class="note" x="268" y="100">TORAI 33.3–63.0 (best cell 63.0)</text>
-          <rect x="150" y="106" width="385" height="9" fill="var(--us)" />
-          <text class="note" x="150" y="130" fill="var(--us)">this project 90.6 (666/735)</text>
+          <rect x="150" y="92" width="214" height="9" fill="var(--other)" />
+          <text class="inbar" x="358" y="100">TORAI best cell 63.0</text>
+          <rect x="150" y="106" width="254" height="9" fill="var(--other)" opacity=".75" />
+          <text class="inbar" x="398" y="114">Prior Guided Graph Fusion 74.67</text>
+          <rect x="150" y="120" width="308" height="9" fill="var(--us)" />
+          <text class="note" x="150" y="142" fill="var(--us)">this project 90.6 (666/735) · RE1's 375: 92.0</text>
 
-          <!-- OpenRCA -->
-          <text class="label" x="0" y="168">OpenRCA 2.0 · exact set</text>
-          <rect x="150" y="156" width="61" height="9" fill="var(--other)" />
-          <text class="note" x="217" y="164">11 frontier LLMs, mean 20.7</text>
-          <rect x="150" y="170" width="70" height="9" fill="var(--other)" opacity=".55" />
-          <text class="note" x="226" y="178">≥1 correct service 76.0</text>
-          <text class="note" x="150" y="192" fill="var(--gold)">not scored by this project</text>
+          <!-- OpenRCA: 20.7 -> 70, 76.0 -> 258 -->
+          <text class="label" x="0" y="180">OpenRCA 2.0 · exact set</text>
+          <rect x="150" y="168" width="70" height="9" fill="var(--other)" />
+          <text class="note" x="226" y="176">11 frontier LLMs, mean 20.7</text>
+          <rect x="150" y="182" width="258" height="9" fill="var(--other)" opacity=".55" />
+          <text class="inbar" x="402" y="190">≥1 correct service 76.0</text>
+          <text class="note" x="150" y="204" fill="var(--gold)">not scored by this project</text>
 
-          <!-- ORCA -->
-          <text class="label" x="0" y="232">ORCA · hard RCA, avg@3</text>
-          <rect x="150" y="220" width="112" height="9" fill="var(--other)" />
-          <text class="note" x="268" y="228">GPT-6 Astra 50.2 (live incidents)</text>
-          <text class="note" x="150" y="250" fill="var(--gold)">not scored by this project</text>
+          <!-- ORCA: 50.2 -> 171 -->
+          <text class="label" x="0" y="244">ORCA · hard RCA, avg@3</text>
+          <rect x="150" y="232" width="171" height="9" fill="var(--other)" />
+          <text class="note" x="327" y="240">GPT-6 Astra 50.2 (live)</text>
+          <text class="note" x="150" y="262" fill="var(--gold)">not scored by this project</text>
         </svg>
       </figure>
 
@@ -255,6 +263,14 @@
           <td>735 injected cases, 3 systems</td>
           <td><b>90.6 %</b> (666/735)</td>
           <td>TORAI 33.3–63.0 · BARO/PRISM class 15–50</td>
+          <td>no</td>
+          <td>¥0</td>
+        </tr>
+        <tr>
+          <td>RCAEval, RE1's 375 cases only</td>
+          <td>125 × OnlineBoutique / SockShop / TrainTicket</td>
+          <td><b>92.0 %</b> (345/375)</td>
+          <td>Prior Guided Graph Fusion (IEEE'26) 74.67 on the same 375</td>
           <td>no</td>
           <td>¥0</td>
         </tr>
