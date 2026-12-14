@@ -120,6 +120,34 @@ loses five of the eight fixes on RE3. Five values of `k` were read on the same 6
 down, which is what makes this a fitted boundary rather than a rule; the out-of-sample half is the half that
 decides, and it refuses. The rule stays recorded and unshipped.
 
+## 5a. The two direction terms, priced before either was dispatched
+
+Mechanism (c)'s other candidate was the engine's own direction evidence: the collision source at `t₀` and the
+propagation that follows it. Both terms exist, both carry a per-candidate slope in the dump, and both ship at
+weight 0 — so both can be priced at CNY 0 on the artifact in hand. Neither survives.
+
+| arm (over RE1+RE2's 645 cases, shipped `tail`) | total | delta | fixed | broken |
+| --- | ---: | ---: | ---: | ---: |
+| control | 593 | — | — | — |
+| `topo = 0.05 / 0.1 / 0.3` | 587 / 586 / 574 | −6 / −7 / −19 | 0 / 1 / 2 | 6 / 8 / 21 |
+| `temporal = 0.02` | 594 | **+1** | 6 | 5 |
+| `temporal = 0.05` | 590 | **−3** | 5 | 8 |
+
+**Why the topological source cannot break a tie, in one number:** on TrainTicket the term reads **1.0 on most of a
+63-node graph** — the truth and the winner share the same slope in all six of the `<0.01` band's broken cases
+(0.231 / 0.171 / 0.161 / 0.016 / 0.048 / 0.048). A saturated indicator is a membership, not a measurement, and
+membership cannot order a set in which most members are true. This is the boundary of applying the collision
+model as a **flag**: Deng Yu's source is a *time*, and the quantity that carries it is the lead `t₀`, which is the
+`temporal` term — whose per-candidate slopes *do* differ (truth 1.0 against winner −1.0 in three of the nine cases
+the prior fixes).
+
+**And the lead is worth +1.** At `temporal = 0.02` the swing that flips those three cases is cancelled by five it
+breaks in the same band, and at `0.05` the middle band starts breaking too. So the honest reading is not "the
+direction term was mis-weighted" — it is that **on this corpus the lead is present, separable and too small to
+outweigh the anomaly gap**, which is a statement about the corpus's injection protocol (all three faults of a
+service are injected at one instant, so a lead exists only between a service and its callers, and the anomaly
+already encodes it).
+
 ## 6. Pre-registration: the confirmation arm
 
 Dispatched before the readback existed as a number from the engine. Its job is P3, not P1 — the total is known.
