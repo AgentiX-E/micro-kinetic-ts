@@ -763,7 +763,9 @@ describe('BenchmarkRunner', () => {
           deduction: {
             gate: 1,
             share: new Map([[truth, 1]]),
-            after: new Map([...base.callGraph.nodes.keys()].map((id) => [id, id === truth ? 0 : 1])),
+            after: new Map(
+              [...base.callGraph.nodes.keys()].map((id) => [id, id === truth ? 0 : 1]),
+            ),
             explainer: new Map([[truth, { via: others[0]!, contribution: 2.2 }]]),
           },
         }),
@@ -772,7 +774,7 @@ describe('BenchmarkRunner', () => {
       const container = new Container();
       container.register(DI_TOKENS.RCA_ENGINE, () => engine);
       const seen: (readonly string[] | undefined)[] = [];
-      const deductions: (unknown)[] = [];
+      const deductions: unknown[] = [];
       const result = await new BenchmarkRunner(container).runSuite(
         { name: 'deduction-ledger', cases: [base], totalCases: 1 },
         (record) => {

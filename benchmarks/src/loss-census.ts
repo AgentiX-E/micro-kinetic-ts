@@ -30,8 +30,8 @@
 
 import type { ServiceCallGraph, TimeSeries } from '@agentix-e/micro-kinetic-core';
 
-import { rollupSuiteAccuracy } from '../../packages/kinetic/src/benchmarks/runners/suite-accuracy.js';
 import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { rollupSuiteAccuracy } from '../../packages/kinetic/src/benchmarks/runners/suite-accuracy.js';
 
 import type { AnchorCensus } from './anchor-census.js';
 import type { LatencyRouteEntry } from './directional-evidence.js';
@@ -1456,6 +1456,29 @@ export function formatWinnerDirection(rows: readonly WinnerDirectionRow[]): stri
   return lines;
 }
 
+/**
+ * The fields the absence ledger reads, and nothing else.
+ *
+ * Narrower than {@link LossRecord} on purpose: a ledger that demanded the whole row would make every caller — and
+ * every fixture — fabricate twenty fields it never looks at, and a fixture that fabricates them can disagree with
+ * the artifact it claims to model. The type states the dependency instead of inheriting one.
+ */
+export type AbsenceRow = Pick<
+  LossRecord,
+  | 'caseId'
+  | 'cell'
+  | 'truth'
+  | 'correct'
+  | 'truthInGraph'
+  | 'truthRank'
+  | 'truthAnomalyBefore'
+  | 'truthAnomalyAfter'
+  | 'truthShare'
+  | 'truthExplainer'
+  | 'truthLevelRise'
+  | 'errored'
+>;
+
 /** One cell's absent truths, split by what the DEDUCTION is measured to have done. */
 export interface AbsenceLedgerRow {
   /** Suite name, as the case id declared it. */
@@ -1534,8 +1557,8 @@ export interface AbsenceLedgerCase {
  * @param records - The census rows, one per case.
  * @returns One row per cell, ordered by suite then system.
  */
-export function summarizeAbsenceLedger(records: readonly LossRecord[]): AbsenceLedgerRow[] {
-  const groups = new Map<string, LossRecord[]>();
+export function summarizeAbsenceLedger(records: readonly AbsenceRow[]): AbsenceLedgerRow[] {
+  const groups = new Map<string, AbsenceRow[]>();
   for (const r of records) {
     const at = groups.get(r.cell);
     if (at === undefined) groups.set(r.cell, [r]);
@@ -1625,7 +1648,7 @@ export function explainerWeaker(record: {
  * @param records - The census rows, one per case.
  * @returns One entry per absent truth, in a stable order.
  */
-export function absenceCases(records: readonly LossRecord[]): AbsenceLedgerCase[] {
+export function absenceCases(records: readonly AbsenceRow[]): AbsenceLedgerCase[] {
   const out: AbsenceLedgerCase[] = [];
   for (const r of records) {
     const absence = classifyTruthAbsence(r);

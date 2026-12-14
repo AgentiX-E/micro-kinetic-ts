@@ -121,7 +121,9 @@ describe('classifyTruthAbsence: the after-column turns the inference into a read
   });
 
   it('keeps `explained` for the artifact that has no after-column, and never guesses between the three', () => {
-    expect(classifyTruthAbsence(row({ truthAnomalyBefore: 2.026 }))).toBe<TruthAbsence>('explained');
+    expect(classifyTruthAbsence(row({ truthAnomalyBefore: 2.026 }))).toBe<TruthAbsence>(
+      'explained',
+    );
     // …and the same row WITH the column is decided by the measurement rather than by the inference, which is what
     // makes the two answers differ on the same `before`.
     expect(

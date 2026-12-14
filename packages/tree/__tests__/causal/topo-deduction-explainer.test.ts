@@ -50,7 +50,9 @@ function inputOf(
     anomalies: new Map(Object.entries(anomalies)) as Map<ServiceId, number>,
     edges,
     propagationWeights: new Float64Array(weights),
-    dominantMetrics: new Map([...nodeIds].map((id) => [id, { label: labels[id] ?? 'latency_p99' }])),
+    dominantMetrics: new Map(
+      [...nodeIds].map((id) => [id, { label: labels[id] ?? 'latency_p99' }]),
+    ),
     ...(onsets === undefined
       ? {}
       : { onsets: new Map(Object.entries(onsets)) as Map<ServiceId, number> }),

@@ -26,17 +26,15 @@ import {
   explainerWeaker,
   formatAbsenceLedger,
   summarizeAbsenceLedger,
-  type LossRecord,
+  type AbsenceRow,
 } from '../src/loss-census.js';
 
 /** A census row with every field the ledger reads, defaulted to a ranked, correct case. */
-function record(overrides: Partial<LossRecord> & { caseId: string }): LossRecord {
+function record(overrides: Partial<AbsenceRow> & { caseId: string }): AbsenceRow {
   return {
     cell: 'RE2:OnlineBoutique',
-    faultType: 'delay',
     truth: 'checkoutservice',
     correct: false,
-    pool: 6,
     truthInGraph: true,
     ...overrides,
   };
@@ -84,9 +82,10 @@ describe('summarizeAbsenceLedger', () => {
     expect(rows[0]!.zeroed).toBe(1);
     // The two populations outside the split are printed on their own line, so a zero in a column can never be
     // read as "this class is empty" when the truth is "this artifact could not measure it".
-    const lines = formatAbsenceLedger(rows, absenceCases([
-      record({ caseId: 'boom', errored: true, truthInGraph: false }),
-    ])).join('\n');
+    const lines = formatAbsenceLedger(
+      rows,
+      absenceCases([record({ caseId: 'boom', errored: true, truthInGraph: false })]),
+    ).join('\n');
     expect(lines).toContain('1 errored');
   });
 
@@ -212,10 +211,9 @@ describe('formatAbsenceLedger', () => {
       }),
       record({ caseId: 'silent', truthAnomalyBefore: 0, truthAnomalyAfter: 0 }),
     ];
-    const lines = formatAbsenceLedger(
-      summarizeAbsenceLedger(records),
-      absenceCases(records),
-    ).join('\n');
+    const lines = formatAbsenceLedger(summarizeAbsenceLedger(records), absenceCases(records)).join(
+      '\n',
+    );
     expect(lines).toContain('absence ledger');
     expect(lines).toContain('ALL');
     // The named line is what a reader uses: class, cell, case, the three numbers and the two rises.
@@ -229,10 +227,9 @@ describe('formatAbsenceLedger', () => {
 
   it('prints `-` for every number the artifact did not carry', () => {
     const records = [record({ caseId: 'no-columns' })];
-    const lines = formatAbsenceLedger(
-      summarizeAbsenceLedger(records),
-      absenceCases(records),
-    ).join('\n');
+    const lines = formatAbsenceLedger(summarizeAbsenceLedger(records), absenceCases(records)).join(
+      '\n',
+    );
     expect(lines).toContain('before - after - share -');
     expect(lines).toContain('not in the split: 1 unmeasured');
   });
