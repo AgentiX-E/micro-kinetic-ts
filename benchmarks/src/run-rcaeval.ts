@@ -1704,7 +1704,8 @@ async function main(): Promise<void> {
           if (containmentPairs !== undefined) {
             containmentPairs.record(record.case.id, {
               graph: record.graph,
-              ranking: record.ranking.map((result) => String(result.serviceId)),
+              // The list the pass was HANDED, not the answer it published: see `ContainmentPairCensusInput`.
+              passInput: record.passInput,
               scale: opts.containmentScale,
               screen: opts.containmentSourceScreen,
             });

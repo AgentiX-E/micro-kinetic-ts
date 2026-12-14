@@ -44,6 +44,7 @@ import {
   type FaultPropagationGraph,
   type LabelPriorProfile,
   type MetricMap,
+  type PassInputAnalysis,
   type PrismPooling,
   type PrunedEdgeRecord,
   type PrunedTree,
@@ -3393,6 +3394,21 @@ export class TreePruner {
    */
   analyze(graph: FaultPropagationGraph, topK?: number): RootCauseResult[] {
     return this.analyzeWithFusion(graph, topK).results;
+  }
+
+  /**
+   * {@link IRCAEngine.analyzeWithPassInput}, as this engine spells it.
+   *
+   * A projection of {@link analyzeWithFusion} rather than a second call, for the reason that method's own docblock
+   * records: a second analysis is a second computation, and two computations of one thing differ exactly where the
+   * difference is invisible — on the cases where it moves the head.
+   *
+   * @param graph - Fault propagation graph
+   * @param topK - Number of top results to return (default from options)
+   * @returns The answer, and the order the relational passes were given.
+   */
+  analyzeWithPassInput(graph: FaultPropagationGraph, topK?: number): PassInputAnalysis {
+    return this.analyzeWithFusion(graph, topK);
   }
 
   /**

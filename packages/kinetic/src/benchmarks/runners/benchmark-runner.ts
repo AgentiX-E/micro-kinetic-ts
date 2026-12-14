@@ -20,6 +20,7 @@ import {
   type IRCAEngine,
   type RootCauseResult,
   type ServiceCallGraph,
+  type ServiceId,
   bestHypothesisToFaultType,
 } from '@agentix-e/micro-kinetic-core';
 
@@ -637,6 +638,15 @@ export interface DiagnosedCaseRecord {
    * ranking never saw.
    */
   readonly callGraph: ServiceCallGraph;
+  /**
+   * The order the engine's RELATIONAL PASSES were handed, when the engine reports it.
+   *
+   * ABSENT means the engine cannot say — not "the same as `ranking`". The two are different lists by construction:
+   * a relational pass permutes the list it receives, so a consumer that re-walked such a pass over `ranking` would
+   * be examining its own answer, and would report that the pass never fired. That is what a census of the
+   * containment sweep did before this field existed: zero inversions on a corpus where sixteen heads moved.
+   */
+  readonly passInput?: readonly ServiceId[] | undefined;
 }
 
 /**
@@ -949,7 +959,21 @@ export class BenchmarkRunner {
           benchCase.metrics,
           toFaultGraphOptions(benchCase, this.useInjectTime ? benchCase.injectTime : 0),
         );
-        const results = await engine.analyze(faultGraph, rankingCaptureDepth(effectiveCallGraph));
+        // ONE call, and the engine reports both what it answered and the list its relational passes were handed.
+        // The pass input is not recoverable from the answer — a pass permutes the list it receives — and it is not
+        // recoverable by analysing twice either: a second computation of one thing differs exactly on the cases
+        // where the difference is invisible. An engine that cannot report it leaves the field absent, which a
+        // consumer must read as "this engine cannot say" rather than substitute the answer for.
+        const depth = rankingCaptureDepth(effectiveCallGraph);
+        const reported = engine.analyzeWithPassInput?.(faultGraph, depth);
+        const analysis: {
+          readonly results: readonly RootCauseResult[];
+          readonly passInput?: readonly ServiceId[] | undefined;
+        } =
+          reported === undefined
+            ? { results: await engine.analyze(faultGraph, depth) }
+            : await reported;
+        const results = analysis.results;
 
         // The diagnostic hook, after the ranking exists and before anything else touches the case:
         // what it is handed is what the engine just produced, not a copy that later steps may
@@ -960,6 +984,7 @@ export class BenchmarkRunner {
           graph: faultGraph,
           ranking: results,
           callGraph: effectiveCallGraph,
+          ...(analysis.passInput === undefined ? {} : { passInput: analysis.passInput }),
         });
 
         // Capture the full ranked service-ID list for correct Avg@K.

@@ -50,7 +50,7 @@ describe('containmentPairCensus', () => {
   it('says no-band when the graph carries no excursion map, rather than recording an empty examination', () => {
     const body = containmentPairCensus({
       graph: graphOf(),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'callee',
     });
@@ -69,7 +69,7 @@ describe('containmentPairCensus', () => {
         ]),
         callGraph: { nodes: new Map(), edges: [] } as unknown as ServiceCallGraph,
       }),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'off',
     });
@@ -86,7 +86,7 @@ describe('containmentPairCensus', () => {
         ]),
         failedInterfaces: new Map([['a\u0000b', 5]]),
       }),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'off',
     });
@@ -115,7 +115,7 @@ describe('containmentPairCensus', () => {
           ['b', 0],
         ]),
       }),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'callee',
     });
@@ -141,7 +141,7 @@ describe('containmentPairCensus', () => {
           ['b', 0],
         ]),
       }),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'off',
     });
@@ -166,7 +166,7 @@ describe('containmentPairCensus', () => {
           ['b', 100],
         ]),
       }),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'absolute',
       screen: 'off',
     });
@@ -189,7 +189,7 @@ describe('containmentPairCensus', () => {
         ['b', 2],
       ]),
     });
-    const body = containmentPairCensus({ graph, ranking: RANKING, scale: 'band', screen: 'off' });
+    const body = containmentPairCensus({ graph, passInput: RANKING, scale: 'band', screen: 'off' });
     expect(body.pairs[0]?.decision).toBe('excursion-licensed');
     const withoutRecord = inspectContainmentOrder({
       ranking: RANKING.map((service) => ({ service })),
@@ -203,13 +203,69 @@ describe('containmentPairCensus', () => {
     expect(withoutRecord.verdicts[0]?.decision).toBe('inverted');
   });
 
+  it('says no-order when the engine could not report the list its passes were handed', () => {
+    // Not a fallback to the published ranking: that list has already been permuted by the pass, and a census over it
+    // examines the answer. An engine that cannot report its pass input leaves the sweep unexplained, and the honest
+    // artifact says so in a word rather than in a zero.
+    const body = containmentPairCensus({
+      graph: graphOf({
+        containmentExcursions: new Map([
+          ['a', 0],
+          ['b', 2],
+        ]),
+        failedInterfaces: new Map([['a\u0000b', 5]]),
+      }),
+      passInput: undefined,
+      scale: 'band',
+      screen: 'off',
+    });
+    expect(body.empty).toBe('no-order');
+    expect(body.pairs).toEqual([]);
+  });
+
+  it('examines the list the pass was HANDED, which is the only order in which an inversion is visible', () => {
+    // The corpus reading that produced this module's second correction: the pass inverted `a → b` (b's latency left
+    // its band, a's did not), so the published order is `[b, a]`. Re-walking THAT list asks whether `b` calls `a` —
+    // it does not — so the pair is not examined at all, and a census over the answer reports zero inversions on a
+    // corpus where sixteen heads moved. Handed the pre-pass order it reports the inversion, with its two numbers.
+    const graph = graphOf({
+      containmentExcursions: new Map([
+        ['a', 0],
+        ['b', 2],
+      ]),
+      failedInterfaces: new Map([['a\u0000b', 5]]),
+    });
+    const handed = containmentPairCensus({
+      graph,
+      passInput: ['a', 'b'],
+      scale: 'band',
+      screen: 'off',
+    });
+    expect(handed.pairs).toHaveLength(1);
+    expect(handed.pairs[0]).toMatchObject({
+      upper: 'a',
+      lower: 'b',
+      decision: 'inverted',
+      upperExcursion: 0,
+      lowerExcursion: 2,
+    });
+    const overTheAnswer = containmentPairCensus({
+      graph,
+      passInput: ['b', 'a'],
+      scale: 'band',
+      screen: 'off',
+    });
+    expect(overTheAnswer.empty).toBe('no-edge-pair');
+    expect(overTheAnswer.pairs).toEqual([]);
+  });
+
   it('omits a side the profile could not price rather than writing a zero for it', () => {
     const body = containmentPairCensus({
       graph: graphOf({
         containmentExcursions: new Map([['b', 2]]),
         containmentOwnSurprises: new Map([['b', 0]]),
       }),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'callee',
     });
@@ -233,7 +289,7 @@ describe('containmentPairCensus', () => {
           failedInterfaces: new Map([['a\u0000b', 5]]),
           containmentOwnSurprises: new Map([['b', 0]]),
         }),
-        ranking: RANKING,
+        passInput: RANKING,
         scale: 'band',
         screen: 'callee',
       }),
@@ -248,7 +304,7 @@ describe('containmentPairCensus', () => {
           ]),
           failedInterfaces: new Map([['a\u0000b', 5]]),
         }),
-        ranking: RANKING,
+        passInput: RANKING,
         scale: 'band',
         screen: 'callee',
       }),
@@ -270,13 +326,13 @@ describe('ContainmentPairDump', () => {
     const dump = new ContainmentPairDump(path);
     dump.record('case-1', {
       graph: graphOf({ containmentExcursions: new Map([['a', 0]]) }),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'off',
     });
     dump.record('case-2', {
       graph: graphOf(),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'off',
     });
@@ -293,7 +349,7 @@ describe('ContainmentPairDump', () => {
     const first = new ContainmentPairDump(path);
     first.record('stale', {
       graph: graphOf(),
-      ranking: RANKING,
+      passInput: RANKING,
       scale: 'band',
       screen: 'off',
     });

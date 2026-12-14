@@ -4597,6 +4597,17 @@ describe('analyzeWithFusion', () => {
     expect(pruner.analyzeWithFusion(graph, 5).results).toEqual(pruner.analyze(graph, 5));
   });
 
+  it('answers the engine interface’s pass-input question with the same analysis, not a second one', () => {
+    // `analyzeWithPassInput` is the IRCAEngine member; `analyzeWithFusion` is this engine's own name for it. A
+    // second implementation would be a second computation, and the two would differ exactly on the cases the passes
+    // move — which is the class of defect the fusion method was extracted to remove.
+    const { pruner, graph } = liftedCase();
+    const fusion = pruner.analyzeWithFusion(graph, 5);
+    const reported = pruner.analyzeWithPassInput(graph, 5);
+    expect(reported.results).toEqual(fusion.results);
+    expect(reported.passInput).toEqual(fusion.passInput);
+  });
+
   it('reports the order the passes were given, which is not the order they published', () => {
     const { pruner, graph } = liftedCase();
     const { results, passInput } = pruner.analyzeWithFusion(graph, 5);

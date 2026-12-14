@@ -12,11 +12,22 @@
  *
  * ## Why a replay and not a second engine
  *
- * The runner's own record already carries the three objects the engine produced: the case, the graph and the
- * ranking (`DiagnosedCaseRecord`). The sweep is a PURE function of the graph's measurements, so this module calls
- * `inspectContainmentOrder` on exactly those inputs and records what it returns. There is one implementation of
- * the rule and the artifact carries its arguments, which is the same construction `containment-replay.ts` uses on
- * the FSE'26 half.
+ * The runner's own record already carries the objects the engine produced: the case, the graph, the ranking and —
+ * since this module's first reading — the list the relational passes were HANDED (`DiagnosedCaseRecord.passInput`).
+ * The sweep is a PURE function of the graph's measurements and that order, so this module calls
+ * `inspectContainmentOrder` on exactly those inputs and records what it returns. There is one implementation of the
+ * rule and the artifact carries its arguments, which is the same construction `containment-replay.ts` uses on the
+ * FSE'26 half.
+ *
+ * ## The order is the input, and reading the answer is the defect
+ *
+ * The first version of this module replayed over `DiagnosedCaseRecord.ranking`. That list is the pass's OUTPUT, and
+ * the pass permutes it: an inverted pair sits in the correct order afterwards, and — when the inversion reversed the
+ * direction of the call edge — `b → a` is not a call edge at all, so the pair is not even examined. Measured on the
+ * four-arm dispatch of 2026-12-14: **zero inversions on all four arms, 159 of 375 cases reported `no-edge-pair`**,
+ * on a corpus where the band arm moves **sixteen heads** against the no-band arm. A census of an answer is not a
+ * census of an examination, and `no-order` is now a state of its own so that an engine which cannot report its pass
+ * input cannot be mistaken for one whose pass examined nothing.
  *
  * ## What is here, and what is deliberately not
  *
@@ -85,9 +96,12 @@ export interface ContainmentPairCensusBody {
    * Why this case carries no pairs, when it carries none.
    *
    * `no-band` — the run had no fault-free profile, so the pass was silent for the reason every published artifact
-   * is; `no-edge-pair` — the profile spoke and no adjacent pair carried a call edge; absent — the case has rows.
+   * is; `no-order` — the profile spoke and the engine could not report the list its passes were handed, so what the
+   * pass examined is unknown; `no-edge-pair` — the profile spoke and no adjacent pair carried a call edge; absent —
+   * the case has rows. Three reasons rather than one, because a reader who took them for the same silence would
+   * count an unexamined case as an examination that found nothing.
    */
-  readonly empty?: 'no-band' | 'no-edge-pair' | undefined;
+  readonly empty?: 'no-band' | 'no-order' | 'no-edge-pair' | undefined;
   /** One entry per adjacent pair that carried a call edge, in sweep order. */
   readonly pairs: readonly ContainmentPairCensusRow[];
 }
@@ -103,9 +117,12 @@ export interface ContainmentPairCensusCase extends ContainmentPairCensusBody {
    * Why this case carries no pairs, when it carries none.
    *
    * `no-band` — the run had no fault-free profile, so the pass was silent for the reason every published artifact
-   * is; `no-edge-pair` — the profile spoke and no adjacent pair carried a call edge; absent — the case has rows.
+   * is; `no-order` — the profile spoke and the engine could not report the list its passes were handed, so what the
+   * pass examined is unknown; `no-edge-pair` — the profile spoke and no adjacent pair carried a call edge; absent —
+   * the case has rows. Three reasons rather than one, because a reader who took them for the same silence would
+   * count an unexamined case as an examination that found nothing.
    */
-  readonly empty?: 'no-band' | 'no-edge-pair' | undefined;
+  readonly empty?: 'no-band' | 'no-order' | 'no-edge-pair' | undefined;
   /** One entry per adjacent pair that carried a call edge, in sweep order. */
   readonly pairs: readonly ContainmentPairCensusRow[];
 }
@@ -113,8 +130,16 @@ export interface ContainmentPairCensusCase extends ContainmentPairCensusBody {
 /** What the sweep needs from the case, beyond the graph. */
 export interface ContainmentPairCensusInput {
   readonly graph: FaultPropagationGraph;
-  /** The ranking the engine published, best first. */
-  readonly ranking: readonly string[];
+  /**
+   * The order the containment pass RECEIVED — `DiagnosedCaseRecord.passInput`.
+   *
+   * Not the published ranking. The pass permutes the list it is handed, so a replay over `ranking` examines its own
+   * answer: the inverted pair now sits in the correct order (and, when the inversion reversed the direction of the
+   * call edge, is not an adjacent caller/callee pair at all, so it vanishes from the examination). The first version
+   * of this module passed `ranking` and read **zero inversions on all four arms of a corpus where the pass had moved
+   * sixteen heads** — which is why the field is required and its absence is a named state rather than a fallback.
+   */
+  readonly passInput: readonly string[] | undefined;
   readonly scale: ContainmentScale;
   readonly screen: SourceScreen;
 }
@@ -136,8 +161,11 @@ export function containmentPairCensus(
   const base = { scale, screen };
   const excursions = graph.containmentExcursions;
   if (excursions === undefined) return { ...base, pairs: [], empty: 'no-band' };
+  // The list the pass was HANDED. Absent is its own state: an engine that cannot report it leaves the sweep
+  // unexplained, and substituting the published ranking would examine the answer instead of the examination.
+  if (input.passInput === undefined) return { ...base, pairs: [], empty: 'no-order' };
   const sweep = inspectContainmentOrder({
-    ranking: input.ranking.map((service) => ({ service })),
+    ranking: input.passInput.map((service) => ({ service })),
     edges: graph.callGraph.edges,
     excursions,
     ...(graph.containmentDepartures === undefined

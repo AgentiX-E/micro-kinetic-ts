@@ -679,6 +679,46 @@ describe('BenchmarkRunner', () => {
     });
   });
 
+  describe('the diagnostic hook’s pass input', () => {
+    /**
+     * What the sink is handed, and why it is a separate field.
+     *
+     * The engine's relational passes permute the list they receive, so the published ranking cannot say what they
+     * examined. A consumer that replayed a pass over the answer would be examining its own output — and the
+     * containment sweep's census did exactly that, reporting zero inversions on a corpus where sixteen heads moved.
+     * The runner therefore reports the engine's own pass input, and reports its ABSENCE when the engine cannot say.
+     */
+    it('carries the order the engine’s passes were handed, not the order it published', async () => {
+      const engine = createMockEngine();
+      const published = await engine.analyze({} as FaultPropagationGraph, 5);
+      const handed = published.map((one) => one.serviceId).reverse();
+      const container = new Container();
+      container.register(DI_TOKENS.RCA_ENGINE, () => ({
+        ...engine,
+        analyzeWithPassInput: async () => ({ results: published, passInput: handed }),
+      }));
+      const seen: (readonly string[] | undefined)[] = [];
+      await new BenchmarkRunner(container).runSuite(
+        new SyntheticBenchmarkGenerator(42).generateRCAEvalSuite('pass-input', 3),
+        (record) => seen.push(record.passInput),
+      );
+      expect(seen).toHaveLength(3);
+      for (const one of seen) expect(one).toEqual(handed);
+      // The two lists differ on this fixture, which is what makes the assertion a statement rather than a tautology.
+      expect(handed).not.toEqual(published.map((one) => one.serviceId));
+    });
+
+    it('omits the field when the engine cannot report it, rather than substituting the answer', async () => {
+      const seen: (readonly string[] | undefined)[] = [];
+      await new BenchmarkRunner(createContainer()).runSuite(
+        new SyntheticBenchmarkGenerator(42).generateRCAEvalSuite('no-pass-input', 2),
+        (record) => seen.push(record.passInput),
+      );
+      expect(seen).toHaveLength(2);
+      for (const one of seen) expect(one).toBeUndefined();
+    });
+  });
+
   describe('multi-label ground truth', () => {
     /**
      * The rule `BenchmarkGroundTruth.serviceIds` has always documented and that this runner alone did not

@@ -294,6 +294,22 @@ export interface BuildFaultGraphOptions {
   readonly labelPrior?: LabelPriorProfile;
 }
 
+/**
+ * What an engine reports when it is asked for its answer AND the list its relational passes were handed.
+ *
+ * The two are not derivable from each other. A relational pass permutes the list it receives, so once one has run
+ * the published head can be a candidate from any depth, and a consumer that needs to know what the pass EXAMINED —
+ * an artifact that records a sweep's population, a replay that has to reproduce a published head — cannot
+ * reconstruct it from the answer. Recomputation is not the remedy either: a second analysis is a second
+ * computation, and two computations of one thing differ exactly where the difference is invisible.
+ */
+export interface PassInputAnalysis {
+  /** The ranking the engine publishes at the requested width. */
+  readonly results: readonly RootCauseResult[];
+  /** The order the engine's relational passes were given — `results` before any of them ran. */
+  readonly passInput: readonly string[];
+}
+
 export interface IRCAEngine {
   /**
    * Build a fault propagation graph from the service call graph
@@ -321,6 +337,27 @@ export interface IRCAEngine {
    * 4. Perform tree-based RCA on the pruned acyclic graph
    */
   analyze(graph: FaultPropagationGraph, topK?: number): Promise<readonly RootCauseResult[]>;
+
+  /**
+   * The same analysis, reporting the order the engine's RELATIONAL PASSES were handed.
+   *
+   * OPTIONAL because it is an artifact of the engine's internals rather than a property of root-cause analysis: an
+   * engine with no relational pass has nothing to report, and a caller must read its absence as "this engine cannot
+   * say" rather than substituting the answer, which is a different list.
+   *
+   * It exists because the containment pass is examined by REPLAYING it, and a replay handed the published ranking
+   * examines a list the pass has already permuted: an inverted pair is then in the correct order, and — when the
+   * inversion reversed the direction of the call edge — it is not an adjacent caller/callee pair at all, so it
+   * disappears from the examination entirely. A census built that way reported zero inversions on a corpus where the
+   * pass had moved sixteen heads, which is why the list is reported rather than inferred.
+   *
+   * @param graph - Fault propagation graph
+   * @param topK - Number of top results to return (default from options)
+   */
+  analyzeWithPassInput?(
+    graph: FaultPropagationGraph,
+    topK?: number,
+  ): Promise<PassInputAnalysis> | PassInputAnalysis;
 
   /**
    * Compute the upper bound on total cycle contribution
