@@ -486,3 +486,62 @@ evidence either way. The instruments assert this before any table is printed.
 - **Owed next**, if the arm holds: the screen becomes the third member of the rerank stage, `containmentSourceScreen`
   gets a real dispatch input rather than a literal, and the FSE'26 half is re-read under it — a filter that earns
   +9 here and −2 there is a corpus-specific rule and has to be said to be one.
+
+## 13.4 The readout, and the two mistakes it found before the artifact existed
+
+The arm was dispatched and its screen column read **exactly** the band column: 338 against 338, nought gained,
+nought lost. That is not a result, it is two results wearing one number — the screen refused nothing because every
+callee had left a reading of its own, or it refused nothing because the corpus could not price **any** callee's own
+channels at all — and no artifact this repository published could tell them apart, because
+`applyContainmentOrder` discards the verdicts and the ranking dump records an answer rather than an examination.
+
+### The instrument, and why it is a replay
+
+`--containment-pairs` writes one row per case: the configuration the sweep ran under, and one entry per adjacent
+pair that carried a call edge — the decision, the two excursions and the two own-channel surprises. It re-walks
+`inspectContainmentOrder` over the graph the engine already built, which is the same construction
+`containment-replay.ts` uses on the FSE'26 half: one implementation of the rule, and the artifact carries its
+arguments. It is carried by all four arms, including the two whose screen is `off`, because the arm's switch decides
+whether the pass **consults** the map and the census records what the map said either way — a reading taken
+afterwards must not need a third dispatch.
+
+The reader is `benchmarks/src/containment-pair-study.ts`, and it keeps three things apart that one denominator would
+fuse:
+
+| field | meaning |
+| --- | --- |
+| `ownStates.quiet` | the callee's own channels were **measured** and nothing moved |
+| `ownStates.moved` | measured, and at least one channel left its band |
+| `ownStates.absent` | the profile could not price any of them — **not** evidence of quiet |
+| `quietInversions` | an inversion **and** a quiet callee: the only pair a source screen can refuse |
+
+### Two mistakes, both in this repository's own instruments
+
+1. **The census walked a different rule from the pass it is a census of.** It supplied the failed-interface record
+   only when the graph carried one, so a graph with no record fell into the *rule-out* arm — and reported
+   `inverted` where the engine had published `excursion-licensed`. The pruner passes
+   `graph.failedInterfaces ?? EMPTY`, and the census now passes the same fallback. The two walks are
+   distinguishable on this corpus, so the test asserts **both** on one graph rather than naming a label: the
+   fallback is held by something that fails if it is removed, not by a comment saying it matters.
+2. **A docblock called an absent record a veto.** Under the shipped `licenseByExcursion` it is not: the record
+   declines to license, the pair falls through to the excursion licence, and it is published as
+   `excursion-licensed`. The word "veto" describes the licence-`false` arm, which is why `no-failed-interface`
+   cannot appear in a census of a shipped run at all.
+
+Both were found by writing the reader, not by running the arm — which is the reason the reader exists before the
+artifact does.
+
+### What the readout decides
+
+Unchanged from §13.2, and stated again here so the number cannot choose its own rule afterwards:
+
+- **F1** — the four arms record **≤ 3** `carrier-callee` pairs in total: the callee's own channels move with its
+  caller's on this corpus, the source/carrier distinction does not exist at this granularity, and the containment
+  axis closes on RCAEval permanently. The pass keeps its FSE'26 role.
+- **Otherwise** — the screen is adopted **behind a real dispatch input** (2 days, ¥0), and the FSE'26 half is
+  re-read under it, because a filter that earns here can only remove gains there.
+
+One number is printed that is **not** a defect count: `cases diverged`, the cases where the control's quiet-callee
+inversions and the screened arm's refusals differ. A refusal leaves the pair in place, so the screened arm's next
+comparison is a different pair from the control's; equal totals would be a coincidence, and the divergence is the
+measure of how far the walk left the control's path.

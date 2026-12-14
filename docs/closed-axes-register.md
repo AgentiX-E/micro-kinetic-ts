@@ -12654,3 +12654,39 @@ attribute with which to test a co-location hypothesis; a positive reading is evi
 about where the pods sat. Nothing about FSE'26, where the screen is unreachable and the shipped pass is `+15 / −0`
 — a filter can only remove gains there, which is why the screen ships `off` and is reachable from one dispatch-only
 job (`rcaeval-re1-source`, four arms).
+
+## §407 — The source screen's census: an arm that leaves no trace is not a measurement
+
+Iteration 461 dispatched the screen as a four-arm A/B (§406) and read the screen arm at **exactly** the control's
+338. Two findings wear that one number: a screen that refused nothing because every callee had a reading of its own,
+and a screen that refused nothing because the corpus could not price any callee's own channels. The published
+artifacts could not separate them, because `applyContainmentOrder` returns the order and throws the verdicts away.
+
+`--containment-pairs` is the instrument that separates them, and its being built is the iteration's actual output —
+not a new number. One row per case: the sweep's configuration, then one entry per adjacent pair with the decision,
+the two excursions and the two **own-channel** surprises, whose three states (absent / `0` / `> 0`) survive the wire
+as three different rows.
+
+Two defects were found in this repository's own instruments while writing the reader, and neither by running the
+arm:
+
+1. The census supplied `failedInterfaces` only when the graph carried one, so a record-less graph walked the
+   **ruled-out** arm and reported `inverted` where the engine published `excursion-licensed`. The pruner passes
+   `?? EMPTY`; the census now does too, and a test asserts both walks on one graph rather than naming a label — the
+   fallback is held by something that fails if it is deleted.
+2. A docblock called an absent record a **veto**. Under `licenseByExcursion = true` it is not: the record declines
+   to license and the pair falls through to the excursion licence. `no-failed-interface` therefore cannot appear in
+   a census of a shipped run, and a table that printed it as a zero would describe an arm nobody measured.
+
+The licence itself is the engine DEFAULT in the census rather than the run's value, and that is a fact about this
+half of the corpus rather than a shortcut: `licenseByExcursion` has no golden-side dispatch field
+(`dispatch-surface-census.test.ts`, `rcaeval: null`), so every artifact the census annotates was produced under
+`true`. A runner that gains the switch must thread it here in the same change.
+
+The words are now one list: `CONTAINMENT_DECISIONS` lives beside the union in the engine, exhaustive at compile
+time through a `Record` literal, and `isContainmentDecision` replaces the hand-written `||` chains. Iteration 461
+repaired nine copies of that vocabulary by hand, which is the reason the tenth — written in the reader — was
+recognised as one before it could be shipped.
+
+**Not claimed:** any reading of the arm. The four-table readout, including F1's ≤ 3 refusals, is owed and is what
+the census exists for.
