@@ -13077,12 +13077,12 @@ misses are mechanism (c), and §418 is their reading.
 
 ## §418 — The head pin's price, read band by band: the pin protects a head the evidence already protected
 
-`benchmarks/src/weight-replay.ts` gains `replayBands` / `silentGapOf` / `gapBandOf` (33 tests on the module, 100 %
-on all four dimensions; `run-weight-replay` prints the table). It partitions a population by the **separation the
-control configuration left** — the gap between the best two scores with the label prior removed, which is the
-quantity the engine's own gate reads — and reports, per band, the fixes and the breaks an arm produces there. The
-band is read from the **control**, because a band computed from the arm's arithmetic would be the term choosing its
-own jurisdiction.
+`docs/head-pin-price.md` is the reading; this entry is its record. `benchmarks/src/weight-replay.ts` gains
+`replayBands` / `silentGapOf` / `gapBandOf` (33 tests on the module, 100 % on all four dimensions;
+`run-weight-replay` prints the table). It partitions a population by the **separation the control configuration
+left** — the gap between the best two scores with the label prior removed, which is the quantity the engine's own
+gate reads — and reports, per band, the fixes and the breaks an arm produces there. The band is read from the
+**control**, because a band computed from the arm's arithmetic would be the term choosing its own jurisdiction.
 
 **The part of this that is not about accuracy.** In **16 of the 19** TrainTicket near-ties (`fault-family-census.md`
 §4's mechanism (c)) the printed winner's `finalScore` is **below** the truth's — by 0.096 to 0.315 — because `tail`
