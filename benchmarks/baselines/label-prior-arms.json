@@ -30,6 +30,17 @@
       "source": "arm 49235546561, nine cells, one word changed; every cell up or level"
     },
     {
+      "corpus": "rcaeval",
+      "arm": "everywhere-gated",
+      "weight": 0.1,
+      "gate": 0.01,
+      "jurisdiction": "everywhere",
+      "cases": 735,
+      "head": 682,
+      "shipped": false,
+      "source": "arm 49262606538, nine cells, gate 0.01 on top of the flip; every cell up or level, 16 of the flip's 20"
+    },
+    {
       "corpus": "fse26",
       "arm": "prior-off",
       "weight": 0,

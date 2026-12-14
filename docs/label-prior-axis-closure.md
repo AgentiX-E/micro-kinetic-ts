@@ -30,7 +30,7 @@ turns it from an argument into a mechanism.
 
 ## 2. The three corpora in one table
 
-`benchmarks/baselines/label-prior-arms.json` is the single owner of the twelve arms the prior has been measured at,
+`benchmarks/baselines/label-prior-arms.json` is the single owner of the thirteen arms the prior has been measured at,
 and `benchmarks/src/label-prior-ledger.ts` renders it. Each corpus declares the metric its head count is, because
 two of them are `Top@1` over a **service** and one is `CA@1` over a **candidate set**:
 
@@ -39,6 +39,7 @@ rcaeval — head = Top@1, 735 cases
   arm                         weight   gate  jurisdiction    head     at3     at5  vs shipped
   shipped                     0.10  0.00  tail            666      —      —          +0
   everywhere-ungated          0.10  0.00  everywhere      686      —      —         +20
+  everywhere-gated            0.10  0.01  everywhere      682      —      —         +16
 fse26 — head = Top@1, 1422 cases
   arm                         weight   gate  jurisdiction    head     at3     at5  vs shipped
   prior-off                   0.00  0.02  everywhere     1186   1236   1255          +0
@@ -162,4 +163,26 @@ does not transport", and it is the first one that names why every arm on this ax
 
 ## 8. The arm that measured §3's third sign, and its readback
 
-ARM
+Dispatched before any of the above was read: `labelpriorjurisdiction=everywhere,labelpriorgate=0.01`, nine cells,
+run `49262606538`. Pre-registered from the band table at 358 / 249 / 78 = 685 replay, against the ungated arm's
+replayed 689.
+
+| suite | shipped | ungated `everywhere` | **gated `everywhere`** |
+| --- | ---: | ---: | ---: |
+| RE1 | 345 | 355 | **357** |
+| RE2 | 249 | 255 | **250** |
+| RE3 | 72 | 76 | **75** |
+| corpus | 666 (90.61 %) | 686 (93.33 %) | **682 (92.79 %)** |
+
+Every cell is up or level against the shipped configuration, and the arm is **four cases short of the ungated flip**
+— the same four the replay predicted (685 against 689), so the replay's arithmetic and the engine agree about the
+gate to the case, and disagree only about RE3's absolute level as §§ of `head-pin-price.md` already record.
+
+The split is the law of §3 read off the engine rather than off a replay: **RE1 +2** (the gate withholds its six
+breaks at a 0.0078 margin and four of its seventeen wins), **RE2 −5** (all six of its wins sit at 0.0072, so the
+gate can only withhold wins there), **RE3 −1**. One operator, one threshold, two suites of one corpus, opposite
+signs.
+
+**The verdict is unchanged and is now measured at the engine on all three corpora.** The gate does not transport
+(the sign flips), it does not rescue the flip (682 < 686), and it does not touch the reason §410 refuses the flip in
+the first place. The arm is recorded in the ledger as `everywhere-gated` — a reading, not a capability.

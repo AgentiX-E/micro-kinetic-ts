@@ -13142,7 +13142,7 @@ swing, `AUC` 0.968) separates a single quantised value repeated six times, five 
 
 `docs/label-prior-axis-closure.md` is the owner. This entry is the verdict and the two artifacts it rests on.
 
-**The measurement that had never been taken is the COMPARISON.** Twelve arms of one term across three corpora, one
+**The measurement that had never been taken is the COMPARISON.** Thirteen arms of one term across three corpora, one
 table, each corpus declaring the unit of its head count — `Top@1` over services on RCAEval and FSE'26, `CA@1` over
 candidate sets on Cloud-OpsBench. `benchmarks/baselines/label-prior-arms.json` is the single owner and
 `benchmarks/src/label-prior-ledger.ts` renders it (29 tests, 97.19 / 96.34 / 100 / 100).
@@ -13179,3 +13179,10 @@ refuses the flip, and it is stronger than the sentence that replaced it.
 `cloudopsbench-arms.json` (the drift that produced the `−11`), a delta across corpora, a corpus without a declared
 metric, an unmeasured depth written as `0`, a second `shipped` row in one corpus, a field the reader does not know,
 and a sum across corpora.
+
+**The arm, `49262606538` (`everywhere`, gate 0.01).** Dispatched before the comparison above was assembled, and read
+after: RE1 345 → **357**, RE2 249 → **250**, RE3 72 → **75**, corpus 666 → **682 (92.79 %)** — every cell up or
+level, and **four short of the ungated 686**, which is the same four the replay predicted (685 against 689). The
+split is the law read off the engine: RE1 +2 (sharp breaks withheld), RE2 −5 (every win there sits at a 0.0072
+margin, so the gate can only withhold wins), RE3 −1. Recorded in the ledger as `everywhere-gated`: a reading, not a
+capability.
