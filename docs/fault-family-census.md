@@ -181,3 +181,54 @@ flat, the evidence exists only at the **peer** that measured the loss — the ca
 so the repair is a provenance rule about whose measurement may name the origin, and it belongs wherever that
 argument is made. For the cases whose truth's tail did move, the repair is the composition question §5(a) already
 opens. Re-weighting a level statistic reaches neither.
+
+## 8. The arm's readback: the ceiling is refused, and it was refusable before it ran
+
+Arm `49220988313`, `anomaly_knobs=ceil=20`, all nine cells, on the corpus that reads 666/735.
+
+| suite | baseline | `ceil=20` | delta |
+| --- | ---: | ---: | ---: |
+| RE1 | 345/375 | **342/375** | **−3** |
+| RE2 | 249/270 | **248/270** | **−1** |
+| RE3 | 72/90 | 72/90 | 0 |
+| corpus | 666/735 | **662/735** | **−4** |
+
+- **T1 — refused.** **0 of the 3** near-zero-baseline cases converted. `re2ob_productcatalogservice_loss_1` sat at
+  rank 3 before and at rank 3 after; `…_loss_3` moved 5 → 4; `re2ob_currencyservice_loss_2` stayed at rank 2.
+- **T2 — failed at RE1**, three cases, on a bar of two. The `loss` family read 53/75 in both runs, so the three
+  were not the family the arm aimed at; the ceiling took them from `delay` and the resource families, which is the
+  opposite of its intent.
+- **T3 — the total is identical** (72/90). A case-level comparison needs the baseline's RE3 dump beside the arm's,
+  which this dispatch did not carry; what is asserted here is the total, and the reason a case-level move is
+  implausible is in the next paragraph rather than in a measurement.
+
+**The refusal rule fires, and the reason it was the right rule is a theorem rather than a total.** A ceiling
+replaces every channel's rise `r` by `min(r, C)` before `log₁₀(1 + r)`. That map is **monotone non-decreasing**, and
+a score is a monotone transform of it, so the ceiling **cannot reorder any two candidates on the same channel** —
+it can only make them equal, at `C`. Two consequences, both measured above:
+
+1. **A tie is not a correction.** The leader's ~69 000× and the truth's 574× both exceed `C = 20`, so both
+   deviations become `log₁₀(21)` and the case is decided by the remaining terms. That is exactly what the three
+   near-zero cases did: they moved by a step or not at all, because the term that separated them had been replaced
+   by a constant.
+2. **Where the tail carried the signal, the cap deleted it.** The strong band's 100–573× cases are separated from
+   their neighbours *by* that magnitude. Collapsing them to a constant hands the decision to the secondary terms,
+   and RE1 lost three.
+
+**So no value of `C` is worth trying**, which is the refusal rule's content and now its proof: for any two rises
+`r₁ > r₂` and any `C`, `min(r₁, C) ≥ min(r₂, C)`. The set of caps that demotes the leader without also capping the
+truth is empty — `C < 574` caps both, `C ≥ 574` leaves the leader ahead because it was ahead. The same argument
+covers every other pointwise transform of the ratio (`log`, `sqrt`, clipping, a percentile of one channel's own
+values): **a change of scale cannot repair a disagreement about which quantity to measure.**
+
+**Mechanism (a) therefore closes with two independent refusals, and they agree about where the repair would have to
+live.** The only observable that distinguishes "the truth rose 574×" from "the leader rose 69 000× because its
+denominator was 10⁻⁴" is the **denominator**, and the engine already carries the guard for it —
+`suppressNearZeroBaselineRise` — which is **falsified twice**: bit-identical on all nine cells in run `34227145755`
+(`docs/near-zero-rise-suppression-falsified.md`) and bit-identical again on the 88-case RE3 corpus in
+`docs/ablation-config-audit.md` §4.8, where the production top-1's baseline never falls below `0.001`. A class whose
+threshold and whose guard are both measured is not an open class.
+
+What remains of the metric-only route is therefore exactly what §4 said: 34 strong-band misses of which 19 are
+mechanism (c), and (c) is now the only population with an owner-shaped question left. It is taken up in
+`docs/head-pin-price.md`.

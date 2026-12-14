@@ -220,6 +220,15 @@ export interface LossRecord {
    * list of contributions to an unknown difference and both are needed.
    *
    * A literal mirror of the runner's `ScoreTerm`, fenced by test like `TruthEvidence` is.
+   *
+   * **The subtraction is only valid when the two candidates are on the same side of the label prior's pin.** Under
+   * the shipped `tail` jurisdiction the published head is the one the prior-SILENT arithmetic produced, and the
+   * prior's contribution is still summed into both sides — so on a case where the prior speaks and its swing
+   * exceeds the separation, `Σ top1Terms` is BELOW the truth's `finalScore` although the truth was ranked second.
+   * That is not an arithmetic error: it is the pin, and a census that differences the two sides without checking it
+   * reports the sign of the gap backwards. Measured at 16 of the 19 TrainTicket near-ties
+   * (`docs/head-pin-price.md` §2); `benchmarks/src/weight-replay.ts`'s `replayCase` reproduces the order and names
+   * the divergence, which is the check this field requires.
    */
   readonly top1Terms?: readonly ScoreTerm[] | undefined;
   /**

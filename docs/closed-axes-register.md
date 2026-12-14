@@ -13040,3 +13040,84 @@ convert; T2 no cell loses more than 2 cases (the strong band carries 20 correct 
 is *for*); T3 RE3 bit-identical. **Refusal rule:** if T2 fails, the ceiling is refused at every value rather than
 re-tuned, that verdict closes the axis, and the next arm moves to mechanism (c) — the only remaining population of
 19 cases with no owner.
+
+## §417 — The ratio ceiling is refused at every value, and a monotone map proves it had to be
+
+Arm `49220988313`, `anomaly_knobs=ceil=20`, nine cells, on the corpus that read 666/735.
+
+| suite | baseline | `ceil=20` | delta |
+| --- | ---: | ---: | ---: |
+| RE1 | 345/375 | 342/375 | −3 |
+| RE2 | 249/270 | 248/270 | −1 |
+| RE3 | 72/90 | 72/90 | 0 |
+| corpus | 666/735 | 662/735 | −4 |
+
+**T1 failed at zero of three.** `re2ob_productcatalogservice_loss_1` ranked 3 before and 3 after;
+`…_loss_3` moved 5 → 4; `re2ob_currencyservice_loss_2` stayed at 2. **T2 failed at RE1** with three cases lost — the
+`loss` family read 53/75 in both runs, so the arm's damage fell outside the family it aimed at. **T3's total is
+identical**; its case-level half is unmeasured because the dispatch carried no baseline RE3 dump, and that is
+recorded as a gap rather than as a reading.
+
+**The refusal is a theorem, not a preference.** A ceiling replaces each channel's rise `r` by `min(r, C)` before
+`log₁₀(1 + r)`, and `min(·, C)` is monotone non-decreasing — so it **cannot reorder two candidates on the same
+channel**, only make them equal at `C`. Both observations follow: the three near-zero cases tied at the cap and were
+decided by the secondary terms (which is why they moved a step or not at all), and the strong band's 100–573× cases
+lost the magnitude that separated them, which cost RE1 three. For any `r₁ > r₂` and any `C`,
+`min(r₁, C) ≥ min(r₂, C)`: the set of caps that demotes the leader without also capping the truth is empty. The same
+argument covers `log`, `sqrt`, clipping and every percentile of a channel's own values — **a change of scale cannot
+repair a disagreement about which quantity to measure.**
+
+**Mechanism (a) therefore closes on two independent refusals that agree about where the repair could have lived.**
+The only observable separating "the truth rose 574×" from "the leader rose 69 000× on a 10⁻⁴ denominator" is the
+denominator, and the engine's guard for it — `suppressNearZeroBaselineRise` — is **falsified twice**: bit-identical
+on all nine cells in run `34227145755` (`near-zero-rise-suppression-falsified.md`) and bit-identical again on the
+88-case RE3 corpus (`ablation-config-audit.md` §4.8), where the production top-1's baseline never falls below
+`0.001`. **A class whose transform cannot act and whose guard cannot fire is closed.** The 19 remaining strong-band
+misses are mechanism (c), and §418 is their reading.
+
+## §418 — The head pin's price, read band by band: the pin protects a head the evidence already protected
+
+`benchmarks/src/weight-replay.ts` gains `replayBands` / `silentGapOf` / `gapBandOf` (33 tests on the module, 100 %
+on all four dimensions; `run-weight-replay` prints the table). It partitions a population by the **separation the
+control configuration left** — the gap between the best two scores with the label prior removed, which is the
+quantity the engine's own gate reads — and reports, per band, the fixes and the breaks an arm produces there. The
+band is read from the **control**, because a band computed from the arm's arithmetic would be the term choosing its
+own jurisdiction.
+
+**The part of this that is not about accuracy.** In **16 of the 19** TrainTicket near-ties (`fault-family-census.md`
+§4's mechanism (c)) the printed winner's `finalScore` is **below** the truth's — by 0.096 to 0.315 — because `tail`
+pins the published head to the prior-silent order while the prior's contribution is still summed into both sides.
+Their base separations are 0.007–0.302, so these are cases the anomaly term separated by a hair and the pin then
+overrode. Consequence: **`Σ(winnerᵢ − truthᵢ)` has the wrong sign on 16 of 19**, so every attribution read off
+`top1Terms` on this population is inverted. Both declarations now carry the exception
+(`packages/core/src/types/faults.ts`, `benchmarks/src/loss-census.ts`), which is the class of drift this register
+exists to catch: the field said "the exact value the sort uses" and the sort uses a pin.
+
+**The band table, over RE1+RE2's 645 cases** (`everywhere`, no weight changed):
+
+```
+  band    cases  control  arm  fixed  broken
+  <0.01      61       44   47      9       6
+  <0.05      13        6    9      3       0
+  <0.15      15        9   10      1       0
+  <0.35     160      143  153     10       0
+  >=0.35    396      391  391      0       0
+  ALL       645      593  610     23       6
+```
+
+**The widest band — 396 cases, the one `tail` was installed for — moves not one answer.** A prior swing of at most
+0.97 cannot reach a head the evidence separated by more than a third of a unit, so the invariance the jurisdiction
+buys is **true and vacuous**: the pin protects a head the arithmetic already protected, and the cases it costs are
+the ones where the evidence said nothing. The leverage sits in `<0.05`, `<0.15` and `<0.35` — 188 cases, **14 fixes,
+0 breaks** — and the tightest band trades at **9 fixed / 6 broken**, which is the honest shape of the decision and
+the reason §410's 689 is a capability and not a default.
+
+**A per-case rule was tested and its own out-of-sample half refused it.** "The prior may decide only between the
+evidence's first and second" reads 608/645 on RE1+RE2 (16 fixed / **1** broken — the flip's gain at a sixth of the
+damage) and then **+3** on RE3 against the flip's **+8**. Five values of `k` were read on the same cases before the
+rule was written down; the held-out suite refuses it, so it stays recorded and unshipped.
+
+**Open, and stated as a question rather than an arm:** what separates the nine right from the six wrong inside
+`<0.01`, where the base separation no longer discriminates (all six sit at 0.0074–0.0082). The observable still in
+hand is the *sign and size of the prior's swing against the promoted candidate's distance from the head*, which the
+dump carries and no arm has yet keyed on.
