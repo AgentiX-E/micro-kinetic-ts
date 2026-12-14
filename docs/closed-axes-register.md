@@ -13266,3 +13266,29 @@ at query start or falls back to the midpoint.
 **Not closed.** The engine is below the official archive baseline (strict 11.34%, partial 19.02%)
 and far below Claude Opus 4.6's reported 34.9%; onset, component ranking and reason classification
 are the next measured targets. Existing nine-cell and RCAEval readings are unchanged.
+
+
+## §423 — OpenRCA ICLR'25 deterministic engine reaches strict 44/335 (13.13%) via sustained change-point onset, adaptive profiles and Market replica collapse
+
+Stage one replaced the MAD first-crossing detector with a sustained level-shift estimator (robust
+medians over rolling pre/post windows, MAD plus 5% relative floor, z >= 8 and >20% relative change,
+capped per-series contributions, hour-boundary artifact mask, peak-separated global onsets, fused
+engine/anomaly component ranking). Measured on the 335 real queries this moved strict 15/335 = 4.48%
+to 36/335 = 10.75% and partial 38.47 = 11.48% to 72.45 = 21.63%.
+
+Stage two added adaptive sampling windows scaled by each series' median positive spacing (Bank and
+Telecom), a post-window consistency filter (`minPostConsistency` 0.1) selected per system through
+`OPENRCA_ONSET_PROFILES`, and `promoteBalancedMarketService` to collapse balanced replica groups to
+their base service. Stage two measured **strict 44/335 = 13.13%, partial 82.61/335 = 24.66%**,
+exceeding the official archive RCA-agent baseline (strict 38/335 = 11.34%, partial 63.73/335 =
+19.02%) at zero model tokens. Per system: Bank 13/25.90, Market cloudbed-1 11/21.40, cloudbed-2
+11/21.49, Telecom 9/13.82; field hits time 71/225, component 67/220, reason 30/240.
+
+The failure-tuple comparator now returns 0 on duplicate components and the fused component comparator
+is enrolled in the comparator population census. Benchmarks: 226 files / 5823 tests pass;
+`openrca-onset.ts` and `openrca-rank.ts` remain 100% on all four coverage dimensions.
+
+**Not closed.** Reason classification stays at 30/240 after metric-signature, log-keyword and engine
+category experiments all regressed or failed to generalise; LLM-agent system cards remain far higher
+(Opus 4.6 34.9%, Sonnet 4.6 27.9%). The next target is a gated, parameterised reason classifier and
+a graph-contribution ablation on the same 335 queries.

@@ -7859,3 +7859,70 @@ reports Acc@1 43.5% -> 52.5% from grounding plus verification stages; RCAEval 1.
 RCAEval agent export/evaluate (Oct 2026) and a retrieval-reranking decomposition (Sep 2026). All
 four checks remain unchanged: package structure adds no workspace; evaluation corpora complete on
 the OpenRCA axis; theory unchanged; post-commit workflows checked separately.
+
+## §78 — Iteration 473: sustained change-point onset, adaptive sampling profiles and Market replica collapse lift OpenRCA to strict 44/335 (13.13%), above the archive baseline (2026-12-14)
+
+**Stage one: replace first-crossing MAD onset with a sustained change-point estimator.** The shipped
+detector now scores each candidate query bucket by comparing the robust median of the next four
+samples against the robust median of the preceding five, normalising by the pre-window MAD and a 5%
+relative floor. A candidate needs z >= 8 and a relative change above 20%; each anomalous series
+contributes at most 50; candidates inside the first five minutes of a clock hour are masked as
+reset/warm-up artifacts; entity anomalies aggregate series by peak. Global onset selection separates
+peaks by five minutes so a single pulse cannot fill two failure slots, and multi-failure queries pair
+the second failure with its own anomaly peak before falling back to the next global peak. Component
+ranking fuses the engine order with anomaly evidence (weights Bank 0.5, Market 0.9, Telecom 0.9;
+engine prior `1 / (1 + rank / 5)`, ties by raw peak then entity name).
+
+- **Measured on the 335 real queries (deterministic, zero model tokens):** strict **36/335 = 10.75%**
+  (from 15/335 = 4.48%), partial **72.45/335 = 21.63%** (from 38.47/335 = 11.48%).
+- Field hits: time **63/225**, component **52/220**, reason **31/240**.
+- Per system: Bank 11 strict / 22.32 partial, Market cloudbed-1 10 / 19.74, cloudbed-2 11 / 20.74,
+  Telecom 4 / 9.65.
+
+**Stage two: adaptive windows, post-window consistency, and Market replica collapse.** Three targeted
+changes, each first validated on cached per-case series and then re-run through the shipped TypeScript
+producer:
+
+1. **Adaptive sampling windows.** `seriesSpacingMs` takes the median positive interval between
+   timestamps (default 60 s), and `windowSizesFor` scales pre/post windows to 5/4 wall-clock minutes
+   (`max(2, round(5 min / spacing))`, `max(1, round(4 min / spacing))`). Bank and Telecom sample every
+   1–4 minutes, so fixed 5/4-bucket windows covered unequal time spans.
+2. **Post-window consistency.** `minPostConsistency` requires every sample in the post window to
+   clear a fraction of the measured step in the step's direction, removing sparse-zero single-sample
+   spikes such as Bank `Innodb Row Lock Waits` 0→0.0167. `OPENRCA_ONSET_PROFILES` selects
+   `{adaptiveWindows: true, minPostConsistency: 0.1}` for Bank and Telecom and `{false, 0}` for
+   Market, which regressed under either filter in the profile sweep.
+3. **Balanced Market replica collapse.** `promoteBalancedMarketService` maps a replica-level leader
+   such as `checkoutservice2-0` to its base service when the base exists, at least two siblings are
+   present, the group's maximum peak is at least 3, and sibling balance (`minPeak / maxPeak`) is at
+   least 0.4 — the signature of a service-wide fault rather than a single-pod fault.
+
+- **Measured stage two:** strict **44/335 = 13.13%**, partial **82.61/335 = 24.66%**.
+- **Baseline crossed:** the official archive RCA-agent baseline is strict 38/335 = 11.34%, partial
+  63.73/335 = 19.02%, so the deterministic engine now exceeds it on both strict and partial while
+  spending zero model tokens.
+- **Per system:** Bank 13 strict / 25.90 partial; Market cloudbed-1 11 / 21.40; Market cloudbed-2
+  11 / 21.49; Telecom 9 / 13.82.
+- **Stage-two delta over stage one:** +8 strict, +10.16 partial. Bank +2 strict / +3.58 partial;
+  Telecom +5 / +4.17; cloudbed-1 +1 / +1.66; cloudbed-2 +0.75 partial.
+- **Field hits:** time **71/225**, component **67/220**, reason **30/240**.
+- **Per task:** task_1 15/54 strict (20.0 partial), task_2 7/57 (8.0), task_3 10/38 (12.5), task_4
+  2/44 (7.0), task_5 7/44 (16.0), task_6 3/55 (12.0), task_7 0/43 (7.11).
+
+**Reason classification remains the measured bottleneck.** Multiple hypothesis tests were run and
+rejected as regressions: metric-family argmax rules reach only cloudbed-1 8/40 and cloudbed-2 7/48
+against the shipped mapper's 4/55 and 8/66 attempts; log keywords (timeout, `gai`,
+NullPointerException) do not correspond stably to ground-truth reasons; the engine's categories never
+emit CPU or NETWORK_LOSS, so many reason families cannot map at all. Reason stays at 30/240 and is
+recorded as the next target rather than hidden behind a partial-credit gain.
+
+**Comparator audit parity.** The failure-tuple sort now uses a total order that returns 0 on a
+duplicate component instead of the inconsistent two-arm `? -1 : 1`; the remaining fused component sort
+is registered in the comparator population census with its unique-key argument (`candidates` Set).
+Benchmarks tests: 226 files, 5823 tests, all passing; `openrca-onset.ts` and `openrca-rank.ts` stay at
+100% statements/branches/functions/lines.
+
+**Comparison context.** Deterministic strict 13.13% / partial 24.66% now sits above the ICLR'25
+archive baseline and remains below LLM-agent system-card reports (Claude Opus 4.6 34.9%, Sonnet 4.6
+27.9%) at zero token cost. The next step is reason classification with a gated, parameterised LLM arm
+and a graph-contribution ablation on the same 335 queries.

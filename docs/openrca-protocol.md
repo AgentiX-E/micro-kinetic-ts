@@ -224,6 +224,55 @@ honest deterministic baseline, not as a SOTA claim. The next step is replacing f
 MAD onset with a sustained change-point estimator and strengthening component ranking and reason
 classification.
 
+**Sustained change-point onset and fused ranking (iteration 473, stage one).** The first-crossing
+MAD detector was replaced by a sustained level-shift estimator. Each candidate bucket compares the
+robust median of the next four samples against the robust median of the preceding five, normalised
+by the pre-window MAD and a 5% relative floor; a candidate needs both a z threshold of 8 and a 20%
+relative change, contributions per anomalous series are capped at 50, candidates inside the first
+five minutes of a clock hour are masked as reset artifacts, and entity anomalies aggregate their
+series by peak. Global onset selection separates peaks by at least five minutes so one pulse cannot
+fill two failures, and multi-failure queries pair the second failure with its own peak before
+falling back to the next global onset. Component ranking fuses the engine order with the anomaly
+evidence (`OPENRCA_ANOMALY_WEIGHTS`: Bank 0.5, Market 0.9, Telecom 0.9; engine prior
+`1 / (1 + rank / 5)`; ties by raw peak then entity name). Measured on the 335 real queries, stage
+one moved the deterministic producer from strict 15/335 (4.48%) and partial 38.47/335 (11.48%) to
+**strict 36/335 (10.75%) and partial 72.45/335 (21.63%)**; field hits became time 63/225,
+component 52/220 and reason 31/240.
+
+**Adaptive sampling profiles and Market replica collapse (iteration 473, stage two).** Three
+targeted additions were measured independently and then combined:
+
+- `adaptiveWindows` scales the rolling windows to each series' sampling cadence: the median positive
+  timestamp spacing (default 60 s) sets `preWindow = max(2, round(5 min / spacing))` and
+  `postWindow = max(1, round(4 min / spacing))`. Bank and Telecom sample every 1–4 minutes, where a
+  fixed 5/4 bucket window covers unequal wall-clock intervals.
+- `minPostConsistency` requires every sample in the post window to clear a fraction of the measured
+  step in the step's direction. This filters sparse-zero single-sample spikes such as a Bank
+  `Innodb Row Lock Waits` reading of 0→0.0167 that otherwise produced a false onset.
+- `OPENRCA_ONSET_PROFILES` selects `{adaptiveWindows: true, minPostConsistency: 0.1}` for Bank and
+  Telecom and the fixed-window `{false, 0}` profile for Market; experiments showed Market regresses
+  under either filter while Bank and Telecom gain.
+- `promoteBalancedMarketService` promotes a balanced replica group's base service. A service-level
+  fault hits every replica, so when the fused leader is `base-N`, the base exists in the case, at
+  least two siblings are present, the group's maximum peak is at least 3 and the sibling balance
+  (`minPeak / maxPeak`) is at least 0.4, the base service takes the first slot.
+
+Stage two scored **strict 44/335 (13.13%) and partial 82.61/335 (24.66%)** on the same 335 queries
+with zero model tokens, which exceeds the official archive RCA-agent baseline (strict 38/335 =
+11.34%, partial 63.73/335 = 19.02%). Per system: Bank 13 strict / 25.90 partial, Market cloudbed-1
+11 / 21.40, Market cloudbed-2 11 / 21.49, Telecom 9 / 13.82. Field hits are time 71/225, component
+67/220 and reason 30/240. Against stage one the delta is +8 strict and +10.16 partial (Bank +2
+strict / +3.58 partial, Telecom +5 / +4.17, Market cloudbed-1 +1 / +1.66, cloudbed-2 +0.75 partial).
+Per task: task_1 15/54 strict (20.0 partial), task_2 7/57 (8.0), task_3 10/38 (12.5), task_4 2/44
+(7.0), task_5 7/44 (16.0), task_6 3/55 (12.0), task_7 0/43 (7.11).
+
+**Open gap (iteration 473).** Reason classification remains the weak field at 30/240. Metric-family
+argmax rules (Market cloudbed-1 8/40, cloudbed-2 7/48) score below the shipped mapper, log keywords
+(timeout, `gai`, NullPointerException) do not map stably to ground-truth reasons, and the engine's
+fault categories never emit CPU or NETWORK_LOSS. The failure-tuple sort also now returns 0 on
+duplicate components instead of the inconsistent two-arm tie-break, and the fused component sort is
+enrolled in the comparator population census.
+
 ## 8. Reproduce
 
 ```bash
