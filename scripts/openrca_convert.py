@@ -260,6 +260,8 @@ def normalize_entity(system: str, raw: str | None) -> str:
         return value
     if ".source." in value:
         return value.split(".source.", 1)[0]
+    if ".destination." in value:
+        return value.split(".destination.", 1)[0]
     if ".ts:" in value:
         return value.split(".ts:", 1)[0]
     if "." in value and value.startswith("node-"):

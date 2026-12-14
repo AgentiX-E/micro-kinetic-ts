@@ -20,7 +20,7 @@ name: OpenRCA Evaluation — MicroKinetic (TypeScript)
 #
 # ## The prediction contract (what a shard artifact must carry)
 #
-# Each artifact is extracted under `predictions/<shard>/`. Every CSV found beneath
+# Each shard CSV is placed under `predictions/<shard>/`. Every CSV found beneath
 # that directory must carry `row_id` (0-based query row within the system's query.csv;
 # `3` and `3.0` are both accepted) and `prediction`. The union of `row_id` values
 # across a system's shards must cover `0..N-1` exactly once: a missing row, a
@@ -47,66 +47,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # ── Download the six sibling-shard prediction artifacts ──
-      - name: Download telecom-early predictions
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          github_token: ${{ secrets.OPENRCA_PAT }}
-          repo: AgentiX-E/openrca-telecom-dates-early
-          workflow: prediction-micro-kinetic-ts.yml
-          name: predictions-micro-kinetic-ts-telecom-early
-          path: predictions/telecom-early/
-          search_artifacts: true
-
-      - name: Download telecom-late predictions
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          github_token: ${{ secrets.OPENRCA_PAT }}
-          repo: AgentiX-E/openrca-telecom-dates-late
-          workflow: prediction-micro-kinetic-ts.yml
-          name: predictions-micro-kinetic-ts-telecom-late
-          path: predictions/telecom-late/
-          search_artifacts: true
-
-      - name: Download bank-early predictions
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          github_token: ${{ secrets.OPENRCA_PAT }}
-          repo: AgentiX-E/openrca-bank-dates-early
-          workflow: prediction-micro-kinetic-ts.yml
-          name: predictions-micro-kinetic-ts-bank-early
-          path: predictions/bank-early/
-          search_artifacts: true
-
-      - name: Download bank-late predictions
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          github_token: ${{ secrets.OPENRCA_PAT }}
-          repo: AgentiX-E/openrca-bank-dates-late
-          workflow: prediction-micro-kinetic-ts.yml
-          name: predictions-micro-kinetic-ts-bank-late
-          path: predictions/bank-late/
-          search_artifacts: true
-
-      - name: Download market-cb1 predictions
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          github_token: ${{ secrets.OPENRCA_PAT }}
-          repo: AgentiX-E/openrca-market-cloudbed-1
-          workflow: prediction-micro-kinetic-ts.yml
-          name: predictions-micro-kinetic-ts-market-cb1
-          path: predictions/market-cb1/
-          search_artifacts: true
-
-      - name: Download market-cb2 predictions
-        uses: dawidd6/action-download-artifact@v6
-        with:
-          github_token: ${{ secrets.OPENRCA_PAT }}
-          repo: AgentiX-E/openrca-market-cloudbed-2
-          workflow: prediction-micro-kinetic-ts.yml
-          name: predictions-micro-kinetic-ts-market-cb2
-          path: predictions/market-cb2/
-          search_artifacts: true
+      # ── Fetch the six sibling-shard predictions ──
+      # Each sibling repository publishes its CSV to a `predictions` branch via
+      # its own workflow token. Reading a public branch needs no cross-repository
+      # secret, which is why the earlier dawidd6/action-download-artifact steps
+      # (which required an unset OPENRCA_PAT) are gone.
+      - name: Fetch the six prediction shards
+        run: |
+          set -euo pipefail
+          fetch_shard() {
+            key="$1"
+            repo="$2"
+            mkdir -p "predictions/$key"
+            git clone --quiet --depth 1 --branch predictions \
+              "https://github.com/AgentiX-E/$repo.git" "shard-tmp-$key"
+            cp "shard-tmp-$key/predictions.csv" "predictions/$key/predictions.csv"
+          }
+          fetch_shard telecom-early openrca-telecom-dates-early
+          fetch_shard telecom-late openrca-telecom-dates-late
+          fetch_shard bank-early openrca-bank-dates-early
+          fetch_shard bank-late openrca-bank-dates-late
+          fetch_shard market-cb1 openrca-market-cloudbed-1
+          fetch_shard market-cb2 openrca-market-cloudbed-2
 
       - name: List downloaded artifacts
         run: find predictions/ -type f | sort

@@ -153,6 +153,16 @@ class EntityAndNumberTests(unittest.TestCase):
             conv.normalize_entity("Market", "cartservice-1.source.cartservice.redis-cart"),
             "cartservice-1",
         )
+        self.assertEqual(
+            conv.normalize_entity(
+                "Market", "cartservice2-0.destination.checkoutservice2.cartservice2"
+            ),
+            "cartservice2-0",
+        )
+        self.assertEqual(
+            conv.normalize_entity("Market", "node-1.adservice-0.destination.frontend.adservice"),
+            "node-1.adservice-0",
+        )
 
     def test_parse_number(self):
         self.assertEqual(conv.parse_number("1.5"), 1.5)
