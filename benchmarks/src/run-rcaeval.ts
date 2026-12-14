@@ -189,6 +189,7 @@ import { collectGarbage } from './collect-garbage.js';
 // The heap-snapshot writer, imported lazily where it is used: a diagnostic that costs 300 MB of disk must not be
 // reachable by merely importing this module.
 import { writeHeapSnapshot } from 'node:v8';
+import { formatFaultFamilies, summarizeFaultFamilies } from './fault-family.js';
 import { mergeLoadStats, type LoadStats } from './load-stats.js';
 import {
   deriveLogRoute,
@@ -2244,6 +2245,13 @@ async function main(): Promise<void> {
       absenceCases(lossRecords),
     ))
       console.log(line);
+    // The fifth, and the only one that reads the CORRECT cases as well as the missed ones: the four census above
+    // each explain a miss, so none of them can say that `loss` is answered at 70.8 % while `cpu`, `disk` and `mem`
+    // are answered at 99.2 % — a difference no aggregate shows and no mechanism explains. The second axis, how far
+    // the truth's own level moved, is what separates a corpus limit from an engine defect: a family whose cases
+    // sit in the `flat` band had almost no signal to rank, while a family whose cases sit in `strong` and still
+    // lose is the engine's. `docs/fault-family-census.md` is the reading.
+    for (const line of formatFaultFamilies(summarizeFaultFamilies(lossRecords))) console.log(line);
   }
 
   // ── Fusion-ceiling report ──

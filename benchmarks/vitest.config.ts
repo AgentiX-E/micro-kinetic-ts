@@ -438,6 +438,11 @@ export default defineConfig({
         // 360 RE2 and RE3 cases, so this module carries the attribution for the largest weight in the ranking —
         // and it reads its admission rule from `packages/tree` rather than spelling one of its own.
         'src/log-route.ts',
+        // Added with the module: the census that reads accuracy on TWO axes at once — what was injected, and how
+        // far the truth's own level rose — because the aggregate the project quotes about itself cannot show that
+        // `loss` is answered at 70.8 % while `cpu`, `disk` and `mem` are answered at 99.2 %. A module that
+        // produces the sentence a SOTA claim rests on belongs in the denominator that requires it.
+        'src/fault-family.ts',
         // Added with the modules: the held-out validator for the routing frontier and the readback that prints it.
         // Both were imported by `router-validation.test.ts` and absent from this list, so a module with 20 tests
         // sat outside the denominator and its own coverage was never measured or required — the allow-list's own

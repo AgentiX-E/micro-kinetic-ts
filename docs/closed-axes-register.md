@@ -12995,3 +12995,48 @@ withheld charge restores the truth at its own `before` (0.73–1.87) while the c
 so the truth returns **at rank 2**. `S2` therefore predicts a **class** move and explicitly not an accuracy move —
 the first pre-registration in this register whose predicted outcome is "the population is restored and the score is
 unchanged", which is what a correctness property looks like when the ranking cannot yet use it.
+
+## §416 — The corpus reads 97.0 % everywhere except `loss`, and half the remaining misses are not the engine's
+
+`docs/fault-family-census.md` replaces the project's headline aggregate with a census read on two axes — what was
+injected, and how far the truth's own level moved — and the reading splits both axes cleanly for the first time.
+Instrument `benchmarks/src/fault-family.ts` (15 tests, 100 % on every coverage dimension), printed as the fifth
+block of the loss census; read on dispatch `49207810012`'s artifact, `666/735`.
+
+| family | acc | family | acc |
+| --- | ---: | --- | ---: |
+| `cpu` | 99.2 % | `loss` | **70.8 %** |
+| `disk` | 99.2 % | `f1` | 84.6 % |
+| `mem` | 99.2 % | `f2` | 84.6 % |
+| `delay` | 90.0 % | `f3` | 80.8 % |
+| `socket` | 97.8 % | `f4` | **63.2 %** |
+
+**Three findings, none of which the aggregate could state.** (1) `loss` is the defect: 85/120 against 119/120 for
+each resource family, and its 35 misses are half the corpus's 69. (2) `f4` has **no strong band at all** — not one
+of its 19 cases moved the truth's level by 2× — so its 63.2 % is read inside a band where the corpus supplies no
+loud signal, and calling it an engine defect would name the wrong owner. (3) The bands are monotone where they can
+be: ≥ 2× reads 94.6 %, 1.3–2× reads **61.0 %**, < 1.3× reads 71.0 % — the middle band is the *ambiguous*
+population, enough movement to beat noise and not enough to beat a neighbour.
+
+**The 34/34 split is the entry's real content.** Of the 69 misses, **34 sit in cases where the truth's level rose
+≥ 2×** and 34 where it rose < 2× (one more is unmeasurable). The first half is the engine's — the signal was there
+and the ranking lost it — and the second half is the corpus's and the estimator's. It also fixes the metric-only
+ceiling: converting every strong-band miss reads **701/735 = 95.37 %**, and everything past that requires a channel
+that is not a level statistic. `docs/re3-log-ceiling.md`'s falsification of the log route is not reopened; it is
+bounded.
+
+**The 30 strong-band `loss`/`delay` misses separate into three mechanisms**, and only one of them is still open.
+**(a) A ratio from a denominator near zero — 3 cases.** `re2ob_productcatalogservice_loss_1` rose **573.9×** and
+sits at rank 3 with a normalised score of `0.57`; on a 13-node min-max rescale that implies the leader's raw
+deviation is `4.84`, i.e. a rise of **~6.9 × 10⁴×**. Two numbers that differ only in how small their baselines
+were. **(b) The deduction's charge — 6 cases**, `docs/pool-absence-ledger.md` §11's population, closed with a
+predicted rank-2 outcome. **(c) A rank-scale tie on TrainTicket — 19 cases**: the truth at `0.90–1.00` on a 63–83
+node rank scale, losing by one to five steps to a sibling, which is what a rank statistic does to a 35×-against-36×
+pair.
+
+**Pre-registered, not dispatched:** `anomaly_knobs=ceil=20` — the ratio ceiling the repository has had since
+`docs/fse26-metric-competition-verdict.md` and has never measured. T1 ≥ 2 of the 3 near-zero-baseline cases
+convert; T2 no cell loses more than 2 cases (the strong band carries 20 correct cases at 100–573×, which a ceiling
+is *for*); T3 RE3 bit-identical. **Refusal rule:** if T2 fails, the ceiling is refused at every value rather than
+re-tuned, that verdict closes the axis, and the next arm moves to mechanism (c) — the only remaining population of
+19 cases with no owner.
