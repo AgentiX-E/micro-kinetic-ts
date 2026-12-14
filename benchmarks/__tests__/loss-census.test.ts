@@ -13,6 +13,7 @@ import {
   classifyDeepEvidence,
   classifyDetectorBlindness,
   classifyLoss,
+  compareChannels,
   compareTermZeroRows,
   countDetectorBlindness,
   DEFAULT_DETECTOR_BLIND_SCORE,
@@ -23,6 +24,7 @@ import {
   formatRankingLadder,
   formatTermZeroes,
   LADDER_SCORE_DECIMALS,
+  measureChannelRises,
   measureLevelRise,
   measureTruthLevelRise,
   splitCell,
@@ -1083,6 +1085,72 @@ describe('measureLevelRise — the ratio and the channel it came from', () => {
   it('returns undefined where no channel had enough samples, never a named zero', () => {
     expect(measureLevelRise([series('cpu', [1, 1, 9, 9])], 2000)).toBeUndefined();
     expect(measureLevelRise(undefined, 0)).toBeUndefined();
+  });
+});
+
+describe('measureChannelRises — every channel, so the comparison can be conditioned on one', () => {
+  it('reports a ratio per metric rather than the maximum over them', () => {
+    // The maximum answers "did anything move"; the charge is decided by two maxima that may sit on different
+    // channels — `latency-50` on one side and `latency-90` on the other is not a comparison of one quantity, and
+    // only the whole map can say whether the sign of the comparison holds on ANY shared channel.
+    const rises = measureChannelRises(
+      [
+        series('latency-50', [1, 1, 1, 21, 21, 21]),
+        series('latency-90', [1, 1, 1, 48, 48, 48]),
+        series('cpu', [1, 1, 1, 2, 2, 2]),
+      ],
+      3000,
+    );
+    expect(rises).toEqual({ 'latency-50': 21, 'latency-90': 48, cpu: 2 });
+  });
+
+  it('drops the channels a ratio cannot be read from, and keeps the rest', () => {
+    const rises = measureChannelRises(
+      [
+        // two samples a side: no median
+        series('latency-50', [1, 1, 9, 9]),
+        // a zero baseline divides to Infinity
+        series('error', [0, 0, 0, 4, 4, 4]),
+        // a non-finite sample is skipped rather than allowed to poison the median
+        series('cpu', [1, Number.NaN, 1, 1, 1, 4, 4, 4]),
+      ],
+      4000,
+    );
+    expect(rises).toEqual({ cpu: 4 });
+  });
+
+  it('returns undefined when nothing qualified and when the series are absent', () => {
+    expect(measureChannelRises([series('latency-50', [1, 1])], 1000)).toBeUndefined();
+    expect(measureChannelRises(undefined, 0)).toBeUndefined();
+    expect(measureChannelRises([], 0)).toBeUndefined();
+  });
+});
+
+describe('compareChannels — the pairs both services reported, and which side each favours', () => {
+  it('pairs on the LABEL and orders by it, so two runs list the same channels in the same order', () => {
+    const pairs = compareChannels(
+      { 'latency-90': 60.1, 'latency-50': 21.04, cpu: 2 },
+      { 'latency-90': 47.83, 'latency-50': 5.2, cpu: 2, memory: 9 },
+    );
+    expect(pairs.map((p) => p.metric)).toEqual(['cpu', 'latency-50', 'latency-90']);
+    // A channel only one side reports is not a comparison; `memory` is dropped, `cpu` is kept with a tie.
+    expect(pairs.map((p) => p.verdict)).toEqual(['tied', 'truth-higher', 'truth-higher']);
+    expect(pairs[2]).toEqual({
+      metric: 'latency-90',
+      truthRise: 60.1,
+      explainerRise: 47.83,
+      verdict: 'truth-higher',
+    });
+  });
+
+  it('says `explainer-higher` where the callee won, and never guesses when a side is absent', () => {
+    expect(compareChannels({ 'latency-90': 21.04 }, { 'latency-90': 47.83 })[0]!.verdict).toBe(
+      'explainer-higher',
+    );
+    expect(compareChannels(undefined, { 'latency-90': 47.83 })).toEqual([]);
+    expect(compareChannels({ 'latency-90': 21.04 }, undefined)).toEqual([]);
+    // Two maps with no shared label have no pair, which is an absence of evidence rather than a tie.
+    expect(compareChannels({ cpu: 2 }, { memory: 3 })).toEqual([]);
   });
 });
 

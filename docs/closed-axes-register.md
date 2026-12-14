@@ -12926,3 +12926,38 @@ pre-registration is `Q1`–`Q3` in the ledger's §8: at least one `delay` case r
 `loss` cases read the same one; and `same ≤ 2` on the whole corpus. `Q3` is the prediction that can embarrass the
 instrument, and it is stated because a `same` above 2 would mean the channel is not what separates the two
 populations and §4 has to be re-read rather than closed.
+
+## §414 — The channel read: the operator's verdict is closure-dependent on the `delay` cases, and wrong on the `loss` pair
+
+The naming paid for itself in one free dispatch. `docs/pool-absence-ledger.md` §9–§10 are the reading; this entry is
+the axis verdict, and it **reopens** the class §413 closed rather than confirming the closure.
+
+| prediction | verdict | the artifact |
+| --- | --- | --- |
+| Q1 — at least one `delay` case reads two different channels | **holds** | all four: truth on **`latency-50`**, explainer on **`latency-90`** |
+| Q2 — the two `loss` cases read the same channel | **holds** | both `latency-90` |
+| Q3 — `same ≤ 2` on the corpus | **holds** | 2, both RE1:SockShop |
+
+**Two populations, two verdicts, and they are opposite.** On `latency-90` — the same statistic on both sides — the
+`loss` pair reads `56.24` and `92.56` against `26.01` and `17.57`, so the operator deleted a node that moved 2.2×
+and 5.3× more than the callee it charged: §413's "the charge is right about the wrong node" is **wrong for these
+two**, and §4's unit hypothesis is alive on them. On the four `delay` cases the two maxima sit on **different
+statistics of the same distribution** — a median on the caller and a p90 on the callee — and a network delay is
+exactly the fault that lifts a tail more than a median, so `47.83 against 21.04` is a statement about the closure's
+choice of channel rather than about the data. §413's refutation is therefore narrowed: it refutes "the truth rose
+more on its strongest channel", not "the charge is sound".
+
+**The instrument's response is a pairwise reading, not a new weight.** `measureChannelRises` returns every channel's
+ratio, `compareChannels` pairs the two services on the label, and the ledger prints each shared channel with both
+ratios and the winner (`latency-50 21.04/5.20(E) · latency-90 60.10/47.83(T)`) plus four columns: channels compared,
+`T`, `E`, and `split` — the cases whose sign differs between channels, which is the property that makes a charge a
+property of the closure. `R1`–`R3` are pre-registered in the ledger's §10 before that artifact exists: R1 the truth
+wins a shared channel in at least one `delay` case; R2 `split > 0`; R3 no cell moves and every zeroed case has at
+least one shared channel. If R1 and R2 hold, the arm the class has been waiting for becomes expressible as a
+**channel-conditioned precedence** — withhold a charge unless the callee's rise exceeds the caller's on the channels
+both report — with a population of four `delay` cases plus whatever R2 finds, and the bar every arm here clears.
+
+**Two defects this entry records about its own instruments**, because both were real: the first was a maximum
+compared to a maximum without either argmax being named (§413's fix), and the second is that *naming* the argmax
+turned a refutation into an undecided comparison on four cases — the check was one field away from being wrong in
+the direction that would have closed an axis prematurely.

@@ -204,6 +204,7 @@ import {
   formatRankingLadder,
   formatTermZeroes,
   formatWinnerDirection,
+  measureChannelRises,
   measureLevelRise,
   summarizeAbsenceLedger,
   summarizeLoss,
@@ -1808,6 +1809,17 @@ async function main(): Promise<void> {
             ep?.truthExplainer === undefined
               ? undefined
               : measureLevelRise(c.metrics.get(ep.truthExplainer.via), c.injectTime);
+          // …and every channel each side reports, because two maxima can sit on different ones. This is the pair
+          // the ledger conditions on: a charge whose sign flips between `latency-50` and `latency-90` is a charge
+          // about the closure, and no single number per service can say so.
+          const truthChannels = measureChannelRises(
+            c.metrics.get(c.groundTruth.serviceId),
+            c.injectTime,
+          );
+          const explainerChannels =
+            ep?.truthExplainer === undefined
+              ? undefined
+              : measureChannelRises(c.metrics.get(ep.truthExplainer.via), c.injectTime);
           // The direction of this case's answer, when there is an answer to direct: a correct case has no loss,
           // and a case that produced no prediction has nothing to place. Computed here because THIS is where the
           // graph is, and stored because the census is read after the run.
@@ -1855,6 +1867,7 @@ async function main(): Promise<void> {
                     contribution: ep.truthExplainer.contribution,
                     levelRise: explainerReading?.rise,
                     levelRiseMetric: explainerReading?.metric,
+                    channelRises: explainerChannels,
                   },
             // …and whether the origin's own LEVEL moved, read from the series the engine was given rather than
             // from the score it produced. The score is an opinion about this question; on the RCABench archive
@@ -1862,6 +1875,7 @@ async function main(): Promise<void> {
             // score alone can tell those from a truth that genuinely stood still.
             truthLevelRise: truthReading?.rise,
             truthLevelRiseMetric: truthReading?.metric,
+            truthChannelRises: truthChannels,
             errored: ep?.errored,
             // The truth's own evidence, carried so a DEEP miss can be split by whether anything moved at the
             // origin. Read from the runner's record of the truth's own `RootCauseResult` rather than recomputed

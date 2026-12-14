@@ -716,7 +716,11 @@ pool, so the deduction erased it. That is the class `docs/absent-census.md` and 
 it is a candidate-side defect for a later iteration, not a ranking one. **That iteration is 464 and its instrument
 is `docs/pool-absence-ledger.md`:** `explained` was an inference that holds only where the pool filter reads the
 space the operator wrote, the operator now reports which callee it charged and with what contribution, and the
-ledger pre-registers the unit test that decides whether the charge is the defect.
+ledger pre-registers the unit test that decides whether the charge is the defect. **Iteration 465 read it, and the
+class closes:** all six are `zeroed` with `floored` empty (so the operator, not the transform's floor), and the
+explainer rose by MORE than the truth in four of the six — 47.83 against 21.04 / 22.50 / 22.97 on the three `delay`
+cases — so the charge was right in both units and the residual is a label-and-provenance problem, not a defect of
+the operator (`pool-absence-ledger.md` §7–§8).
 
 ### 15.3 The prior is worth 25 cases, and the invariance is what forbids it
 

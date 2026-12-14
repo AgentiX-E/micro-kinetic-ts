@@ -162,7 +162,7 @@ are additive and nothing about the ranking changed.
 | --- | --- | --- |
 | **P1** — the class is `zeroed` on all six, `floored` empty | **holds** | `zeroed` 2 in RE1 and 4 in RE2; `partial` 0, `floored` 0, `explained` 0 on all nine cells. Not one absent truth in this population is the transform's floor, so §1's normalisation argument is intact where it was raised — and it is now a measurement rather than an argument. |
 | **P2** — the three `delay` cases are `zeroed`, share 1, explainer named | **holds** | `share 1.000` and `via emailservice` on all three. The operator's `min(a, e)` is capped at `a`, so `e ≥ a` is a full charge and the shipped `gate = 1` made it. |
-| **P3** — the explainer's rise is BELOW the truth's on the three `delay` cases | **refuted** | `47.83` against `21.04`, `22.50`, `22.97`. The explainer rose **2.2×** the truth, not less. |
+| **P3** — the explainer's rise is BELOW the truth's on the three `delay` cases | **refuted** | `47.83` against `21.04`, `22.50`, `22.97`. The explainer rose **2.2×** the truth, not less. (§9 narrows this to the two MAXIMA: they sit on different channels — `latency-50` against `latency-90` — so the comparison is not like-for-like, and the refutation is of "the truth rose more on its strongest channel", not of the charge.) |
 | **P4** — no cell moves | **holds** | `666/735`; every cell at its anchor value to the case. |
 
 The six, by name, exactly as the ledger printed them:
@@ -241,3 +241,84 @@ If Q1 holds and Q2 does not — different channels on the delay cases, different
 class closes with §7's verdict and a stronger sentence than §7 can write today: the comparison was never
 like-for-like anywhere on this corpus, and the unit question was never measurable here at all. That is a negative
 result about a corpus, not about the operator, and it is worth stating in the one place that can state it.
+
+## 9. The channels: Q1, Q2 and Q3 answered, and P3's refutation narrowed to the two maxima
+
+The same push (`f1231f6`) started a second golden battery by the repository's own trigger, so the read §8
+pre-registered cost no dispatch. The nine cells read **666/735** again — `345/375`, `249/270`, `72/90`, to the case —
+which is Q3's control as well as P4's, and confirms the naming is inert.
+
+| prediction | verdict | the artifact |
+| --- | --- | --- |
+| **Q1** — at least one `delay` case reads two DIFFERENT channels | **holds** | all four do: the truth's argmax is **`latency-50`**, the explainer's is **`latency-90`** |
+| **Q2** — the two `loss` cases read the SAME channel on both sides | **holds** | both `latency-90` against `latency-90` |
+| **Q3** — `same ≤ 2` on the whole corpus | **holds** | `same` = 2 (RE1:SockShop), 0 on every other cell |
+
+The six, with the channel read:
+
+| case | truth | explainer | channels | verdict |
+| --- | ---: | ---: | --- | --- |
+| `re2ob_checkoutservice_delay_1` | 21.04 | 47.83 | `latency-50` vs `latency-90` | DIFF |
+| `re2ob_checkoutservice_delay_2` | 22.50 | 47.83 | `latency-50` vs `latency-90` | DIFF |
+| `re2ob_checkoutservice_delay_3` | 22.97 | 47.83 | `latency-50` vs `latency-90` | DIFF |
+| `re2ss_orders_delay_1` | 4.61 | 47.42 | `latency-50` vs `latency-90` | DIFF |
+| `re1ss_orders_loss_4` | 56.24 | 26.01 | `latency-90` vs `latency-90` | SAME, weaker |
+| `re1ss_orders_loss_5` | 92.56 | 17.57 | `latency-90` vs `latency-90` | SAME, weaker |
+
+**This changes what §7 is entitled to say, in one direction and not the other.**
+
+- **The `loss` pair is a real refutation of the charge, in a unit that is comparable.** On `latency-90` — the same
+  statistic on both sides — the truth rose 56.24× and 92.56× while its named explainer rose 26.01× and 17.57×. The
+  operator deleted a node that moved **2.2× and 5.3× more than the callee it charged**, measured the same way. That
+  is exactly §4's hypothesis, on the one population where it could be tested, and it is two cases.
+- **The four `delay` cases are not a refutation at all, and §7's sentence has to be narrowed to the maxima.** The
+  comparison those four produce is **median against p90** — `latency-50` on the caller, `latency-90` on the callee.
+  A network delay is precisely the fault that inflates a tail more than it inflates a median, so "the callee rose
+  47.83 against the caller's 21.04" is a statement about two different statistics of two different distributions,
+  and it is the closure (a maximum over channels) that chose them, not the data.
+
+So the class does **not** close as §8's second branch predicted ("never measurable here at all"). It splits: **two
+cases where the charge is wrong in a comparable unit, and four where the two maxima were never a comparison.** And
+the instrument's next question is forced by that split, not by taste.
+
+## 10. The pairwise reading, and what it decides
+
+The maxima cannot answer "did the caller move more than its callee", because each maximum sits on one channel and
+nothing makes those two channels the same. The answer has to be conditioned on the channel, so the census now reads
+**every** channel each service reports and pairs them on the label:
+
+| layer | addition |
+| --- | --- |
+| `loss-census.ts` | `measureChannelRises` returns a `Record<metric, ratio>` (every channel that qualified, never the maximum), and `compareChannels` intersects two maps on the label and marks each pair `truth-higher` / `explainer-higher` / `tied` |
+| `TruthExplainer` | `channelRises` — the explainer's whole map |
+| `LossRecord` | `truthChannelRises` — the truth's |
+| `AbsenceLedgerCase` | `pairs` — the shared channels with both ratios and the winner |
+| `AbsenceLedgerRow` | `channelsCompared`, `truthHigher`, `explainerHigher`, `splitAcross` — the last counting zeroed cases whose sign differs **between channels** |
+| `formatAbsenceLedger` | a `channels` line under each named case (`latency-50 21.04/5.20(E) · latency-90 60.10/47.83(T)`) and four columns |
+
+A channel only one side reports is dropped rather than compared; two maps with no shared label return no pairs,
+which the ledger prints as "no common channel" rather than as a tie. **A case whose letters are not all the same is
+the finding this exists for**: it is a charge whose verdict is a property of which channel the closure picked.
+
+**Pre-registration, written before that artifact exists.** Same inertness, same free dispatch, and P4 must read
+`666/735` a third time:
+
+- **R1 — on a channel both sides report, the truth's ratio exceeds the explainer's in at least one of the four
+  `delay` cases.** If it does, the maxima's verdict was closure-dependent and §4's hypothesis is alive on `delay`
+  after all — the four cases would move from "undecided" to "the charge is right about the wrong node, in a
+  direction no single channel supports".
+- **R2 — `split > 0` on the corpus.** At least one zeroed case whose sign differs across the shared channels is what
+  makes "closure-dependent" a measured property rather than a suspicion. If `split` = 0 everywhere, every case has
+  one sign across all its shared channels and the closure is *not* choosing the verdict — then the two `loss` cases
+  are the whole story and the class closes on them.
+- **R3 — no cell moves, every zeroed case has at least one shared channel, and the `delay` cases have at least two.**
+  A case with no shared channel is not comparable at all, and a single shared channel would make the pairwise reading
+  a maximum in disguise; two on the `delay` family is what a service reporting both `latency-50` and `latency-90`
+  should supply, and a corpus that supplies one has a metric inventory worth checking.
+
+If R1 and R2 both hold, the next arm is a **channel-conditioned precedence**: withhold a charge unless the callee's
+rise exceeds the caller's on the channels both services report, which is §4's repair stated in the only form the
+data can evaluate. Its population would be the four `delay` cases plus whatever R2 finds, and its bar is the one
+every arm here clears — no cell down, no fault type down, none of the 13 boundary fixes lost. That arm is *still*
+not dispatched by this document: this document's job is to make its population measurable, and R1–R3 are the test of
+whether there is a population at all.

@@ -184,6 +184,14 @@ export interface LossRecord {
    */
   readonly truthLevelRiseMetric?: string | undefined;
   /**
+   * The truth's rises on every channel it reports, keyed by metric label.
+   *
+   * Paired with {@link TruthExplainer.channelRises} by the ledger, because the two maxima the charge compares are
+   * one channel each and nothing guarantees they are the same channel. A charge whose sign flips between channels
+   * is a charge about which channel the closure happened to pick, not about the data.
+   */
+  readonly truthChannelRises?: ChannelRises | undefined;
+  /**
    * Whether the engine threw before producing a ranking.
    *
    * Its own class rather than a kind of miss, because such a case has no candidate pool to be inside or
@@ -533,6 +541,14 @@ export interface TruthExplainer {
    * and absent is not "different": an unnamed channel is a comparison the ledger declines to call.
    */
   readonly levelRiseMetric?: string | undefined;
+  /**
+   * The explainer's rises on EVERY channel it reports, keyed by metric label.
+   *
+   * The maxima in {@link levelRise} and {@link LossRecord.truthLevelRise} are two channels' ratios, and they can be
+   * different channels — which is why a pair of maxima is not automatically a comparison. This map is what lets
+   * the ledger pair the two services channel by channel and say whether the sign of the comparison survives.
+   */
+  readonly channelRises?: ChannelRises | undefined;
 }
 
 /** The fewest samples a side of the injection boundary needs before its median is a median. */
@@ -622,26 +638,124 @@ export function measureLevelRise(
   if (!Number.isFinite(injectTimeMs)) return undefined;
   let best: LevelRiseReading | undefined;
   for (const ts of series) {
-    const pre: number[] = [];
-    const post: number[] = [];
-    const n = Math.min(ts.timestamps.length, ts.values.length);
-    for (let i = 0; i < n; i++) {
-      const value = ts.values[i]!;
-      if (!Number.isFinite(value)) continue;
-      (ts.timestamps[i]! < injectTimeMs ? pre : post).push(value);
-    }
-    if (pre.length < minSamples || post.length < minSamples) continue;
-    const before = median(pre);
-    const after = median(post);
-    // A non-positive baseline cannot be divided into a ratio: the rise would be `Infinity` and the census would
-    // name a movement no bar could ever be compared against — the same refusal `computeEdgeLatencyByCallee`
-    // makes of a zero pre-window, and for the same reason.
-    if (!(before > 0)) continue;
-    const rise = after / before;
-    if (!Number.isFinite(rise)) continue;
+    const rise = channelRise(ts, injectTimeMs, minSamples);
+    if (rise === undefined) continue;
     if (best === undefined || rise > best.rise) best = { rise, metric: ts.label };
   }
   return best;
+}
+
+/** One service's level rises, keyed by the metric each was read from. */
+export type ChannelRises = Readonly<Record<string, number>>;
+
+/**
+ * Read EVERY channel's level rise, rather than the maximum over them.
+ *
+ * The maximum answers "did anything move", which is the question `classifyDetectorBlindness` asks. It is the wrong
+ * question for a CHARGE: the operator compares `a_v` with `w·a_c`, two maxima over two different channel sets, and
+ * a maximum is one channel's ratio — so the comparison can be arithmetically right and still put `latency-50`
+ * against `latency-90`. Only the whole map says whether the sign of the comparison holds on a channel both
+ * services reported, which is the only form of the question that has one answer.
+ *
+ * @param series - A service's metrics, as the engine received them.
+ * @param injectTimeMs - The case's injection anchor.
+ * @param minSamples - The fewest samples either side of the anchor needs.
+ * @returns Every channel a ratio could be read from, or `undefined` when none could — never an empty object, so a
+ *   service nothing was measured on cannot be read as a service that moved by nothing.
+ */
+export function measureChannelRises(
+  series: readonly TimeSeries[] | undefined,
+  injectTimeMs: number,
+  minSamples: number = DEFAULT_LEVEL_MIN_SAMPLES,
+): ChannelRises | undefined {
+  if (series === undefined || series.length === 0) return undefined;
+  if (!Number.isFinite(injectTimeMs)) return undefined;
+  const rises: Record<string, number> = {};
+  let measured = 0;
+  for (const ts of series) {
+    const rise = channelRise(ts, injectTimeMs, minSamples);
+    if (rise === undefined) continue;
+    // First writer wins, so a corpus that repeats a label cannot make the map depend on the second copy.
+    if (ts.label in rises) continue;
+    rises[ts.label] = rise;
+    measured++;
+  }
+  return measured === 0 ? undefined : rises;
+}
+
+/**
+ * One series' post-over-pre median ratio.
+ *
+ * @param ts - One metric series.
+ * @param injectTimeMs - The case's injection anchor.
+ * @param minSamples - The fewest samples either side of the anchor needs.
+ * @returns The ratio, or `undefined` when the channel cannot be read — too few samples on a side, a non-positive
+ *   baseline, or a ratio that overflows.
+ */
+function channelRise(ts: TimeSeries, injectTimeMs: number, minSamples: number): number | undefined {
+  const pre: number[] = [];
+  const post: number[] = [];
+  const n = Math.min(ts.timestamps.length, ts.values.length);
+  for (let i = 0; i < n; i++) {
+    const value = ts.values[i]!;
+    if (!Number.isFinite(value)) continue;
+    (ts.timestamps[i]! < injectTimeMs ? pre : post).push(value);
+  }
+  if (pre.length < minSamples || post.length < minSamples) return undefined;
+  const before = median(pre);
+  const after = median(post);
+  // A non-positive baseline cannot be divided into a ratio: the rise would be `Infinity` and the census would
+  // name a movement no bar could ever be compared against — the same refusal `computeEdgeLatencyByCallee`
+  // makes of a zero pre-window, and for the same reason.
+  if (!(before > 0)) return undefined;
+  const rise = after / before;
+  return Number.isFinite(rise) ? rise : undefined;
+}
+
+/** Which side a shared channel favours. */
+export type ChannelVerdict = 'truth-higher' | 'explainer-higher' | 'tied';
+
+/** One channel both services reported, with both ratios and which side is larger. */
+export interface ChannelPair {
+  /** The metric label the two ratios were read from. */
+  readonly metric: string;
+  /** The truth's ratio on this channel. */
+  readonly truthRise: number;
+  /** The explainer's ratio on the same channel. */
+  readonly explainerRise: number;
+  /** Which side rose further. A tie is a tie: it is neither side's evidence. */
+  readonly verdict: ChannelVerdict;
+}
+
+/**
+ * Pair two services' channel maps and say which side wins each shared channel.
+ *
+ * A channel only one side reports is not a comparison and is dropped; two maps with no shared label return an
+ * empty array, which the ledger prints as "no common channel" rather than as a tie.
+ *
+ * @param truth - The truth's channel rises, or absent when nothing could be measured.
+ * @param explainer - The explainer's, likewise.
+ * @returns One entry per shared channel, ordered by metric name through the repository's one order convention so
+ *   two artifacts can be diffed line by line.
+ */
+export function compareChannels(
+  truth: ChannelRises | undefined,
+  explainer: ChannelRises | undefined,
+): ChannelPair[] {
+  if (truth === undefined || explainer === undefined) return [];
+  const shared = Object.keys(truth).filter((metric) => metric in explainer);
+  shared.sort(compareCasePaths);
+  return shared.map((metric) => {
+    const truthRise = truth[metric]!;
+    const explainerRise = explainer[metric]!;
+    const verdict: ChannelVerdict =
+      truthRise === explainerRise
+        ? 'tied'
+        : truthRise > explainerRise
+          ? 'truth-higher'
+          : 'explainer-higher';
+    return { metric, truthRise, explainerRise, verdict };
+  });
 }
 
 /** What the pair of measurements says about one miss: see {@link classifyDetectorBlindness}. */
@@ -1531,6 +1645,7 @@ export type AbsenceRow = Pick<
   | 'truthExplainer'
   | 'truthLevelRise'
   | 'truthLevelRiseMetric'
+  | 'truthChannelRises'
   | 'errored'
 >;
 
@@ -1578,6 +1693,19 @@ export interface AbsenceLedgerRow {
    * numerically correct and still be about two different quantities.
    */
   readonly likeForLike: number;
+  /**
+   * Of {@link zeroed}, the channels both the truth and its explainer reported.
+   *
+   * The denominator of the three counts below. Not "the channels that exist": a channel one side never reported is
+   * not a comparison, and on this corpus the two sides routinely read different ones.
+   */
+  readonly channelsCompared: number;
+  /** Of those channels, the ones where the TRUTH rose further. */
+  readonly truthHigher: number;
+  /** Of those channels, the ones where the EXPLAINER rose further. */
+  readonly explainerHigher: number;
+  /** Zeroed cases whose sign splits across the channels both sides reported — the charge is closure-dependent. */
+  readonly splitAcross: number;
 }
 
 /** One absent truth, named, with the two rises that decide whose story it is. */
@@ -1606,6 +1734,13 @@ export interface AbsenceLedgerCase {
   readonly viaRise?: number | undefined;
   /** The channel the explainer's rise was read from, when the artifact names it. */
   readonly viaRiseMetric?: string | undefined;
+  /**
+   * The channels both services reported, with both ratios and which side each favours.
+   *
+   * Empty when either side's map is absent, which the formatter prints as "no common channel" rather than as a
+   * verdict: two maxima on two different channels were never a comparison, and this is where that becomes visible.
+   */
+  readonly pairs: readonly ChannelPair[];
   /**
    * Whether the two rises are readings of the SAME channel.
    *
@@ -1655,6 +1790,10 @@ export function summarizeAbsenceLedger(records: readonly AbsenceRow[]): AbsenceL
       errored: 0,
       weakerExplainer: 0,
       likeForLike: 0,
+      channelsCompared: 0,
+      truthHigher: 0,
+      explainerHigher: 0,
+      splitAcross: 0,
     };
     let correct = 0;
     for (const m of members) {
@@ -1662,11 +1801,23 @@ export function summarizeAbsenceLedger(records: readonly AbsenceRow[]): AbsenceL
       switch (classifyTruthAbsence(m)) {
         case 'ranked':
           break;
-        case 'zeroed':
+        case 'zeroed': {
           counts.zeroed++;
           if (explainerWeaker(m) === true) counts.weakerExplainer++;
           if (sameChannel(m) === true) counts.likeForLike++;
+          const pairs = compareChannels(m.truthChannelRises, m.truthExplainer?.channelRises);
+          let truthWins = 0;
+          let explainerWins = 0;
+          for (const p of pairs) {
+            if (p.verdict === 'truth-higher') truthWins++;
+            else if (p.verdict === 'explainer-higher') explainerWins++;
+          }
+          counts.channelsCompared += pairs.length;
+          counts.truthHigher += truthWins;
+          counts.explainerHigher += explainerWins;
+          if (truthWins > 0 && explainerWins > 0) counts.splitAcross++;
           break;
+        }
         case 'partial':
           counts.partial++;
           break;
@@ -1761,6 +1912,7 @@ export function absenceCases(records: readonly AbsenceRow[]): AbsenceLedgerCase[
       truthRiseMetric: r.truthLevelRiseMetric,
       viaRise: r.truthExplainer?.levelRise,
       viaRiseMetric: r.truthExplainer?.levelRiseMetric,
+      pairs: compareChannels(r.truthChannelRises, r.truthExplainer?.channelRises),
       likeForLike: sameChannel(r),
       explainerWeaker: explainerWeaker(r),
     });
@@ -1783,10 +1935,14 @@ export function formatAbsenceLedger(
     '  explainer rose by LESS than the truth — the pre-registered test in `docs/pool-absence-ledger.md` §4 —',
     '  and `same` counts the subset whose two rises came from the SAME metric, which is the only subset that',
     '  compares one quantity with itself: a rise is a maximum over a service’s channels, and two maxima on',
-    '  different channels are two different quantities however close their numbers are.',
+    '  different channels are two different quantities however close their numbers are. The last four columns',
+    '  pair the two services CHANNEL BY CHANNEL over the ones they both reported — `chans` pairs, `T` and `E` the',
+    '  channels the truth and the explainer won, `split` the cases whose sign differs between channels, which is',
+    '  a charge about the closure rather than about the data.',
     `  ${'cell'.padEnd(22)} ${'misses'.padStart(7)} ${'zeroed'.padStart(7)} ${'partial'.padStart(8)} ` +
       `${'floored'.padStart(8)} ${'explain'.padStart(8)} ${'silent'.padStart(7)} ${'off-graph'.padStart(10)} ` +
-      `${'weaker'.padStart(7)} ${'same'.padStart(5)}`,
+      `${'weaker'.padStart(7)} ${'same'.padStart(5)} ${'chans'.padStart(6)} ${'T'.padStart(3)} ${'E'.padStart(3)} ` +
+      `${'split'.padStart(6)}`,
   ];
   const total = {
     misses: 0,
@@ -1800,13 +1956,19 @@ export function formatAbsenceLedger(
     errored: 0,
     weakerExplainer: 0,
     likeForLike: 0,
+    channelsCompared: 0,
+    truthHigher: 0,
+    explainerHigher: 0,
+    splitAcross: 0,
   };
   for (const r of rows) {
     lines.push(
       `  ${`${r.suite}:${r.system}`.padEnd(22)} ${String(r.misses).padStart(7)} ` +
         `${String(r.zeroed).padStart(7)} ${String(r.partial).padStart(8)} ${String(r.floored).padStart(8)} ` +
         `${String(r.explained).padStart(8)} ${String(r.silent).padStart(7)} ${String(r.notInGraph).padStart(10)} ` +
-        `${String(r.weakerExplainer).padStart(7)} ${String(r.likeForLike).padStart(5)}`,
+        `${String(r.weakerExplainer).padStart(7)} ${String(r.likeForLike).padStart(5)} ` +
+        `${String(r.channelsCompared).padStart(6)} ${String(r.truthHigher).padStart(3)} ` +
+        `${String(r.explainerHigher).padStart(3)} ${String(r.splitAcross).padStart(6)}`,
     );
     total.misses += r.misses;
     total.zeroed += r.zeroed;
@@ -1819,13 +1981,19 @@ export function formatAbsenceLedger(
     total.errored += r.errored;
     total.weakerExplainer += r.weakerExplainer;
     total.likeForLike += r.likeForLike;
+    total.channelsCompared += r.channelsCompared;
+    total.truthHigher += r.truthHigher;
+    total.explainerHigher += r.explainerHigher;
+    total.splitAcross += r.splitAcross;
   }
   lines.push(
     `  ${'ALL'.padEnd(22)} ${String(total.misses).padStart(7)} ${String(total.zeroed).padStart(7)} ` +
       `${String(total.partial).padStart(8)} ${String(total.floored).padStart(8)} ` +
       `${String(total.explained).padStart(8)} ${String(total.silent).padStart(7)} ` +
       `${String(total.notInGraph).padStart(10)} ${String(total.weakerExplainer).padStart(7)} ` +
-      `${String(total.likeForLike).padStart(5)}`,
+      `${String(total.likeForLike).padStart(5)} ${String(total.channelsCompared).padStart(6)} ` +
+      `${String(total.truthHigher).padStart(3)} ${String(total.explainerHigher).padStart(3)} ` +
+      `${String(total.splitAcross).padStart(6)}`,
   );
   if (total.unmeasured > 0 || total.errored > 0) {
     // Its own line rather than two more columns: both are populations the split cannot describe, and a reader who
@@ -1849,6 +2017,19 @@ export function formatAbsenceLedger(
       `before ${fmt(c.before)} after ${fmt(c.after)} share ${fmt(c.share)}` +
       (c.via === undefined ? ' no explainer' : ` via ${c.via}`);
     lines.push(`  ${c.absence.padEnd(12)} ${c.cell.padEnd(20)} ${c.caseId}  ${numbers}  ${rises}`);
+    if (c.pairs.length > 0) {
+      // The pairs on their own line, because this is the reading the maxima cannot give: truth ratio first,
+      // explainer second, and the winning side named. A case whose letters are not all the same is a case where
+      // the charge's verdict is a property of which channel the closure picked.
+      const listing = c.pairs
+        .map(
+          (p) =>
+            `${p.metric} ${p.truthRise.toFixed(2)}/${p.explainerRise.toFixed(2)}` +
+            `(${p.verdict === 'truth-higher' ? 'T' : p.verdict === 'explainer-higher' ? 'E' : '='})`,
+        )
+        .join(' · ');
+      lines.push(`  ${''.padEnd(12)} ${''.padEnd(20)} channels  ${listing}`);
+    }
   }
   return lines;
 }

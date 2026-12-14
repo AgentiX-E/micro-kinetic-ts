@@ -179,6 +179,48 @@ describe('summarizeAbsenceLedger', () => {
     expect(rows[0]!.weakerExplainer).toBe(2);
     expect(rows[0]!.likeForLike).toBe(1);
   });
+
+  it('counts the channels BOTH sides reported, and separates a case whose sign splits across them', () => {
+    // The maxima can disagree with the channels: a case whose truth wins on `latency-90` and loses on
+    // `latency-50` is a case where the operator's verdict is a property of the closure rather than of the data.
+    // No column could say that while the census reported one number per service.
+    const rows = summarizeAbsenceLedger([
+      record({
+        caseId: 'splits',
+        truthAnomalyBefore: 1.8,
+        truthAnomalyAfter: 0,
+        truthChannelRises: { 'latency-50': 21, 'latency-90': 60 },
+        truthExplainer: {
+          via: 'emailservice',
+          contribution: 2,
+          channelRises: { 'latency-50': 48, 'latency-90': 47 },
+        },
+      }),
+      record({
+        caseId: 'clean',
+        truthAnomalyBefore: 1.8,
+        truthAnomalyAfter: 0,
+        truthChannelRises: { 'latency-90': 60 },
+        truthExplainer: {
+          via: 'emailservice',
+          contribution: 2,
+          channelRises: { 'latency-90': 47 },
+        },
+      }),
+      // A case with no shared channel is not a case that tied: it is one the corpus could not compare.
+      record({
+        caseId: 'disjoint',
+        truthAnomalyBefore: 1.8,
+        truthAnomalyAfter: 0,
+        truthChannelRises: { cpu: 2 },
+        truthExplainer: { via: 'emailservice', contribution: 2, channelRises: { memory: 9 } },
+      }),
+    ]);
+    expect(rows[0]!.channelsCompared).toBe(3);
+    expect(rows[0]!.truthHigher).toBe(2);
+    expect(rows[0]!.explainerHigher).toBe(1);
+    expect(rows[0]!.splitAcross).toBe(1);
+  });
 });
 
 describe('explainerWeaker', () => {
@@ -247,6 +289,7 @@ describe('absenceCases', () => {
       explainerWeaker: true,
       truthRiseMetric: undefined,
       viaRiseMetric: undefined,
+      pairs: [],
       likeForLike: undefined,
     });
   });
@@ -373,6 +416,30 @@ describe('formatAbsenceLedger', () => {
     // was ever made on this artifact: two zeroed cases, one weaker, and ONE of them like-for-like.
     const all = lines.split('\n').find((l) => l.startsWith('  ALL'))!;
     expect(lines.split('\n').find((l) => l.startsWith('  cell'))).toContain('same');
-    expect(all.trimEnd().endsWith('1     1')).toBe(true);
+    // Two cases, one weaker, one like-for-like — and the four channel columns read zero, because this artifact
+    // carries no channel maps. A missing map is not a comparison that came out even.
+    expect(all.trimEnd()).toMatch(/1\s+1\s+0\s+0\s+0\s+0$/);
+  });
+
+  it('prints the per-channel pairs under the case line, so the sign can be read channel by channel', () => {
+    const records = [
+      record({
+        caseId: 're2ob_checkoutservice_delay_1',
+        truthAnomalyBefore: 1.852,
+        truthAnomalyAfter: 0,
+        truthChannelRises: { 'latency-50': 21.04, 'latency-90': 60.1 },
+        truthExplainer: {
+          via: 'emailservice',
+          contribution: 2.2,
+          channelRises: { 'latency-50': 5.2, 'latency-90': 47.83 },
+        },
+      }),
+    ];
+    const lines = formatAbsenceLedger(summarizeAbsenceLedger(records), absenceCases(records)).join(
+      '\n',
+    );
+    // Truth first, explainer second, and the winning side named — `T` where the truth rose more, `E` where the
+    // explainer did. A reader can now see that the operator's verdict is `E` on one channel and `T` on another.
+    expect(lines).toContain('latency-50 21.04/5.20(T) · latency-90 60.10/47.83(T)');
   });
 });

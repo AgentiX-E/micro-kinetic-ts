@@ -332,3 +332,9 @@ question is real.
 with a positive pre-deduction anomaly was charged by the OPERATOR or floored by the TRANSFORM. On the nine cells
 §9 read six such truths and called all six `explained`; that label is an inference, and the ledger replaces it with
 three measured classes (`zeroed` / `partial` / `floored`) plus the callee the charge was attributed to.
+
+**Answered (iteration 465):** the operator, on all six. Dispatch `49201502375` reads `zeroed` 2 in RE1 and 4 in
+RE2 with `partial`, `floored` and `explained` empty on all nine cells, so the transform's floor is not implicated in
+this population and the pool filter shares the operator's space on both families where the question was raised. The
+charge's own defence — that the callee it named rose more than the truth — holds in four of the six
+(`pool-absence-ledger.md` §7), which is why the class closes here rather than in `pool-absence-ledger.md`'s §4.
