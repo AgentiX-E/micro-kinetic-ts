@@ -118,6 +118,11 @@ export default defineConfig({
         // record of an examination — the pass's verdicts are discarded by the function that applies them — so a
         // regression here would be an arm that reads zero and cannot say why.
         'src/containment-pairs.ts',
+        // Added with the module: the READER of those census files. Registered because the counts it produces are the
+        // reading the four-arm dispatch exists to obtain — how many inversions had a callee that spent nothing it
+        // could measure — and a reader that silently under-counted (a skipped line, an absent number read as zero)
+        // would publish a screen that looks silent for the wrong reason.
+        'src/containment-pair-study.ts',
         'src/topology-aliases.ts',
         'src/topology-alias-census.ts',
         'src/fse26-report.ts',

@@ -197,6 +197,7 @@ export { orderFailedEdgeFirst, partitionFirst } from './pruning/failed-edge-orde
 export type { FailedEdgeFirstScope } from './pruning/pruner.js';
 
 export {
+  CONTAINMENT_DECISIONS,
   CONTAINMENT_SCALES,
   DEFAULT_CONTAINMENT_SCALE,
   DEFAULT_LICENSE_BY_EXCURSION,
@@ -207,6 +208,7 @@ export {
   bandWidthsOf,
   departuresOf,
   inspectContainmentOrder,
+  isContainmentDecision,
   isContainmentScale,
   isLatencyChannel,
   isSourceScreen,

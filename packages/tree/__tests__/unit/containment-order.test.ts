@@ -23,6 +23,7 @@ import type {
   FaultFreeProfile,
 } from '@agentix-e/micro-kinetic-tree';
 import {
+  CONTAINMENT_DECISIONS,
   DEFAULT_CONTAINMENT_MARGIN,
   DEFAULT_CONTAINMENT_ORDER,
   DEFAULT_LICENSE_BY_EXCURSION,
@@ -35,6 +36,7 @@ import {
   departuresOf,
   failureEdgeKey,
   inspectContainmentOrder,
+  isContainmentDecision,
   isContainmentScale,
   isLatencyChannel,
   isSourceScreen,
@@ -1912,7 +1914,6 @@ describe('sourceScreen', () => {
     expect(isSourceScreen('callee')).toBe(true);
     expect(isSourceScreen('caller')).toBe(false);
   });
-
   it('is inert when off, whatever the map says', () => {
     // The shipment pin: every published cell was measured with the screen unread, so the map must not be able
     // to move an order under the default.
@@ -2175,5 +2176,51 @@ describe('the recording window and the refusals', () => {
     expect(isContainmentScale('band')).toBe(true);
     expect(isContainmentScale('absolute')).toBe(true);
     expect(isContainmentScale('milliseconds')).toBe(false);
+  });
+});
+
+describe('CONTAINMENT_DECISIONS', () => {
+  it('lists the ten decisions once each, so a counting table cannot be missing one', () => {
+    // The list exists because iteration 461 added `carrier-callee` to nine separate places that re-spelled the
+    // vocabulary, and a missing member does not fail to compile when the table is a `Record<string, number>`. The
+    // length assertion is what makes a DUPLICATE fail too: a set built from this list would silently collapse one.
+    expect(CONTAINMENT_DECISIONS).toHaveLength(10);
+    expect(new Set(CONTAINMENT_DECISIONS).size).toBe(10);
+    expect(CONTAINMENT_DECISIONS[0]).toBe('inverted');
+    expect(CONTAINMENT_DECISIONS).toContain('carrier-callee');
+  });
+
+  it('answers the decision question for words, and refuses everything else', () => {
+    for (const decision of CONTAINMENT_DECISIONS)
+      expect(isContainmentDecision(decision)).toBe(true);
+    expect(isContainmentDecision('refused')).toBe(false);
+    // An artifact is JSON, so the values that reach the guard are not all strings.
+    expect(isContainmentDecision(undefined)).toBe(false);
+    expect(isContainmentDecision(3)).toBe(false);
+  });
+
+  it('names every decision a walk can actually emit, so no row is unreadable', () => {
+    // The two lists are held against each other by the ENGINE rather than by memory: every decision the sweep has
+    // ever produced on this suite's fixtures must be a member, which is what a reader of the artifact relies on.
+    const emitted = new Set<string>();
+    for (const sourceScreen of SOURCE_SCREENS) {
+      const swept = inspectContainmentOrder({
+        ranking: [{ service: 'u' }, { service: 'v' }],
+        edges: [{ from: 'u', to: 'v' }],
+        excursions: new Map([
+          ['u', 0],
+          ['v', 2],
+        ]),
+        failingEdges: new Map(),
+        sourceScreen,
+        ownSurprises: new Map([['v', sourceScreen === 'callee' ? 0 : 1]]),
+        minCalleeExcursion: DEFAULT_MIN_CALLEE_EXCURSION,
+        margin: DEFAULT_CONTAINMENT_MARGIN,
+        licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
+      });
+      for (const verdict of swept.verdicts) emitted.add(verdict.decision);
+    }
+    expect(emitted.size).toBeGreaterThan(0);
+    for (const decision of emitted) expect(isContainmentDecision(decision)).toBe(true);
   });
 });

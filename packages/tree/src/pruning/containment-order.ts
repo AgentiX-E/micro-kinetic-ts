@@ -588,6 +588,63 @@ export type ContainmentDecision =
   | 'prior-below';
 
 /**
+ * Every decision, in the order this module's table of them reads.
+ *
+ * Exported because the words were being re-spelled wherever a decision is COUNTED — the reader that parses the term
+ * dump, the four studies that tally arms, the gate — and iteration 461 added `carrier-callee` to nine such places,
+ * which is a vocabulary with nine definitions rather than one. The `Record` below makes the list exhaustive at
+ * COMPILE time: a decision added to the union without being added here fails to type-check rather than silently
+ * dropping out of every table.
+ *
+ * Order is the order the reasons happen in a walk: what moved the order (`inverted`, `record-silent`,
+ * `excursion-licensed`), then what refused it — the record, the measurement, the floor, the inequality, the screen —
+ * then the two the prior makes. The inversions come first because a reader comparing two arms reads the top of the
+ * table first.
+ */
+export const CONTAINMENT_DECISIONS = [
+  'inverted',
+  'record-silent',
+  'excursion-licensed',
+  'no-failed-interface',
+  'unmeasured',
+  'callee-in-band',
+  'not-larger',
+  'carrier-callee',
+  'prior-absent',
+  'prior-below',
+] as const satisfies readonly ContainmentDecision[];
+
+/**
+ * Compile-time proof that {@link CONTAINMENT_DECISIONS} lists every decision exactly once.
+ *
+ * Never read: an object literal over the union is the one construct TypeScript forces to name every member, so its
+ * existence is the test. A missing member is a type error here, at the definition, rather than a zero in a table.
+ */
+const DECISIONS_ARE_EXHAUSTIVE: Record<ContainmentDecision, true> = {
+  inverted: true,
+  'record-silent': true,
+  'excursion-licensed': true,
+  'no-failed-interface': true,
+  unmeasured: true,
+  'callee-in-band': true,
+  'not-larger': true,
+  'carrier-callee': true,
+  'prior-absent': true,
+  'prior-below': true,
+};
+void DECISIONS_ARE_EXHAUSTIVE;
+
+/**
+ * Is this word a decision?
+ *
+ * @param value - A value from an artifact.
+ * @returns `true` for the ten words above.
+ */
+export function isContainmentDecision(value: unknown): value is ContainmentDecision {
+  return (CONTAINMENT_DECISIONS as readonly unknown[]).includes(value);
+}
+
+/**
  * One adjacent pair that carried a call edge, and what the sweep decided about it.
  *
  * The excursions are recorded whenever they were MEASURED, including on a refusal — a refusal is a negative

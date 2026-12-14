@@ -46,6 +46,14 @@ import {
   configurationLine,
   type RunnableArm,
 } from './band-ab.js';
+import {
+  formatPairCensus,
+  pairCensusOf,
+  pairDivergence,
+  parsePairDump,
+  type PairCensus,
+  type PairDivergence,
+} from './containment-pair-study.js';
 import { corpusCellOf } from './pass-ledger.js';
 import { parseTermsDump } from './terms-dump.js';
 
@@ -140,6 +148,18 @@ export interface SourceAbReport {
   readonly lines: Readonly<Record<SourceAbArmName, string>>;
   /** The four pairwise comparisons: the drift check, the screen, the unit, and the two corrections together. */
   readonly comparisons: readonly SourceAbComparison[];
+  /**
+   * What each arm's pair census counted.
+   *
+   * Read from the arm's own `-pairs.jsonl`, so the reading the screen exists to produce — how many inversions had a
+   * callee that spent nothing it could measure — is in the transcript rather than in an artifact somebody has to
+   * download and count. Every arm is printed, including the two whose screen is `off`: the control's
+   * quiet-callee inversions are the population the screen may refuse, and printing them only on the screened arm
+   * would make the price of the screen unreadable.
+   */
+  readonly censuses: Readonly<Record<SourceAbArmName, PairCensus>>;
+  /** The control's walk compared with each screened arm's, case by case. */
+  readonly divergence: Readonly<Record<'screen' | 'absolute', PairDivergence>>;
 }
 
 /** What {@link runSourceAb} needs from its caller, so a test can run it without a corpus. */
@@ -149,7 +169,13 @@ export interface SourceAbInput {
   readonly run: (arm: RunnableArm) => string;
   /** Writes a transcript to its artifact path, so the configuration line is kept beside the dumps. */
   readonly write: (path: string, text: string) => void;
-  /** Reads a text artifact — the term dumps, and nothing else. */
+  /**
+   * Reads a text artifact: the term dumps and the pair censuses, and nothing else.
+   *
+   * Two kinds rather than one, and both are TEXT the arms wrote — a boundary that grew an artifact kind is exactly
+   * where a dispatch becomes the first reader, so the census is read through this effect rather than through a
+   * second `readFileSync` in the entry point.
+   */
   readonly read: (path: string) => string;
 }
 
@@ -197,6 +223,23 @@ export function runSourceAb(input: SourceAbInput): SourceAbReport {
       corpusCellOf,
     );
 
+  // The census is read from each arm's own file rather than reconstructed from the term dumps, because the term
+  // dump records what the ranking became and the census records what the pass decided — the second cannot be
+  // recovered from the first, which is why the file exists at all.
+  const censusFile = (arm: SourceAbArm) => parsePairDump(input.read(arm.pairs), arm.pairs);
+  const casesOf = {
+    noband: censusFile(noband),
+    band: censusFile(band),
+    screen: censusFile(screen),
+    absolute: censusFile(absolute),
+  } as const;
+  const censuses = {
+    noband: pairCensusOf(casesOf.noband),
+    band: pairCensusOf(casesOf.band),
+    screen: pairCensusOf(casesOf.screen),
+    absolute: pairCensusOf(casesOf.absolute),
+  };
+
   return {
     lines,
     comparisons: [
@@ -217,6 +260,11 @@ export function runSourceAb(input: SourceAbInput): SourceAbReport {
         rows: table(noband, absolute),
       },
     ],
+    censuses,
+    divergence: {
+      screen: pairDivergence(casesOf.band, casesOf.screen),
+      absolute: pairDivergence(casesOf.band, casesOf.absolute),
+    },
   };
 }
 
@@ -224,7 +272,11 @@ export function runSourceAb(input: SourceAbInput): SourceAbReport {
  * The report, as the console prints it and the artifact keeps.
  *
  * The four configuration lines come FIRST and in full, then the four tables with their own headings: a reader who
- * takes a table without its heading is taking a delta without the pair of configurations it is a delta of.
+ * takes a table without its heading is taking a delta without the pair of configurations it is a delta of. The four
+ * pair censuses follow the tables, because they answer a different question — not "which cells moved" but "what did
+ * the pass do, and how much of it did the screen refuse" — and the two are read together: a screen that refused
+ * nought and a screen that refused forty look identical from the cells alone when the refusals did not change a
+ * head.
  *
  * @param report - The readings.
  * @returns The block of text.
@@ -233,6 +285,19 @@ export function formatSourceAbReport(report: SourceAbReport): string {
   const blocks = report.comparisons.map((one) =>
     [`### ${one.label} (${one.fields.join(' + ')})`, '', formatArmDiff(one.rows)].join('\n'),
   );
+  const censuses = (['noband', 'band', 'screen', 'absolute'] as const).map((name) =>
+    formatPairCensus(name, report.censuses[name]),
+  );
+  const divergence = (['screen', 'absolute'] as const).map((name) => {
+    const one = report.divergence[name];
+    // `diverged` is not a defect count: a refusal leaves the pair in place, so the screened arm's next comparison
+    // is a different pair. It is printed as a reading of how far the walk left the control's path.
+    return (
+      `band vs ${name}: quiet-callee inversions ${one.bandQuiet} · ` +
+      `refused ${one.screenRefused} · cases diverged ${one.divergedCases} · ` +
+      `only-band ${one.onlyInBand} · only-${name} ${one.onlyInScreen}`
+    );
+  });
   return [
     `noband:   ${report.lines.noband}`,
     `band:     ${report.lines.band}`,
@@ -240,5 +305,12 @@ export function formatSourceAbReport(report: SourceAbReport): string {
     `absolute: ${report.lines.absolute}`,
     '',
     ...blocks,
+    '',
+    '### pair census',
+    '',
+    ...censuses.flatMap((block) => [block, '']),
+    '### screening price',
+    '',
+    ...divergence,
   ].join('\n');
 }

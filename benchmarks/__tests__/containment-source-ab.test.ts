@@ -178,6 +178,39 @@ describe('runSourceAb', () => {
     const probe = fixture({ bendLine: (text) => text.replace('signals:', 'signals (elided):') });
     expect(() => runSourceAb(probe.input)).toThrow(/no `signals:` line/);
   });
+
+  it('reads each arm’s pair census from its own file, so the price of the screen is in the transcript', () => {
+    // The fixture's `read` answers `''` for the pairs paths, which is the state an arm that recorded nothing leaves:
+    // four censuses of nought cases rather than a crash. The census below is a real one on the arm that refused.
+    const probe = fixture();
+    probe.dumps.set(
+      arms[2].pairs,
+      [
+        JSON.stringify({
+          datapack: 'rcaeval-re1_re1ob_api_cpu_1',
+          scale: 'band',
+          screen: 'callee',
+          pairs: [
+            {
+              upper: 'api',
+              lower: 'cart',
+              decision: 'carrier-callee',
+              upperExcursion: 0,
+              lowerExcursion: 2,
+              lowerOwn: 0,
+            },
+          ],
+        }),
+      ].join('\n'),
+    );
+    const report = runSourceAb(probe.input);
+    expect(report.censuses.screen.pairs).toBe(1);
+    expect(report.censuses.screen.byDecision['carrier-callee']).toBe(1);
+    expect(report.censuses.screen.quietInversions).toBe(0);
+    // The control examined nothing, which the divergence reports as a corpus mismatch rather than as agreement.
+    expect(report.divergence.screen.onlyInScreen).toBe(1);
+    expect(report.divergence.absolute.onlyInScreen).toBe(0);
+  });
 });
 
 describe('formatSourceAbReport', () => {
@@ -215,6 +248,15 @@ describe('formatSourceAbReport', () => {
     expect(text).toContain('absolute: signals:');
     // Every line is printed, so no table can be read against a configuration the report did not name.
     expect(text).toContain('screen:   signals:');
+    // The census follows the tables: it answers what the pass DID, which is a different question from which cells
+    // moved, and a reader who stops at the tables cannot tell a screen that refused nought from one that refused
+    // forty without moving a head.
+    expect(text.indexOf('### pair census')).toBeGreaterThan(text.indexOf('### absolute → no band'));
+    expect(text).toContain('### pair census — screen');
+    expect(text).toContain('### screening price');
+    expect(text).toContain(
+      'band vs screen: quiet-callee inversions 0 · refused 0 · cases diverged 0',
+    );
   });
 });
 

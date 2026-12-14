@@ -47,7 +47,11 @@ import type {
   FailureContainmentScope,
   FailureFlow,
 } from '../../packages/tree/src/index.js';
-import { isFailureAttribution, isFailureContainmentScope } from '../../packages/tree/src/index.js';
+import {
+  isContainmentDecision,
+  isFailureAttribution,
+  isFailureContainmentScope,
+} from '../../packages/tree/src/index.js';
 
 /** One adjacent pair that carried a call edge, and what the arm decided about it. */
 export interface ContainmentPairRow {
@@ -490,22 +494,11 @@ function finiteAt(value: unknown, field: string, line: number): number {
   return value;
 }
 
-/** Refuses a value that is not one of the nine decisions. */
+/** Refuses a value that is not one of the decisions. */
 function decisionAt(value: unknown, field: string, line: number): ContainmentDecision {
-  if (
-    value === 'inverted' ||
-    value === 'record-silent' ||
-    value === 'no-failed-interface' ||
-    value === 'unmeasured' ||
-    value === 'callee-in-band' ||
-    value === 'carrier-callee' ||
-    value === 'not-larger' ||
-    value === 'excursion-licensed' ||
-    value === 'prior-absent' ||
-    value === 'prior-below'
-  ) {
-    return value;
-  }
+  // The vocabulary is the ENGINE's, imported rather than re-spelled: this function used to carry its own copy of
+  // the ten words, which is how `carrier-callee` came to be missing from the nine tables that count them.
+  if (isContainmentDecision(value)) return value;
   throw new Error(`${field} on line ${line} is not a containment decision: ${String(value)}`);
 }
 
