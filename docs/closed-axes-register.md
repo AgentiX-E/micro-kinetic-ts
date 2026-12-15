@@ -13419,3 +13419,9 @@ every row, `network loss` signature (no stable single footprint), and replacing 
 versus packet loss and reason separation, Telecom `network loss` and residual component/time rows.
 Graph-contribution ablation, the agentic loop switch and re-measuring the gated LLM head on the 478
 baseline remain next.
+
+**Post-commit verification.** Evaluation run 49488017674 confirms strict 90/335 and partial
+139.67/335 on master 9d1b692. Gated LLM reason re-measured on the 478 baseline (run 49486413267):
+strict 91/335 = 27.16%, partial 140.00/335 = 41.79% (Bank reason +2 hits, 189,484 prompt / 2,321
+completion tokens, 75 accepted / 163 rejected, 0 errors) — +1 strict / +0.33 partial over
+deterministic at ~¥0.001/query. Sibling workflow dispatch fixed by quoting the `off` choice.

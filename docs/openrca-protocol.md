@@ -463,3 +463,9 @@ pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
   --cases cases/telecom-early --out results/predictions-telecom.csv --system Telecom \
   --llm-head off
 ```
+
+**Post-commit re-measurement (master 9d1b692, run 49486413267).** Re-running the gated reason arm
+on the 478 deterministic baseline scores strict **91/335 (27.16%)** and partial **140.00/335
+(41.79%)** (Bank 28/43.74, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51; reason hits
+90/240), 199 calls, 75 accepted / 163 rejected fields, 189,484 prompt + 2,321 completion tokens,
+0 errors. The deterministic arm remains the zero-token default; the LLM head stays opt-in.

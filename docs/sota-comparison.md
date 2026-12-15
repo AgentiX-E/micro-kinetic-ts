@@ -8252,3 +8252,18 @@ detector plus rank wiring); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, 
 corpora tracked; no theoretical change (the kinetic change-point formulation is untouched; the new
 detector is a deterministic semantic signature gate on the same telemetry); post-commit
 verification recorded below.
+
+**Post-commit verification (final master 9d1b692).** Six sibling shard deterministic prediction
+workflows (runs 49486363882, 49486377898, 49486384157, 49486391896, 49486400809, 49486407555) all
+succeeded; OpenRCA Evaluation run 49488017674 succeeded and its artifact reports exactly strict
+90/335 = 26.87 % and partial 139.67/335 = 41.69 % (easy 55/149, middle 31/143, hard 4/43). Fixed a
+sibling dispatch bug during the rerun: the unquoted `- off` workflow_dispatch choice parsed as a YAML
+boolean, so GitHub rejected `llm_head=off` with 422; the value is now quoted in all six sibling
+workflows. Re-ran the gated LLM reason arm on the 478 baseline (run 49486413267): strict
+**91/335 = 27.16 %**, partial **140.00/335 = 41.79 %** (Bank 28/43.74, cloudbed-1 16/28.58,
+cloudbed-2 19/34.17, Telecom 28/33.51; time 89/225, component 105/220, reason 90/240; task_1
+20/23.50, task_2 18/21.50, task_3 16/18.00, task_4 5/15.50, task_5 10/19.50, task_6 17/26.00,
+task_7 5/16.00), 199 calls, 75 accepted / 163 rejected fields, 189,484 prompt + 2,321 completion
+tokens, 0 errors. CI run 49485768568, Release run 49485768374 and Push on master run 49485768128
+succeeded; open PRs, dependabot alerts and code-scanning alerts are all 0. The RCAEval full-dataset
+benchmark run 49485768523 was still pending at iteration end.
