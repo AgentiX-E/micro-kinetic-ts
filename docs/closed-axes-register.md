@@ -13315,3 +13315,7 @@ lines. This remains deterministic with zero model tokens.
 deterministic headroom is Bank/Telecom network latency versus packet loss separation, `db close`,
 node-versus-container attribution, and 43 Bank fallback-graph rows. The gated LLM reason head and
 graph-contribution ablation remain next.
+
+Post-commit: final master 40c15301 (CodeQL dotted-prefix warning fixed via `isSystemFamily`, predictions
+byte-identical, 0 open alerts/PRs); CI and Release green; OpenRCA evaluation artifact confirms strict
+58/335 = 17.31% and partial 106.46/335 = 31.78%.

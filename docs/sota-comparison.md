@@ -7999,3 +7999,13 @@ reinforces a gated, minimally prescriptive LLM arm rather than a fixed multi-sta
 parameter switch is enabled. The four standing checks hold: no new workspace/package; OpenRCA,
 OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench and ORCA corpora already tracked; no theoretical change;
 post-commit workflows verified separately.
+
+**Post-commit verification (final master 40c15301).** CodeQL flagged two
+`js/incomplete-url-substring-sanitization` warnings on the dotted `system.io` / `system.net` prefix
+literals; `classifyMarketMetric` now matches the `system.<family>` namespace through a dot-delimited
+`isSystemFamily` helper, regenerated predictions are byte-identical, and the JS/TS CodeQL analysis is
+green with 0 open code-scanning, dependabot or PR items. CI run 49430805270 and Release run
+49430804673 succeeded on the final commit; OpenRCA evaluation run 49430410155 succeeded and its
+artifact reports exactly strict 58/335 = 17.31 % and partial 106.46/335 = 31.78 %; the earlier
+`Benchmark — RCAEval Full Dataset` run 49417741830 completed success while the fresh run
+49430805116 is queued.
