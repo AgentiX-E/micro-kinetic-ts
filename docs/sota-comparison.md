@@ -8199,4 +8199,6 @@ recorded below.
 OpenRCA 2.0 Top@1 (73.0%). Four standing checks: no new workspace/package (one module, one CLI flag
 family); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora tracked; no
 theoretical change (the kinetic change-point formulation is untouched; the gate is an evidence
-test on the closed reason vocabulary); post-commit workflows recorded below.
+test on the closed reason vocabulary); post-commit verification: CI run 49480177393 and Release
+run 49480177384 succeeded on master eeda0b4f (code 780a97f1 + f46b57c4), CodeQL run 49480176174
+was in progress at iteration end, open PRs with dependabot and code-scanning alerts are all 0.
