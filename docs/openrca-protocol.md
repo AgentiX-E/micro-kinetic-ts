@@ -590,3 +590,22 @@ The gated LLM reason arm on the new `openrca-cases-481` branch (run 49582756210)
 141/335 and partial 192.01/335 with 199 calls / 189,279 prompt + 2,343 completion tokens,
 53 accepted / 187 rejected fields, 0 errors; `--llm-head off` remains the zero-token default.
 
+### Iteration 482 — identifiability audit and LLM cost audit (no producer change)
+
+This iteration ran measurement only; the shipped producer is byte-identical and the score stays
+141/335 strict (42.09%), 192.01/335 partial. Two audits were recorded:
+
+1. **Network-semantic reason identifiability.** Relabelling the 14 Bank `network latency` slots
+   would add +7.17 partial, but all deterministic discriminators were falsified (FIN structure,
+   family-score fusion, NET throughput drop, query text, JVM_MEM, ProcessingTime, LLM proposals).
+   The same holds for Market retransmission and Telecom network loss. These reasons are injection
+   labels, not telemetry signals; forcing them would regress correct rows, so no rule shipped.
+2. **Gated LLM arm cost.** On the 481 baseline the reason arm spent 199 calls / 189,279 prompt +
+   2,343 completion tokens for zero strict gain; only one Bank prediction changed and it stayed
+   0.00. With `--llm-head off` (default) the producer is zero-token. The paid arm stays an
+   ablation switch only.
+
+New cross-checked leaderboard context (not merged into the strict board): openrca-env GPT-5.4
+52.2% (RL-env, different protocol), Loom arXiv:2609.02649, RCABench DiagGuard arXiv:2608.21310,
+slurm-rca-bench trend. See `docs/sota-comparison.md` §87.
+

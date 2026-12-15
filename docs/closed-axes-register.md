@@ -13521,3 +13521,22 @@ calls, 189,279 prompt + 2,343 completion tokens, 53 accepted / 187 rejected, 0 e
 `--llm-head off` remains default. CI, Release and Push on master succeeded; RCAEval full-dataset
 benchmark pending; open PRs and dependabot/code-scanning/secret-scanning alerts are 0.
 
+## §432 — Iteration 482: network-semantic reason non-identifiability verified across Bank/Market/Telecom; no code change
+
+Bank `network latency` 0/14 relabelling would add +7.17 partial, but every deterministic
+discriminator was falsified: FIN total/peak/cluster (latency 1–257 vs true packet loss 0; peak
+gate drops rows 10/34/35/111), family score fusion (latency NET share 0.338 vs disk-I/O 0.331),
+NET throughput drop (universal), query text (no leak), JVM_MEM (latency > true OOM), Tomcat
+ProcessingTime (all ≈1.0), gated LLM proposals (latency only 3/14). Same pattern: Market
+retransmission 0/5 and 0/9, Telecom network loss 0/5 defaulted to CPU. Conclusion: network-semantic
+reasons are fault-injection labels not observable in the released telemetry — forcing them
+regresses correct rows; information limit, not a bug. Genuine open BUG-class tails: Bank row 34
+(weak FIN packet loss) and row 60 (disk-I/O FIN false positive). Gated LLM arm audit: 199 calls /
+189,279 prompt + 2,343 completion tokens, zero strict gain, 1/136 prediction changed (0.00→0.00),
+65/78 Bank calls on already-strong rows; `--llm-head off` zero-token default confirmed correct.
+New competitor evidence: openrca-env GPT-5.4 52.2% (different RL-env protocol), Loom
+arXiv:2609.02649 (Bank 38.97%, no-redundancy ablation 44.85% corroborates our 481 de-dup removal),
+RCABench DiagGuard arXiv:2608.21310 (Sonnet ThinkDepth.ai 90.0% @ $4.64/1465 ktok; backbone
+dominant; Edge F1 ceiling 0.67 model-invariant), slurm-rca-bench trend 11→27→35%. No score change:
+141/335 strict (42.09%), 192.01 partial. No package added.
+

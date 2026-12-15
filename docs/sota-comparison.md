@@ -8494,3 +8494,72 @@ zero regression; `--llm-head off` remains the zero-token default. CI (4958029777
 (49580297765) is still in progress in its queue; open PRs, dependabot, code-scanning and
 secret-scanning alerts are all 0.
 
+## §87 — Iteration 482: cross-system reason identifiability limit, new leaderboard verification and LLM cost audit (no score change)
+
+No code changed this iteration. The deterministic headline stays **141/335 strict (42.09%) and
+192.01/335 partial (57.32%)**; every candidate improvement was falsified by empirical evidence
+before any commit, so no regression-prone rule was introduced.
+
+### New leaderboard / competitor verification (checked 2026-12-16)
+
+1. **openrca-env (Prime Intellect, Verifiers RL environment)** lists GPT-5.4 at 52.2%. This is a
+   *different protocol*: an RL environment with its own harness/sampling, not the ICLR'25
+   335-query single-pass strict scorer. Benchmark Almanac still shows only two same-protocol
+   system-card scores (Claude Opus 4.6 34.9%, Sonnet 4.6 27.9%). We record 52.2% as
+   cross-protocol context and do **not** merge it into the strict ranking.
+2. **Loom (arXiv:2609.02649, NVIDIA)** — embedding-centroid reweighting of diagnostic strands
+   plus one synthesis call; Bank strict 38.97% (Claude 4.6), 40.44% for RCA-Agent, ~26× fewer
+   calls. Its counterintuitive ablation — *removing* docstring redundancy detection lifts Bank
+   strict to 44.85% — independently corroborates our 481 decision to stop de-duplicating Bank
+   slot components/reasons. Its strand architecture is structurally isomorphic to our
+   deterministic semantic signatures (ours uses change-point evidence instead of embeddings).
+3. **RCABench DiagGuard (arXiv:2608.21310)** — Sonnet ThinkDepth.ai 90.0% Acc@1 (+10.8 pp over
+   Qwen) at ~$4.64/case and 1,465 ktok; Qwen ThinkDepth.ai 79.2% at ~$0.21/case. Backbone model
+   dominates framework (10.8 pp vs 2 pp); Edge F1 ceiling ≤0.67 is model-invariant. This matches
+   our standing conclusion: a gated verifier, not a naked in-loop agent, is the transferable shape.
+4. **slurm-rca-bench** corroborates the OpenRCA trend 11.34% (Claude 3.5 + RCA-agent) → 27%
+   (Opus 4.5) → 35% (Opus 4.6) and explicitly warns the harness changes between generations, so
+   cross-generation numbers are not strictly comparable.
+
+### Cross-system network-semantic reason identifiability limit (new, decisive)
+
+We set out to close the largest deterministic gap — Bank `network latency` 0/14 slots (rows
+5,9,14,18,25,28,44,99,101,102,106,108,110,121). Offline simulation showed that **relabelling
+only these slots to latency would add +7.17 partial points** (3.33 → 10.50; six rows become
+strict). We therefore tested every plausible deterministic discriminator and falsified all:
+
+| candidate feature | result |
+| --- | --- |
+| TCP FIN-WAIT total / peak / cluster structure | latency rows span total 1–257 (rows 5/106/108 high), true packet-loss rows 31/35 have total 0; peak门 would drop packet-loss rows 10/34/35/111 |
+| family scores DISK_R / NET / `NET/(NET+DISK_R)` | latency median 0.338 vs disk-I/O 0.331 — indistinguishable |
+| NETKBTotalPerSec drop | all reason classes have min-ratio < 0.5 (universal telemetry artifact) |
+| query instruction text | no reason words leak (correct benchmark design) |
+| JVM_MEM family score | latency rows 108/101 (5.17/5.12) exceed true OOM rows 49/53 (3.08/1.76) |
+| Tomcat ProcessingTime / RequestCount rise | all ≈1.0 across every reason class |
+| gated LLM reason proposals | LLM proposed latency only 3/14 rows (rows 28/121, mixed), otherwise high CPU/disk-I/O — same indistinguishability |
+
+The same pattern holds on the other two systems: Market cb1/cb2 `retransmission` 0/5 and 0/9,
+Telecom `network loss` 0/5 (all defaulted to CPU fault), while physical classes stay separable.
+Conclusion: network-semantic reasons are **non-identifiable from the released telemetry** — they
+are fault-injection labels, not observable signals. Any rule that forces them regresses correct
+rows. This is an information limit, not an implementation bug, and is recorded so future
+iterations do not re-spend budget on it. (Only genuine BUG-class gaps remain open: row 34 weak
+FIN packet-loss and row 60 disk-I/O FIN false-positive; both are probability tails, not rules.)
+
+### Gated LLM arm cost audit (new)
+
+On the 481 baseline the reason arm (run 49582756210) spent **199 calls / 189,279 prompt +
+2,343 completion tokens (~¥0.0014/q)** for **zero strict gain**: only 1 of 136 Bank predictions
+changed (row 60, 0.00 → 0.00) and 65/78 Bank calls landed on rows whose deterministic signature
+was already strong. Root cause of the "LLM ≈ deterministic" observation: the model proposes the
+same high-frequency reasons as the deterministic classifier (high CPU 35, disk I/O 34, latency
+only 6 across 136 rows), and the support gate correctly rejects cross-family corrections that
+lack telemetry support. `--llm-head off` (zero tokens) remains the correct default; the paid arm
+is retained only as an ablation switch.
+
+### Standing checks (unchanged)
+
+No package/workspace added; OpenRCA, OpenRCA 2.0/OPS-Lite, RCAEval, RCABench, ORCA, RCAtlas
+corpora tracked. Deterministic strict 42.09% still leads same-protocol Opus 4.6 34.9% by 7.2 pp.
+End signal not reached: cross-protocol 52.2%, RCABench agentic SOTA and cross-board coverage remain.
+
