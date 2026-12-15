@@ -8325,3 +8325,23 @@ rank wiring); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtl
 no theoretical change (the kinetic change-point formulation is untouched; the detector is a
 deterministic semantic signature gate on the same telemetry); post-commit verification recorded
 below.
+
+**Post-commit verification and the LLM-on paradox (master 6a230da/cda9602, runs 49535218823 and 49535845373).**
+OpenRCA Evaluation run 49535218823 on master 0cafcd9 confirmed the deterministic artifact:
+strict **108/335 = 32.24 %**, partial **161.26/335 = 48.14 %** (Bank 45/65.00, cloudbed-1 16/28.58,
+cloudbed-2 19/34.17, Telecom 28/33.51; easy 65/149, middle 37/143, hard 6/43). Re-running the gated
+LLM reason arm on the 479 baseline (run 49533537451) exposed a counterintuitive regression:
+strict **103/335 (30.75 %)** and partial **156.59/335 (46.74 %)** (Bank 45/65.00 -> 41/60.83,
+Telecom 28/33.51 -> 27/33.01), even though the evidence gate accepted only 42 Bank / 21 Telecom
+fields. The cause is that family-support >= 0.5 is not precision: a noisy host carries >= 50 %
+CPU/DISK_R evidence while a semantic signature (FIN-WAIT packet loss, disk-space step, CPU-idle
+collapse, ping outage) names the true fault, so the model replaced correct signature reasons with
+the dominant family (rows 14, 23, 57, 102, 119, 120, 128; Telecom row 19 `network delay` -> `network
+loss`). The fix in `benchmarks/src/openrca-llm.ts` (`allowReasonOverride`) keeps the support gate
+but only allows a cross-family override when the deterministic family has zero telemetry support on
+the component (or the deterministic reason is unknown/UNKNOWN); same-family label refinement is
+still permitted. Re-run 49535845373 on master cda9602: strict **108/335 (32.24 %)**, partial
+**161.68/335 (48.26 %)** (Bank 45/65.42, cb1 16/28.58, cb2 19/34.17, Telecom 28/33.51), 199 calls,
+55 accepted / 183 rejected fields, 199,185 prompt + 2,313 completion tokens, 0 errors — zero
+regression and +0.42 Bank partial at ~¥0.0014/query. CI, Release and Push on master for cda9602
+succeeded; open PRs, dependabot and code-scanning alerts are 0.

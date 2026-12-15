@@ -498,3 +498,14 @@ pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
   --cases cases/bank-early --out results/predictions-bank.csv --system Bank \
   --llm-head off
 ```
+
+**Post-commit verification (master 0cafcd9/cda9602).** Run 49535218823 confirms deterministic
+strict 108/335 (32.24%) and partial 161.26/335 (48.14%). The gated LLM reason arm initially
+regressed on this stronger baseline (run 49533537451: 103/156.59; Bank 45/65.00 -> 41/60.83,
+Telecom 28/33.51 -> 27/33.01) because the family-support gate cannot distinguish a noisy 50% CPU
+family from a high-precision semantic signature. `allowReasonOverride` in `openrca-llm.ts` restores
+non-regression: a proposal must clear the support gate and stay in the deterministic family, replace
+an evidence-free deterministic family, or replace an unknown reason. Re-run 49535845373: strict
+108/335 (32.24%), partial 161.68/335 (48.26%; Bank 45/65.42), 199 calls, 55 accepted / 183 rejected
+fields, 199,185 prompt + 2,313 completion tokens, 0 errors. Deterministic `--llm-head off` remains
+the zero-token default.

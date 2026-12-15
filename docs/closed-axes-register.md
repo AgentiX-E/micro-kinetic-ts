@@ -13453,3 +13453,12 @@ Bank rows.
 headroom is Bank time (27/93), residual Bank reasons (network latency, memory/oom edges, high disk
 read I/O) and Telecom `network loss`/residual rows. Re-measuring the gated LLM head on the 479
 baseline and graph-contribution ablation remain next.
+
+**Post-commit verification.** Evaluation run 49535218823 confirms deterministic strict 108/335
+(32.24%) and partial 161.26/335 (48.14%). The gated LLM reason arm on the 479 baseline regressed to
+103/156.59 (run 49533537451) because family-support >= 0.5 let the model overwrite high-precision
+semantic signatures across families. `allowReasonOverride` in `benchmarks/src/openrca-llm.ts` now
+requires a same-family proposal, an evidence-free deterministic family, or an unknown reason while
+keeping the support gate; re-run 49535845373 restores strict 108/335 and lifts partial to
+161.68/335 (48.26%; Bank 45/65.42) at 199 calls / 199,185 prompt + 2,313 completion tokens,
+55 accepted / 183 rejected fields, 0 errors.
