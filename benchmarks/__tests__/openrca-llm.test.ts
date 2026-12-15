@@ -347,7 +347,10 @@ describe('applyOpenRcaLlmHead', () => {
             flat: [makeSeries(BASELINE, 'cpu')],
           },
         }),
-        [failure({ reason: 'CPU fault' }), failure({ component: 'flat', reason: 'network loss' })],
+        [
+          failure({ reason: 'network delay' }),
+          failure({ component: 'flat', reason: 'network loss' }),
+        ],
         ['alpha', 'flat'],
         clientFor(server.endpoint),
         { mode: 'reason' },
@@ -381,6 +384,32 @@ describe('applyOpenRcaLlmHead', () => {
       const messages = request['messages'] as { role: string; content: string }[];
       expect(messages[0]!.role).toBe('system');
       expect(messages[1]!.content).toContain('closed reason vocabulary');
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('rejects cross-family overrides when the deterministic family has evidence', async () => {
+    const server = await listen([{ content: '{"reasons":["network delay","network delay"]}' }]);
+    try {
+      const outcome = await applyOpenRcaLlmHead(
+        'Telecom',
+        makeCase({
+          taskIndex: 2,
+          failureCount: 2,
+          entities: { alpha: [makeSeries(PULSE, 'cpu'), makeSeries(PULSE, 'ping')] },
+        }),
+        [failure({ reason: 'CPU fault' }), failure({ reason: 'UNKNOWN', component: 'alpha' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason' },
+      );
+      expect(outcome.failures[0]!.reason).toBe('CPU fault');
+      expect(outcome.failures[1]!.reason).toBe('network delay');
+      expect(outcome.usage.acceptedFields).toBe(1);
+      expect(outcome.usage.rejectedFields).toBe(1);
+      expect(outcome.record!.accepted).toEqual(['reason']);
+      expect(outcome.record!.rejected).toEqual(['reason']);
     } finally {
       await server.close();
     }
@@ -520,7 +549,7 @@ describe('applyOpenRcaLlmHead', () => {
             flat: [makeSeries(PULSE, 'ping')],
           },
         }),
-        [failure()],
+        [failure({ reason: 'network delay' })],
         ['alpha', 'flat'],
         clientFor(server.endpoint),
         { mode: 'full' },

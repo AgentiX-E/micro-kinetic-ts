@@ -376,6 +376,33 @@ function reasonSupport(
   return total > 0 ? supported / total : 0;
 }
 
+/**
+ * Decide whether a proposed reason may replace the deterministic one.
+ *
+ * The evidence gate measures metric-family support, not precision: a noisy host can show
+ * >= 50 % CPU evidence while a higher-precision semantic signature (CPU-idle collapse,
+ * FIN-WAIT accumulation, a gap in ICMP pings) names a different fault. Overriding a
+ * deterministic family that already has telemetry support on the component therefore lets
+ * the model erase correct signatures. A proposal must clear the support gate and either
+ * stay inside the deterministic family, replace an evidence-free deterministic family, or
+ * replace an unknown reason (which has no family to preserve).
+ */
+function allowReasonOverride(
+  system: OpenRcaSystem,
+  data: OpenRcaCase,
+  component: string,
+  currentReason: string,
+  proposedReason: unknown,
+  gate: number,
+): proposedReason is string {
+  if (!isVocabularyReason(system, proposedReason)) return false;
+  if (reasonSupport(system, data, component, proposedReason) < gate) return false;
+  const families = REASON_FAMILY[system];
+  const currentFamily = families[currentReason];
+  if (currentFamily === undefined || currentFamily === families[proposedReason]) return true;
+  return reasonSupport(system, data, component, currentReason) === 0;
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -468,8 +495,14 @@ export async function applyOpenRcaLlmHead(
     for (let index = 0; index < result.length; index += 1) {
       const value = reasons[index];
       if (
-        isVocabularyReason(system, value) &&
-        reasonSupport(system, data, result[index]!.component, value) >= gate
+        allowReasonOverride(
+          system,
+          data,
+          result[index]!.component,
+          result[index]!.reason,
+          value,
+          gate,
+        )
       ) {
         result[index] = { ...result[index]!, reason: value };
         accepted.push('reason');
@@ -537,10 +570,7 @@ export async function applyOpenRcaLlmHead(
     let reason = current.reason;
     if (fields.reason) {
       const value = item['reason'];
-      if (
-        isVocabularyReason(system, value) &&
-        reasonSupport(system, data, component, value) >= gate
-      ) {
+      if (allowReasonOverride(system, data, component, current.reason, value, gate)) {
         reason = value;
         accepted.push('reason');
         acceptedFields += 1;
