@@ -8144,3 +8144,11 @@ module); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas co
 theoretical change (the kinetic change-point formulation is untouched, only a second robust
 deviation statistic is blended into its score); post-commit workflows recorded below.
 
+**Post-commit verification (final master d2c7e5d4, code 7a53a7a).** Six sibling shard prediction
+workflows (runs 49467779157, 49467791628, 49467804650, 49467817167, 49467826962, 49467837050) all
+succeeded on the new producer; OpenRCA Evaluation run 49469500169 succeeded and its artifact reports
+exactly strict 75/335 = 22.39 % and partial 124.15/335 = 37.06 % (easy 51/149, middle 24/143, hard
+0/43). CI run 49467742988, Release run 49467742921 and Push on master run 49467741990 succeeded;
+open PRs, dependabot alerts and code-scanning alerts are all 0. The `Benchmark — RCAEval Full
+Dataset` run 49467743024 was still in progress at iteration end.
+
