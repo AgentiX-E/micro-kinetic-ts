@@ -402,3 +402,77 @@ describe('promoteBalancedMarketService', () => {
     expect(failures[0]!.component).toBe('svc');
   });
 });
+
+describe('OpenRCA Telecom semantic signatures', () => {
+  function plateauSeries(values: readonly number[], label = 'container_cpu_used'): OpenRcaSeries {
+    return {
+      label,
+      values: [...values],
+      timestamps: values.map((_, index) => SERIES_START + index * MIN),
+    };
+  }
+
+  function binarySeries(
+    label: string,
+    pivotIndex: number,
+    before: number,
+    after: number,
+  ): OpenRcaSeries {
+    const values = Array.from({ length: 31 }, (_, index) => (index < pivotIndex ? before : after));
+    return {
+      label,
+      values,
+      timestamps: values.map((_, index) => SERIES_START + index * MIN),
+    };
+  }
+
+  it('replaces the time, component, and reason for a database shutdown signal', () => {
+    const data = makeCase({
+      entities: {
+        A: makeBurst(12, 15),
+        db_001: [binarySeries('On_Off_State', 15, 1, 0)],
+      },
+    });
+    const failures = selectOpenRcaFailures('Telecom', data, []);
+    expect(failures).toEqual([{ timeMs: BASE + 5 * MIN, component: 'db_001', reason: 'db close' }]);
+  });
+
+  it('keeps the global onset for a CPU plateau signal', () => {
+    const values = Array.from({ length: 31 }, (_, index) => (index < 15 ? 10 : 40));
+    const data = makeCase({
+      entities: {
+        A: makeBurst(12, 15),
+        docker_001: [plateauSeries(values)],
+      },
+    });
+    const failures = selectOpenRcaFailures('Telecom', data, []);
+    expect(failures[0]!.component).toBe('docker_001');
+    expect(failures[0]!.reason).toBe('CPU fault');
+    expect(failures[0]!.timeMs).not.toBe(BASE + 5 * MIN);
+  });
+
+  it('applies the signal only to the first failure slot', () => {
+    const data = makeCase({
+      failureCount: 2,
+      entities: {
+        A: makeBurst(12, 15),
+        B: makeBurst(null),
+        db_001: [binarySeries('On_Off_State', 15, 1, 0)],
+      },
+    });
+    const failures = selectOpenRcaFailures('Telecom', data, []);
+    expect(failures).toHaveLength(2);
+    expect(failures.filter((failure) => failure.reason === 'db close')).toHaveLength(1);
+  });
+
+  it('ignores Telecom signatures on other systems', () => {
+    const data = makeCase({
+      entities: {
+        A: makeBurst(12, 15),
+        db_001: [binarySeries('On_Off_State', 15, 1, 0)],
+      },
+    });
+    const failures = selectOpenRcaFailures('Market', data, []);
+    expect(failures[0]!.reason).not.toBe('db close');
+  });
+});

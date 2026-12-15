@@ -31,6 +31,7 @@ import {
   type OnsetOptions,
 } from './openrca-onset.js';
 import {
+  detectOpenRcaTelecomSignal,
   familyScoresForCase,
   inferOpenRcaReasonFromScores,
   isOpenRcaAnomalyNoiseLabel,
@@ -197,20 +198,24 @@ export function selectOpenRcaFailures(
   const onsetTimes = selectGlobalOnsetTimes(anomalies, data.failureCount);
   const fallbackTime = fallbackQueryMidpointMs(data.queryStartMs, data.queryEndMs);
   const familyScores = familyScoresForCase(system, data);
+  const telecomSignal = system === 'Telecom' ? detectOpenRcaTelecomSignal(data) : null;
 
   const failures: OpenRcaFailure[] = [];
   const anomalyByEntity = new Map(anomalies.map((entry) => [entry.entity, entry]));
   for (let index = 0; index < data.failureCount; index += 1) {
-    const component = ordered[index] ?? ordered[ordered.length - 1] ?? 'unknown';
+    const signal = index === 0 ? telecomSignal : null;
+    const component =
+      signal?.component ?? ordered[index] ?? ordered[ordered.length - 1] ?? 'unknown';
     const ownPeak = anomalyByEntity.get(component)?.peakTimeMs ?? null;
-    const timeMs =
+    let timeMs =
       data.failureCount === 1
         ? (onsetTimes[0] ?? fallbackTime)
         : (ownPeak ?? onsetTimes[index] ?? fallbackTime);
+    if (signal !== null && signal.reason !== 'CPU fault') timeMs = signal.eventTimeMs;
     failures.push({
       timeMs,
       component,
-      reason: inferOpenRcaReasonFromScores(system, familyScores, component),
+      reason: signal?.reason ?? inferOpenRcaReasonFromScores(system, familyScores, component),
     });
   }
 

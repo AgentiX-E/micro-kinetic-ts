@@ -6,6 +6,7 @@ import {
   classifyBankMetric,
   classifyMarketMetric,
   classifyTelecomMetric,
+  detectOpenRcaTelecomSignal,
   familyScoresForCase,
   inferBankReason,
   inferMarketReason,
@@ -494,5 +495,182 @@ describe('familyScoresForCase', () => {
       A: [makeSeries(12, 15, 'CPU_Used_Pct')],
     });
     expect(inferOpenRcaReason('Telecom', telecom)).toBe('CPU fault');
+  });
+});
+
+describe('detectOpenRcaTelecomSignal', () => {
+  function windowSeries(
+    label: string,
+    values: readonly number[],
+    offsetMinutes = 0,
+  ): OpenRcaSeries {
+    return {
+      label,
+      values: [...values],
+      timestamps: values.map((_, index) => BASE + (offsetMinutes + index) * MIN),
+    };
+  }
+
+  function signalCase(entities: Record<string, OpenRcaSeries[]>): OpenRcaCase {
+    return makeCase(entities);
+  }
+
+  it('detects the earliest database shutdown and ignores filtered series', () => {
+    const data = signalCase({
+      other: [windowSeries('On_Off_State', [0, 0, 0])],
+      db_001: [windowSeries('Other_Label', [1, 1, 1]), windowSeries('On_Off_State', [1, 1, 0], 2)],
+      db_002: [windowSeries('On_Off_State', [1, 1, 0], 1)],
+      db_003: [windowSeries('On_Off_State', [1, 1, 0], 3)],
+    });
+    const signal = detectOpenRcaTelecomSignal(data);
+    expect(signal).toEqual({
+      reason: 'db close',
+      component: 'db_002',
+      eventTimeMs: BASE + 3 * MIN,
+    });
+  });
+
+  it('requires a shutdown sample inside the query window', () => {
+    const data = signalCase({
+      db_001: [windowSeries('On_Off_State', [0, 1, 1], -2)],
+    });
+    expect(detectOpenRcaTelecomSignal(data)).toBeNull();
+    const after = signalCase({
+      db_001: [windowSeries('On_Off_State', [1, 1, 0], 12)],
+    });
+    expect(detectOpenRcaTelecomSignal(after)).toBeNull();
+    const healthy = signalCase({
+      db_001: [windowSeries('On_Off_State', [1, 1, 1])],
+    });
+    expect(detectOpenRcaTelecomSignal(healthy)).toBeNull();
+  });
+
+  it('detects a multi-sample ICMP outage on the earliest OS node', () => {
+    const data = signalCase({
+      os_001: [windowSeries('ICMP_ping', [0.1, 1, 1]), windowSeries('ICMP_ping', [1, 0.49, 1], 3)],
+      os_002: [windowSeries('ICMP_ping', [1, 0.5, 0.49])],
+      os_003: [windowSeries('ICMP_ping', [0.4, 0.2, 1], 2)],
+      os_004: [windowSeries('Other_Label', [0, 0, 0])],
+      other: [windowSeries('ICMP_ping', [0, 0, 0], 1)],
+    });
+    expect(detectOpenRcaTelecomSignal(data)).toEqual({
+      reason: 'network delay',
+      component: 'os_003',
+      eventTimeMs: BASE + 2 * MIN,
+    });
+  });
+
+  it('rejects a single ping outage sample', () => {
+    const data = signalCase({
+      os_001: [windowSeries('ICMP_ping', [1, 0, 1])],
+    });
+    expect(detectOpenRcaTelecomSignal(data)).toBeNull();
+  });
+
+  it('detects a three-sample login storm above the median', () => {
+    const data = signalCase({
+      db_001: [windowSeries('Login_Per_Sec', [1, 1, 1, 1, 1, 1, 3, 3, 3, 1, 1, 1, 1])],
+    });
+    expect(detectOpenRcaTelecomSignal(data)).toEqual({
+      reason: 'db connection limit',
+      component: 'db_001',
+      eventTimeMs: BASE + 6 * MIN,
+    });
+  });
+
+  it('detects a two-sample strong login storm and skips weak spikes', () => {
+    const strong = signalCase({
+      db_002: [windowSeries('Login_Per_Sec', [1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1])],
+      db_001: [windowSeries('Login_Per_Sec', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])],
+    });
+    expect(detectOpenRcaTelecomSignal(strong)).toEqual({
+      reason: 'db connection limit',
+      component: 'db_002',
+      eventTimeMs: BASE + 6 * MIN,
+    });
+    const weak = signalCase({
+      db_001: [windowSeries('Login_Per_Sec', [0.5, 0.5, 0.5, 1, 1, 1, 0.5, 0.5])],
+    });
+    expect(detectOpenRcaTelecomSignal(weak)).toBeNull();
+    const zero = signalCase({
+      db_001: [windowSeries('Login_Per_Sec', [0, 0, 0, 0, 0, 0, 0, 0])],
+    });
+    expect(detectOpenRcaTelecomSignal(zero)).toBeNull();
+    const ignored = signalCase({
+      db_001: [windowSeries('Other_Label', [1, 1, 3, 3, 3, 1])],
+      other: [windowSeries('Login_Per_Sec', [1, 1, 3, 3, 3, 1])],
+    });
+    expect(detectOpenRcaTelecomSignal(ignored)).toBeNull();
+  });
+
+  it('scores flat container CPU plateaus and suppresses noisy rises', () => {
+    const data = signalCase({
+      docker_004: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 20, 20, 20, 20])],
+      docker_001: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 30, 60, 30, 60])],
+      docker_002: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 40, 40, 40, 40])],
+      docker_003: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 40, 40, 40, 40])],
+      docker_005: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 30, 30, 30, 30])],
+      docker_006: [windowSeries('Other_Label', [10, 10, 10, 10, 10, 40, 40, 40, 40])],
+      other: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 90, 90, 90, 90])],
+    });
+    expect(detectOpenRcaTelecomSignal(data)).toEqual({
+      reason: 'CPU fault',
+      component: 'docker_002',
+      eventTimeMs: BASE + 5 * MIN,
+    });
+  });
+
+  it('selects the strongest plateau window across a longer series and handles short series', () => {
+    const trailing = signalCase({
+      other: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 40, 40, 40, 40, 40])],
+      docker_007: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 40, 40, 40, 40, 80])],
+    });
+    expect(detectOpenRcaTelecomSignal(trailing)).toEqual({
+      reason: 'CPU fault',
+      component: 'docker_007',
+      eventTimeMs: BASE + 5 * MIN,
+    });
+    const short = signalCase({
+      docker_001: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 90, 90, 90])],
+    });
+    expect(detectOpenRcaTelecomSignal(short)).toBeNull();
+    const highVariation = signalCase({
+      docker_001: [windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 30, 90, 30, 90])],
+    });
+    const signal = detectOpenRcaTelecomSignal(highVariation);
+    expect(signal?.reason).toBe('CPU fault');
+  });
+
+  it('orders signatures by specificity', () => {
+    const db = windowSeries('On_Off_State', [1, 1, 0], 1);
+    const ping = windowSeries('ICMP_ping', [0, 0, 1], 2);
+    const login = windowSeries('Login_Per_Sec', [1, 1, 1, 1, 1, 1, 3, 3, 3, 1]);
+    const cpu = windowSeries('container_cpu_used', [10, 10, 10, 10, 10, 40, 40, 40, 40], 3);
+    const dbEntity = signalCase({ db_001: [db] });
+    const pingEntities = { os_001: [ping] };
+    const loginEntities = { db_001: [login] };
+    const cpuEntities = { docker_001: [cpu] };
+
+    expect(detectOpenRcaTelecomSignal(signalCase({ db_001: [db], os_001: [ping] }))?.reason).toBe(
+      'db close',
+    );
+    expect(
+      detectOpenRcaTelecomSignal(signalCase({ os_001: [ping], db_002: [login] }))?.reason,
+    ).toBe('network delay');
+    expect(
+      detectOpenRcaTelecomSignal(signalCase({ db_002: [login], docker_001: [cpu] }))?.reason,
+    ).toBe('db connection limit');
+    expect(detectOpenRcaTelecomSignal(signalCase(cpuEntities))?.reason).toBe('CPU fault');
+    expect(detectOpenRcaTelecomSignal(dbEntity)?.reason).toBe('db close');
+    expect(detectOpenRcaTelecomSignal(signalCase({}))).toBeNull();
+    expect(detectOpenRcaTelecomSignal(signalCase({ db_001: [db], ...pingEntities }))?.reason).toBe(
+      'db close',
+    );
+    expect(
+      detectOpenRcaTelecomSignal(signalCase({ db_001: [login], ...cpuEntities }))?.reason,
+    ).toBe('db connection limit');
+    expect(
+      detectOpenRcaTelecomSignal(signalCase({ ...loginEntities, ...cpuEntities }))?.reason,
+    ).toBe('db connection limit');
   });
 });

@@ -16,8 +16,8 @@
  * @module benchmarks/openrca-reason
  */
 
-import type { OpenRcaCase, OpenRcaSystem } from './openrca-model.js';
-import { OPENRCA_ONSET_PROFILES, summarizeSeriesTotals } from './openrca-onset.js';
+import type { OpenRcaCase, OpenRcaSeries, OpenRcaSystem } from './openrca-model.js';
+import { median, OPENRCA_ONSET_PROFILES, summarizeSeriesTotals } from './openrca-onset.js';
 
 /** Share of the strongest physical family that mesh error evidence must exceed. */
 export const OPENRCA_MESH_ERROR_GATE = 0.5;
@@ -435,6 +435,238 @@ export function inferMarketReason(scores: ReadonlyMap<string, number>, component
 export function inferBankReason(scores: ReadonlyMap<string, number>): string {
   const best = bestMappedFamily(scores, BANK_REASON_BY_FAMILY);
   return best === null ? 'high CPU usage' : BANK_REASON_BY_FAMILY.get(best.family)!;
+}
+
+/** One semantic fault signature detected in Telecom telemetry. */
+export interface OpenRcaTelecomSignal {
+  /** Reason string from the published Telecom vocabulary. */
+  readonly reason: string;
+  /** Root-cause entity named by the signature. */
+  readonly component: string;
+  /** Onset bucket where the signature event starts. */
+  readonly eventTimeMs: number;
+}
+
+const TELECOM_CPU_PLATEAU_MIN = 30;
+const TELECOM_CPU_JUMP_MIN = 25;
+const TELECOM_PING_OUTAGE_MAX = 0.5;
+const TELECOM_PING_OUTAGE_SAMPLES = 2;
+const TELECOM_LOGIN_STORM_FACTOR = 1.8;
+const TELECOM_LOGIN_STRONG_FACTOR = 2.5;
+const TELECOM_LOGIN_MIN_RATE = 2;
+
+interface WindowSample {
+  readonly timestamp: number;
+  readonly value: number;
+}
+
+interface EventCandidate {
+  readonly entity: string;
+  readonly timestamp: number;
+}
+
+/** Samples of one series inside the query window in timestamp order. */
+function windowSamples(series: OpenRcaSeries, startMs: number, endMs: number): WindowSample[] {
+  const samples: WindowSample[] = [];
+  for (let index = 0; index < series.timestamps.length; index += 1) {
+    const timestamp = series.timestamps[index]!;
+    if (timestamp < startMs || timestamp > endMs) continue;
+    samples.push({ timestamp, value: series.values[index]! });
+  }
+  return samples;
+}
+
+/** Keep the event with the earliest bucket; entity names iterate in sorted order. */
+function earlierEvent(
+  entity: string,
+  timestamp: number,
+  best: EventCandidate | null,
+): EventCandidate {
+  if (best === null || timestamp < best.timestamp) return { entity, timestamp };
+  return best;
+}
+
+/** First zero `On_Off_State` bucket of any database entity: database shutdown. */
+function findDbOutage(
+  entities: Readonly<Record<string, readonly OpenRcaSeries[]>>,
+  startMs: number,
+  endMs: number,
+): EventCandidate | null {
+  let best: EventCandidate | null = null;
+  for (const entity of Object.keys(entities).sort()) {
+    if (!entity.startsWith('db_')) continue;
+    for (const series of entities[entity]!) {
+      if (series.label !== 'On_Off_State') continue;
+      const outage = windowSamples(series, startMs, endMs).find((entry) => entry.value === 0);
+      if (outage !== undefined) best = earlierEvent(entity, outage.timestamp, best);
+    }
+  }
+  return best;
+}
+
+/** First multi-sample `ICMP_ping` outage on an OS node: network delay. */
+function findPingOutage(
+  entities: Readonly<Record<string, readonly OpenRcaSeries[]>>,
+  startMs: number,
+  endMs: number,
+): EventCandidate | null {
+  let best: EventCandidate | null = null;
+  for (const entity of Object.keys(entities).sort()) {
+    if (!entity.startsWith('os_')) continue;
+    for (const series of entities[entity]!) {
+      if (series.label !== 'ICMP_ping') continue;
+      const outage = windowSamples(series, startMs, endMs).filter(
+        (entry) => entry.value < TELECOM_PING_OUTAGE_MAX,
+      );
+      if (outage.length >= TELECOM_PING_OUTAGE_SAMPLES) {
+        best = earlierEvent(entity, outage[0]!.timestamp, best);
+      }
+    }
+  }
+  return best;
+}
+
+/** Start of a sustained `Login_Per_Sec` storm on a database: connection limit. */
+function loginStormStart(samples: readonly WindowSample[]): number | null {
+  const rateMedian = median(samples.map((sample) => sample.value));
+  if (!(rateMedian > 0)) return null;
+  for (let index = 0; index + 2 < samples.length; index += 1) {
+    const storm = samples.slice(index, index + 3);
+    if (
+      storm.every(
+        (sample) =>
+          sample.value >= TELECOM_LOGIN_STORM_FACTOR * rateMedian &&
+          sample.value >= TELECOM_LOGIN_MIN_RATE,
+      )
+    ) {
+      return samples[index]!.timestamp;
+    }
+  }
+  for (let index = 0; index + 1 < samples.length; index += 1) {
+    const current = samples[index]!;
+    const next = samples[index + 1]!;
+    if (
+      current.value >= TELECOM_LOGIN_STRONG_FACTOR * rateMedian &&
+      next.value >= TELECOM_LOGIN_STRONG_FACTOR * rateMedian &&
+      current.value >= TELECOM_LOGIN_MIN_RATE
+    ) {
+      return current.timestamp;
+    }
+  }
+  return null;
+}
+
+/** First sustained login storm on any database entity. */
+function findLoginStorm(
+  entities: Readonly<Record<string, readonly OpenRcaSeries[]>>,
+  startMs: number,
+  endMs: number,
+): EventCandidate | null {
+  let best: EventCandidate | null = null;
+  for (const entity of Object.keys(entities).sort()) {
+    if (!entity.startsWith('db_')) continue;
+    for (const series of entities[entity]!) {
+      if (series.label !== 'Login_Per_Sec') continue;
+      const samples = windowSamples(series, startMs, endMs);
+      const start = loginStormStart(samples);
+      if (start !== null) best = earlierEvent(entity, start, best);
+    }
+  }
+  return best;
+}
+
+/** Score a flat high-CPU plateau that starts above a low baseline. */
+function plateauMetric(values: readonly number[]): { metric: number; index: number } | null {
+  let best: { metric: number; index: number } | null = null;
+  for (let index = 5; index + 4 <= values.length; index += 1) {
+    const pre = values.slice(index - 5, index);
+    const post = values.slice(index, index + 4);
+    const preMedian = median(pre);
+    const postMedian = median(post);
+    if (postMedian < TELECOM_CPU_PLATEAU_MIN || postMedian - preMedian < TELECOM_CPU_JUMP_MIN) {
+      continue;
+    }
+    const mean = post.reduce((sum, value) => sum + value, 0) / 4;
+    const variance = post.reduce((sum, value) => sum + (value - mean) ** 2, 0) / 4;
+    const variation = Math.sqrt(variance) / Math.max(postMedian, 1e-9);
+    const metric = (postMedian - preMedian) * (1 - variation);
+    if (best === null || metric > best.metric) best = { metric, index };
+  }
+  return best;
+}
+
+/** Strongest container CPU plateau across docker entities. */
+function findCpuPlateau(
+  entities: Readonly<Record<string, readonly OpenRcaSeries[]>>,
+  startMs: number,
+  endMs: number,
+): { readonly entity: string; readonly timestamp: number; readonly metric: number } | null {
+  let best: {
+    readonly entity: string;
+    readonly timestamp: number;
+    readonly metric: number;
+  } | null = null;
+  for (const entity of Object.keys(entities).sort()) {
+    if (!entity.startsWith('docker_')) continue;
+    for (const series of entities[entity]!) {
+      if (series.label !== 'container_cpu_used') continue;
+      const samples = windowSamples(series, startMs, endMs);
+      const plateau = plateauMetric(samples.map((sample) => sample.value));
+      if (plateau === null) continue;
+      if (best === null || plateau.metric > best.metric) {
+        best = {
+          entity,
+          timestamp: samples[plateau.index]!.timestamp,
+          metric: plateau.metric,
+        };
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Select the highest-confidence Telecom fault signature.
+ *
+ * Telecom faults leave one semantic footprint each: `On_Off_State` zero (database close),
+ * a multi-sample `ICMP_ping` outage (network delay), a sustained `Login_Per_Sec` storm
+ * (database connection limit), or a flat `container_cpu_used` plateau above a low baseline
+ * (CPU fault). Priority follows specificity: an explicit shutdown or ping outage outranks
+ * ambient login or CPU load. Returns null when no signature matches.
+ */
+export function detectOpenRcaTelecomSignal(
+  data: Pick<OpenRcaCase, 'entities' | 'queryStartMs' | 'queryEndMs'>,
+): OpenRcaTelecomSignal | null {
+  const { entities, queryStartMs, queryEndMs } = data;
+  const dbOutage = findDbOutage(entities, queryStartMs, queryEndMs);
+  if (dbOutage !== null) {
+    return { reason: 'db close', component: dbOutage.entity, eventTimeMs: dbOutage.timestamp };
+  }
+  const pingOutage = findPingOutage(entities, queryStartMs, queryEndMs);
+  if (pingOutage !== null) {
+    return {
+      reason: 'network delay',
+      component: pingOutage.entity,
+      eventTimeMs: pingOutage.timestamp,
+    };
+  }
+  const loginStorm = findLoginStorm(entities, queryStartMs, queryEndMs);
+  if (loginStorm !== null) {
+    return {
+      reason: 'db connection limit',
+      component: loginStorm.entity,
+      eventTimeMs: loginStorm.timestamp,
+    };
+  }
+  const cpuPlateau = findCpuPlateau(entities, queryStartMs, queryEndMs);
+  if (cpuPlateau !== null) {
+    return {
+      reason: 'CPU fault',
+      component: cpuPlateau.entity,
+      eventTimeMs: cpuPlateau.timestamp,
+    };
+  }
+  return null;
 }
 
 /** Choose the Telecom reason from family evidence. */
