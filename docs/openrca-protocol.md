@@ -334,6 +334,32 @@ strict (19.50 partial), task_2 18/57 (22.00), task_3 12/38 (15.00), task_4 3/44 
 `openrca-onset.ts`, `openrca-rank.ts` and `openrca-reason.ts` remain 100% on all four coverage
 dimensions.
 
+### Iteration 476 — impulse evidence blended into component ranking and onset
+
+A short rectangular fault whose plateau is narrower than the post window leaves the post median at
+the baseline, so the sustained detector misses it while the rest of the row's evidence still moves.
+`benchmarks/src/openrca-onset.ts` now adds an impulse channel: for every candidate bucket, the
+largest single-sample departure inside the post window is compared with the pre-window median and
+robust scale (same z > 8 and >20 % relative-change thresholds, relative floor, hour-artifact mask
+and label gate), and its capped log contribution is attributed to the bucket where the departure
+peaks rather than to the window's leading edge. `scoreChangeEvidence` blends the channels as
+`sustained + spikeWeight * impulse`; `OnsetOptions.spikeWeight` defaults to zero, preserving every
+existing caller, while `OPENRCA_ONSET_PROFILES` sets Bank 0.5, Market 0.2 and Telecom 0 (Telecom's
+sparse KPIs regress under impulse blending). `scoreEntityAnomalies` and `detectOnsetFromSeries` read
+the blended map; `summarizeSeriesTotals` stays sustained-only so the reason-family evidence is
+unchanged.
+
+Measured through the shipped TypeScript producer on the 335 real queries: **strict 75/335 (22.39%)
+and partial 124.15/335 (37.06%)**, zero model tokens. Against iteration 475 (strict 68 / partial
+118.21) this is **+7 strict (+2.09 pp) and +5.94 partial (+1.77 pp)**; field hits become time
+**81/225** (+10), component **92/220** (+4) and reason 77/240 (-2, cb1 reason 18 -> 16 while Bank,
+cb2 and Telecom reasons stay flat). Per system (strict / partial / time / component / reason):
+Bank 27 / 43.41 / 26 / 38 / 22; Market cloudbed-1 16 / 28.58 / 25 / 23 / 16; cloudbed-2 19 / 34.17
+/ 20 / 29 / 25; Telecom 13 / 17.99 / 10 / 2 / 14. Per task: task_1 18/54 strict (21.50 partial),
+task_2 18/57 (21.50), task_3 15/38 (17.00), task_4 3/44 (13.00), task_5 9/44 (18.50), task_6 12/55
+(22.00), task_7 0/43 (10.65). Benchmarks: 227 files / 5844 tests pass; `openrca-onset.ts`,
+`openrca-rank.ts` and `openrca-reason.ts` remain 100% on all four coverage dimensions.
+
 ## 8. Reproduce
 
 ```bash

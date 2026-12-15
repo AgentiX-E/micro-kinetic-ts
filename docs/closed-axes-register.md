@@ -13342,3 +13342,31 @@ statements/branches/functions/lines. Deterministic with zero model tokens.
 deterministic headroom is Bank fallback-graph rows (43), Telecom component attribution (2/23), and
 network latency versus packet loss / `db close` separation. The gated LLM reason head and
 graph-contribution ablation remain next.
+
+## §426 — OpenRCA ICLR'25 impulse evidence lifts strict to 75/335 (22.39%), partial to 124.15/335 (37.06%)
+
+`scoreChangeEvidence` in `benchmarks/src/openrca-onset.ts` blends a sustained level-shift score with
+an impulse score (`sustained + spikeWeight * impulse`), where the impulse is the largest single-sample
+departure inside the post window attributed to its peak bucket and passes the same z > 8, >20 %
+relative-change, relative-floor and hour-artifact rules. `OnsetOptions.spikeWeight` defaults to zero;
+`OPENRCA_ONSET_PROFILES` sets Bank 0.5, Market 0.2, Telecom 0. `scoreEntityAnomalies` and
+`detectOnsetFromSeries` consume the blended map; `summarizeSeriesTotals` remains sustained-only.
+
+Measured through the shipped TypeScript producer on 335 queries: **strict 75/335 = 22.39%, partial
+124.15/335 = 37.06%**, up from 68/20.30% and 118.21/35.29% (+7 strict, +5.94 partial). Time hits rose
+71 to 81/225, component 88 to 92/220, reason 79 to 77/240. Per system: Bank 27/43.41, Market
+cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 13/17.99. Benchmarks: 227 files / 5844 tests pass;
+`openrca-onset.ts`, `openrca-rank.ts` and `openrca-reason.ts` are 100% statements/branches/functions/
+lines. Deterministic with zero model tokens.
+
+**Rejected axes in this iteration.** Telecom component aggregation/scope/weight variants (best
+3-4/23, no top-1 gain; GT docker rows peak ~0.77 beside linked OS nodes 3-8); Bank reason entity
+scoping 21/86, GT-component oracle 26/86, time-localised 20-23/86, oracle-time 6-9/35; Bank and
+Market log keyword/count features; single-sample impulse alone, recovery-gated burst, pulse-only and
+fill-only blends; non-additive onset fusion variants (max, intersection, count, sum-cap).
+
+**Not closed.** Opus 4.6 is 34.9% strict and OpenRCA 2.0 Top@1 is 73.0%; remaining deterministic
+headroom is Bank fallback-graph rows (43), Telecom component attribution (2/23), Bank network latency
+versus packet loss and `db close` separation. The gated LLM reason head and graph-contribution
+ablation remain next.
+

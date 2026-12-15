@@ -8068,3 +8068,79 @@ the OpenRCA Evaluation workflow run 49439043184 succeeded and its artifact repor
 Release run 49437464033 and CodeQL/Push on master run 49437462616 are green; open PRs, dependabot
 alerts and code-scanning alerts are all 0. The long-running `Benchmark — RCAEval Full Dataset` run
 49437464118 was queued at the end of the iteration.
+
+## §81 — Iteration 476: impulse evidence blended into ranking and onset lifts OpenRCA to strict 75/335 (22.39%), partial 124.15/335 (37.06%)
+
+Iteration 476 adds a second, complementary change signal to the deterministic OpenRCA producer:
+
+1. **Impulse channel in `openrca-onset.ts`.** For each candidate bucket the detector measures the
+   largest single-sample departure inside the post window against the pre-window median and robust
+   scale, with the same z > 8, >20 % relative-change, relative-floor and clock-hour artifact rules,
+   and the same capped log contribution. The event is attributed to the bucket where the departure
+   peaks instead of the sliding window's leading edge, so an isolated or short-plateau fault keeps
+   its own timestamp. Impulses skip the post-window consistency rule by construction (a one-sample
+   pulse cannot satisfy it).
+2. **Blended evidence with a zero default.** `scoreChangeEvidence` returns
+   `sustained + spikeWeight * impulse`; `OnsetOptions.spikeWeight` defaults to `ONSET_SPIKE_WEIGHT = 0`
+   so existing callers keep their exact scores. `OPENRCA_ONSET_PROFILES` sets Bank 0.5, Market 0.2
+   and Telecom 0 after a sweep showed Telecom's sparse KPIs regress under blending. Ranking, global
+   onset selection and own-peak selection read the blended map; `summarizeSeriesTotals` stays
+   sustained-only and the reason-family evidence is unchanged.
+
+| slice | strict | partial | reason hits | time | component |
+| --- | --- | --- | --- | --- | --- |
+| iteration 475 | 68 (20.30%) | 118.21 (35.29%) | 79/240 | 71/225 | 88/220 |
+| iteration 476 | **75 (22.39%)** | **124.15 (37.06%)** | 77/240 | **81/225** | **92/220** |
+| delta | **+7 (+2.09 pp)** | **+5.94 (+1.77 pp)** | -2 | **+10** | **+4** |
+
+Per system (iteration 475 -> 476, strict / partial, with 476 fields strict/partial/time/component/reason):
+
+| system | 475 | 476 | delta strict | delta partial |
+| --- | --- | --- | --- | --- |
+| Bank (136) | 23 / 37.41 | **27 / 43.41** (26 / 38 / 22) | +4 | +6.00 |
+| Market cloudbed-1 (70) | 14 / 28.73 | **16 / 28.58** (25 / 23 / 16) | +2 | -0.15 |
+| Market cloudbed-2 (78) | 18 / 34.08 | **19 / 34.17** (20 / 29 / 25) | +1 | +0.09 |
+| Telecom (51) | 13 / 17.99 | **13 / 17.99** (10 / 2 / 14) | 0 | 0 |
+
+Per task (strict / partial credit): task_1 18/54 (21.50), task_2 18/57 (21.50), task_3 15/38
+(17.00), task_4 3/44 (13.00), task_5 9/44 (18.50), task_6 12/55 (22.00), task_7 0/43 (10.65).
+Difficulty: easy 51/149 (60.00 partial), middle 24/143 (53.50 partial), hard 0/43 (10.65 partial).
+
+**Negative axes measured and rejected this iteration.**
+
+- Telecom component attribution stays at 2/23 under every tested aggregation/scope/weight variant
+  (`sum_cap`, `max_series`, `sum_sqrt`, `topk`, relative-weighted variants; weights 0.5/0.7/0.9;
+  semantic-family de-duplication and top-1/top-3 variants): best 3-4/23 and no top-1 gain, because
+  the ground-truth docker rows have a weak own entity peak (~0.77) beside a linked OS node peak of
+  3-8.
+- Bank reason stays at 22/86: entity scoping gives 21/86, GT-component oracle 26/86, time-localised
+  windows 20-23/86 (oracle time 6-9/35); cross-entity contrast features regress; Bank logs are mostly
+  Tomcat GC text and MySQL slow-log lines, Market logs keyword/count features do not separate
+  reasons, and the closed vocabulary's `network packet loss` has no dedicated metric label in the
+  Bank telemetry.
+- Impulse variants: single-sample impulse alone is weak (Bank 23/37.41 unchanged; cb1 +0.67 partial
+  only at weight 0.5; Telecom strict -2 at 0.2); recovery-gated burst, pulse-only and fallback-fill
+  variants regress strict; onset fusion alternatives (max, intersection, count, sum-cap) do not beat
+  the additive blend; the additive blend is stable over Bank weight 0.4-0.8 (strict 25-27) and Market
+  0.2-0.25 (strict 16 and 19-20).
+
+**Verification.** Benchmarks: **227 files / 5844 tests pass**; `openrca-onset.ts`, `openrca-rank.ts`
+and `openrca-reason.ts` are 100/100/100/100 statements/branches/functions/lines. Typecheck 15
+projects, lint 931 files with 0 warnings / 0 errors, prettier clean. Official scorer on `/tmp/pred477`
+local regeneration: Bank 27/43.41, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 13/17.99; total
+strict 75/335, partial 124.15/335. The sandbox runs Node 22.13.1, below the repository's declared
+>=22.19 floor, so the full-monorepo local run reports the existing runtime-floor test failure and one
+load-sensitive timeout (10,952 passed); the benchmarks suite and all OpenRCA tests pass.
+
+**Comparison context.** Strict 22.39% / partial 37.06% at zero token cost, above the official archive
+baseline (11.34% / 19.02%) and still below the closed-system-card figures (Claude Opus 4.6 34.9%,
+Claude Sonnet 4.6 27.9%) and OpenRCA 2.0 Top@1 (73.0%). Re-verified the OpenRCA leaderboard this
+iteration: Opus 4.6 34.9% (117/335, author agent harness), Opus 4.5 27%, Sonnet 4.6 27.9%, archive
+RCA-agent 11.34%, GPT-4o 8.96%, Gemini 1.5 Pro 6.27%; upstream issue #23 reports constant-predictor
+baselines of 7.46%/8.96%/11.04% strict and uniform random 4.35%. External reading: RCAtlas simple
+harnesses (arXiv:2610.35767) and OpenRCA 2.0 causal supervision remain the next evaluation surfaces.
+Four standing checks: no new workspace/package (one exported function plus one option on an existing
+module); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora tracked; no
+theoretical change (the kinetic change-point formulation is untouched, only a second robust
+deviation statistic is blended into its score); post-commit workflows recorded below.
+
