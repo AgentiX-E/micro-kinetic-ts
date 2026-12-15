@@ -62,6 +62,11 @@ function containsAny(label: string, fragments: readonly string[]): boolean {
   return fragments.some((fragment) => label.includes(fragment));
 }
 
+/** Whether a lower-cased label lives in the `system.<family>` metric namespace. */
+function isSystemFamily(lower: string, family: string): boolean {
+  return lower.startsWith('system.') && lower.startsWith(family, 'system.'.length);
+}
+
 /**
  * Map one Market metric label onto its semantic family.
  *
@@ -116,16 +121,16 @@ export function classifyMarketMetric(label: string): string {
     return 'MESH_ERR';
   }
   if (lower.includes('istio') || lower.startsWith('service:')) return 'MESH';
-  if (lower.startsWith('system.cpu') || lower.startsWith('system.load')) return 'N_CPU';
-  if (lower.startsWith('system.mem') || lower.startsWith('system.swap')) return 'N_MEM';
-  if (lower.startsWith('system.io.r_')) return 'N_READ';
-  if (lower.startsWith('system.io.w_')) return 'N_WRITE';
-  if (lower.startsWith('system.io')) return 'N_IO';
-  if (lower.startsWith('system.disk') || lower.startsWith('system.fs')) return 'N_SPACE';
+  if (isSystemFamily(lower, 'cpu') || isSystemFamily(lower, 'load')) return 'N_CPU';
+  if (isSystemFamily(lower, 'mem') || isSystemFamily(lower, 'swap')) return 'N_MEM';
+  if (isSystemFamily(lower, 'io.r_')) return 'N_READ';
+  if (isSystemFamily(lower, 'io.w_')) return 'N_WRITE';
+  if (isSystemFamily(lower, 'io')) return 'N_IO';
+  if (isSystemFamily(lower, 'disk') || isSystemFamily(lower, 'fs')) return 'N_SPACE';
   if (
-    lower.startsWith('system.net') ||
-    lower.startsWith('system.tcp') ||
-    lower.startsWith('system.udp') ||
+    isSystemFamily(lower, 'net') ||
+    isSystemFamily(lower, 'tcp') ||
+    isSystemFamily(lower, 'udp') ||
     lower.includes('ping')
   ) {
     return 'N_NET';
