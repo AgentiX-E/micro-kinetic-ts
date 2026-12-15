@@ -13390,3 +13390,32 @@ sibling shard runners return 401, so the main-repo workflow measures the arm.
 headroom is Bank fallback-graph rows (43), Telecom component attribution (2/23), Bank network
 latency versus packet loss and `db close` separation. Graph-contribution ablation and the agentic
 loop switch remain next.
+
+## §428 — OpenRCA ICLR'25 Telecom semantic signatures lift strict to 90/335 (26.87%), partial to 139.67/335 (41.69%)
+
+`detectOpenRcaTelecomSignal` in `benchmarks/src/openrca-reason.ts` detects four deterministic
+semantic footprints on Telecom telemetry: `On_Off_State == 0` on `db_*` (`db close`), two or more
+`ICMP_ping < 0.5` samples on `os_*` (`network delay`), a sustained `Login_Per_Sec` storm (3 samples
+>= 1.8x median or 2 samples >= 2.5x median, rate >= 2) on `db_*` (`db connection limit`), and a flat
+`container_cpu_used` plateau on `docker_*` (post-5/4 median >= 30, jump >= 25, CV-suppressed,
+`CPU fault`). Priority is db close > network delay > db connection limit > CPU fault > null.
+`selectOpenRcaFailures` uses the signal on the first slot only and replaces time for non-CPU
+reasons while CPU fault keeps global onset.
+
+Measured through the shipped TypeScript producer on 335 queries: **strict 90/335 = 26.87%, partial
+139.67/335 = 41.69%**, up from 75/22.39% and 124.15/37.06% (+15 strict, +15.52 partial). Time hits
+81 -> 89/225, component 92 -> 105/220, reason 77 -> 88/240. Per system: Bank 27/43.41, Market
+cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 13/17.99 -> 28/33.51 (time 18/31, component 15/23,
+reason 25/33). Benchmarks: 228 files / 5885 tests pass; `openrca-reason.ts` and `openrca-rank.ts`
+are 100% statements/branches/functions/lines. Deterministic with zero model tokens.
+
+**Rejected axes in this iteration.** Type-scoped component selection from predicted reason (2-3/23),
+alternate entity aggregations (sum/max/top-k/sqrt/log, no gain), DB family metrics that broadcast on
+every row, `network loss` signature (no stable single footprint), and replacing CPU plateau time
+(Telecom time 18 -> 16).
+
+**Not closed.** Opus 4.6 is 34.9% strict and OpenRCA 2.0 Top@1 is 73.0%; Sonnet 4.6 is 27.9% strict
+(within 1.03 points). Remaining deterministic headroom: Bank fallback-graph rows (43), Bank latency
+versus packet loss and reason separation, Telecom `network loss` and residual component/time rows.
+Graph-contribution ablation, the agentic loop switch and re-measuring the gated LLM head on the 478
+baseline remain next.

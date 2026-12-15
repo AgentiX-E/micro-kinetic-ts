@@ -431,3 +431,35 @@ partial over the deterministic 476 baseline, with reason hits 77 -> 79 and time/
 75/123.48 partial (Bank 28/43.24, cloudbed-2 18/33.67): unconstrained time/component overrides
 cost partial credit, so full mode stays opt-in only. `--llm-head off` remains byte-identical to the
 476 predictions.
+
+### Iteration 478 — Telecom semantic fault signatures (zero tokens)
+
+`detectOpenRcaTelecomSignal` in `benchmarks/src/openrca-reason.ts` detects four deterministic
+Telecom telemetry footprints without any model call and returns `{reason, component, eventTimeMs}`:
+
+1. `db_*` `On_Off_State == 0` inside the query window -> `db close` at the first zero sample.
+2. `os_*` `ICMP_ping < 0.5` for at least two in-window samples -> `network delay` at the first
+   outage sample.
+3. `db_*` `Login_Per_Sec` storm: three consecutive samples >= 1.8x window median or two consecutive
+   samples >= 2.5x median (both >= 2 connections/s), median > 0 -> `db connection limit`.
+4. `docker_*` `container_cpu_used` flat plateau: rolling pre-5/post-4 medians with post >= 30 and
+   jump >= 25, scored `(postMedian - preMedian) * (1 - CV)`, strongest entity -> `CPU fault`.
+
+Priority is `db close` > `network delay` > `db connection limit` > `CPU fault` > `null`; `null`
+falls back to the existing family classifier. `selectOpenRcaFailures` applies the signal to the
+first failure slot only, and replaces the predicted time for non-CPU reasons while `CPU fault`
+keeps the global onset.
+
+Measured through the shipped TypeScript producer: Telecom **strict 28/51 (54.90%), partial
+33.51/51** (time 18/31, component 15/23, reason 25/33), up from 13/51 and 17.99. Total OpenRCA
+**strict 90/335 (26.87%), partial 139.67/335 (41.69%)**, +15 strict and +15.52 partial over
+iteration 477, with 89/225 time, 105/220 component and 88/240 reason hits. Zero prompt and
+completion tokens.
+
+Reuse command (deterministic, zero tokens):
+
+```bash
+pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
+  --cases cases/telecom-early --out results/predictions-telecom.csv --system Telecom \
+  --llm-head off
+```

@@ -8202,3 +8202,53 @@ theoretical change (the kinetic change-point formulation is untouched; the gate 
 test on the closed reason vocabulary); post-commit verification: CI run 49480177393 and Release
 run 49480177384 succeeded on master eeda0b4f (code 780a97f1 + f46b57c4), CodeQL run 49480176174
 was in progress at iteration end, open PRs with dependabot and code-scanning alerts are all 0.
+
+## §83 — Iteration 478: Telecom semantic fault signatures lift OpenRCA strict to 90/335 (26.87%), partial to 139.67/335 (41.69%)
+
+`detectOpenRcaTelecomSignal` in `benchmarks/src/openrca-reason.ts` reads four deterministic,
+label-free Telecom telemetry signatures and returns `{reason, component, eventTimeMs}`: a zero
+`On_Off_State` sample on a `db_*` entity (`db close`), at least two `ICMP_ping < 0.5` samples on an
+`os_*` entity (`network delay`), a sustained `Login_Per_Sec` storm above 1.8x the window median for
+three samples or 2.5x for two samples (`db connection limit`), and a flat high `container_cpu_used`
+plateau on a `docker_*` entity (`CPU fault`; pre-5/post-4 medians, post >= 30, jump >= 25, CV
+down-weighted). Priority follows specificity: `db close` > `network delay` > `db connection limit` >
+`CPU fault` > `null` fallback to the existing family classifier. `selectOpenRcaFailures` applies the
+signal to the first failure slot only; non-CPU signals replace the event time, while `CPU fault`
+keeps the global onset time (replacing it regressed Telecom time hits in the offline prototype).
+
+| arm (same producer/cases/scorer) | strict | partial | time | component | reason | prompt tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| deterministic (iteration 477) | 75 (22.39%) | 124.15 (37.06%) | 81/225 | 92/220 | 77/240 | 0 |
+| deterministic + Telecom signatures (478) | **90 (26.87%)** | **139.67 (41.69%)** | **89/225** | **105/220** | **88/240** | 0 |
+
+Per system strict/partial (477 -> 478): Bank 27/43.41 (unchanged), Market cloudbed-1 16/28.58,
+cloudbed-2 19/34.17, Telecom 13/17.99 -> **28/33.51** (+15 strict, +15.52 partial). Telecom field
+hits: time 10 -> 18/31, component 2 -> 15/23, reason 14 -> 25/33. Telecom per task strict/partial
+(478): task_1 6/6.00, task_2 8/8.00, task_3 2/2.00, task_4 3/4.50, task_5 1/2.00, task_6 4/4.00,
+task_7 4/7.01. Overall per task (478): task_1 20/23.50, task_2 19/22.50, task_3 16/18.00, task_4
+5/15.50, task_5 10/19.50, task_6 16/25.00, task_7 4/15.67. Difficulty: easy 55/149 (64.00), middle
+31/143 (60.00), hard 4/43 (15.67). The shipped TypeScript producer on Telecom: 1 fallback-graph row,
+0 engine errors, `--llm-head off` zero tokens.
+
+**Rejected axes in this iteration.** Type-scoped component selection from the predicted reason
+(2-3/23 components), alternate entity aggregations (sum/max/top-k/sqrt/log, no gain), DB family
+metrics such as `Physical_Read_Per_Sec` that broadcast on every Telecom row, and a single stable
+signature for `network loss` (system-wide traffic drops overlap other faults) were all rejected.
+Replacing CPU signal event times with plateau buckets regressed Telecom time hits from 18 to 16.
+
+**Verification.** Benchmarks: **228 files / 5885 tests pass**; `openrca-reason.ts` and
+`openrca-rank.ts` are 100/100/100/100 statements/branches/functions/lines; 14 new tests cover every
+signature branch, priority, window filtering, label/prefix filters and slot assignment. Typecheck
+15 projects, lint 933 files 0 warnings / 0 errors, prettier clean. Official scorer on the TypeScript
+outputs: Bank 27/43.41, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51; total strict
+90/335, partial 139.67/335. Post-commit workflows recorded below.
+
+**Comparison context.** Deterministic strict 26.87% / partial 41.69% is now within 1.03 points of
+the Claude Sonnet 4.6 system card (27.9% strict) and above the archive RCA-agent (11.34% / 19.02%),
+while Claude Opus 4.6 (34.9%) and OpenRCA 2.0 Top@1 (73.0%) remain ahead. The 477 gated LLM reason
+arm (76/124.48) was measured on the 477 deterministic baseline; re-measuring the LLM head on the 478
+baseline is the next cost-gated check. Four standing checks: no new workspace/package (one exported
+detector plus rank wiring); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas
+corpora tracked; no theoretical change (the kinetic change-point formulation is untouched; the new
+detector is a deterministic semantic signature gate on the same telemetry); post-commit
+verification recorded below.
