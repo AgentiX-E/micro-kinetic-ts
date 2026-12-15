@@ -18,7 +18,7 @@
  * @module benchmarks/openrca-onset
  */
 
-import type { OpenRcaSeries } from './openrca-model.js';
+import type { OpenRcaSeries, OpenRcaSystem } from './openrca-model.js';
 
 /** Default rolling window sizes (buckets). */
 export const ONSET_PRE_WINDOW = 5;
@@ -49,6 +49,18 @@ export interface OnsetOptions {
    */
   readonly minPostConsistency?: number;
 }
+
+/** Sustained-change detector options matched to each system's telemetry profile. */
+export const OPENRCA_ONSET_PROFILES: Readonly<
+  Record<
+    OpenRcaSystem,
+    Readonly<Required<Pick<OnsetOptions, 'adaptiveWindows' | 'minPostConsistency'>>>
+  >
+> = {
+  Bank: { adaptiveWindows: true, minPostConsistency: 0.1 },
+  Market: { adaptiveWindows: false, minPostConsistency: 0 },
+  Telecom: { adaptiveWindows: true, minPostConsistency: 0.1 },
+};
 
 /** One entity's anomaly score per candidate query bucket. */
 export interface EntityAnomaly {
@@ -130,23 +142,22 @@ function isHourArtifact(timestamp: number, minutes: number): boolean {
 }
 
 /**
- * Sum the capped per-series contributions at every bucket in `[startMs, endMs]`.
+ * Visit every sustained-change contribution inside a case's query range.
  *
  * Each series contributes `min(1, log1p(z) / log1p(cap))` at a bucket only when both the
  * robust z-score and the relative change clear their thresholds. Buckets without enough
  * surrounding samples are skipped rather than imputed.
  */
-export function scoreSustainedChanges(
+function forEachSustainedContribution(
   seriesList: readonly OpenRcaSeries[],
   startMs: number,
   endMs: number,
-  options: OnsetOptions = {},
-): Map<number, number> {
-  const resolved = resolveOptions(options);
+  resolved: ResolvedOptions,
+  visit: (label: string, timestamp: number, contribution: number) => void,
+): void {
   const capLog = Math.log1p(Math.max(2, resolved.contributionCap));
-  const scores = new Map<number, number>();
   for (const series of seriesList) {
-    const { timestamps, values } = series;
+    const { label, timestamps, values } = series;
     const { preWindow, postWindow } = windowSizesFor(timestamps, resolved);
     for (let index = preWindow; index + postWindow <= timestamps.length; index += 1) {
       const timestamp = timestamps[index]!;
@@ -172,10 +183,58 @@ export function scoreSustainedChanges(
         const required = resolved.minPostConsistency * Math.abs(delta);
         if (!post.every((value) => direction * (value - preMedian) >= required)) continue;
       }
-      scores.set(timestamp, (scores.get(timestamp) ?? 0) + Math.min(1, Math.log1p(z) / capLog));
+      visit(label, timestamp, Math.min(1, Math.log1p(z) / capLog));
     }
   }
+}
+
+/**
+ * Sum the capped per-series contributions at every bucket in `[startMs, endMs]`.
+ */
+export function scoreSustainedChanges(
+  seriesList: readonly OpenRcaSeries[],
+  startMs: number,
+  endMs: number,
+  options: OnsetOptions = {},
+): Map<number, number> {
+  const resolved = resolveOptions(options);
+  const scores = new Map<number, number>();
+  forEachSustainedContribution(
+    seriesList,
+    startMs,
+    endMs,
+    resolved,
+    (_label, timestamp, contribution) => {
+      scores.set(timestamp, (scores.get(timestamp) ?? 0) + contribution);
+    },
+  );
   return scores;
+}
+
+/**
+ * Total capped contribution of every anomalous series over `[startMs, endMs]`.
+ *
+ * Used by the fault-reason classifier: a series' total is how much sustained anomaly
+ * evidence its metric carries inside the query window, grouped by metric family.
+ */
+export function summarizeSeriesTotals(
+  seriesList: readonly OpenRcaSeries[],
+  startMs: number,
+  endMs: number,
+  options: OnsetOptions = {},
+): Map<string, number> {
+  const resolved = resolveOptions(options);
+  const totals = new Map<string, number>();
+  forEachSustainedContribution(
+    seriesList,
+    startMs,
+    endMs,
+    resolved,
+    (label, _timestamp, contribution) => {
+      totals.set(label, (totals.get(label) ?? 0) + contribution);
+    },
+  );
+  return totals;
 }
 
 /** Summarise one entity's change scores into peak evidence. */

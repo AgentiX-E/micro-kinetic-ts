@@ -894,6 +894,7 @@ export default defineConfig({
         'src/openrca-onset.ts',
         'src/openrca-case.ts',
         'src/openrca-rank.ts',
+        'src/openrca-reason.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

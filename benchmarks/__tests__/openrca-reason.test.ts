@@ -1,0 +1,418 @@
+import { describe, expect, it } from 'vitest';
+
+import type { OpenRcaCase, OpenRcaSeries } from '../src/openrca-model.js';
+import { OPENRCA_ONSET_PROFILES, summarizeSeriesTotals } from '../src/openrca-onset.js';
+import {
+  classifyBankMetric,
+  classifyMarketMetric,
+  classifyTelecomMetric,
+  familyScoresForCase,
+  inferBankReason,
+  inferMarketReason,
+  inferOpenRcaReason,
+  inferTelecomReason,
+  OPENRCA_MESH_ERROR_GATE,
+  OPENRCA_MIN_FAMILY_EVIDENCE,
+} from '../src/openrca-reason.js';
+
+const MIN = 60_000;
+const BASE = 3_600_000 * 1000 + 47 * MIN;
+const SERIES_START = BASE - 10 * MIN;
+
+function makeSeries(
+  pulseStartIndex: number | null,
+  pulseEndIndex: number,
+  label: string,
+): OpenRcaSeries {
+  const values = Array.from({ length: 31 }, (_, index) =>
+    pulseStartIndex !== null && index >= pulseStartIndex && index <= pulseEndIndex ? 30 : 10,
+  );
+  return {
+    label,
+    values,
+    timestamps: values.map((_, index) => SERIES_START + index * MIN),
+  };
+}
+
+function makeCase(
+  entities: Record<string, OpenRcaSeries[]>,
+  overrides: Partial<OpenRcaCase> = {},
+): OpenRcaCase {
+  return {
+    rowId: 0,
+    taskIndex: 2,
+    failureCount: 1,
+    windowStartMs: BASE - 10 * MIN,
+    windowEndMs: BASE + 20 * MIN,
+    queryStartMs: BASE,
+    queryEndMs: BASE + 12 * MIN,
+    injectTimeMs: BASE,
+    traceEdges: [],
+    logs: [],
+    entities,
+    ...overrides,
+  };
+}
+
+describe('classifyMarketMetric', () => {
+  const cases: readonly (readonly [string, string])[] = [
+    ['container_fs_reads./dev/vda', 'C_READ'],
+    ['container_fs_sector_reads./dev/vda1', 'C_READ'],
+    ['container_fs_writes./dev/vda', 'C_WRITE'],
+    ['container_fs_sector_writes./dev/vda1', 'C_WRITE'],
+    ['container_fs_usage_MB./dev/vda1', 'C_FS'],
+    ['container_fs_limit_MB./dev/vda1', 'C_FS'],
+    ['container_file_descriptors', 'C_FS'],
+    ['container_cpu_usage_seconds', 'C_CPU'],
+    ['container_spec_cpu', 'C_CPU'],
+    ['container_memory_usage_MB', 'C_MEM'],
+    ['container_network_receive_packets_dropped.eth0', 'C_NETDROP'],
+    ['container_network_receive_errors.eth0', 'C_NETERR'],
+    ['container_network_receive_MB.eth0', 'C_NET'],
+    ['container_start_time', 'C_PROC'],
+    ['container_last_seen', 'C_PROC'],
+    ['container_threads', 'C_PROC'],
+    ['container_processes', 'C_PROC'],
+    ['container_sockets', 'C_PROC'],
+    ['tasks_state', 'C_PROC'],
+    ['system.net.tcp.retrans_segs', 'N_RETRANS'],
+    ['system.tcp.in_segs', 'N_NET'],
+    ['system.net.packets_in.error', 'N_ERR'],
+    ['system.net.udp.rcv_buf_errors', 'N_ERR'],
+    ['foo_packets_no_signal', 'OTHER'],
+    ['foo_udp_in_errors', 'N_ERR'],
+    ['foo_snd_buf_errors', 'N_ERR'],
+    ['service:mrt', 'LAT'],
+    ['istio_request_duration_milliseconds.http.200.', 'LAT'],
+    ['service:sr', 'MESH_ERR'],
+    ['service:rr', 'MESH_ERR'],
+    ['istio_requests.http.500.', 'MESH_ERR'],
+    ['istio_requests.http.503.', 'MESH_ERR'],
+    ['istio_requests.grpc.0.2.0', 'MESH_ERR'],
+    ['service:count', 'MESH'],
+    ['istio_requests.http.200.', 'MESH'],
+    ['system.cpu.user', 'N_CPU'],
+    ['system.load.1', 'N_CPU'],
+    ['system.mem.free', 'N_MEM'],
+    ['system.swap.free', 'N_MEM'],
+    ['system.io.r_s', 'N_READ'],
+    ['system.io.w_s', 'N_WRITE'],
+    ['system.io.avg_q_sz', 'N_IO'],
+    ['system.disk.free', 'N_SPACE'],
+    ['system.fs.inodes.free', 'N_SPACE'],
+    ['system.net.bytes_rcvd', 'N_NET'],
+    ['system.udp.in_datagrams', 'N_NET'],
+    ['ping.can_connect', 'N_NET'],
+    ['java_lang_OperatingSystem_ProcessCpuLoad', 'JVM'],
+    ['jvm_threads_current', 'JVM'],
+    ['unmatched_metric', 'OTHER'],
+  ];
+
+  it('maps each metric family to its semantic group', () => {
+    for (const [label, family] of cases) {
+      expect(classifyMarketMetric(label)).toBe(family);
+    }
+  });
+});
+
+describe('classifyBankMetric', () => {
+  const cases: readonly (readonly [string, string])[] = [
+    ['JVM-Operating System_7778_JVM_JVM_CPULoad', 'JVM_CPU'],
+    ['JVM-Memory_7778_JVM_Memory_HeapMemoryUsed', 'JVM_MEM'],
+    ['foo_jvmmemory', 'JVM_MEM'],
+    ['foo_jvmfreememory', 'JVM_MEM'],
+    ['foo_jvmmaxmemory', 'JVM_MEM'],
+    ['foo_jvmtotalmemory', 'JVM_MEM'],
+    ['foo_jvmusedmemory', 'JVM_MEM'],
+    ['OSLinux_DSKRead', 'DISK_R'],
+    ['foo_dskrtps', 'DISK_R'],
+    ['foo_dskbps', 'DISK_R'],
+    ['OSLinux_DSKWrite', 'DISK_R'],
+    ['foo_dskwtps', 'DISK_R'],
+    ['OSLinux_DSKPercentBusy', 'OTHER'],
+    ['OSLinux_FSAvailableSpace', 'DISK_SPACE'],
+    ['foo_fscapacity', 'DISK_SPACE'],
+    ['OSLinux_FSInodeUsedPercent', 'DISK_SPACE'],
+    ['foo_fsused', 'DISK_SPACE'],
+    ['foo_dirsize', 'DISK_SPACE'],
+    ['foo_filesize', 'DISK_SPACE'],
+    ['Docker_CpuPercent', 'CPU'],
+    ['Docker_MemUsage', 'MEM'],
+    ['Docker_NetworkTxBytes', 'NET'],
+    ['Docker_Foo', 'OTHER'],
+    ['OSLinux_MEMORY_MEMUsedMemPerc', 'MEM'],
+    ['foo_swap', 'MEM'],
+    ['foo_cachemem', 'MEM'],
+    ['OSLinux-CPU_CPU_CPUCpuUtil', 'CPU'],
+    ['OSLinux_NETKBTotalPerSec', 'NET'],
+    ['foo_tcp', 'NET'],
+    ['foo_packet', 'NET'],
+    ['foo_request', 'NET'],
+    ['foo_errorcount', 'NET'],
+    ['foo_maxtime', 'NET'],
+    ['foo_processingtime', 'NET'],
+    ['foo_totalconn', 'NET'],
+    ['OSLinux_SESSIONActiveCounter', 'SESSION'],
+    ['Redis01_keys', 'SESSION'],
+    ['foo_clients)', 'SESSION'],
+    ['foo_keys)', 'SESSION'],
+    ['Mysql-MySQL_3306_Innodb', 'DB'],
+    ['foo_mysql', 'DB'],
+    ['foo_com ', 'DB'],
+    ['foo_handler', 'DB'],
+    ['foo_binlog', 'DB'],
+    ['foo_query', 'DB'],
+    ['foo_sort scan', 'DB'],
+    ['foo_table', 'DB'],
+    ['foo_thread', 'DB'],
+    ['NtpServerTimeOffset', 'OTHER'],
+  ];
+
+  it('maps each Bank metric family to its semantic group', () => {
+    for (const [label, family] of cases) {
+      expect(classifyBankMetric(label)).toBe(family);
+    }
+  });
+});
+
+describe('classifyTelecomMetric', () => {
+  const cases: readonly (readonly [string, string])[] = [
+    ['CPU_Used_Pct', 'CPU'],
+    ['Processor_load_1_min', 'CPU'],
+    ['Memory_used_pct', 'MEM'],
+    ['Swap_used_pct', 'MEM'],
+    ['Page_pi', 'MEM'],
+    ['Disk_rd_ios', 'DISK'],
+    ['foo_fs_used', 'DISK'],
+    ['foo_iowait', 'DISK'],
+    ['tnsping_result_time', 'PING'],
+    ['Agent_ping', 'PING'],
+    ['Incoming_network_traffic', 'NET'],
+    ['packet_count', 'NET'],
+    ['Received_packets', 'NET'],
+    ['Sent_packets', 'NET'],
+    ['queue_length', 'NET'],
+    ['foo_recv', 'NET'],
+    ['foo_send', 'NET'],
+    ['Sess_Active', 'CONN'],
+    ['foo_session', 'CONN'],
+    ['connected_clients', 'CONN'],
+    ['Login_Per_Sec', 'CONN'],
+    ['foo_client', 'CONN'],
+    ['blocked_clients', 'CONN'],
+    ['On_Off_State', 'CONN'],
+    ['Hang', 'CONN'],
+    ['db_time', 'DB'],
+    ['Tbs_Used_Pct', 'DB'],
+    ['Exec_Per_Sec', 'DB'],
+    ['Redo_Per_Sec', 'DB'],
+    ['User_Commit', 'DB'],
+    ['Logic_Read_Per_Sec', 'DB'],
+    ['Physical_Read_Per_Sec', 'DB'],
+    ['Call_Per_Sec', 'DB'],
+    ['TPS_Per_Sec', 'DB'],
+    ['unknown_kpi', 'OTHER'],
+  ];
+
+  it('maps each Telecom metric family to its semantic group', () => {
+    for (const [label, family] of cases) {
+      expect(classifyTelecomMetric(label)).toBe(family);
+    }
+  });
+});
+
+describe('reason inference from family scores', () => {
+  it('maps every Market physical family to its published reason', () => {
+    const expectations: readonly (readonly [string, string])[] = [
+      ['C_CPU', 'container CPU load'],
+      ['C_MEM', 'container memory load'],
+      ['C_READ', 'container read I/O load'],
+      ['C_WRITE', 'container write I/O load'],
+      ['C_PROC', 'container process termination'],
+      ['N_CPU', 'node CPU load'],
+      ['N_MEM', 'node memory consumption'],
+      ['N_READ', 'node disk read I/O consumption'],
+      ['N_WRITE', 'node disk write I/O consumption'],
+      ['N_SPACE', 'node disk space consumption'],
+    ];
+    for (const [family, reason] of expectations) {
+      expect(inferMarketReason(new Map([[family, 4]]))).toBe(reason);
+    }
+  });
+
+  it('opens the Market mesh gate only above the shared threshold', () => {
+    expect(OPENRCA_MESH_ERROR_GATE).toBe(0.5);
+    expect(OPENRCA_MIN_FAMILY_EVIDENCE).toBe(1);
+    expect(inferMarketReason(new Map([['MESH_ERR', 0.5]]))).toBe('container network latency');
+    expect(inferMarketReason(new Map([['MESH_ERR', 0.6]]))).toBe('container packet loss');
+    expect(
+      inferMarketReason(
+        new Map([
+          ['MESH_ERR', 9],
+          ['N_ERR', 1],
+        ]),
+      ),
+    ).toBe('container network packet corruption');
+    expect(
+      inferMarketReason(
+        new Map([
+          ['MESH_ERR', 20],
+          ['C_CPU', 10],
+        ]),
+      ),
+    ).toBe('container packet loss');
+    expect(
+      inferMarketReason(
+        new Map([
+          ['MESH_ERR', 10],
+          ['C_CPU', 100],
+        ]),
+      ),
+    ).toBe('container CPU load');
+  });
+
+  it('breaks Market family ties deterministically', () => {
+    expect(
+      inferMarketReason(
+        new Map([
+          ['C_CPU', 3],
+          ['N_CPU', 3],
+        ]),
+      ),
+    ).toBe('container CPU load');
+    expect(
+      inferMarketReason(
+        new Map([
+          ['C_WRITE', 3],
+          ['C_PROC', 3],
+        ]),
+      ),
+    ).toBe('container process termination');
+  });
+
+  it('maps Bank families and falls back to CPU usage', () => {
+    expect(inferBankReason(new Map())).toBe('high CPU usage');
+    expect(inferBankReason(new Map([['OTHER', 12]]))).toBe('high CPU usage');
+    expect(
+      inferBankReason(
+        new Map([
+          ['DISK_R', 2],
+          ['CPU', 5],
+        ]),
+      ),
+    ).toBe('high CPU usage');
+    expect(inferBankReason(new Map([['NET', 4]]))).toBe('network latency');
+    expect(inferBankReason(new Map([['JVM_MEM', 4]]))).toBe('JVM Out of Memory (OOM) Heap');
+    expect(
+      inferBankReason(
+        new Map([
+          ['MEM', 3],
+          ['JVM_MEM', 3],
+        ]),
+      ),
+    ).toBe('JVM Out of Memory (OOM) Heap');
+  });
+
+  it('maps Telecom families and falls back to CPU fault', () => {
+    expect(inferTelecomReason(new Map())).toBe('CPU fault');
+    expect(inferTelecomReason(new Map([['OTHER', 9]]))).toBe('CPU fault');
+    expect(
+      inferTelecomReason(
+        new Map([
+          ['CPU', 2],
+          ['NET', 5],
+        ]),
+      ),
+    ).toBe('network loss');
+    expect(inferTelecomReason(new Map([['PING', 2]]))).toBe('network delay');
+    expect(inferTelecomReason(new Map([['CONN', 2]]))).toBe('db connection limit');
+  });
+});
+
+describe('familyScoresForCase', () => {
+  it('sums within an entity and takes the strongest entity for Market and Bank', () => {
+    const strong = makeCase({
+      A: [
+        makeSeries(12, 19, 'container_cpu_usage_seconds'),
+        makeSeries(12, 19, 'container_cpu_load_average_10s'),
+        makeSeries(12, 15, 'container_memory_usage_MB'),
+      ],
+      B: [makeSeries(12, 15, 'container_cpu_usage_seconds')],
+    });
+    const market = familyScoresForCase('Market', strong);
+    const totals = summarizeSeriesTotals(
+      strong.entities['A']!,
+      BASE,
+      BASE + 12 * MIN,
+      OPENRCA_ONSET_PROFILES.Market,
+    );
+    const expectedCpu =
+      (totals.get('container_cpu_usage_seconds') ?? 0) +
+      (totals.get('container_cpu_load_average_10s') ?? 0);
+    const expectedMem = totals.get('container_memory_usage_MB') ?? 0;
+    expect(market.get('C_CPU')).toBeCloseTo(expectedCpu, 10);
+    expect(market.get('C_MEM')).toBeCloseTo(expectedMem, 10);
+
+    const bankSeries = [
+      makeSeries(12, 19, 'OSLinux-CPU_CPU_CPUCpuUtil'),
+      makeSeries(12, 15, 'OSLinux-CPU_CPU_UserTime'),
+    ];
+    const bank = familyScoresForCase('Bank', {
+      entities: {
+        A: bankSeries,
+        B: [
+          makeSeries(12, 15, 'OSLinux-CPU_CPU_CPUCpuUtil'),
+          makeSeries(12, 15, 'OSLinux-CPU_CPU_CPULoad'),
+        ],
+      },
+      queryStartMs: BASE,
+      queryEndMs: BASE + 12 * MIN,
+    });
+    const aCpu = [
+      ...summarizeSeriesTotals(
+        bankSeries,
+        BASE,
+        BASE + 12 * MIN,
+        OPENRCA_ONSET_PROFILES.Bank,
+      ).values(),
+    ].reduce((sum, value) => sum + value, 0);
+    expect(bank.get('CPU')).toBeCloseTo(aCpu, 10);
+  });
+
+  it('uses the strongest single series for Telecom and handles empty entities', () => {
+    const one = makeSeries(12, 15, 'CPU_Used_Pct');
+    const two = makeSeries(12, 19, 'CPU_Used_Pct');
+    const weak = makeSeries(12, 15, 'foo_cpu');
+    const data = makeCase({ A: [two, one, weak] });
+    const telecom = familyScoresForCase('Telecom', data);
+    const seriesTotals = summarizeSeriesTotals(
+      [two, one, weak],
+      BASE,
+      BASE + 12 * MIN,
+      OPENRCA_ONSET_PROFILES.Telecom,
+    );
+    expect(telecom.get('CPU')).toBeCloseTo(Math.max(...seriesTotals.values()), 10);
+
+    const empty = familyScoresForCase('Market', {
+      entities: {},
+      queryStartMs: BASE,
+      queryEndMs: BASE + MIN,
+    });
+    expect(empty.size).toBe(0);
+  });
+
+  it('infers a reason per system from its own telemetry', () => {
+    const market = makeCase({
+      A: [makeSeries(12, 15, 'container_cpu_usage_seconds')],
+    });
+    expect(inferOpenRcaReason('Market', market)).toBe('container CPU load');
+    const bank = makeCase({
+      A: [makeSeries(12, 15, 'OSLinux-CPU_CPU_CPUCpuUtil')],
+    });
+    expect(inferOpenRcaReason('Bank', bank)).toBe('high CPU usage');
+    const telecom = makeCase({
+      A: [makeSeries(12, 15, 'CPU_Used_Pct')],
+    });
+    expect(inferOpenRcaReason('Telecom', telecom)).toBe('CPU fault');
+  });
+});

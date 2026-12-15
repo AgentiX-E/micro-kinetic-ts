@@ -21,15 +21,17 @@
  */
 
 import type { OpenRcaCase, OpenRcaFailure, OpenRcaSeries, OpenRcaSystem } from './openrca-model.js';
-import { mapOpenRcaReason } from './openrca-model.js';
 import {
   detectOnsetFromSeries,
   fallbackQueryMidpointMs,
+  OPENRCA_ONSET_PROFILES,
   scoreEntityAnomalies,
   selectGlobalOnsetTimes,
   type EntityAnomaly,
-  type OnsetOptions,
 } from './openrca-onset.js';
+import { inferOpenRcaReason } from './openrca-reason.js';
+
+export { OPENRCA_ONSET_PROFILES } from './openrca-onset.js';
 
 /** The minimal ranking shape the assembler reads (a structural subset of RootCauseResult). */
 export interface OpenRcaRankedCause {
@@ -46,18 +48,6 @@ export const OPENRCA_ANOMALY_WEIGHTS: Readonly<Record<OpenRcaSystem, number>> = 
 
 /** Engine-rank decay scale in the fusion prior (`1 / (1 + rank / scale)`). */
 const ENGINE_RANK_SCALE = 5;
-
-/** Sustained-change detector options matched to each system's telemetry profile. */
-export const OPENRCA_ONSET_PROFILES: Readonly<
-  Record<
-    OpenRcaSystem,
-    Readonly<Required<Pick<OnsetOptions, 'adaptiveWindows' | 'minPostConsistency'>>>
-  >
-> = {
-  Bank: { adaptiveWindows: true, minPostConsistency: 0.1 },
-  Market: { adaptiveWindows: false, minPostConsistency: 0 },
-  Telecom: { adaptiveWindows: true, minPostConsistency: 0.1 },
-};
 
 /** Minimum replica peak before a balanced Market replica group may map to its service. */
 export const OPENRCA_MARKET_SERVICE_MIN_PEAK = 3;
@@ -193,16 +183,7 @@ export function selectOpenRcaFailures(
   const ordered = rankOpenRcaComponents(system, data, ranking, anomalies);
   const onsetTimes = selectGlobalOnsetTimes(anomalies, data.failureCount);
   const fallbackTime = fallbackQueryMidpointMs(data.queryStartMs, data.queryEndMs);
-
-  const categoryByComponent = new Map<string, string>();
-  for (const cause of ranking) {
-    if (!categoryByComponent.has(cause.serviceId)) {
-      categoryByComponent.set(
-        cause.serviceId,
-        (cause.faultType?.category ?? 'UNKNOWN').toUpperCase(),
-      );
-    }
-  }
+  const reason = inferOpenRcaReason(system, data);
 
   const failures: OpenRcaFailure[] = [];
   const anomalyByEntity = new Map(anomalies.map((entry) => [entry.entity, entry]));
@@ -213,11 +194,10 @@ export function selectOpenRcaFailures(
       data.failureCount === 1
         ? (onsetTimes[0] ?? fallbackTime)
         : (ownPeak ?? onsetTimes[index] ?? fallbackTime);
-    const category = categoryByComponent.get(component) ?? 'UNKNOWN';
     failures.push({
       timeMs,
       component,
-      reason: mapOpenRcaReason(system, component, category),
+      reason,
     });
   }
 

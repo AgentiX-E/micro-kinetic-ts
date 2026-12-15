@@ -129,7 +129,7 @@ describe('rankOpenRcaComponents', () => {
 });
 
 describe('selectOpenRcaFailures', () => {
-  it('uses the global onset and maps fault categories', () => {
+  it('uses the global onset and infers the reason from telemetry', () => {
     const data = makeCase();
     const failures = selectOpenRcaFailures('Bank', data, [
       { serviceId: 'A', faultType: { category: 'CPU' } },
@@ -165,7 +165,7 @@ describe('selectOpenRcaFailures', () => {
     ]);
     expect(failures).toEqual([
       { timeMs: BASE + 2 * MIN, component: 'A', reason: 'high CPU usage' },
-      { timeMs: BASE + 7 * MIN, component: 'B', reason: 'high memory usage' },
+      { timeMs: BASE + 7 * MIN, component: 'B', reason: 'high CPU usage' },
     ]);
   });
 
@@ -215,7 +215,7 @@ describe('selectOpenRcaFailures', () => {
     const data = makeCase({ failureCount: 2 });
     const failures = selectOpenRcaFailures('Market', data, []);
     expect(failures.map((failure) => failure.component)).toEqual(['A', 'B']);
-    expect(failures.every((failure) => failure.reason === 'container CPU load')).toBe(true);
+    expect(failures.every((failure) => failure.reason === 'container network latency')).toBe(true);
   });
 
   it('repeats the only candidate and uses unknown when entities are empty', () => {
@@ -258,7 +258,7 @@ describe('selectOpenRcaFailures', () => {
     expect(failures[0]).toEqual({
       timeMs: BASE + 6 * MIN,
       component: 'Missing',
-      reason: 'high disk I/O read usage',
+      reason: 'high CPU usage',
     });
   });
 });
