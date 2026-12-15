@@ -8563,3 +8563,58 @@ No package/workspace added; OpenRCA, OpenRCA 2.0/OPS-Lite, RCAEval, RCABench, OR
 corpora tracked. Deterministic strict 42.09% still leads same-protocol Opus 4.6 34.9% by 7.2 pp.
 End signal not reached: cross-protocol 52.2%, RCABench agentic SOTA and cross-board coverage remain.
 
+
+## §88 — Iteration 483: residual-time identifiability audit; CI fence regression from iteration 482 repaired
+
+### Result first
+
+No producer change and no score change: strict **141/335 (42.09%)**, partial **192.01 (57.32%)**,
+time **116/225**, component 134/220, reason 134/240. Full gate green — `pnpm verify` 461 files /
+11,033 tests; kinetic coverage 1,400 tests, 99.22% statements / 98.05% branches / 99.61%
+functions / 99.46% lines. The one material change this iteration is a **documentation-inventory
+bug fix**: iteration 482 added `arXiv:2609.02649` (Loom) to §87 but did not register it in
+`docs/sota-populations.md` or `docs/competitor-artefact-availability.md`, which broke CI runs
+49589302211 (CI #1660) and 49589302132 (Release #1657) on head `9e8f239`. Two red fence tests
+(`sota-population-claims`, `competitor-artefact-availability`) defined the fix; both inventories
+now carry the Loom token and both fences pass (26/26).
+
+### Residual-time audit — three falsifications, no safe gain
+
+The time decomposition was reproduced exactly against the scorer (failureCount 1: 74/145, 2:
+42/80; 150 cases ask no time). All 225 matched deltas are 60-second multiples because both truth
+and telemetry bucket to the minute; 40 passes land exactly on the inclusive +60s boundary.
+
+1. **Fixed global/market offset is overfit, not calibration.** A full-corpus scan peaks at −16s
+   (time 116→120, strict 141→143), but the peak is a narrow spike (−60s→111, −5s→117). 5-fold
+   cross-validation (best shift chosen on 4/5, applied to held-out) selects −21/−30/−21/−9/−21s
+   and yields a **mean held-out gain of −0.2** (one fold −4). A real systematic bias would
+   generalise; this does not. No offset shipped.
+2. **Second-precision logs carry no onset oracle.** Log timestamps are second-granular but the
+   anomaly level is background WARN noise (~30 WARN/case), with no injection-second surge that
+   separates truth from non-truth. `injectTimeMs` is minute-aligned (`:00`) and not the
+   second-precision truth. Market sub-minute truth seconds (`:44`–`:56`) are not recoverable from
+   released minute telemetry.
+3. **The multi-failure duplicate-time slot is not a scoring bug.** 12 cases assign two failures
+   the same time because replica components share `ownPeak`; a dedup variant that fills the second
+   slot with `selectGlobalOnsetTimes` was scored with the exact engine (orig byte-identical to the
+   shipped predictions) and produced **identical** strict/partial/time/component/reason
+   (141/192.01/116/134/134). The alternate bucket is also >60s from the second truth, so no point
+   is gained and no assignment is corrupted.
+
+Conclusion: the remaining 109 time misses are the same information limit as the 482 reason
+result — a resolution/label boundary, not a fixable rule. Recorded so future iterations do not
+re-spend this budget. The shipped producer stays byte-identical to 481/482.
+
+### Online verification (four required checks)
+
+1. Package structure: no package, flag or dependency added; `--llm-head off` zero-token default.
+2. Competitors/corpora: OpenRCA, OPS-Lite, RCAEval, RCABench, ORCA, RCAtlas, openrca-env, Loom,
+   slurm-rca-bench tracked; no new authoritative corpus found this iteration.
+3. Math/papers: `arXiv:2608.21310` title *Beyond Fault Localization* / DiagGuard-as-wrapper and
+   the Deng/Hani/Ma Fields-medal kinetic derivations (registered in our inventories as
+   `arXiv:2408.07818`) re-verified against primary sources. Both records were already correct in
+   our docs (Deng work labelled an analogy, never an RCA derivation, with zero published RCA
+   applications); no correction required. Deng Yu's tools remain unused as an additive RCA weight
+   and that closure stands.
+4. CI all green after the fix: local reproduction of the exact failing step now passes; full
+   `pnpm verify` green; open PRs 0, dependabot alerts 0, code-scanning 0, secret-scanning 0.

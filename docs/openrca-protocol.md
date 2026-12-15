@@ -609,3 +609,16 @@ New cross-checked leaderboard context (not merged into the strict board): openrc
 52.2% (RL-env, different protocol), Loom arXiv:2609.02649, RCABench DiagGuard arXiv:2608.21310,
 slurm-rca-bench trend. See `docs/sota-comparison.md` §87.
 
+
+### Iteration 483 — residual-time identifiability audit (no producer change)
+
+Shipped producer byte-identical to 481/482; score unchanged 141/335 strict, 192.01 partial,
+time 116/225. The 109 time misses were tested for a safe rule and none survived: a −16s offset
+that appears to add +4 time/strict is overfit (5-fold CV mean held-out gain −0.2); second-level
+log WARN noise carries no onset oracle and `injectTimeMs` is minute-aligned; the 12 multi-failure
+duplicate-time cases score identically when the second slot is filled from
+`selectGlobalOnsetTimes`. Residual time is therefore an information limit like the 482 reason
+result. The iteration's material fix is a documentation-inventory regression from 482: Loom
+(`arXiv:2609.02649`) was named in `sota-comparison.md` §87 but missing from `sota-populations.md`
+and `competitor-artefact-availability.md`, breaking CI. Both inventories now register the token
+and the two fence tests pass 26/26; `pnpm verify` green (461 files / 11,033 tests).

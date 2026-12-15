@@ -13540,3 +13540,23 @@ RCABench DiagGuard arXiv:2608.21310 (Sonnet ThinkDepth.ai 90.0% @ $4.64/1465 kto
 dominant; Edge F1 ceiling 0.67 model-invariant), slurm-rca-bench trend 11→27→35%. No score change:
 141/335 strict (42.09%), 192.01 partial. No package added.
 
+
+## §433 — Iteration 483: residual time is an information limit; iteration-482 CI fence regression repaired
+
+The 116/225 time slots were audited to see whether any safe rule remains. Matched deltas are all
+60-second multiples (truth and telemetry both bucket to the minute; 40 passes sit exactly on the
+inclusive +60s boundary). Three candidates were falsified: (1) a fixed time offset peaks at −16s
+(time 116→120) but 5-fold cross-validation gives a mean held-out gain of −0.2 (best shifts
+−21/−30/−21/−9/−21s, one fold −4) — overfit, not calibration; (2) second-precision logs are
+background WARN noise with no injection-second signal, and `injectTimeMs` is minute-aligned, so
+Market truth seconds `:44`–`:56` are unrecoverable; (3) the 12 multi-failure duplicate-time slots
+(replica components sharing `ownPeak`) yield byte-identical scores when the second slot is filled
+from `selectGlobalOnsetTimes` (141/192.01/116/134/134) — not a scoring bug. Residual time joins
+the 482 reason result as an information limit; no code change, producer byte-identical to 481.
+
+Separately, iteration 482 named `arXiv:2609.02649` (Loom) in §87 but did not register it in the
+competitor inventories, breaking CI #1660 (49589302211) and Release #1657 (49589302132) via two
+red fence tests. Fixed by adding the Loom population row (`docs/sota-populations.md`, OpenRCA 335,
+OTHER) and the NO-CLAIM availability token (`docs/competitor-artefact-availability.md`); both
+fences now pass 26/26 and full `pnpm verify` is green (461 files / 11,033 tests; kinetic coverage
+99.22/98.05/99.61/99.46%).
