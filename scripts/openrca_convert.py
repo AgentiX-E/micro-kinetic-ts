@@ -59,7 +59,16 @@ DATE_PATTERN = re.compile(rf"\b({MONTH_PATTERN})\s+(\d{{1,2}}),\s+(\d{{4}})\b")
 TIME_RANGE_PATTERN = re.compile(
     r"\b(\d{1,2}):(\d{2})\b(.*?)\b(\d{1,2}):(\d{2})\b"
 )
-MULTI_FAILURE_PATTERN = re.compile(r"\b(two|three|four|\d+)\s+failures?\b", re.IGNORECASE)
+# Count phrases sometimes place one modifier between the number and "failures"
+# ("two system failures", "two recorded failures"). The negative lookahead keeps the
+# modifier from swallowing a following count word, so "cloudbed-1 experienced two
+# failures" still resolves to two rather than latching onto the trailing digit.
+MULTI_FAILURE_PATTERN = re.compile(
+    r"\b(two|three|four|\d+)\s+"
+    r"(?:(?!one\b|two\b|three\b|four\b|single\b|\d)[A-Za-z-]+\s+)?"
+    r"failures?\b",
+    re.IGNORECASE,
+)
 DECLARED_FAILURE_PATTERN = re.compile(
     r"number of failures[^.]*?\bis\s+(one|two|three|four|\d+)\b", re.IGNORECASE
 )

@@ -13,12 +13,14 @@ Run with::
 
 from __future__ import annotations
 
+import csv
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 import openrca_convert as conv
+import openrca_eval as ev
 
 FIXTURES = Path(__file__).parent / "fixtures" / "openrca"
 SYSTEM_FILES = {
@@ -62,6 +64,21 @@ class InstructionParsingTests(unittest.TestCase):
             "time range of March 20, 2022, from 12:00 to 12:30."
         )
         self.assertEqual(window.failure_count, 2)
+
+    def test_counts_failures_with_modifier_between_number_and_noun(self):
+        cases = [
+            "Two system failures were reported within the time range of March 7, 2021, "
+            "from 16:00 to 16:30. The specific component that caused these failures is unknown.",
+            "During the time range of March 4, 2021, from 19:30 to 20:00, there were two "
+            "recorded failures in the system. However, the exact component remains unknown.",
+            "On March 10, 2021, between 15:00 and 15:30, two system failures were encountered. "
+            "The components responsible remain unknown.",
+            "The system cloudbed-1 experienced two failures within the time range of "
+            "March 20, 2022, from 13:30 to 14:00. The exact time is unknown.",
+        ]
+        for instruction in cases:
+            with self.subTest(instruction=instruction[:40]):
+                self.assertEqual(conv.parse_instruction(instruction).failure_count, 2)
 
     def test_counts_declared_word_number(self):
         window = conv.parse_instruction(
@@ -118,6 +135,26 @@ class QueryFileTests(unittest.TestCase):
             self.assertEqual(len(windows), count, filename)
             self.assertTrue(all(1 <= w.failure_count <= 2 for w in windows))
             self.assertTrue(all(1 <= w.task_index <= 7 for w in windows))
+
+    def test_shipped_failure_counts_match_scoring_points(self):
+        for filename in SYSTEM_FILES.values():
+            windows = conv.parse_query_rows(FIXTURES / filename)
+            with (FIXTURES / filename).open(newline="", encoding="utf-8") as handle:
+                rows = list(csv.DictReader(handle))
+            self.assertEqual(len(windows), len(rows), filename)
+            for window, row in zip(windows, rows):
+                points = ev.parse_scoring_points(row["scoring_points"])
+                expected = max(
+                    len(points.components),
+                    len(points.reasons),
+                    len(points.times),
+                    1,
+                )
+                self.assertEqual(
+                    window.failure_count,
+                    expected,
+                    f"{filename} row {window.row_id}",
+                )
 
     def test_date_filter_keeps_global_row_ids(self):
         windows = conv.parse_query_rows(

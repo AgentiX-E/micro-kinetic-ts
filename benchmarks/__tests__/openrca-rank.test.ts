@@ -324,7 +324,7 @@ describe('OpenRCA Bank semantic signatures', () => {
     });
   });
 
-  it('assigns distinct Bank signatures across failure slots and repeats the last one', () => {
+  it('assigns distinct Bank signatures across failure slots and fills trailing slots from the residual', () => {
     const two = makeCase({
       failureCount: 2,
       entities: {
@@ -352,13 +352,59 @@ describe('OpenRCA Bank semantic signatures', () => {
     const single = makeCase({
       failureCount: 2,
       entities: {
-        A: makeBurst(12, 15),
         disk: [windowSeries('FSUsedSpace', stepValues(10, 500))],
       },
     });
-    const repeated = selectOpenRcaFailures('Bank', single, []);
-    expect(repeated).toHaveLength(2);
-    expect(repeated.every((failure) => failure.reason === 'high disk space usage')).toBe(true);
+    const complemented = selectOpenRcaFailures('Bank', single, []);
+    expect(complemented).toHaveLength(2);
+    expect(complemented.map((failure) => failure.reason).sort()).toEqual([
+      'high disk I/O read usage',
+      'high disk space usage',
+    ]);
+    expect(complemented.every((failure) => failure.component === 'disk')).toBe(true);
+  });
+
+  it('uses Bank JVM CPULoad signatures and fills trailing slots from the residual signal', () => {
+    const cpuValues = Array.from({ length: 31 }, (_, index) =>
+      index >= 14 && index <= 17 ? 50 : 0.2,
+    );
+    const cpu = makeCase({
+      entities: {
+        A: makeBurst(12, 15),
+        jvm: [windowSeries('JVM-Operating System_7779_JVM_JVM_CPULoad', cpuValues)],
+      },
+    });
+    const cpuFailures = selectOpenRcaFailures('Bank', cpu, []);
+    expect(cpuFailures[0]).toMatchObject({
+      component: 'jvm',
+      reason: 'high JVM CPU load',
+      timeMs: BASE + 4 * MIN,
+    });
+
+    const oomValues = Array.from({ length: 31 }, (_, index) =>
+      index >= 14 && index <= 17 ? 25 : 0.2,
+    );
+    const oom = makeCase({
+      failureCount: 2,
+      entities: {
+        jvm: [windowSeries('JVM-Operating System_7779_JVM_JVM_CPULoad', oomValues)],
+        disk: [
+          windowSeries('dskread', stepValues(10, 500)),
+          windowSeries('dskwrite', stepValues(10, 500)),
+        ],
+      },
+    });
+    const oomFailures = selectOpenRcaFailures('Bank', oom, []);
+    expect(oomFailures).toHaveLength(2);
+    expect(oomFailures.map((failure) => failure.reason).sort()).toEqual([
+      'JVM Out of Memory (OOM) Heap',
+      'high disk I/O read usage',
+    ]);
+    expect(oomFailures[0]).toMatchObject({
+      component: 'jvm',
+      reason: 'JVM Out of Memory (OOM) Heap',
+      timeMs: BASE + 4 * MIN,
+    });
   });
 
   it('keeps the ranked component when a Bank residual signal names no entity', () => {

@@ -32,6 +32,7 @@ import {
 } from './openrca-onset.js';
 import {
   detectOpenRcaBankReasons,
+  detectOpenRcaBankResidualSignal,
   detectOpenRcaTelecomSignal,
   familyScoresForCase,
   inferOpenRcaReasonFromScores,
@@ -202,22 +203,23 @@ export function selectOpenRcaFailures(
     system === 'Bank' ? new Map<string, number>() : familyScoresForCase(system, data);
   const telecomSignal = system === 'Telecom' ? detectOpenRcaTelecomSignal(data) : null;
   const bankSignals = system === 'Bank' ? detectOpenRcaBankReasons(data) : [];
+  const bankResidual = system === 'Bank' ? detectOpenRcaBankResidualSignal(data) : null;
 
   const failures: OpenRcaFailure[] = [];
   const anomalyByEntity = new Map(anomalies.map((entry) => [entry.entity, entry]));
+  const usedComponents = new Set<string>();
   for (let index = 0; index < data.failureCount; index += 1) {
     const signal = index === 0 ? telecomSignal : null;
     const bankSlot = system === 'Bank' ? bankSignals[index] : undefined;
     const bankReason =
-      system === 'Bank'
-        ? (bankSignals[index]?.reason ?? bankSignals[bankSignals.length - 1]?.reason)
-        : undefined;
-    const component =
-      signal?.component ??
-      bankSlot?.component ??
+      system === 'Bank' ? (bankSignals[index]?.reason ?? bankResidual?.reason) : undefined;
+    const rankedComponent =
+      ordered.find((entity) => !usedComponents.has(entity)) ??
       ordered[index] ??
       ordered[ordered.length - 1] ??
       'unknown';
+    const component = signal?.component ?? bankSlot?.component ?? rankedComponent;
+    usedComponents.add(component);
     const ownPeak = anomalyByEntity.get(component)?.peakTimeMs ?? null;
     let timeMs =
       data.failureCount === 1

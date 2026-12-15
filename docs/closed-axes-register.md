@@ -13494,3 +13494,22 @@ master b02bdd7 confirm strict 124/335 (37.01%) and partial 172.18/335 (51.40%), 
 Gated LLM reason arm run 49545349987 on the same baseline: strict 124/335 unchanged, partial
 172.60/335 (51.52%; Bank 61/76.34), 199 calls, 55 accepted / 183 rejected fields, 189,185 prompt +
 2,332 completion tokens, 0 errors; deterministic `--llm-head off` remains the zero-token default.
+
+## §431 — OpenRCA ICLR'25 Bank JVM/residual signatures and FIN floor lift strict to 141/335 (42.09%), partial to 192.01/335 (57.32%)
+
+Converter failure counts now accept one modifier between number and "failures" with a negative
+lookahead (`scripts/openrca_convert.py`), fixing Bank rows 12/27/52 (1 -> 2) and matching all 335
+scoring-point tuples. Bank signatures gained disk-space/memory family onsets (`bankFamilyOnset`),
+JVM `jvm_cpuload` thresholds 35/10 (high JVM CPU load vs OOM), a residual signal for trailing slots
+(`detectOpenRcaBankResidualSignal`), distinct-component slot assignment, and a `TCP-FIN-WAIT` floor
+of 6 (from 100) justified by class medians (144 for packet loss vs 0-3 for CPU/memory/JVM/disk
+I/O). Measured through the shipped TypeScript producer: Bank **78/136 (57.35%), 95.75/136**, total
+**strict 141/335 (42.09%), partial 192.01/335 (57.32%)**, +17 strict / +19.83 partial over 480.
+Bank fields: time 53/93, component 66/83, reason 68/86; cloudbed-1 16/28.58, cloudbed-2 19/34.17,
+Telecom 28/33.51 unchanged. Zero tokens. Converter fix alone +1 strict / +2.00 partial; FIN floor
+100 -> 6 +11 strict / +12.00; signature, onset and residual extensions +6 / +7.83. Tests: Python 37
+pass; TS full suite 461 files / 11,033 tests; `openrca-reason.ts` and `openrca-rank.ts` 100% all
+dimensions. Rejected: family onset replacement, network throughput/heap drops, GC-log storms,
+NETInErr/OutErr, FIN floor below 6, per-family latency votes. Remaining: Bank latency 13 reasons
+and residual time 40/93 misses, network packet loss edge cases, memory/OOM edges, Telecom residual
+components/reasons, gated LLM re-measure on 481, graph ablation and agentic loop.

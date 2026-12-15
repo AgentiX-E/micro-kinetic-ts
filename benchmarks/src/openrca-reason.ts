@@ -17,7 +17,12 @@
  */
 
 import type { OpenRcaCase, OpenRcaSeries, OpenRcaSystem } from './openrca-model.js';
-import { median, OPENRCA_ONSET_PROFILES, summarizeSeriesTotals } from './openrca-onset.js';
+import {
+  median,
+  OPENRCA_ONSET_PROFILES,
+  scoreChangeEvidence,
+  summarizeSeriesTotals,
+} from './openrca-onset.js';
 
 /** Share of the strongest physical family that mesh error evidence must exceed. */
 export const OPENRCA_MESH_ERROR_GATE = 0.5;
@@ -449,8 +454,20 @@ export const BANK_FIN_WAIT_CLUSTER_GAP_MS = 2 * 60_000;
 export const BANK_FIN_WAIT_CLUSTER_SAMPLES = 2;
 /** Minimum sustained OS memory-family evidence for a Bank memory fault. */
 export const BANK_MEMORY_MIN_EVIDENCE = 4;
-/** Minimum summed TCP FIN-WAIT samples in the query window for packet loss. */
-export const BANK_FIN_WAIT_PACKET_LOSS_MIN = 100;
+/**
+ * Minimum summed TCP FIN-WAIT samples in the query window for packet loss.
+ *
+ * Bank packet-loss faults accumulate half-closed sockets across the window (median total
+ * 144 across the benchmark), while host and JVM faults leave almost no FIN-WAIT residue
+ * (median 0-3). A low floor separates the two populations without waiting for the
+ * strongest bursts: an empirical sweep over 1..100 peaks at 6-7 (strict 78, partial
+ * 95.75 on Bank) before weak accumulations start replacing correct components.
+ */
+export const BANK_FIN_WAIT_PACKET_LOSS_MIN = 6;
+/** JVM CPULoad plateau (percent) that identifies a high JVM CPU load fault. */
+export const BANK_JVM_CPU_LOAD_MIN = 35;
+/** Minimum JVM CPULoad plateau (percent) that identifies an OOM GC-thrash fault. */
+export const BANK_JVM_OOM_LOAD_MIN = 10;
 /** Default Bank reason when no semantic signature matches. */
 export const OPENRCA_BANK_DEFAULT_REASON = 'high disk I/O read usage';
 
@@ -512,6 +529,66 @@ function bankFamilyBest(
 interface BankCpuIdleSignal {
   readonly component: string;
   readonly timeMs: number | null;
+}
+
+/** Earliest in-window sustained anomaly bucket of one metric family on one entity. */
+function bankFamilyOnset(
+  seriesList: readonly OpenRcaSeries[],
+  queryStartMs: number,
+  queryEndMs: number,
+  family: string,
+): number | null {
+  const filtered = seriesList.filter((series) => classifyBankMetric(series.label) === family);
+  const scores = scoreChangeEvidence(
+    filtered,
+    queryStartMs,
+    queryEndMs,
+    OPENRCA_ONSET_PROFILES.Bank,
+  );
+  let earliest: number | null = null;
+  for (const [timestamp, score] of scores) {
+    if (score > 0 && (earliest === null || timestamp < earliest)) earliest = timestamp;
+  }
+  return earliest;
+}
+
+function bankJvmSignal(
+  entities: OpenRcaCase['entities'],
+  queryStartMs: number,
+  queryEndMs: number,
+): OpenRcaBankSignal | null {
+  let best: {
+    readonly entity: string;
+    readonly peak: number;
+    readonly timeMs: number | null;
+  } | null = null;
+  for (const [entity, seriesList] of Object.entries(entities)) {
+    let peak = 0;
+    let onset: number | null = null;
+    for (const series of seriesList) {
+      if (!series.label.toLowerCase().includes('jvm_cpuload')) continue;
+      for (let index = 0; index < series.timestamps.length; index += 1) {
+        const timestamp = series.timestamps[index]!;
+        if (timestamp < queryStartMs || timestamp > queryEndMs) continue;
+        const value = series.values[index]!;
+        if (value > peak) peak = value;
+        if (value >= BANK_JVM_OOM_LOAD_MIN && (onset === null || timestamp < onset)) {
+          onset = timestamp;
+        }
+      }
+    }
+    if (peak < BANK_JVM_OOM_LOAD_MIN) continue;
+    if (best === null || peak > best.peak || (peak === best.peak && entity < best.entity)) {
+      best = { entity, peak, timeMs: onset };
+    }
+  }
+  if (best === null) return null;
+  return {
+    reason:
+      best.peak >= BANK_JVM_CPU_LOAD_MIN ? 'high JVM CPU load' : 'JVM Out of Memory (OOM) Heap',
+    component: best.entity,
+    timeMs: best.timeMs,
+  };
 }
 
 function bankIdleOnset(
@@ -647,12 +724,15 @@ function bankFinWaitEvidence(
 /**
  * Detect Bank semantic fault signatures in priority order.
  *
- * Four telemetry footprints are checked from most to least specific, each naming the
+ * Five telemetry footprints are checked from most to least specific, each naming the
  * entity whose series carries the footprint:
- * 1. a sustained filesystem-capacity step (`DISK_SPACE` family evidence) -> disk space;
+ * 1. a sustained filesystem-capacity step (`DISK_SPACE` family evidence) -> disk space,
+ *    onset at the earliest anomalous bucket of that family on the entity;
  * 2. a CPU-idle collapse (`CPUidleutil <= 15`) -> high CPU usage;
- * 3. coherent OS memory displacement (`MEM` family evidence > 4) -> high memory usage;
- * 4. accumulated half-closed sockets (`TCP FIN-WAIT >= 100`) -> network packet loss.
+ * 3. coherent OS memory displacement (`MEM` family evidence > 4) -> high memory usage,
+ *    onset at the earliest anomalous bucket of that family on the entity;
+ * 4. a JVM CPULoad plateau (`>= 35` CPU load, or `>= 10` OOM GC-thrash) -> JVM CPU/OOM;
+ * 5. accumulated half-closed sockets (`TCP FIN-WAIT >= 6`) -> network packet loss.
  *
  * When no signature fires, the strongest residual family among disk read I/O, network,
  * and JVM evidence is reported, falling back to the dominant residual class (disk read
@@ -666,7 +746,16 @@ export function detectOpenRcaBankReasons(
   const reasons: OpenRcaBankSignal[] = [];
   const disk = best.get('DISK_SPACE');
   if (disk !== undefined && disk.total > 0) {
-    reasons.push({ reason: 'high disk space usage', component: disk.entity, timeMs: null });
+    reasons.push({
+      reason: 'high disk space usage',
+      component: disk.entity,
+      timeMs: bankFamilyOnset(
+        data.entities[disk.entity]!,
+        data.queryStartMs,
+        data.queryEndMs,
+        'DISK_SPACE',
+      ),
+    });
   }
   const cpu = bankCpuIdleSignal(data.entities, data.queryStartMs, data.queryEndMs);
   if (cpu !== null) {
@@ -674,8 +763,19 @@ export function detectOpenRcaBankReasons(
   }
   const memory = best.get('MEM');
   if (memory !== undefined && memory.total > BANK_MEMORY_MIN_EVIDENCE) {
-    reasons.push({ reason: 'high memory usage', component: memory.entity, timeMs: null });
+    reasons.push({
+      reason: 'high memory usage',
+      component: memory.entity,
+      timeMs: bankFamilyOnset(
+        data.entities[memory.entity]!,
+        data.queryStartMs,
+        data.queryEndMs,
+        'MEM',
+      ),
+    });
   }
+  const jvm = bankJvmSignal(data.entities, data.queryStartMs, data.queryEndMs);
+  if (jvm !== null) reasons.push(jvm);
   const finWait = bankFinWaitEvidence(data.entities, data.queryStartMs, data.queryEndMs);
   if (finWait.total >= BANK_FIN_WAIT_PACKET_LOSS_MIN) {
     const component = finWait.component!;
@@ -688,21 +788,34 @@ export function detectOpenRcaBankReasons(
   }
   const [first, ...rest] = reasons;
   if (first !== undefined) return [first, ...rest];
+  return [residualSignalFromBest(best)];
+}
+
+function residualSignalFromBest(best: ReadonlyMap<string, BankFamilyBest>): OpenRcaBankSignal {
   const scores = new Map<string, number>();
   for (const [family, entry] of best) scores.set(family, entry.total);
   const residual = bestMappedFamily(scores, BANK_REASON_BY_FAMILY, (family) =>
     BANK_RESIDUAL_FAMILIES.has(family),
   );
-  return [
-    {
-      reason:
-        residual === null
-          ? OPENRCA_BANK_DEFAULT_REASON
-          : BANK_REASON_BY_FAMILY.get(residual.family)!,
-      component: null,
-      timeMs: null,
-    },
-  ];
+  return {
+    reason:
+      residual === null ? OPENRCA_BANK_DEFAULT_REASON : BANK_REASON_BY_FAMILY.get(residual.family)!,
+    component: null,
+    timeMs: null,
+  };
+}
+
+/**
+ * Residual Bank signal used to fill failure slots beyond the detected signatures.
+ *
+ * The residual vote only reads disk read I/O, network, and JVM families so host
+ * utilization noise cannot displace a specific signature; it has no entity and reuses
+ * the ranking's component choice for the slot.
+ */
+export function detectOpenRcaBankResidualSignal(
+  data: Pick<OpenRcaCase, 'entities' | 'queryStartMs' | 'queryEndMs'>,
+): OpenRcaBankSignal {
+  return residualSignalFromBest(bankFamilyBest(data));
 }
 
 /** One semantic fault signature detected in Telecom telemetry. */

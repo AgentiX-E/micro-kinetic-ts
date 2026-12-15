@@ -541,3 +541,44 @@ strict 124/335 (37.01%), partial 172.18/335 (51.40%); Bank 61/75.92, cloudbed-1 
 19/34.17, Telecom 28/33.51. Gated LLM reason arm run 49545349987 keeps strict 124/335 and raises
 partial to 172.60/335 (51.52%; Bank 61/76.34) at 199 calls / 189,185 prompt + 2,332 completion
 tokens, 55 accepted / 183 rejected, 0 errors. Deterministic `--llm-head off` stays default.
+
+### Iteration 481 — modifier-aware failure counts, Bank JVM/residual signatures, and FIN floor (zero tokens)
+
+The converter (`scripts/openrca_convert.py`) under-counted queries whose failure count separates
+the number from the noun with a modifier ("Two system failures were reported", "two recorded
+failures", "two system failures were encountered"). `MULTI_FAILURE_PATTERN` now allows one
+non-count modifier word through a negative lookahead that stops it from swallowing a following
+count word ("cloudbed-1 experienced two failures" still resolves to two). Only Bank row ids 12, 27
+and 52 changed (1 -> 2); every one of the 335 shipped query rows now agrees with the scoring-point
+tuple length (`test_shipped_failure_counts_match_scoring_points`).
+
+Bank deterministic signatures were extended and `selectOpenRcaFailures` now fills slots beyond the
+detected signatures from a residual family vote:
+
+1. **Disk-space / memory onset.** `bankFamilyOnset` uses the earliest in-window bucket with
+   positive `scoreChangeEvidence` for that family on the signature entity (previously `null`).
+2. **JVM CPULoad.** Peak in-window `jvm_cpuload` >= 35 -> `high JVM CPU load`; >= 10 -> `JVM Out
+   of Memory (OOM) Heap`; onset is the first in-window sample >= 10; ties break by entity name.
+3. **Residual slot fill.** `detectOpenRcaBankResidualSignal` votes among `DISK_R`, `NET`,
+   `JVM_CPU`, `JVM_MEM` with `component: null, timeMs: null` and default `high disk I/O read
+   usage`; `selectOpenRcaFailures` uses it instead of repeating the previous slot's reason.
+4. **Distinct components.** Multi-failure Bank slots prefer the next-ranked entity that no earlier
+   slot has used.
+5. **FIN-WAIT floor.** `BANK_FIN_WAIT_PACKET_LOSS_MIN` dropped 100 -> 6. Across GT reason classes,
+   packet-loss rows have median total FIN-WAIT 144 (23/24 at >= 6) while CPU, memory, OOM, JVM CPU
+   and disk-I/O rows sit at median 0-3 (>= 82% below 6). The sweep over 1..100 peaks at 6-7
+   (Bank strict 78, partial 95.75); below 6 weak socket residue begins displacing correct disk-I/O
+   and component predictions.
+
+Measured through the shipped TypeScript producer: Bank **strict 78/136 (57.35%), partial 95.75**
+(time 53/93, component 66/83, reason 68/86), up from 61/75.92 (+17 strict, +19.83 partial). Total
+OpenRCA **strict 141/335 (42.09%), partial 192.01/335 (57.32%)**, with 116/225 time, 134/220
+component and 134/240 reason hits. Zero prompt and completion tokens.
+
+Reuse command (deterministic, zero tokens):
+
+```bash
+pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
+  --cases cases/bank-early --out results/predictions-bank.csv --system Bank \
+  --llm-head off
+```

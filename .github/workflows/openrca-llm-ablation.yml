@@ -2,7 +2,7 @@ name: OpenRCA LLM Head Ablation
 
 # Runs the gated OpenRCA LLM head (`--llm-head off|reason|full`) in the repository
 # whose runner can read the org-level `DEEPSEEK_API_KEY`, over the converted case
-# archives published on the `openrca-cases-477` data branch, and scores the produced
+# archives published on the `openrca-cases-481` data branch, and scores the produced
 # predictions with the official protocol evaluator.
 #
 # The deterministic arm is the default (`off`) and costs zero model tokens. The
@@ -49,7 +49,7 @@ jobs:
       - name: Fetch converted OpenRCA case archives
         run: |
           set -euo pipefail
-          git clone --quiet --depth 1 --branch openrca-cases-477 \
+          git clone --quiet --depth 1 --branch openrca-cases-481 \
             https://github.com/AgentiX-E/micro-kinetic-ts.git /tmp/openrca-cases
           mkdir -p cases
           tar -xzf /tmp/openrca-cases/cases/bank.tgz -C cases

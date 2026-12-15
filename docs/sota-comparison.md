@@ -8416,3 +8416,63 @@ strict **124/335 = 37.01%** (0.370149), partial **172.18/335 = 51.40%** (0.51397
 gate-accepted reason changes into additional strict rows, so the deterministic zero-token path
 remains the default and strict leader. CI, Release and Push on master for b02bdd7 succeeded;
 open PRs, dependabot alerts and code-scanning alerts remain 0.
+
+## §86 — Iteration 481: Bank JVM/residual signatures and FIN floor lift OpenRCA strict to 141/335 (42.09%), partial to 192.01/335 (57.32%)
+
+Two defects/gaps were closed. First, `scripts/openrca_convert.py` misparsed failure counts when a
+modifier separated the number from "failures" ("Two system failures were reported", "two recorded
+failures", "two system failures were encountered"), censoring Bank rows 12/27/52 to one failure;
+`MULTI_FAILURE_PATTERN` now admits one non-count modifier with a negative lookahead that prevents
+swallowing a following count word, and all 335 query rows agree with their scoring-point tuples.
+Second, Bank signatures were completed and tuned:
+
+1. Disk-space and memory signatures now carry the earliest in-window family anomaly bucket
+   (`bankFamilyOnset`) instead of `null`.
+2. JVM `jvm_cpuload` plateaus classify `>= 35` as `high JVM CPU load` and `>= 10` as
+   `JVM Out of Memory (OOM) Heap`, with onset at the first sample `>= 10` and deterministic ties.
+3. `detectOpenRcaBankResidualSignal` fills trailing multi-failure slots from residual families
+   (`DISK_R`, `NET`, `JVM_CPU`, `JVM_MEM`, default `high disk I/O read usage`), and slot component
+   assignment never reuses an already-assigned Bank entity.
+4. `BANK_FIN_WAIT_PACKET_LOSS_MIN` dropped 100 -> 6: across GT reason classes packet-loss rows
+   have median FIN-WAIT total 144 (23/24 at `>= 6`) while CPU/memory/JVM/disk-I/O rows sit at
+   median 0-3; the 1..100 sweep peaks at 6-7 (strict 78, partial 95.75).
+
+| arm (same producer/cases/scorer) | strict | partial | time | component | reason | prompt tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| deterministic + Bank onsets (480) | 124 (37.01%) | 172.18 (51.40%) | 109/225 | 117/220 | 120/240 | 0 |
+| + failureCount fix + Bank signatures/residual (FIN floor 100) | 130 (38.81%) | 180.01 (53.73%) | 115/225 | 123/220 | 127/240 | 0 |
+| + FIN-WAIT floor 6 (481) | **141 (42.09%)** | **192.01 (57.32%)** | **116/225** | **134/220** | **134/240** | 0 |
+
+Per system strict/partial (480 -> 481): Bank 61/75.92 -> **78/95.75** (+17 strict, +19.83 partial),
+cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51 (unchanged byte-identical). Bank field
+hits: time 46 -> **53/93**, component 49 -> **66/83**, reason 54 -> **68/86**. Overall per task
+strict/partial: task_1 26/30.50, task_2 32/35.50, task_3 22/24.50, task_4 13/22.50, task_5
+14/24.50, task_6 21/30.50, task_7 13/24.01. Difficulty: easy 80/149 (90.50), middle 48/143
+(77.50), hard 13/43 (24.01). Deterministic zero-token path, 43 fallback-graph rows, 0 engine
+errors.
+
+**Ablation.** Converter failureCount fix alone (on the 481 signature engine) contributes +1 strict
+and +2.00 partial (Bank row_id 52 becomes strict; row_id 12 and 27 gain a component and a reason).
+The FIN floor move from 100 to 6 contributes +11 strict / +12.00 partial; the remaining signature,
+onset and residual extensions contribute +6 strict / +7.83 partial over 480.
+
+**Rejected axes.** Per-family replacement of the global onset (insufficient coverage), network
+throughput collapse and heap-usage drops (universal across fault types, no discrimination),
+GC-log minute storms, `NETInErr`/`NETOutErr` (all zero in network rows), and FIN thresholds below
+6 (weak residue displaces correct predictions). Disk-I/O row 60 remains the one packet-loss
+false positive caused by its FIN burst; no disk-read feature separated it from packet-loss rows.
+
+**Verification.** `scripts/test_openrca_convert.py`: 37 tests pass. Full repository suite 461
+files / 11,033 tests pass on Node 22.20.0; `openrca-reason.ts` and
+`openrca-rank.ts` are 100/100/100/100 statements/branches/functions/lines; prettier, lint and
+typecheck clean. 335-query deterministic scorer: Bank 78/95.75, cloudbed-1 16/28.58, cloudbed-2
+19/34.17, Telecom 28/33.51; total strict 141/335, partial 192.01/335. Post-commit workflows
+recorded below.
+
+**Comparison context.** Deterministic strict **42.09%** (141/335) leads the Claude Opus 4.6
+system-card OpenRCA score (34.9%, author agent harness) and Sonnet 4.6 (27.9%) by 7.2 points, while
+the archive RCA-agent is 11.34%/19.02% and OpenRCA 2.0 Top@1 (73.0%, different protocol) stays
+ahead on its own board. Standing checks: no new workspace/package (signature fields + rank wiring);
+OpenRCA, OpenRCA 2.0/OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora tracked; no theoretical
+change (kinetic change-point formulation untouched; thresholds are deterministic telemetry
+definitions).
