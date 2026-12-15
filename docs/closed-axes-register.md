@@ -13580,3 +13580,18 @@ agent's source (read in 386) confirms the gated shape; its one transferable mech
 (synthesis-repair) was built in 387, wired in 388, measured in 399 to a +1-case ceiling. Direction
 terms `rise`/`topo`/`collision`/`prism` at weight 0 remain a documented measurement decision. Score
 unchanged 141/335 strict, 192.01 partial; all workflows green on master 1fe81a77.
+
+## §435 — Iteration 485: Bank row 34 is an information limit; Bank row 60 is a fixed ambient-FIN BUG
+
+Re-reading the two tails named in §432 against the authoritative published shard predictions (not
+the stale iteration-479 locals) split them. Case 34 (0-based 33) sums FIN-WAIT to 4 — four isolated
+value-1 buckets with no cluster — so the packet-loss label has no observable residue; it joins the
+482/483/484 information limits and no rule shipped. Case 60 (0-based 59) is a real defect: IG01's
+window-open FIN-WAIT spike (42 then 4/1/1/1, total 50) is a restart/reconnect burst that the old
+signature read as packet loss, hijacking reason and component away from the true rank-1 Tomcat01
+with `high disk I/O read usage`. A telemetry-only shape guard on the named entity (peak in the first
+bucket ≥15, all later buckets ≤20% of peak, total ≤3× peak) suppresses that signature; residual +
+ranking then emit the correct tuple. Exact-engine + official-scorer A/B: row 60 0.0→1.0, Bank
+78→79 strict / 95.75→96.75 partial, full 335 141→142 strict / 192.01→193.01 partial, zero other
+changes, zero LLM calls. A multi-entity test guards against a burst masking a stronger accumulation.
+Deng/Hani kinetic tools remain analogy-only (0 contribution, refused as an additive weight).

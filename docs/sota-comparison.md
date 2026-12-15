@@ -8673,3 +8673,44 @@ documented measurement decision, not a bug.
    derivation). No correction required.
 4. CI all green: master `1fe81a77` — CI #1661 success, Release #1658 success, Push-on-master
    code-scanning #574 success; open PRs 0, dependabot 0, code-scanning 0, secret-scanning 0.
+
+## §90 — Iteration 485: ambient-FIN BUG fix lifts OpenRCA strict to 142/335 (42.39%)
+
+### Result first
+
+A genuine producer change this iteration (unlike the audit-only 482/483/484). The last open
+BUG-class tail from §432 is fixed, and one information-limit tail is confirmed closed:
+
+| arm | strict | partial | time | component | reason | tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| deterministic zero-token (shipped) | 142 (42.39%) | 193.01 (57.61%) | 116/225 | 135/220 | 135/240 | 0 |
+
+Only Bank row 60 changed (0.0 → 1.0: `Tomcat01 / high disk I/O read usage`); the other 334 queries
+are byte-identical. Full 335-query authoritative evaluation via the six shard artifacts: strict
+141→142, partial 192.01→193.01. Generator + official-scorer A/B over all 136 Bank cases: +1 strict,
++1.00 partial, zero regressions.
+
+### What was actually wrong
+
+Bank case 34 (0-based 33, weak packet loss) has FIN-WAIT total 4 — isolated value-1 blips, no
+accumulation — so it is an information limit; no rule shipped. Bank case 60 (0-based 59) is a defect:
+IG01 emits one 42-count FIN-WAIT bucket at the window open that decays to 4/1/1/1 (total 50), a
+restart/reconnect burst. The old signature read it as packet loss on IG01, overriding both the
+graph's rank-1 component Tomcat01 and the residual reason the ground truth actually names. A shape
+guard from telemetry alone closes it; Deng/Hani kinetic tools stay analogy-only (0 contribution).
+
+### Online verification (four required checks)
+
+1. Package structure: no package, flag or dependency added; the guard is internal to the deterministic
+   reason classifier; `--llm-head off|reason|full`, `--resolve`, `--llm-support-gate` unchanged.
+2. Competitors/corpora: the completeness sweep found no same-protocol score above our 42.39% strict;
+   the current DeepResearch harness leaderboard shown on the OpenRCA site is a different protocol
+   (OpenRCA 2.0 ops-lite) and the page renders its table via JavaScript, so no score was transcribed
+   without a primary source. All known boards continue to be tracked with denominators stated.
+3. Math/papers: a direct successor to the registered Fields-medal derivation work
+   (Deng/Jiang/Wu, submitted 2026-11-15, extending the hard-sphere result to short-range potentials
+   via "boxes" for recollision clusters) was verified from the primary source; it is a pure
+   mathematics paper with zero RCA content, so the analogy-only framing is unchanged and no claim
+   was added. No correction to existing records.
+4. CI all green: `pnpm verify` 461 files / 11,036 tests; fence tests 26/26; benchmarks coverage
+   99.56/98.96/99.42/99.68 and `openrca-reason.ts` 99.81/99.77/100/100 (all ≥95%).

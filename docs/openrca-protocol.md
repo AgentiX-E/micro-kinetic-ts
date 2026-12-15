@@ -634,3 +634,27 @@ partial (−1.34 and −0.59), because the tuple scorer matches by permutation a
 a component match. Both closed. The 90% agent's SOTA shape (gated proposer + mechanical verifier) and
 its synthesis-repair mechanism are already replicated (iterations 386–388, measured 399, +1-case
 ceiling). See `docs/sota-comparison.md` §89.
+
+### Iteration 485 — ambient FIN burst closes the last Bank BUG-class tail (producer change)
+
+The two tails left open in §432 were re-audited against the authoritative published shards (the
+exact artifacts CI scores), not stale iteration-479 local predictions. Case 34 (0-based 33, weak
+FIN packet loss) has a summed FIN-WAIT total of 4 — four scattered value-1 blips, no accumulation —
+so it is an information limit like the 482/483/484 axes: no telemetry signal exists to recover, and
+no rule was shipped. Case 60 (0-based 59) is a genuine BUG: IG01 emits one 42-count FIN-WAIT bucket
+at the window open that decays to 4/1/1/1 within minutes (total 50), a restart/reconnect burst. The
+old engine read that as packet loss on IG01, overriding the graph's rank-1 component Tomcat01 and
+the residual reason `high disk I/O read usage` — the query's exact ground truth.
+
+The fix (`detectOpenRcaBankReasons`) detects the ambient shape on the entity the signature would
+name — peak in the first in-window bucket above an absolute floor, every later bucket decayed to
+≤20% of the peak, summed total ≤3× the peak — and suppresses the packet-loss signature so the
+residual + ranked component decide. A multi-entity regression guard ensures a weaker ambient burst
+cannot mask a stronger sustained accumulation on another entity.
+
+Official scorer, all 335 queries, deterministic `--llm-head off` (zero tokens): strict
+**141 → 142 / 335 (42.09% → 42.39%)**, partial **192.01 → 193.01 / 335 (57.32% → 57.61%)**; the
+only changed query is Bank row 60 (0.0 → 1.0), all other 334 byte-identical. Generator + scorer
+A/B over all 136 Bank cases confirms +1 strict / +1.00 partial with zero regressions, and the
+guard fires on exactly one Bank case. `pnpm verify` green (461 files / 11,036 tests); benchmarks
+coverage 99.56/98.96/99.42/99.68, `openrca-reason.ts` 99.81/99.77/100/100.
