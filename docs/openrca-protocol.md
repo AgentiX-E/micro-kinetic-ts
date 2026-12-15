@@ -273,6 +273,41 @@ fault categories never emit CPU or NETWORK_LOSS. The failure-tuple sort also now
 duplicate components instead of the inconsistent two-arm tie-break, and the fused component sort is
 enrolled in the comparator population census.
 
+**Semantic metric-family reason inference (iteration 474).** Iteration 473 left the reason field at
+30/240 because the engine's fault categories only emitted MEM/DELAY/DISK/SOCKET/UNKNOWN and never
+CPU or NETWORK_LOSS, which collapsed the predicted reasons into four of the closed vocabularies. The
+new label-free module `benchmarks/src/openrca-reason.ts` classifies every metric label into a
+semantic family per system and infers the reason from sustained level-shift evidence:
+
+- `summarizeSeriesTotals` (exported from `openrca-onset.ts`) reuses the exact sustained-contribution
+  loop (z >= 8, >20% relative change, per-system `OPENRCA_ONSET_PROFILES`, post-window consistency,
+  hour-artifact mask) and sums capped contributions per label inside the query window.
+- Market labels map to physical families `C_CPU`, `C_MEM`, `C_READ`, `C_WRITE`, `C_PROC`, `N_CPU`,
+  `N_MEM`, `N_READ`, `N_WRITE`, `N_SPACE` plus network/process families (`C_NET*`, `N_NET`,
+  `N_RETRANS`, `N_ERR`, `LAT`, `MESH`, `MESH_ERR`, `JVM`). Each mapped family names its published
+  reason (10 direct mappings); `MESH_ERR > 0.5 * max(best physical, 1)` switches to
+  `container packet loss`, and a positive `N_ERR` behind an open gate switches to
+  `container network packet corruption`.
+- Bank labels map to `CPU`, `MEM`, `DISK_R` (read and write I/O), `DISK_SPACE`, `NET`, `JVM_CPU`
+  and `JVM_MEM`; engineering families (`DB`, `SESSION`) and `OTHER` are excluded because they move
+  with any fault. Unmatched cases fall back to `high CPU usage`.
+- Telecom labels map to `CPU`, `MEM`, `DISK`, `PING`, `NET`, `CONN` and `DB`; mapped reasons are
+  `CPU fault`, `network delay`, `network loss` and `db connection limit`, with `CPU fault` as the
+  fallback.
+- Evidence aggregation sums families within an entity and keeps the strongest entity for Market and
+  Bank, while Telecom keeps the strongest single label to avoid long-series accumulation noise.
+  Family ties break lexicographically for determinism; scoring points are never read.
+
+Measured through the shipped TypeScript producer on the 335 real queries: **strict 58/335 (17.31%)
+and partial 106.46/335 (31.78%)**, zero model tokens. Against iteration 473 (strict 44 / partial
+82.61) this is **+14 strict (+4.18 pp) and +23.85 partial (+7.12 pp)**; field hits become time
+71/225, component 69/220 and reason **73/240** (+41 reason hits). Per system: Bank 17 strict / 32.74
+partial (reason 20), Market cloudbed-1 12 / 25.07 (16), cloudbed-2 17 / 31.33 (23), Telecom 12 /
+17.32 (14). Per task: task_1 15/54 strict (20.00 partial), task_2 18/57 (21.50), task_3 10/38
+(12.50), task_4 2/44 (9.75), task_5 7/44 (16.00), task_6 6/55 (16.75), task_7 0/43 (9.96).
+Benchmarks: 227 files / 5834 tests pass; `openrca-onset.ts`, `openrca-rank.ts` and
+`openrca-reason.ts` are 100% on statements/branches/functions/lines.
+
 ## 8. Reproduce
 
 ```bash

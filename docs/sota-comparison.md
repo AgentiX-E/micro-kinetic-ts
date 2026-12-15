@@ -7926,3 +7926,76 @@ Benchmarks tests: 226 files, 5823 tests, all passing; `openrca-onset.ts` and `op
 archive baseline and remains below LLM-agent system-card reports (Claude Opus 4.6 34.9%, Sonnet 4.6
 27.9%) at zero token cost. The next step is reason classification with a gated, parameterised LLM arm
 and a graph-contribution ablation on the same 335 queries.
+
+## §79 — Iteration 474: semantic metric-family reason inference lifts OpenRCA to strict 58/335 (17.31%) and partial 106.46/335 (31.78%) (2026-12-15)
+
+**Diagnosis.** Reason classification was the measured bottleneck at 30/240 after iteration 473.
+Predicted reasons collapsed into four of each system's closed vocabulary (Bank emitted only 4/8,
+Market leaned on `container network latency` and read I/O, Telecom never emitted `db close` or
+`db connection limit`) because the engine's fault categories only produced MEM/DELAY/DISK/SOCKET/
+UNKNOWN and never CPU or NETWORK_LOSS. The official prompt vocabularies from `microsoft/OpenRCA`
+confirm that each reason corresponds to a metric family, so reason inference should read telemetry
+semantics rather than reuse engine categories.
+
+**Implementation.** New label-free module `benchmarks/src/openrca-reason.ts` plus shared evidence
+plumbing in `benchmarks/src/openrca-onset.ts`:
+
+1. `summarizeSeriesTotals` reuses the exact sustained-contribution loop of onset detection (z >= 8,
+   >20% relative change, per-system `OPENRCA_ONSET_PROFILES`, post-window consistency, hour-artifact
+   mask) and sums capped contributions per metric label inside the query window.
+2. Market labels classify into physical families (`C_CPU`, `C_MEM`, `C_READ`, `C_WRITE`, `C_PROC`,
+   `N_CPU`, `N_MEM`, `N_READ`, `N_WRITE`, `N_SPACE`) and network/process families (`C_NET*`,
+   `N_NET`, `N_RETRANS`, `N_ERR`, `LAT`, `MESH`, `MESH_ERR`, `JVM`). The 10 physical families map
+   directly to published reasons; `MESH_ERR > OPENRCA_MESH_ERROR_GATE * max(best physical, 1)`
+   (gate 0.5) switches to `container packet loss`, and `N_ERR > 0` behind an open gate switches to
+   `container network packet corruption`.
+3. Bank classifies into `CPU`, `MEM`, `DISK_R` (read and write I/O), `DISK_SPACE`, `NET`, `JVM_CPU`
+   and `JVM_MEM`, excluding engineering families (`DB`, `SESSION`) that move with every fault;
+   fallback `high CPU usage`. Telecom classifies into `CPU`, `MEM`, `DISK`, `PING`, `NET`, `CONN`
+   and `DB` with reasons `CPU fault`, `network delay`, `network loss`, `db connection limit`;
+   fallback `CPU fault`.
+4. Market and Bank sum families within an entity and keep the strongest entity; Telecom keeps the
+   strongest single label. Ties break lexicographically; scoring points are never read.
+5. `openrca-rank.ts` now calls `inferOpenRcaReason(system, data)` once per query and applies the
+   inferred reason to every failure tuple in that row; `OPENRCA_ONSET_PROFILES` moved to
+   `openrca-onset.ts` and is re-exported from rank. The legacy engine-category mapper in
+   `openrca-model.ts` is no longer on the producer path.
+
+**Measured through the shipped TypeScript producer on all 335 real queries (zero model tokens):**
+
+| slice | strict | partial | reason hits | time | component |
+| --- | --- | --- | --- | --- | --- |
+| iteration 473 | 44 (13.13%) | 82.61 (24.66%) | 32/240 | 71/225 | 68/220 |
+| iteration 474 | **58 (17.31%)** | **106.46 (31.78%)** | **73/240** | 71/225 | 69/220 |
+| delta | **+14 (+4.18 pp)** | **+23.85 (+7.12 pp)** | **+41** | 0 | +1 |
+
+Per system (strict / partial / reason hits):
+
+| system | iteration 473 | iteration 474 | delta strict | delta partial |
+| --- | --- | --- | --- | --- |
+| Bank (136) | 13 / 25.90 / 10 | **17 / 32.74 / 20** | +4 | +6.84 |
+| Market cloudbed-1 (70) | 11 / 21.40 / 6 | **12 / 25.07 / 16** | +1 | +3.67 |
+| Market cloudbed-2 (78) | 11 / 21.49 / 8 | **17 / 31.33 / 23** | +6 | +9.84 |
+| Telecom (51) | 9 / 13.82 / 8 | **12 / 17.32 / 14** | +3 | +3.50 |
+
+Per task (strict / partial credit): task_1 15/54 (20.00), task_2 18/57 (21.50), task_3 10/38
+(12.50), task_4 2/44 (9.75), task_5 7/44 (16.00), task_6 6/55 (16.75), task_7 0/43 (9.96). Task 2
+gained +11 strict and task 6 +3 strict, tracking the reason-field lift.
+
+**Verification.** Benchmarks: 227 files / 5834 tests pass; `openrca-reason.ts` reaches
+100/100/100/100 statements/branches/functions/lines (the single uncovered Telecom strongest-series
+false branch was closed with a weak same-family label test), with `openrca-onset.ts` and
+`openrca-rank.ts` also at 100% on all four dimensions. Comparator population census 3/3 passes;
+format check, typecheck (15 projects) and lint (931 files, 0 warnings / 0 errors) pass.
+
+**Comparison context.** Strict 17.31% / partial 31.78% remains above the official archive baseline
+(11.34% / 19.02%) and below LLM-agent system-card reports (Claude Opus 4.6 34.9%, Sonnet 4.6
+27.9%) at zero token cost. The upstream leaderboard trackers (`llmboard.ai`, `llm-stats.com`) still
+list only Claude Opus 4.6 at 34.9% for OpenRCA. New external reading: arXiv:2610.35767
+"Free to Look, Free to Reason" (RCAtlas, 90 validated cases across 8 public datasets) reports simple
+LLM harnesses at PR@1 65-77% on mid-tier models versus published hand-crafted agents at 16-53% and
+non-LLM NSigma at 38.9%, with an 85.6% point at ~5 cents/case and 88.9% at ~26 cents/case; this
+reinforces a gated, minimally prescriptive LLM arm rather than a fixed multi-stage agent when the
+parameter switch is enabled. The four standing checks hold: no new workspace/package; OpenRCA,
+OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench and ORCA corpora already tracked; no theoretical change;
+post-commit workflows verified separately.

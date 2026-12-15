@@ -13292,3 +13292,26 @@ is enrolled in the comparator population census. Benchmarks: 226 files / 5823 te
 category experiments all regressed or failed to generalise; LLM-agent system cards remain far higher
 (Opus 4.6 34.9%, Sonnet 4.6 27.9%). The next target is a gated, parameterised reason classifier and
 a graph-contribution ablation on the same 335 queries.
+
+
+## §424 — OpenRCA ICLR'25 semantic metric-family reason inference lifts strict to 58/335 (17.31%), partial to 106.46/335 (31.78%)
+
+`benchmarks/src/openrca-reason.ts` replaces engine-category reasoning with label-free metric-family
+inference over sustained level-shift evidence. `summarizeSeriesTotals` in `openrca-onset.ts` reuses
+the onset loop with each system's `OPENRCA_ONSET_PROFILES`; Market maps physical families plus a
+mesh-error gate (0.5) and an `N_ERR` switch for packet corruption, Bank maps seven physical/JVM
+families excluding DB/SESSION engineering families, and Telecom maps four reasons with strongest
+single-label evidence. Market and Bank sum within an entity then take the strongest entity; ties
+break lexicographically.
+
+Measured through the shipped TypeScript producer on 335 queries: **strict 58/335 = 17.31%, partial
+106.46/335 = 31.78%**, up from 44/13.13% and 82.61/24.66% (+14 strict, +23.85 partial). Reason hits
+rose 32 to 73/240; component 68 to 69/220; time stays 71/225. Per system: Bank 17/32.74, Market
+cloudbed-1 12/25.07, cloudbed-2 17/31.33, Telecom 12/17.32. Benchmarks: 227 files / 5834 tests pass;
+`openrca-reason.ts`, `openrca-onset.ts` and `openrca-rank.ts` are 100% statements/branches/functions/
+lines. This remains deterministic with zero model tokens.
+
+**Not closed.** Opus 4.6 system card is 34.9% strict and OpenRCA 2.0 Top@1 is 73.0%; remaining
+deterministic headroom is Bank/Telecom network latency versus packet loss separation, `db close`,
+node-versus-container attribution, and 43 Bank fallback-graph rows. The gated LLM reason head and
+graph-contribution ablation remain next.
