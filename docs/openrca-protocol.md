@@ -509,3 +509,35 @@ an evidence-free deterministic family, or replace an unknown reason. Re-run 4953
 108/335 (32.24%), partial 161.68/335 (48.26%; Bank 45/65.42), 199 calls, 55 accepted / 183 rejected
 fields, 199,185 prompt + 2,313 completion tokens, 0 errors. Deterministic `--llm-head off` remains
 the zero-token default.
+
+### Iteration 480 — Bank signature onset times (zero tokens)
+
+`OpenRcaBankSignal` now exposes `timeMs` alongside `{reason, component}`:
+
+1. CPU signature onset: first in-window `CPUidleutil` sample on the lowest-idle entity at or below
+   `0.9 * median(window samples)`.
+2. Packet-loss signature onset: first timestamp of the first positive `TCP-FIN-WAIT` cluster on the
+   strongest FIN entity with gap <= 2 minutes, >= 2 samples and peak >= 15.
+3. Disk-space, memory and residual signals keep `timeMs: null` and use the global onset.
+
+`selectOpenRcaFailures` uses the signature time when non-null, otherwise the existing global/own-peak
+rule.
+
+Measured through the shipped TypeScript producer: Bank **strict 61/136 (44.85%), partial 75.92**
+(time 46/93, component 49/83, reason 54/86), up from 45/65.00. Total OpenRCA **strict 124/335
+(37.01%), partial 172.18/335 (51.40%)**, +16 strict and +10.92 partial over iteration 479, with
+109/225 time, 117/220 component and 120/240 reason hits. Zero prompt and completion tokens.
+
+Reuse command (deterministic, zero tokens):
+
+```bash
+pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
+  --cases cases/bank-early --out results/predictions-bank.csv --system Bank \
+  --llm-head off
+```
+
+**Post-commit verification (master b02bdd7).** Evaluation run 49547386325 confirms deterministic
+strict 124/335 (37.01%), partial 172.18/335 (51.40%); Bank 61/75.92, cloudbed-1 16/28.58, cloudbed-2
+19/34.17, Telecom 28/33.51. Gated LLM reason arm run 49545349987 keeps strict 124/335 and raises
+partial to 172.60/335 (51.52%; Bank 61/76.34) at 199 calls / 189,185 prompt + 2,332 completion
+tokens, 55 accepted / 183 rejected, 0 errors. Deterministic `--llm-head off` stays default.

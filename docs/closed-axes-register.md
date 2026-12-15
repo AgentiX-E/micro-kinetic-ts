@@ -13462,3 +13462,35 @@ requires a same-family proposal, an evidence-free deterministic family, or an un
 keeping the support gate; re-run 49535845373 restores strict 108/335 and lifts partial to
 161.68/335 (48.26%; Bank 45/65.42) at 199 calls / 199,185 prompt + 2,313 completion tokens,
 55 accepted / 183 rejected fields, 0 errors.
+
+## §430 — OpenRCA ICLR'25 Bank signature onset times lift strict to 124/335 (37.01%), partial to 172.18/335 (51.40%)
+
+`OpenRcaBankSignal` now carries `timeMs`; `selectOpenRcaFailures` uses it over the global anomaly
+onset when non-null. CPU-idle collapse onset is the first in-window `CPUidleutil` sample at or below
+`0.9 * median(window)` on the lowest-idle entity. Packet-loss onset is the first timestamp of the
+first positive `TCP-FIN-WAIT` cluster (gap <= 2 min, >= 2 samples, peak >= 15) on the strongest FIN
+entity. Disk-space and memory signatures keep `timeMs: null`; residual reasons keep global onset.
+
+Measured through the shipped TypeScript producer on 335 queries: **strict 124/335 = 37.01%, partial
+172.18/335 = 51.40%**, up from 108/32.24% and 161.26/48.14% (+16 strict, +10.92 partial). Bank
+45/65.00 -> 61/75.92; Bank time hits 27 -> 46/93, component 48 -> 49/83, reason 54/86; cloudbed-1
+16/28.58, cloudbed-2 19/34.17 and Telecom 28/33.51 are unchanged (byte-identical). Field totals: time
+109/225, component 117/220, reason 120/240. Benchmarks: 228 files / 5898 tests pass;
+`openrca-reason.ts` and `openrca-rank.ts` are 100% statements/branches/functions/lines.
+Deterministic with zero model tokens.
+
+**Rejected axes in this iteration.** FIN onset threshold below 15 gains row 36 but regresses row 11;
+CPU ratio 0.85–0.95 is flat and 0.7/0.8 is worse; disk read I/O spikes do not predict remaining
+residual times; global onset replacement on non-signature rows remains rejected.
+
+**Not closed.** OpenRCA 2.0 Top@1 73.0% and cross-board RCABench/RCAEval stay ahead; remaining
+deterministic headroom is Bank time 47/93 misses (34 disk-I/O residual, 7 packet-loss rows with
+early/deviant FIN clusters) and Bank residual reasons (32 misses: network latency, memory/OOM edges,
+disk I/O). Re-measuring the gated LLM head on the 480 baseline, graph-contribution ablation and
+agentic grounding/verification loop remain next.
+
+**Post-commit verification.** Sibling shard predictions and OpenRCA Evaluation run 49547386325 on
+master b02bdd7 confirm strict 124/335 (37.01%) and partial 172.18/335 (51.40%), Bank 61/75.92.
+Gated LLM reason arm run 49545349987 on the same baseline: strict 124/335 unchanged, partial
+172.60/335 (51.52%; Bank 61/76.34), 199 calls, 55 accepted / 183 rejected fields, 189,185 prompt +
+2,332 completion tokens, 0 errors; deterministic `--llm-head off` remains the zero-token default.

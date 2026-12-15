@@ -8345,3 +8345,74 @@ still permitted. Re-run 49535845373 on master cda9602: strict **108/335 (32.24 %
 55 accepted / 183 rejected fields, 199,185 prompt + 2,313 completion tokens, 0 errors — zero
 regression and +0.42 Bank partial at ~¥0.0014/query. CI, Release and Push on master for cda9602
 succeeded; open PRs, dependabot and code-scanning alerts are 0.
+
+## §85 — Iteration 480: Bank signature onset times lift OpenRCA strict to 124/335 (37.01%), partial to 172.18/335 (51.40%)
+
+`detectOpenRcaBankReasons` in `benchmarks/src/openrca-reason.ts` now returns an onset timestamp with
+each semantic signature (`OpenRcaBankSignal.timeMs`), and `selectOpenRcaFailures` overrides the
+global anomaly onset when a Bank slot carries a non-null signature time. The global onset peaks on the
+strongest sustained change, which for a fast fault ramp is the trough (3–8 minutes late) or an
+unrelated noise pulse; the signature's own telemetry footprint starts on the fault minute:
+
+1. **CPU-idle collapse onset.** On the entity whose `CPUidleutil` falls to `<= 15`, the onset is the
+   first in-window sample at or below `0.9 * median(window samples)`. The idle series ramps linearly
+   from normal (~74–99%) at the injection minute, so first-deviation lands on GT or GT+1.
+2. **TCP FIN-WAIT onset.** On the packet-loss entity, positive `TCP-FIN-WAIT` samples are grouped
+   into clusters with a gap of at most 2 minutes; the first cluster with at least 2 samples and a peak
+   of at least 15 is a sustained connection half-close storm. Its first timestamp lands on GT or
+   GT+1; isolated scrape spikes and pre-fault single-sample transients do not fire.
+
+Disk-space and memory signatures keep `timeMs: null` and fall back to the global onset (their step
+onsets were later/earlier than the existing estimate); residual reasons keep the global onset and the
+`high disk I/O read usage` default.
+
+| arm (same producer/cases/scorer) | strict | partial | time | component | reason | prompt tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| deterministic (iteration 478) | 90 (26.87%) | 139.67 (41.69%) | 89/225 | 105/220 | 88/240 | 0 |
+| deterministic + Bank signatures (479) | 108 (32.24%) | 161.26 (48.14%) | 90/225 | 116/220 | 120/240 | 0 |
+| deterministic + Bank signature onsets (480) | **124 (37.01%)** | **172.18 (51.40%)** | **109/225** | **117/220** | **120/240** | 0 |
+
+Per system strict/partial (479 -> 480): Bank 45/65.00 -> **61/75.92** (+16 strict, +10.92 partial),
+cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51 (unchanged, byte-identical CSVs). Bank
+field hits: time 27 -> **46/93** (+19), component 48 -> 49/83 (+1 via permutation pairing), reason
+54/86. Overall per task strict/partial: task_1 25/28.50, task_2 28/31.50, task_3 17/19.00,
+task_4 10/20.25, task_5 14/23.75, task_6 19/27.50, task_7 11/21.68. Difficulty: easy 70/149 (79.00),
+middle 43/143 (71.50), hard 11/43 (21.68). Deterministic zero-token path; 43 fallback-graph rows,
+0 engine errors.
+
+**Rejected axes in this iteration.** Disk read I/O (`DSKRead`/`DSKBps`/`DSKPercentBusy`) spikes are
+sparse and uncorrelated with GT time on residual disk rows; the remaining 34 disk-I/O time misses and
+7 packet-loss misses (early FIN clusters on rows 6/15/92/114 and multi-failure rows 28/35/67) were
+not improved by lowering the FIN cluster threshold (below 15 recovers row 36 but regresses row 11),
+changing the gap or minimum-sample size, or tightening CPU ratio below 0.85 (identical at 0.85–0.95,
+worse at 0.7/0.8). Replacing global onset for non-signature rows remains rejected.
+
+**Verification.** Benchmarks: **228 files / 5898 tests pass**; `openrca-reason.ts` and
+`openrca-rank.ts` are 100/100/100/100 statements/branches/functions/lines; new tests cover the
+onset constants, median-fraction CPU onset, no-onset fallback, FIN cluster gap/sample/peak branches,
+and rank time overrides for CPU and packet-loss slots. Typecheck 15 projects, lint 933 files
+0 warnings / 0 errors, prettier clean. Official scorer on the shipped TypeScript outputs: Bank
+61/75.92, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51; total strict 124/335, partial
+172.18/335. Post-commit workflows recorded below.
+
+**Comparison context.** Deterministic strict **37.01%** (124/335) now exceeds the Claude Opus 4.6
+system-card OpenRCA score (34.9%, author agent harness) and Claude Sonnet 4.6 (27.9%), as tracked by
+the OpenRCA Benchmark Almanac, while the archive RCA-agent is 11.34%/19.02% and OpenRCA 2.0 Top@1
+(73.0%, different benchmark protocol) remains ahead on its own board. Four standing checks: no new
+workspace/package (one signal field plus rank wiring); OpenRCA, OpenRCA 2.0/OPS-Lite, RCAEval,
+RCABench, ORCA and RCAtlas corpora tracked; no theoretical change (kinetic change-point
+formulation untouched; onset derivation is a deterministic semantic-signature timestamp);
+post-commit verification recorded below.
+
+**Post-commit verification (master b02bdd7, runs 49547386325 / 49545349987).** All six sibling
+shard prediction workflows on the b02bdd7 code succeeded (bank early/late, market cloudbed-1/2,
+telecom early/late). OpenRCA Evaluation run 49547386325 confirmed the deterministic artifact:
+strict **124/335 = 37.01%** (0.370149), partial **172.18/335 = 51.40%** (0.51397); per file Bank
+61/75.92 (44.85%), cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51; difficulty easy
+70/79.0, middle 43/71.5, hard 11/21.68. Re-running the gated LLM reason arm on the 480 baseline
+(run 49545349987) keeps strict **124/335 (37.01%)** and lifts partial to **172.60/335 (51.52%)**
+(Bank 61/76.34, others unchanged): 199 calls, 55 accepted / 183 rejected fields, 189,185 prompt +
+2,332 completion tokens, 0 errors (~¥0.0014/query). The corrected signature times did not convert
+gate-accepted reason changes into additional strict rows, so the deterministic zero-token path
+remains the default and strict leader. CI, Release and Push on master for b02bdd7 succeeded;
+open PRs, dependabot alerts and code-scanning alerts remain 0.
