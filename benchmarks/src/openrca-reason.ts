@@ -464,6 +464,22 @@ export const BANK_MEMORY_MIN_EVIDENCE = 4;
  * 95.75 on Bank) before weak accumulations start replacing correct components.
  */
 export const BANK_FIN_WAIT_PACKET_LOSS_MIN = 6;
+
+/**
+ * A single TCP FIN-WAIT bucket at the window open this high or higher is a candidate
+ * startup/reconnect burst rather than background noise.
+ */
+export const BANK_FIN_AMBIENT_BURST_MIN_PEAK = 15;
+/** Latest bucket (minutes after the window opens) whose isolated spike can be a startup burst. */
+export const BANK_FIN_AMBIENT_BURST_MAX_ONSET_MINUTES = 1;
+/**
+ * A startup burst decays immediately: every bucket after the peak is at most this share of it,
+ * and the summed window is at most this multiple of the peak. Sustained or accumulating
+ * sockets (a real packet-loss fault) fail one of the two conditions.
+ */
+export const BANK_FIN_AMBIENT_BURST_DECAY_RATIO = 0.2;
+export const BANK_FIN_AMBIENT_BURST_TOTAL_FACTOR = 3;
+
 /** JVM CPULoad plateau (percent) that identifies a high JVM CPU load fault. */
 export const BANK_JVM_CPU_LOAD_MIN = 35;
 /** Minimum JVM CPULoad plateau (percent) that identifies an OOM GC-thrash fault. */
@@ -686,6 +702,48 @@ function bankFinWaitOnset(
   return flush();
 }
 
+/**
+ * Whether the strongest TCP FIN-WAIT trace is an ambient startup/reconnect burst.
+ *
+ * A packet-loss fault accumulates half-closed sockets, so its FIN-WAIT evidence persists or
+ * grows across the window. A container restart or reconnect at the window open instead emits
+ * one high bucket that decays at once. When that burst sits on an otherwise-healthy ingress
+ * entity it can out-weigh the true fault's subtotal and hijack both the reason (packet loss)
+ * and the component (the ingress entity), masking a real disk/CPU fault on a service. Detecting
+ * the shape from the telemetry alone — a peak in the first bucket, above an absolute floor,
+ * with every later bucket decayed and a small summed total — lets the signature step aside so
+ * the residual reason and the graph ranking choose the real cause.
+ */
+function bankFinWaitIsAmbientBurst(
+  seriesList: readonly OpenRcaSeries[],
+  queryStartMs: number,
+  queryEndMs: number,
+): boolean {
+  const byTimestamp = new Map<number, number>();
+  for (const series of seriesList) {
+    if (!series.label.includes('TCP-FIN-WAIT')) continue;
+    for (let index = 0; index < series.timestamps.length; index += 1) {
+      const timestamp = series.timestamps[index]!;
+      if (timestamp < queryStartMs || timestamp > queryEndMs) continue;
+      const value = series.values[index]!;
+      if (value > (byTimestamp.get(timestamp) ?? 0)) byTimestamp.set(timestamp, value);
+    }
+  }
+  if (byTimestamp.size === 0) return false;
+  const timestamps = [...byTimestamp.keys()].sort((left, right) => left - right);
+  const values = timestamps.map((timestamp) => byTimestamp.get(timestamp)!);
+  const peak = Math.max(...values);
+  if (peak < BANK_FIN_AMBIENT_BURST_MIN_PEAK) return false;
+  const peakIndex = values.indexOf(peak);
+  if (peakIndex > 0) return false;
+  const onsetMinutes = (timestamps[0]! - queryStartMs) / 60_000;
+  if (onsetMinutes > BANK_FIN_AMBIENT_BURST_MAX_ONSET_MINUTES) return false;
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total > peak * BANK_FIN_AMBIENT_BURST_TOTAL_FACTOR) return false;
+  const later = values.slice(peakIndex + 1);
+  return !later.some((value) => value > peak * BANK_FIN_AMBIENT_BURST_DECAY_RATIO);
+}
+
 function bankFinWaitEvidence(
   entities: OpenRcaCase['entities'],
   queryStartMs: number,
@@ -777,8 +835,12 @@ export function detectOpenRcaBankReasons(
   const jvm = bankJvmSignal(data.entities, data.queryStartMs, data.queryEndMs);
   if (jvm !== null) reasons.push(jvm);
   const finWait = bankFinWaitEvidence(data.entities, data.queryStartMs, data.queryEndMs);
-  if (finWait.total >= BANK_FIN_WAIT_PACKET_LOSS_MIN) {
-    const component = finWait.component!;
+  const finComponent = finWait.component;
+  const ambientBurst =
+    finComponent !== null &&
+    bankFinWaitIsAmbientBurst(data.entities[finComponent]!, data.queryStartMs, data.queryEndMs);
+  if (finWait.total >= BANK_FIN_WAIT_PACKET_LOSS_MIN && !ambientBurst) {
+    const component = finComponent!;
     const seriesList = data.entities[component]!;
     reasons.push({
       reason: 'network packet loss',

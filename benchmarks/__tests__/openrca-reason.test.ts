@@ -5,6 +5,10 @@ import { OPENRCA_ONSET_PROFILES, summarizeSeriesTotals } from '../src/openrca-on
 import {
   BANK_CPU_IDLE_MAX,
   BANK_CPU_IDLE_ONSET_RATIO,
+  BANK_FIN_AMBIENT_BURST_DECAY_RATIO,
+  BANK_FIN_AMBIENT_BURST_MAX_ONSET_MINUTES,
+  BANK_FIN_AMBIENT_BURST_MIN_PEAK,
+  BANK_FIN_AMBIENT_BURST_TOTAL_FACTOR,
   BANK_FIN_WAIT_CLUSTER_GAP_MS,
   BANK_FIN_WAIT_CLUSTER_SAMPLES,
   BANK_FIN_WAIT_ONSET_MIN,
@@ -714,6 +718,10 @@ describe('detectOpenRcaBankReasons', () => {
     expect(BANK_JVM_CPU_LOAD_MIN).toBe(35);
     expect(BANK_JVM_OOM_LOAD_MIN).toBe(10);
     expect(BANK_FIN_WAIT_PACKET_LOSS_MIN).toBe(6);
+    expect(BANK_FIN_AMBIENT_BURST_MIN_PEAK).toBe(15);
+    expect(BANK_FIN_AMBIENT_BURST_MAX_ONSET_MINUTES).toBe(1);
+    expect(BANK_FIN_AMBIENT_BURST_DECAY_RATIO).toBe(0.2);
+    expect(BANK_FIN_AMBIENT_BURST_TOTAL_FACTOR).toBe(3);
     expect(OPENRCA_BANK_DEFAULT_REASON).toBe('high disk I/O read usage');
   });
 
@@ -870,6 +878,42 @@ describe('detectOpenRcaBankReasons', () => {
     });
     expect(detectOpenRcaBankReasons(isolated)).toEqual([
       { reason: 'network packet loss', component: 'A', timeMs: null },
+    ]);
+  });
+
+  it('does not emit a packet-loss signature for an ambient window-open FIN burst', () => {
+    // A startup/reconnect burst spikes once at the window open and decays immediately; it is
+    // not the sustained half-closed-socket accumulation a real packet-loss fault produces.
+    // The engine must fall through to the residual reason so ranking can name the true component.
+    const ambient = makeCase({
+      IG01: [windowSeries('TCP-FIN-WAIT', [42, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0])],
+    });
+    const [signal] = detectOpenRcaBankReasons(ambient);
+    // The ambient burst must not become a packet-loss signature that hijacks IG01 as the cause.
+    expect(signal!.reason).not.toBe('network packet loss');
+    expect(signal!.component).toBeNull();
+  });
+
+  it('keeps packet loss when a weaker ambient burst coexists with a stronger sustained accumulation', () => {
+    // The guard must inspect only the entity the FIN signature would name (the strongest by
+    // subtotal). A weaker startup burst on another entity must not mask a real packet-loss fault.
+    const data = makeCase({
+      IG01: [windowSeries('TCP-FIN-WAIT', [42, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0])],
+      MG02: [windowSeries('TCP-FIN-WAIT', [0, 20, 20, 20, 20, 20, 0, 0, 0, 0, 0, 0, 0])],
+    });
+    expect(detectOpenRcaBankReasons(data)).toEqual([
+      { reason: 'network packet loss', component: 'MG02', timeMs: BASE + MIN },
+    ]);
+  });
+
+  it('keeps a sustained FIN accumulation as packet loss even when it starts at the window open', () => {
+    // The guard must not suppress a genuine packet-loss fault whose peak sits at the first bucket:
+    // sustained, non-decaying evidence is the signature of accumulated half-closed sockets.
+    const sustained = makeCase({
+      A: [windowSeries('TCP-FIN-WAIT', [60, 50, 40, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+    });
+    expect(detectOpenRcaBankReasons(sustained)).toEqual([
+      { reason: 'network packet loss', component: 'A', timeMs: BASE },
     ]);
   });
 
