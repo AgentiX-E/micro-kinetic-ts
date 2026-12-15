@@ -384,6 +384,12 @@ pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
 #   allow_patterns=patterns), then move dataset_hf/Bank/telemetry/<date> to
 # dataset/Bank/telemetry/<date> and fail if any date is missing.
 
+# Optional gated LLM arm (opt-in; requires DEEPSEEK_API_KEY, off by default):
+pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
+  --cases cases/telecom-early --out results/predictions-llm.csv --system Telecom \
+  --llm-head reason --llm-model deepseek-chat --llm-support-gate 0.5 \
+  --llm-report results/llm-report.jsonl
+
 # Evaluate a complete prediction extraction with the packaged query fixtures:
 python3 scripts/evaluate-openrca.py \
   --project "MicroKinetic (TypeScript)" \
@@ -395,3 +401,33 @@ python3 scripts/evaluate-openrca.py \
 
 The sha256-pinned ledger is `benchmarks/baselines/openrca-archive.json`; `test_openrca_eval.py` fails
 if any fixture byte, any per-query score digest, or the 14-row archive-score drift count changes.
+
+
+### Iteration 477 — evidence-gated LLM head and the LLM-on paradox
+
+`benchmarks/src/openrca-llm.ts` adds an opt-in second arm behind `--llm-head off|reason|full`
+(default `off`, zero tokens). The head builds a bounded evidence prompt (query window, closed reason
+vocabulary, up to five candidate components with up to eight labels each, case family totals and
+deterministic failure slots), parses a JSON reply, and verifies every proposed field before it can
+replace a deterministic field. `--llm-report` writes one JSONL audit record per call with raw reply,
+accepted/rejected fields and metered tokens; `--llm-support-gate` exposes the evidence threshold.
+
+**The counterintuitive result and its cause.** An unconstrained reason-only arm (run 49475908217)
+kept strict at 75/335 (22.39%) but dropped partial to 115.55/335 (34.49%): Market reasons fell
+16 -> 8 on cloudbed-1 and 25 -> 13 on cloudbed-2, Telecom 14 -> 13, while Bank rose 22 -> 25. The
+model overwrote correct deterministic reasons with the dominant vocabulary prior (container CPU
+load, network delay, memory) with zero rejections, because vocabulary membership alone is not
+evidence. The fix is an evidence gate: a proposed reason is accepted only when its semantic family
+holds at least `OPENRCA_LLM_REASON_SUPPORT_GATE` (0.5) of the target component's non-noise family
+evidence (`reasonSupport`), in both reason and full modes. Unsupported proposals fall back to the
+deterministic reason and are counted as rejected.
+
+Measured through the main-repository ablation workflow (same producer, same cases, same scorer;
+run 49477901672): gated reason mode reaches **strict 76/335 (22.69%), partial 124.48/335 (37.16%)**
+(Bank 28/43.74, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 13/17.99), +1 strict / +0.33
+partial over the deterministic 476 baseline, with reason hits 77 -> 79 and time/component unchanged
+(81/225, 92/220). Metered cost: 199 calls, 190,752 prompt + 2,319 completion tokens, 61 accepted /
+177 rejected fields, 0 errors. Gated full mode (run 49478717451) accepts 505/680 fields but scores
+75/123.48 partial (Bank 28/43.24, cloudbed-2 18/33.67): unconstrained time/component overrides
+cost partial credit, so full mode stays opt-in only. `--llm-head off` remains byte-identical to the
+476 predictions.

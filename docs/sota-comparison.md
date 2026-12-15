@@ -8152,3 +8152,51 @@ exactly strict 75/335 = 22.39 % and partial 124.15/335 = 37.06 % (easy 51/149, m
 open PRs, dependabot alerts and code-scanning alerts are all 0. The `Benchmark — RCAEval Full
 Dataset` run 49467743024 was still in progress at iteration end.
 
+
+
+## §82 — Iteration 477: evidence-gated LLM head lifts OpenRCA strict to 76/335 (22.69%), partial to 124.48/335 (37.16%)
+
+`benchmarks/src/openrca-llm.ts` adds an opt-in LLM head (`--llm-head off|reason|full`, default
+`off`, zero tokens) that shows a bounded evidence package to an OpenAI-compatible endpoint and
+verifies every returned field. A reason proposal is accepted only if it is in the system's closed
+vocabulary and its semantic family holds at least `OPENRCA_LLM_REASON_SUPPORT_GATE` (0.5) of the
+target component's non-noise family evidence (`reasonSupport`), in both reason and full modes;
+other proposals fall back to the deterministic value and are recorded as rejected. The gate exists
+because the unconstrained reason arm (run 49475908217) held strict at 75 but collapsed partial to
+115.55: it replaced Market/Telecom reasons with the dominant prior (container CPU load, network
+delay) with 238/238 fields accepted and 0 rejections.
+
+| arm (same producer/cases/scorer) | strict | partial | reason hits | prompt tokens | completion tokens |
+| --- | --- | --- | --- | --- | --- |
+| deterministic (off) | 75 (22.39%) | 124.15 (37.06%) | 77/240 | 0 | 0 |
+| LLM reason, ungated | 75 (22.39%) | 115.55 (34.49%) | 64/240 | 190,752 | 2,307 |
+| LLM reason, gated (0.5) | **76 (22.69%)** | **124.48 (37.16%)** | **79/240** | 190,752 | 2,319 |
+| LLM full, gated (0.5) | 75 (22.39%) | 123.48 (36.86%) | 79/240 | 328,907 | 13,916 |
+
+Per system for the gated reason arm: Bank 28/43.74 (27/43.41), cloudbed-1 16/28.58, cloudbed-2
+19/34.17, Telecom 13/17.99. Field totals: time 81/225, component 92/220, reason 79/240 (+2). Per
+task strict/partial: task_1 18/54 (21.50), task_2 17/57 (20.50), task_3 15/38 (17.00), task_4 3/44
+(13.00), task_5 9/44 (18.50), task_6 13/55 (23.00), task_7 1/43 (10.98). Difficulty: easy 50/149
+(59.00), middle 25/143 (54.50), hard 1/43 (10.98). Gated reason arm: 199 calls, 61 accepted /
+177 rejected fields, 0 errors. `--llm-head off` output is byte-identical to iteration 476.
+
+**Rejected axes in this iteration.** Topology propagation features in ranking (neighbour mean/max,
+source in/out bias and neighbour multiplication at alpha 0.1-0.3) regress or tie on all four
+systems; replacing onset selection with own-peak regresses cloudbed-1 (16 -> 14 strict). The
+DeepSeek endpoint serves `deepseek-chat` routed to `deepseek-flash` and reports zero prompt-cache
+hits on this prompt shape; sibling shard runners return 401, so LLM ablation runs in the main
+repository via `.github/workflows/openrca-llm-ablation.yml` on the `openrca-cases-477` data branch.
+
+**Verification.** Benchmarks: 227 files, full suite with coverage passes; `openrca-llm.ts` is
+100/100/100/100 statements/branches/functions/lines across 28 tests (real loopback HTTP server).
+Typecheck 15 projects, lint 933 files 0 warnings/0 errors, prettier clean. Official main-repo runs:
+gated reason 49477901672, gated full 49478717451; CI, Release and Push on master pass after
+recording the two prompt comparators in the comparator population census. Post-commit workflows
+recorded below.
+
+**Comparison context.** Strict 22.69% / partial 37.16%, above the official archive baseline
+(11.34% / 19.02%) and still below closed system cards (Opus 4.6 34.9%, Sonnet 4.6 27.9%) and
+OpenRCA 2.0 Top@1 (73.0%). Four standing checks: no new workspace/package (one module, one CLI flag
+family); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora tracked; no
+theoretical change (the kinetic change-point formulation is untouched; the gate is an evidence
+test on the closed reason vocabulary); post-commit workflows recorded below.

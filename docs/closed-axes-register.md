@@ -13370,3 +13370,23 @@ headroom is Bank fallback-graph rows (43), Telecom component attribution (2/23),
 versus packet loss and `db close` separation. The gated LLM reason head and graph-contribution
 ablation remain next.
 
+
+## §427 — OpenRCA ICLR'25 gated LLM head lifts strict to 76/335 (22.69%), partial to 124.48/335 (37.16%)
+
+`benchmarks/src/openrca-llm.ts` implements an opt-in `--llm-head off|reason|full` arm with verified
+reply fields and a `reasonSupport` evidence gate (threshold 0.5, `--llm-support-gate`). The
+unconstrained reason arm regressed partial to 115.55 (Market cb1 16 -> 8, cb2 25 -> 13, Telecom
+14 -> 13) by overwriting correct reasons with dominant priors with zero rejections; the gate accepts
+61/238 proposals and rejects 177/238 unsupported ones, restoring partial while adding Bank reason
+hits (22 -> 24). Gated reason: strict 76, partial 124.48, 190,752 prompt / 2,319 completion tokens,
+0 errors. Gated full: 75/123.48 at 328,907/13,916 tokens; full mode stays opt-in.
+
+**Rejected axes in this iteration.** Topology propagation ranking features (neighbour mean/max,
+source in/out bias, alpha 0.1-0.3) all regress or tie; ownPeak onset selection regresses cb1
+16 -> 14. DeepSeek endpoint routes deepseek-chat -> deepseek-flash with zero prompt-cache hits;
+sibling shard runners return 401, so the main-repo workflow measures the arm.
+
+**Not closed.** Opus 4.6 is 34.9% strict and OpenRCA 2.0 Top@1 is 73.0%; remaining deterministic
+headroom is Bank fallback-graph rows (43), Telecom component attribution (2/23), Bank network
+latency versus packet loss and `db close` separation. Graph-contribution ablation and the agentic
+loop switch remain next.
