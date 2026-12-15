@@ -895,6 +895,11 @@ export default defineConfig({
         'src/openrca-case.ts',
         'src/openrca-rank.ts',
         'src/openrca-reason.ts',
+        // Iteration 477: the opt-in LLM head. It is imported by its test directly and decides
+        // what bounded evidence reaches the model, which reply fields are verified, and how
+        // token usage is accounted — so it joins the measured population rather than sitting
+        // behind the runner like the CLI entry points.
+        'src/openrca-llm.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
