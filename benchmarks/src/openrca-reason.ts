@@ -439,6 +439,14 @@ export function inferBankReason(scores: ReadonlyMap<string, number>): string {
 
 /** Bank CPU-idle collapse threshold (percent) that indicates a high CPU fault. */
 export const BANK_CPU_IDLE_MAX = 15;
+/** Fraction of the entity's median in-window idle below which the CPU fault onset starts. */
+export const BANK_CPU_IDLE_ONSET_RATIO = 0.9;
+/** Minimum peak TCP FIN-WAIT value for a sustained cluster to mark packet-loss onset. */
+export const BANK_FIN_WAIT_ONSET_MIN = 15;
+/** Maximum gap between consecutive FIN-WAIT samples inside one onset cluster. */
+export const BANK_FIN_WAIT_CLUSTER_GAP_MS = 2 * 60_000;
+/** Minimum samples in a FIN-WAIT onset cluster so an isolated scrape blip is ignored. */
+export const BANK_FIN_WAIT_CLUSTER_SAMPLES = 2;
 /** Minimum sustained OS memory-family evidence for a Bank memory fault. */
 export const BANK_MEMORY_MIN_EVIDENCE = 4;
 /** Minimum summed TCP FIN-WAIT samples in the query window for packet loss. */
@@ -466,6 +474,8 @@ export interface OpenRcaBankSignal {
   readonly reason: string;
   /** Entity carrying the signature, or `null` for a residual family fallback. */
   readonly component: string | null;
+  /** Signature event onset inside the query window, or `null` when the signal has none. */
+  readonly timeMs: number | null;
 }
 
 interface BankFamilyBest {
@@ -499,11 +509,37 @@ function bankFamilyBest(
   return best;
 }
 
-function bankCpuIdleEntity(
+interface BankCpuIdleSignal {
+  readonly component: string;
+  readonly timeMs: number | null;
+}
+
+function bankIdleOnset(
+  seriesList: readonly OpenRcaSeries[],
+  queryStartMs: number,
+  queryEndMs: number,
+): number | null {
+  const samples: { readonly timestamp: number; readonly value: number }[] = [];
+  for (const series of seriesList) {
+    if (!series.label.toLowerCase().includes('cpuidleutil')) continue;
+    for (let index = 0; index < series.timestamps.length; index += 1) {
+      const timestamp = series.timestamps[index]!;
+      if (timestamp < queryStartMs || timestamp > queryEndMs) continue;
+      samples.push({ timestamp, value: series.values[index]! });
+    }
+  }
+  const baseline = median(samples.map((sample) => sample.value));
+  const threshold = baseline * BANK_CPU_IDLE_ONSET_RATIO;
+  samples.sort((left, right) => left.timestamp - right.timestamp);
+  const onset = samples.find((sample) => sample.value <= threshold);
+  return onset === undefined ? null : onset.timestamp;
+}
+
+function bankCpuIdleSignal(
   entities: OpenRcaCase['entities'],
   queryStartMs: number,
   queryEndMs: number,
-): string | null {
+): BankCpuIdleSignal | null {
   let minimum: { readonly entity: string; readonly value: number } | null = null;
   for (const [entity, seriesList] of Object.entries(entities)) {
     for (const series of seriesList) {
@@ -522,7 +558,55 @@ function bankCpuIdleEntity(
       }
     }
   }
-  return minimum !== null && minimum.value <= BANK_CPU_IDLE_MAX ? minimum.entity : null;
+  if (minimum === null || minimum.value > BANK_CPU_IDLE_MAX) return null;
+  const seriesList = entities[minimum.entity]!;
+  return {
+    component: minimum.entity,
+    timeMs: bankIdleOnset(seriesList, queryStartMs, queryEndMs),
+  };
+}
+
+function bankFinWaitOnset(
+  seriesList: readonly OpenRcaSeries[],
+  queryStartMs: number,
+  queryEndMs: number,
+): number | null {
+  const byTimestamp = new Map<number, number>();
+  for (const series of seriesList) {
+    if (!series.label.includes('TCP-FIN-WAIT')) continue;
+    for (let index = 0; index < series.timestamps.length; index += 1) {
+      const timestamp = series.timestamps[index]!;
+      if (timestamp < queryStartMs || timestamp > queryEndMs) continue;
+      const value = series.values[index]!;
+      if (value <= 0) continue;
+      const current = byTimestamp.get(timestamp) ?? 0;
+      if (value > current) byTimestamp.set(timestamp, value);
+    }
+  }
+  const timestamps = [...byTimestamp.keys()].sort((left, right) => left - right);
+  let cluster: number[] = [];
+  let clusterPeak = 0;
+  const flush = (): number | null => {
+    if (cluster.length >= BANK_FIN_WAIT_CLUSTER_SAMPLES && clusterPeak >= BANK_FIN_WAIT_ONSET_MIN) {
+      return cluster[0]!;
+    }
+    cluster = [];
+    clusterPeak = 0;
+    return null;
+  };
+  for (const timestamp of timestamps) {
+    if (
+      cluster.length > 0 &&
+      timestamp - cluster[cluster.length - 1]! > BANK_FIN_WAIT_CLUSTER_GAP_MS
+    ) {
+      const onset = flush();
+      if (onset !== null) return onset;
+    }
+    cluster.push(timestamp);
+    const value = byTimestamp.get(timestamp)!;
+    if (value > clusterPeak) clusterPeak = value;
+  }
+  return flush();
 }
 
 function bankFinWaitEvidence(
@@ -582,17 +666,25 @@ export function detectOpenRcaBankReasons(
   const reasons: OpenRcaBankSignal[] = [];
   const disk = best.get('DISK_SPACE');
   if (disk !== undefined && disk.total > 0) {
-    reasons.push({ reason: 'high disk space usage', component: disk.entity });
+    reasons.push({ reason: 'high disk space usage', component: disk.entity, timeMs: null });
   }
-  const cpuEntity = bankCpuIdleEntity(data.entities, data.queryStartMs, data.queryEndMs);
-  if (cpuEntity !== null) reasons.push({ reason: 'high CPU usage', component: cpuEntity });
+  const cpu = bankCpuIdleSignal(data.entities, data.queryStartMs, data.queryEndMs);
+  if (cpu !== null) {
+    reasons.push({ reason: 'high CPU usage', component: cpu.component, timeMs: cpu.timeMs });
+  }
   const memory = best.get('MEM');
   if (memory !== undefined && memory.total > BANK_MEMORY_MIN_EVIDENCE) {
-    reasons.push({ reason: 'high memory usage', component: memory.entity });
+    reasons.push({ reason: 'high memory usage', component: memory.entity, timeMs: null });
   }
   const finWait = bankFinWaitEvidence(data.entities, data.queryStartMs, data.queryEndMs);
   if (finWait.total >= BANK_FIN_WAIT_PACKET_LOSS_MIN) {
-    reasons.push({ reason: 'network packet loss', component: finWait.component });
+    const component = finWait.component!;
+    const seriesList = data.entities[component]!;
+    reasons.push({
+      reason: 'network packet loss',
+      component,
+      timeMs: bankFinWaitOnset(seriesList, data.queryStartMs, data.queryEndMs),
+    });
   }
   const [first, ...rest] = reasons;
   if (first !== undefined) return [first, ...rest];
@@ -608,6 +700,7 @@ export function detectOpenRcaBankReasons(
           ? OPENRCA_BANK_DEFAULT_REASON
           : BANK_REASON_BY_FAMILY.get(residual.family)!,
       component: null,
+      timeMs: null,
     },
   ];
 }

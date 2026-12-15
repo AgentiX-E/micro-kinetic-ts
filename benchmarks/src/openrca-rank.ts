@@ -224,6 +224,7 @@ export function selectOpenRcaFailures(
         ? (onsetTimes[0] ?? fallbackTime)
         : (ownPeak ?? onsetTimes[index] ?? fallbackTime);
     if (signal !== null && signal.reason !== 'CPU fault') timeMs = signal.eventTimeMs;
+    if (bankSlot !== undefined && bankSlot.timeMs !== null) timeMs = bankSlot.timeMs;
     const reason =
       signal?.reason ?? bankReason ?? inferOpenRcaReasonFromScores(system, familyScores, component);
     failures.push({

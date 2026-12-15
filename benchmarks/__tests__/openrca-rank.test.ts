@@ -294,6 +294,36 @@ describe('OpenRCA Bank semantic signatures', () => {
     expect(failures[0]!.reason).toBe('high disk space usage');
   });
 
+  it('uses Bank signature onset times for CPU and packet-loss slots', () => {
+    const idle = Array.from({ length: 31 }, (_, index) => (index === 16 ? 10 : 40));
+    const cpu = makeCase({
+      entities: {
+        A: makeBurst(12, 15),
+        cpu: [windowSeries('CPUidleutil', idle)],
+      },
+    });
+    const cpuFailures = selectOpenRcaFailures('Bank', cpu, []);
+    expect(cpuFailures[0]).toMatchObject({
+      component: 'cpu',
+      reason: 'high CPU usage',
+      timeMs: BASE + 6 * MIN,
+    });
+
+    const fin = Array.from({ length: 31 }, (_, index) => (index === 12 || index === 13 ? 50 : 0));
+    const packetLoss = makeCase({
+      entities: {
+        A: makeBurst(12, 15),
+        net: [windowSeries('TCP-FIN-WAIT', fin)],
+      },
+    });
+    const packetFailures = selectOpenRcaFailures('Bank', packetLoss, []);
+    expect(packetFailures[0]).toMatchObject({
+      component: 'net',
+      reason: 'network packet loss',
+      timeMs: BASE + 2 * MIN,
+    });
+  });
+
   it('assigns distinct Bank signatures across failure slots and repeats the last one', () => {
     const two = makeCase({
       failureCount: 2,
