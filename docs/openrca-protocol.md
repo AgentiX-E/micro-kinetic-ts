@@ -622,3 +622,15 @@ result. The iteration's material fix is a documentation-inventory regression fro
 (`arXiv:2609.02649`) was named in `sota-comparison.md` §87 but missing from `sota-populations.md`
 and `competitor-artefact-availability.md`, breaking CI. Both inventories now register the token
 and the two fence tests pass 26/26; `pnpm verify` green (461 files / 11,033 tests).
+
+### Iteration 484 — per-component reason falsified (no producer change)
+
+Shipped producer byte-identical; score unchanged 141/335 strict, 192.01 partial, component 134/220.
+The last deterministic axis with headroom, Market component, was audited. Misses are mostly unrelated
+services (49/54 cb1, 30/60 cb2), not replica/base mismatches. Two reason-refinement variants — per-
+component family scores and a targeted duplicate-reason override — were generated through the exact
+producer and scored: both gained reason hits (+2 and +4) but lost strict (−1), component (−1) and
+partial (−1.34 and −0.59), because the tuple scorer matches by permutation and a reason gain can flip
+a component match. Both closed. The 90% agent's SOTA shape (gated proposer + mechanical verifier) and
+its synthesis-repair mechanism are already replicated (iterations 386–388, measured 399, +1-case
+ceiling). See `docs/sota-comparison.md` §89.

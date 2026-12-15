@@ -13560,3 +13560,23 @@ red fence tests. Fixed by adding the Loom population row (`docs/sota-populations
 OTHER) and the NO-CLAIM availability token (`docs/competitor-artefact-availability.md`); both
 fences now pass 26/26 and full `pnpm verify` is green (461 files / 11,033 tests; kinetic coverage
 99.22/98.05/99.61/99.46%).
+
+## §434 — Iteration 484: per-component reason inference falsified; component gap is unrelated-service, not replica mapping
+
+With reason (§431/482) and time (§433/483) closed as information limits, component (134/220) was the
+last deterministic OpenRCA axis with headroom; Market is weakest (cb1 24/54 = 44.4%, cb2 29/60 =
+48.3%). Three hypotheses were falsified by exact-engine variant generation + official scoring, with
+no code change: (1) component misses are NOT pod-vs-base mismatches — 49/54 cb1 and 30/60 cb2 misses
+name unrelated services, so `promoteBalancedMarketService` is not the bottleneck (its constants were
+already selected in stage two); (2) replacing the case-global family-score map with each component's
+own entity scores lifts reason hits +2 but costs strict −1, component −1, partial −1.34; (3) a targeted
+override only on duplicate-reason rows lifts reason +4 but costs strict −1, component −1, partial
+−0.59. Cause: the scorer matches the whole tuple by permutation, so a reason gain can flip a component
+hit to a miss. Per-component reason inference is closed with an exact-engine A/B, not an argument.
+
+The counter-intuitive "LLM-on below non-LLM" is not a defect: ungated arm = 214 overrides at precision
+0.216 = −97 cases (p=4e−14); gated `lag` = 82.56%, gated harness = 93.32% > engine 81.29%. The 90%
+agent's source (read in 386) confirms the gated shape; its one transferable mechanism
+(synthesis-repair) was built in 387, wired in 388, measured in 399 to a +1-case ceiling. Direction
+terms `rise`/`topo`/`collision`/`prism` at weight 0 remain a documented measurement decision. Score
+unchanged 141/335 strict, 192.01 partial; all workflows green on master 1fe81a77.

@@ -8618,3 +8618,58 @@ re-spend this budget. The shipped producer stays byte-identical to 481/482.
    and that closure stands.
 4. CI all green after the fix: local reproduction of the exact failing step now passes; full
    `pnpm verify` green; open PRs 0, dependabot alerts 0, code-scanning 0, secret-scanning 0.
+
+## §89 — Iteration 484: SOTA audit — three remaining deterministic hypotheses falsified, no code change
+
+### Result first
+
+No producer change and no score change: strict **141/335 (42.09%)**, partial **192.01 (57.32%)**,
+field hits time 116/225, component 134/220, reason 134/240. Online verification confirms the
+RCABench SOTA picture is unchanged: Sonnet·ThinkDepth.ai **90.0% Acc@1** remains the published
+leader (`arXiv:2608.21310` Table 2, 500-case sample), backbone swap is the dominant lever (+10.8 pp
+vs a 2 pp framework spread), and the Edge-F1 reconstruction ceiling ≤0.67 is model-invariant. Our
+gated harness reads 93.32% on the full 1 422 cases (different denominator, stated).
+
+### Why the "LLM-on below non-LLM" observation is not a defect
+
+The ungated agent arm admits 214 overrides at precision **0.216** (134 breaks against 1 156 correct
+engine hits) = −97 cases at p=4e−14. The gate is the entire difference: the `lag` gated arm reads
+82.56% and the gated harness (model proposes, mechanical verifier decides) reads 93.32% — both above
+the 81.29% engine. This project read the 90% agent's own source in iteration 386 (38 files via GitHub
+API; `LGU-SE-Internal/ThinkDepthAI`, a `llm_call → tool_node → compress` LangGraph where a separate
+node emits the validated JSON). The one transferable mechanism, structured synthesis-repair
+(`output_validator.py`), was built in 387, wired in 388, and measured in 399 to a **+1 case / +0.07 pp
+ceiling** with zero repairs actually firing on `deepseek-chat`. The winning shape — gated, not naked —
+is what we ship.
+
+### Three new falsifications this iteration (all A/B against the exact engine)
+
+With reason (482) and time (483) closed as information limits, component (134/220) was the last
+deterministic axis with headroom. Market is weakest (cb1 44.4%, cb2 48.3%). Three hypotheses were
+tested by generating variant predictions through the exact producer and scoring with the official
+scorer; none was shipped:
+
+| hypothesis | measured delta vs shipped |
+| --- | --- |
+| Error pattern: are component misses pod-vs-base? | No — 49/54 cb1 and 30/60 cb2 misses are **unrelated services**, not replica/base mismatches; the `promoteBalancedMarketService` rule is not the bottleneck |
+| Per-component family scores for reason inference (case-global map replaced by each component's own entity scores) | reason **+2** but strict **−1**, component **−1**, partial **−1.34** |
+| Targeted override only when two slots share a reason (the concrete duplicate-reason cases found) | reason **+4** but strict **−1**, component **−1**, partial **−0.59** |
+
+Root cause of the counter-intuitive reversal: the scorer matches the whole `(time, component, reason)`
+tuple by permutation. A locally-better reason changes which permutation maximises matches and can
+flip a component hit into a miss — reason gains are consumed by component losses. Per-component
+reason inference is therefore a closed axis, now with an exact-engine A/B behind the closure rather
+than an argument. Direction terms (`rise`, `topo`, `collision`, `prism`) shipping at weight 0 is a
+documented measurement decision, not a bug.
+
+### Online verification (four required checks)
+
+1. Package structure: no package/flag/dependency added; `--llm-head off|reason|full` (default off),
+   `--resolve none|entry-prior|edge-novel`, `--llm-support-gate` remain the user-facing controls.
+2. Competitors/corpora: no new authoritative corpus or >93.32% same-protocol score found; RCABench,
+   OpenRCA, OPS-Lite, RCAEval, ORCA, RCAtlas, openrca-env, Loom, slurm-rca-bench tracked.
+3. Math/papers: `arXiv:2608.21310` and the Deng/Hani Fields work re-verified; both already recorded
+   correctly (DiagGuard is the defence not the 90% row; Deng work is an analogy, never an RCA
+   derivation). No correction required.
+4. CI all green: master `1fe81a77` — CI #1661 success, Release #1658 success, Push-on-master
+   code-scanning #574 success; open PRs 0, dependabot 0, code-scanning 0, secret-scanning 0.
