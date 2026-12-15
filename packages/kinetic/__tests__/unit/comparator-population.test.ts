@@ -268,6 +268,19 @@ const RECORDED: Readonly<Record<string, readonly RecordedComparator[]>> = {
     { signature: 'a.key < b.key', population: '`counter.entries()`, a Map' },
     { signature: 'a.key < b.key', population: '`perType.entries()`, a Map' },
   ],
+  'benchmarks/src/openrca-llm.ts': [
+    // The label order per component is built from summarizeSeriesTotals' Map keyed by metric label, so each
+    // label appears once; the family order in the prompt is built from familyScoresForCase's Map keyed by
+    // body, so each family appears once. Both tie-breaks sort unique keys and never compare equal operands.
+    {
+      signature: 'a[0] < b[0]',
+      population: '`totals.entries()`, a Map keyed by metric label',
+    },
+    {
+      signature: 'a[0] < b[0]',
+      population: '`familyScoresForCase(...).entries()`, a Map keyed by metric family',
+    },
+  ],
   'benchmarks/src/openrca-rank.ts': [
     // The fused component order: score first, then peak, then entity name. The list is built from the
     // `candidates` Set, so entity names are unique by construction and the two-arm tie-break never sees
