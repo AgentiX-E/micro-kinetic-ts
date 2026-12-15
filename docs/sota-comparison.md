@@ -8061,3 +8061,10 @@ the full 735-case RCAEval protocol. OpenRCA 2.0 (500 cross-system cases, arXiv:2
 remains the causal-process benchmark already tracked. Four standing checks hold: no new
 workspace/package; OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora
 tracked; no theoretical change; post-commit workflows recorded below.
+
+**Post-commit verification (master f75cca9f, code d4206194).** Six prediction shards all succeeded,
+the OpenRCA Evaluation workflow run 49439043184 succeeded and its artifact reports strict 68/335 =
+20.30% and partial 118.21/335 = 35.29% (easy 45/149, middle 23/143, hard 0/43). CI run 49437464207,
+Release run 49437464033 and CodeQL/Push on master run 49437462616 are green; open PRs, dependabot
+alerts and code-scanning alerts are all 0. The long-running `Benchmark — RCAEval Full Dataset` run
+49437464118 was queued at the end of the iteration.
