@@ -1,0 +1,132 @@
+name: OpenRCA LLM Head Ablation
+
+# Runs the gated OpenRCA LLM head (`--llm-head off|reason|full`) in the repository
+# whose runner can read the org-level `DEEPSEEK_API_KEY`, over the converted case
+# archives published on the `openrca-cases-477` data branch, and scores the produced
+# predictions with the official protocol evaluator.
+#
+# The deterministic arm is the default (`off`) and costs zero model tokens. The
+# dispatch input is the product-side switch and the ablation arm at once: the same
+# producer, same cases, same scorer; only the mode changes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      llm_head:
+        description: 'LLM head mode: off, reason, or full'
+        required: false
+        default: 'reason'
+        type: choice
+        options:
+          - off
+          - reason
+          - full
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install and build
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Fetch converted OpenRCA case archives
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch openrca-cases-477 \
+            https://github.com/AgentiX-E/micro-kinetic-ts.git /tmp/openrca-cases
+          mkdir -p cases
+          tar -xzf /tmp/openrca-cases/cases/bank.tgz -C cases
+          tar -xzf /tmp/openrca-cases/cases/cb1.tgz -C cases
+          tar -xzf /tmp/openrca-cases/cases/cb2.tgz -C cases
+          tar -xzf /tmp/openrca-cases/cases/telecom.tgz -C cases
+          ls cases
+
+      - name: Run gated LLM head producer
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_HEAD: ${{ inputs.llm_head }}
+        run: |
+          set -euo pipefail
+          MODE="${LLM_HEAD:-reason}"
+          mkdir -p out
+          run_system() {
+            key="$1"
+            system="$2"
+            npx tsx benchmarks/src/run-openrca-agent.ts \
+              --cases "cases/$key" \
+              --out "out/$key.csv" \
+              --system "$system" \
+              --llm-head "$MODE" \
+              --llm-report "out/report-$key.jsonl"
+          }
+          run_system bank Bank
+          run_system market-cb1 Market
+          run_system market-cb2 Market
+          run_system telecom Telecom
+
+      - name: Score with the official protocol evaluator
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, 'scripts')
+          import openrca_eval as E
+          specs = [
+              ('bank', 'out/bank.csv', 'scripts/fixtures/openrca/Bank.query.csv', 'Bank'),
+              ('market-cb1', 'out/market-cb1.csv', 'scripts/fixtures/openrca/Market-cloudbed-1.query.csv', 'Market'),
+              ('market-cb2', 'out/market-cb2.csv', 'scripts/fixtures/openrca/Market-cloudbed-2.query.csv', 'Market'),
+              ('telecom', 'out/telecom.csv', 'scripts/fixtures/openrca/Telecom.query.csv', 'Telecom'),
+          ]
+          summary = {}
+          strict_total = 0
+          partial_total = 0.0
+          rows_total = 0
+          for name, pred, query, system in specs:
+              scored = E.evaluate_file_pair(pathlib.Path(pred), pathlib.Path(query), system)
+              strict = sum(1 for row in scored if row.score == 1.0)
+              partial = sum(row.score for row in scored)
+              summary[name] = {
+                  'rows': len(scored),
+                  'strict': strict,
+                  'partial': round(partial, 2),
+              }
+              print(f"{name}: strict {strict}/{len(scored)} partial {partial:.2f}/{len(scored)}")
+              strict_total += strict
+              partial_total += partial
+              rows_total += len(scored)
+          summary['total'] = {
+              'rows': rows_total,
+              'strict': strict_total,
+              'partial': round(partial_total, 2),
+              'strict_pct': round(100.0 * strict_total / rows_total, 2),
+              'partial_pct': round(100.0 * partial_total / rows_total, 2),
+          }
+          print('TOTAL', json.dumps(summary['total']))
+          pathlib.Path('out/summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
+          PY
+
+      - name: Upload ablation outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: openrca-llm-ablation
+          path: out/
+          retention-days: 30
