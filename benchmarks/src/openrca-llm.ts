@@ -29,7 +29,13 @@ import {
   type OpenRcaSystem,
 } from './openrca-model.js';
 import { OPENRCA_ONSET_PROFILES, summarizeSeriesTotals } from './openrca-onset.js';
-import { familyScoresForCase } from './openrca-reason.js';
+import {
+  classifyBankMetric,
+  classifyMarketMetric,
+  classifyTelecomMetric,
+  familyScoresForCase,
+  isOpenRcaAnomalyNoiseLabel,
+} from './openrca-reason.js';
 
 /** Which optional LLM head runs for one producer invocation. */
 export type OpenRcaLlmMode = 'off' | 'reason' | 'full';
@@ -74,6 +80,53 @@ export const OPENRCA_LLM_MAX_CANDIDATES = 5;
 /** Default number of metric labels shown per candidate component. */
 export const OPENRCA_LLM_MAX_LABELS = 8;
 
+/**
+ * Minimum share of a component's non-noise family evidence a proposed reason must command
+ * before it can replace the deterministic reason. At 0.5 the model can only override the
+ * deterministic classifier when the failure's own component carries at least half of its
+ * physical evidence in the proposed reason's semantic family; unsupported overrides (the
+ * dominant failure mode of an unconstrained LLM arm) are rejected as evidence-free claims.
+ */
+export const OPENRCA_LLM_REASON_SUPPORT_GATE = 0.5;
+
+/** Closed reason vocabulary -> semantic family code used by the support gate. */
+const REASON_FAMILY: Readonly<Record<OpenRcaSystem, Readonly<Record<string, string>>>> = {
+  Bank: {
+    'high CPU usage': 'CPU',
+    'high memory usage': 'MEM',
+    'network latency': 'NET',
+    'network packet loss': 'NET',
+    'high disk I/O read usage': 'DISK_R',
+    'high disk space usage': 'DISK_SPACE',
+    'high JVM CPU load': 'JVM_CPU',
+    'JVM Out of Memory (OOM) Heap': 'JVM_MEM',
+  },
+  Market: {
+    'container CPU load': 'C_CPU',
+    'container memory load': 'C_MEM',
+    'container read I/O load': 'C_READ',
+    'container write I/O load': 'C_WRITE',
+    'container process termination': 'C_PROC',
+    'container network packet retransmission': 'N_RETRANS',
+    'container network packet corruption': 'N_ERR',
+    'container network latency': 'LAT',
+    'container packet loss': 'C_NETDROP',
+    'node CPU load': 'N_CPU',
+    'node CPU spike': 'N_CPU',
+    'node memory consumption': 'N_MEM',
+    'node disk read I/O consumption': 'N_READ',
+    'node disk write I/O consumption': 'N_WRITE',
+    'node disk space consumption': 'N_SPACE',
+  },
+  Telecom: {
+    'CPU fault': 'CPU',
+    'network delay': 'PING',
+    'network loss': 'NET',
+    'db connection limit': 'CONN',
+    'db close': 'CONN',
+  },
+};
+
 /** Per-row token and verification ledger. */
 export interface OpenRcaLlmUsage {
   readonly calls: number;
@@ -115,6 +168,8 @@ export interface OpenRcaLlmOptions {
   readonly mode: OpenRcaLlmMode;
   readonly maxCandidates?: number;
   readonly maxLabels?: number;
+  /** Share threshold for accepting a proposed reason (see OPENRCA_LLM_REASON_SUPPORT_GATE). */
+  readonly reasonSupportGate?: number;
 }
 
 /** The result of applying the head to one row. */
@@ -289,6 +344,38 @@ function isVocabularyReason(system: OpenRcaSystem, value: unknown): value is str
   return typeof value === 'string' && OPENRCA_REASON_VOCABULARY[system].includes(value);
 }
 
+/** Share of a component's non-noise family evidence that supports `reason`. */
+function reasonSupport(
+  system: OpenRcaSystem,
+  data: OpenRcaCase,
+  component: string,
+  reason: string,
+): number {
+  const series = data.entities[component];
+  if (series === undefined || series.length === 0) return 0;
+  const totals = summarizeSeriesTotals(
+    series,
+    data.queryStartMs,
+    data.queryEndMs,
+    OPENRCA_ONSET_PROFILES[system],
+  );
+  const classify =
+    system === 'Market'
+      ? classifyMarketMetric
+      : system === 'Bank'
+        ? classifyBankMetric
+        : classifyTelecomMetric;
+  const target = REASON_FAMILY[system][reason]!;
+  let total = 0;
+  let supported = 0;
+  for (const [label, amount] of totals) {
+    if (isOpenRcaAnomalyNoiseLabel(system, label)) continue;
+    total += amount;
+    if (classify(label) === target) supported += amount;
+  }
+  return total > 0 ? supported / total : 0;
+}
+
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -371,6 +458,7 @@ export async function applyOpenRcaLlmHead(
     return { failures: result, usage: ledger(1), record: makeRecord(), called: true };
   }
 
+  const gate = options.reasonSupportGate ?? OPENRCA_LLM_REASON_SUPPORT_GATE;
   if (mode === 'reason') {
     const reasons = parsed['reasons'];
     if (!Array.isArray(reasons)) {
@@ -379,7 +467,10 @@ export async function applyOpenRcaLlmHead(
     }
     for (let index = 0; index < result.length; index += 1) {
       const value = reasons[index];
-      if (isVocabularyReason(system, value)) {
+      if (
+        isVocabularyReason(system, value) &&
+        reasonSupport(system, data, result[index]!.component, value) >= gate
+      ) {
         result[index] = { ...result[index]!, reason: value };
         accepted.push('reason');
         acceptedFields += 1;
@@ -446,7 +537,10 @@ export async function applyOpenRcaLlmHead(
     let reason = current.reason;
     if (fields.reason) {
       const value = item['reason'];
-      if (isVocabularyReason(system, value)) {
+      if (
+        isVocabularyReason(system, value) &&
+        reasonSupport(system, data, component, value) >= gate
+      ) {
         reason = value;
         accepted.push('reason');
         acceptedFields += 1;

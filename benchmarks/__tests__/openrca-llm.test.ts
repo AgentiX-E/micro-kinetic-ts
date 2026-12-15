@@ -11,6 +11,7 @@ import {
   OPENRCA_LLM_MAX_CANDIDATES,
   OPENRCA_LLM_MAX_LABELS,
   OPENRCA_LLM_MODES,
+  OPENRCA_LLM_REASON_SUPPORT_GATE,
   OPENRCA_LLM_ZERO_USAGE,
   OPENRCA_REASON_VOCABULARY,
   type OpenRcaLlmOptions,
@@ -133,6 +134,7 @@ describe('OpenRCA LLM constants and vocabulary', () => {
     expect(OPENRCA_LLM_MODES).toEqual(['off', 'reason', 'full']);
     expect(OPENRCA_LLM_MAX_CANDIDATES).toBe(5);
     expect(OPENRCA_LLM_MAX_LABELS).toBe(8);
+    expect(OPENRCA_LLM_REASON_SUPPORT_GATE).toBe(0.5);
     expect(OPENRCA_REASON_VOCABULARY.Bank).toHaveLength(8);
     expect(OPENRCA_REASON_VOCABULARY.Market).toHaveLength(15);
     expect(OPENRCA_REASON_VOCABULARY.Telecom).toEqual([
@@ -252,6 +254,28 @@ describe('buildOpenRcaLlmPrompt', () => {
     expect(turn.user).toContain('1. alpha: (no sustained change)');
   });
 
+  it('orders case semantic family totals deterministically', () => {
+    const data = makeCase({
+      taskIndex: 2,
+      entities: {
+        alpha: [
+          makeSeries(PULSE, 'cpu'),
+          makeSeries(PULSE, 'memory'),
+          makeSeries(PULSE, 'ping'),
+          makeSeries(
+            PULSE.map((value) => value * 2),
+            'disk_read',
+          ),
+        ],
+      },
+    });
+    const turn = buildOpenRcaLlmPrompt('Telecom', data, [failure()], ['alpha'], {
+      mode: 'reason',
+    });
+    expect(turn.user).toContain('case semantic family totals:');
+    expect(turn.user).toMatch(/case semantic family totals: \w+=\d/);
+  });
+
   it('handles missing candidate entities and duplicate candidates', () => {
     const data = makeCase({ taskIndex: 3, entities: { alpha: [makeSeries(PULSE, 'cpu')] } });
     const turn = buildOpenRcaLlmPrompt(
@@ -315,7 +339,14 @@ describe('applyOpenRcaLlmHead', () => {
     try {
       const outcome = await applyOpenRcaLlmHead(
         'Telecom',
-        makeCase({ taskIndex: 7, failureCount: 2 }),
+        makeCase({
+          taskIndex: 7,
+          failureCount: 2,
+          entities: {
+            alpha: [makeSeries(PULSE, 'ping')],
+            flat: [makeSeries(BASELINE, 'cpu')],
+          },
+        }),
         [failure({ reason: 'CPU fault' }), failure({ component: 'flat', reason: 'network loss' })],
         ['alpha', 'flat'],
         clientFor(server.endpoint),
@@ -482,7 +513,13 @@ describe('applyOpenRcaLlmHead', () => {
     try {
       const outcome = await applyOpenRcaLlmHead(
         'Telecom',
-        makeCase({ taskIndex: 7 }),
+        makeCase({
+          taskIndex: 7,
+          entities: {
+            alpha: [makeSeries(PULSE, 'cpu')],
+            flat: [makeSeries(PULSE, 'ping')],
+          },
+        }),
         [failure()],
         ['alpha', 'flat'],
         clientFor(server.endpoint),
@@ -683,11 +720,178 @@ describe('applyOpenRcaLlmHead', () => {
         clientFor(server.endpoint),
         { mode: 'reason' },
       );
-      expect(outcome.failures[0]!.reason).toBe('CPU fault');
+      expect(outcome.failures[0]!.reason).toBe('network loss');
+      expect(outcome.usage.rejectedFields).toBe(1);
+      expect(outcome.record!.rejected).toEqual(['reason']);
       const request = server.bodies[0]!;
       const messages = request['messages'] as { role: string; content: string }[];
       expect(messages[1]!.content).toContain('ghost: (no telemetry)');
       expect(messages[1]!.content).toContain('alpha: (no telemetry)');
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('rejects evidence-free reason overrides below the support gate', async () => {
+    const server = await listen([{ content: '{"reasons":["network delay"]}' }]);
+    try {
+      const outcome = await applyOpenRcaLlmHead(
+        'Telecom',
+        makeCase({ taskIndex: 2 }),
+        [failure({ reason: 'CPU fault' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason' },
+      );
+      expect(outcome.failures[0]!.reason).toBe('CPU fault');
+      expect(outcome.usage.acceptedFields).toBe(0);
+      expect(outcome.usage.rejectedFields).toBe(1);
+      expect(outcome.record!.accepted).toEqual([]);
+      expect(outcome.record!.rejected).toEqual(['reason']);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('treats the support threshold as inclusive and honors a custom gate', async () => {
+    const server = await listen([
+      { content: '{"reasons":["CPU fault"]}' },
+      { content: '{"reasons":["CPU fault"]}' },
+      { content: '{"reasons":["CPU fault"]}' },
+    ]);
+    try {
+      // alpha has one CPU pulse and one memory pulse, so CPU support is exactly 0.5.
+      const mixed = makeCase({
+        taskIndex: 2,
+        entities: { alpha: [makeSeries(PULSE, 'cpu'), makeSeries(PULSE, 'memory')] },
+      });
+      const atDefault = await applyOpenRcaLlmHead(
+        'Telecom',
+        mixed,
+        [failure({ reason: 'network loss' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason' },
+      );
+      expect(atDefault.failures[0]!.reason).toBe('CPU fault');
+      expect(atDefault.usage.acceptedFields).toBe(1);
+
+      const strict = await applyOpenRcaLlmHead(
+        'Telecom',
+        mixed,
+        [failure({ reason: 'network loss' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason', reasonSupportGate: 0.6 },
+      );
+      expect(strict.failures[0]!.reason).toBe('network loss');
+      expect(strict.usage.rejectedFields).toBe(1);
+
+      const lenient = await applyOpenRcaLlmHead(
+        'Telecom',
+        makeCase({ taskIndex: 2, entities: { alpha: [makeSeries(PULSE, 'cpu')] } }),
+        [failure({ reason: 'network loss' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason', reasonSupportGate: 0 },
+      );
+      expect(lenient.failures[0]!.reason).toBe('CPU fault');
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('gates reasons with the Bank and Market family classifiers', async () => {
+    const server = await listen([
+      { content: '{"reasons":["high CPU usage"]}' },
+      { content: '{"reasons":["container CPU load"]}' },
+    ]);
+    try {
+      const bank = await applyOpenRcaLlmHead(
+        'Bank',
+        makeCase({
+          taskIndex: 2,
+          entities: { alpha: [makeSeries(PULSE, 'container-cpu')] },
+        }),
+        [failure({ reason: 'high memory usage' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason' },
+      );
+      expect(bank.failures[0]!.reason).toBe('high CPU usage');
+      expect(bank.usage.acceptedFields).toBe(1);
+
+      const market = await applyOpenRcaLlmHead(
+        'Market',
+        makeCase({
+          taskIndex: 2,
+          entities: { alpha: [makeSeries(PULSE, 'container_cpu_usage')] },
+        }),
+        [failure({ reason: 'container memory load' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason' },
+      );
+      expect(market.failures[0]!.reason).toBe('container CPU load');
+      expect(market.usage.acceptedFields).toBe(1);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('excludes noise families and rejects reasons with no supporting evidence', async () => {
+    const server = await listen([{ content: '{"reasons":["CPU fault"]}' }]);
+    try {
+      const outcome = await applyOpenRcaLlmHead(
+        'Telecom',
+        makeCase({
+          taskIndex: 2,
+          entities: { alpha: [makeSeries(PULSE, 'db_tps')] },
+        }),
+        [failure({ reason: 'network loss' })],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'reason' },
+      );
+      expect(outcome.failures[0]!.reason).toBe('network loss');
+      expect(outcome.usage.rejectedFields).toBe(1);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('gates the reason field in full mode against the final component evidence', async () => {
+    const server = await listen([
+      {
+        content: JSON.stringify({
+          failures: [
+            { datetime: '2021-03-04 14:48:00', component: 'flat', reason: 'network delay' },
+          ],
+        }),
+      },
+    ]);
+    try {
+      const outcome = await applyOpenRcaLlmHead(
+        'Telecom',
+        makeCase({
+          taskIndex: 7,
+          entities: {
+            alpha: [makeSeries(PULSE, 'cpu')],
+            flat: [makeSeries(PULSE, 'cpu')],
+          },
+        }),
+        [failure()],
+        ['alpha', 'flat'],
+        clientFor(server.endpoint),
+        { mode: 'full' },
+      );
+      expect(outcome.failures[0]).toEqual({
+        timeMs: Date.UTC(2021, 2, 4, 6, 48, 0),
+        component: 'flat',
+        reason: 'CPU fault',
+      });
+      expect(outcome.record!.accepted).toEqual(['time', 'component']);
+      expect(outcome.record!.rejected).toEqual(['reason']);
     } finally {
       await server.close();
     }

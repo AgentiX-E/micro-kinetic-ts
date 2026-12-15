@@ -14,7 +14,8 @@
  * Usage:
  *   pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
  *     --cases <case-json-dir> --out <predictions.csv> --system <Bank|Market|Telecom> \
- *     [--llm-head off|reason|full] [--llm-model deepseek-chat] [--llm-report <path>]
+ *     [--llm-head off|reason|full] [--llm-model deepseek-chat] [--llm-report <path>] \
+ *     [--llm-support-gate 0.5]
  *
  * @module benchmarks/run-openrca-agent
  */
@@ -53,6 +54,7 @@ interface Args {
   readonly llmHead: OpenRcaLlmMode;
   readonly llmModel: string;
   readonly llmReport: string | null;
+  readonly llmSupportGate: number | undefined;
 }
 
 function parseArgs(argv: readonly string[]): Args {
@@ -84,6 +86,15 @@ function parseArgs(argv: readonly string[]): Args {
   }
   const llmModel = map.get('--llm-model') ?? 'deepseek-chat';
   const llmReport = map.get('--llm-report') ?? null;
+  const gateText = map.get('--llm-support-gate');
+  let llmSupportGate: number | undefined;
+  if (gateText !== undefined) {
+    const gate = Number.parseFloat(gateText);
+    if (!Number.isFinite(gate) || gate < 0 || gate > 1) {
+      throw new Error('--llm-support-gate must be a number between 0 and 1');
+    }
+    llmSupportGate = gate;
+  }
   return {
     cases,
     out,
@@ -92,6 +103,7 @@ function parseArgs(argv: readonly string[]): Args {
     llmHead: llmHead as OpenRcaLlmMode,
     llmModel,
     llmReport,
+    llmSupportGate,
   };
 }
 
@@ -151,6 +163,7 @@ async function main(): Promise<void> {
       const ordered = rankOpenRcaComponents(args.system, data, ranking);
       const outcome = await applyOpenRcaLlmHead(args.system, data, failures, ordered, llmClient, {
         mode: args.llmHead,
+        ...(args.llmSupportGate !== undefined ? { reasonSupportGate: args.llmSupportGate } : {}),
       });
       finalFailures = outcome.failures;
       if (outcome.called) llmCalls += 1;
