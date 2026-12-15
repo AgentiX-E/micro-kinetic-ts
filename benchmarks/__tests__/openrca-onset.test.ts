@@ -5,6 +5,8 @@ import {
   detectOnsetFromSeries,
   fallbackQueryMidpointMs,
   median,
+  ONSET_SPIKE_WEIGHT,
+  scoreChangeEvidence,
   scoreEntityAnomalies,
   scoreSustainedChanges,
   selectGlobalOnsetTimes,
@@ -307,5 +309,99 @@ describe('fallbackQueryMidpointMs', () => {
   it('rounds the midpoint down to a whole second', () => {
     expect(fallbackQueryMidpointMs(1_000_000, 1_030_000)).toBe(1_015_000);
     expect(fallbackQueryMidpointMs(1_000_500, 1_001_499)).toBe(1_000_000);
+  });
+});
+
+describe('scoreChangeEvidence impulse blend', () => {
+  it('exposes a zero default weight and matches sustained scores when unused', () => {
+    expect(ONSET_SPIKE_WEIGHT).toBe(0);
+    const sustained = scoreSustainedChanges([makeSeries(PULSE)], BASE, BASE + 6 * MIN);
+    expect(scoreChangeEvidence([makeSeries(PULSE)], BASE, BASE + 6 * MIN)).toEqual(sustained);
+    expect(
+      scoreChangeEvidence([makeSeries(PULSE)], BASE, BASE + 6 * MIN, { spikeWeight: 0 }),
+    ).toEqual(sustained);
+  });
+
+  it('adds a one-sample impulse that the sustained median misses', () => {
+    const values = BASELINE.map((value, index) => (index === 12 ? 30 : value));
+    expect(scoreSustainedChanges([makeSeries(values)], BASE, BASE + 6 * MIN).size).toBe(0);
+    const blended = scoreChangeEvidence([makeSeries(values)], BASE, BASE + 6 * MIN, {
+      spikeWeight: 0.5,
+    });
+    expect(blended.get(BASE + 2 * MIN)).toBeGreaterThan(0);
+    const single = scoreChangeEvidence([makeSeries(values)], BASE, BASE + 6 * MIN, {
+      spikeWeight: 1,
+    });
+    expect(single.get(BASE + 2 * MIN)).toBeCloseTo(2 * blended.get(BASE + 2 * MIN)!, 10);
+  });
+
+  it('handles downward and zero-baseline impulses', () => {
+    const down = BASELINE.map((value, index) => (index === 12 ? 1 : value));
+    const downScores = scoreChangeEvidence([makeSeries(down)], BASE, BASE + 6 * MIN, {
+      spikeWeight: 1,
+    });
+    expect(downScores.get(BASE + 2 * MIN)).toBeGreaterThan(0);
+    const zeroBase = BASELINE.map((_, index) => (index === 12 ? 5 : 0));
+    const zeroScores = scoreChangeEvidence([makeSeries(zeroBase)], BASE, BASE + 6 * MIN, {
+      spikeWeight: 1,
+    });
+    expect(zeroScores.get(BASE + 2 * MIN)).toBeGreaterThan(0);
+  });
+
+  it('applies the label gate, window bounds, relative floor, and hour artifact filter', () => {
+    const spike = BASELINE.map((value, index) => (index === 12 ? 30 : value));
+    expect(
+      scoreChangeEvidence([makeSeries(spike)], BASE, BASE + 6 * MIN, {
+        spikeWeight: 1,
+        includeLabel: () => false,
+      }).size,
+    ).toBe(0);
+    expect(
+      scoreChangeEvidence([makeSeries(spike)], BASE + 60 * MIN, BASE + 70 * MIN, {
+        spikeWeight: 1,
+      }).size,
+    ).toBe(0);
+    const tiny = Array.from({ length: 21 }, (_, index) => (index === 12 ? 105 : 100));
+    expect(
+      scoreChangeEvidence([makeSeries(tiny)], BASE, BASE + 6 * MIN, { spikeWeight: 1 }).size,
+    ).toBe(0);
+    // The spike sits one bucket past the query end, so the impulse timestamp is out of range.
+    expect(
+      scoreChangeEvidence([makeSeries(spike)], BASE, BASE + MIN, { spikeWeight: 1 }).size,
+    ).toBe(0);
+    // With a tiny relative floor, a sharp but small relative jump clears z and fails the ratio.
+    const around = Array.from({ length: 21 }, () => 100);
+    around[5] = 100.2;
+    around[6] = 100.3;
+    around[7] = 100.1;
+    around[8] = 100.2;
+    around[10] = 110;
+    const smallRelative = scoreChangeEvidence([makeSeries(around)], BASE, BASE + 2 * MIN, {
+      spikeWeight: 1,
+      relativeFloor: 0.001,
+    });
+    expect(smallRelative.size).toBe(0);
+    // Flat series has zero peak deviation and never opens the impulse channel.
+    expect(
+      scoreChangeEvidence([makeSeries(BASELINE)], BASE, BASE + 6 * MIN, { spikeWeight: 1 }).size,
+    ).toBe(0);
+    const hour = 3_600_000;
+    const values = Array.from({ length: 21 }, (_, index) => (index === 10 ? 30 : 10));
+    const series = makeSeries(values, hour - 10 * MIN);
+    expect(scoreChangeEvidence([series], hour, hour + 4 * MIN, { spikeWeight: 1 }).size).toBe(0);
+    expect(
+      scoreChangeEvidence([series], hour, hour + 4 * MIN, {
+        spikeWeight: 1,
+        hourArtifactMinutes: 0,
+      }).get(hour),
+    ).toBeGreaterThan(0);
+  });
+
+  it('attributes an impulse to the bucket where the post window peaks', () => {
+    const values = BASELINE.map((value, index) => (index >= 12 && index <= 14 ? 30 : value));
+    const scores = scoreChangeEvidence([makeSeries(values)], BASE, BASE + 6 * MIN, {
+      spikeWeight: 1,
+    });
+    expect(scores.get(BASE + 2 * MIN)).toBeGreaterThan(scores.get(BASE) ?? 0);
   });
 });

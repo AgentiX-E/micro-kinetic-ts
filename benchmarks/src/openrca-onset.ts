@@ -31,6 +31,7 @@ export const ONSET_HOUR_ARTIFACT_MINUTES = 5;
 export const ONSET_MIN_SEPARATION_MS = 5 * 60_000;
 export const ONSET_ADAPTIVE_PRE_MINUTES = 5;
 export const ONSET_ADAPTIVE_POST_MINUTES = 4;
+export const ONSET_SPIKE_WEIGHT = 0;
 
 /** Tunable scoring parameters for the sustained change-point detector. */
 export interface OnsetOptions {
@@ -49,6 +50,13 @@ export interface OnsetOptions {
    */
   readonly minPostConsistency?: number;
   /**
+   * Weight of impulse evidence blended into every entity's change score. An impulse is
+   * the largest single-sample departure inside the post window, attributed to the bucket
+   * where it peaks; a short rectangular fault whose plateau is too narrow for the
+   * post-window median moves only this channel. Zero disables the blend.
+   */
+  readonly spikeWeight?: number;
+  /**
    * Optional series-label gate for anomaly scoring. Labels for which the predicate
    * returns false contribute nothing; `summarizeSeriesTotals` leaves the gate unset so
    * reason evidence still sees every metric family.
@@ -60,12 +68,12 @@ export interface OnsetOptions {
 export const OPENRCA_ONSET_PROFILES: Readonly<
   Record<
     OpenRcaSystem,
-    Readonly<Required<Pick<OnsetOptions, 'adaptiveWindows' | 'minPostConsistency'>>>
+    Readonly<Required<Pick<OnsetOptions, 'adaptiveWindows' | 'minPostConsistency' | 'spikeWeight'>>>
   >
 > = {
-  Bank: { adaptiveWindows: true, minPostConsistency: 0.1 },
-  Market: { adaptiveWindows: false, minPostConsistency: 0 },
-  Telecom: { adaptiveWindows: true, minPostConsistency: 0.1 },
+  Bank: { adaptiveWindows: true, minPostConsistency: 0.1, spikeWeight: 0.5 },
+  Market: { adaptiveWindows: false, minPostConsistency: 0, spikeWeight: 0.2 },
+  Telecom: { adaptiveWindows: true, minPostConsistency: 0.1, spikeWeight: 0 },
 };
 
 /** One entity's anomaly score per candidate query bucket. */
@@ -86,6 +94,7 @@ interface ResolvedOptions {
   readonly hourArtifactMinutes: number;
   readonly adaptiveWindows: boolean;
   readonly minPostConsistency: number;
+  readonly spikeWeight: number;
   readonly includeLabel: (label: string) => boolean;
 }
 
@@ -100,6 +109,7 @@ function resolveOptions(options: OnsetOptions): ResolvedOptions {
     hourArtifactMinutes: options.hourArtifactMinutes ?? ONSET_HOUR_ARTIFACT_MINUTES,
     adaptiveWindows: options.adaptiveWindows ?? false,
     minPostConsistency: options.minPostConsistency ?? 0,
+    spikeWeight: options.spikeWeight ?? ONSET_SPIKE_WEIGHT,
     includeLabel: options.includeLabel ?? (() => true),
   };
 }
@@ -198,6 +208,90 @@ function forEachSustainedContribution(
 }
 
 /**
+ * Visit every impulse contribution inside a case's query range.
+ *
+ * A bucket enters this channel when the largest single-sample deviation inside its post
+ * window clears the robust z-score and relative-change thresholds. The contribution is
+ * attributed to the bucket where the deviation peaks rather than to the window's leading
+ * edge, so an isolated spike concentrates at its own timestamp instead of smearing across
+ * the whole post window. Impulses ignore the post-consistency check: a one-sample pulse
+ * cannot satisfy it by construction.
+ */
+function forEachSpikeContribution(
+  seriesList: readonly OpenRcaSeries[],
+  startMs: number,
+  endMs: number,
+  resolved: ResolvedOptions,
+  visit: (label: string, timestamp: number, contribution: number) => void,
+): void {
+  const capLog = Math.log1p(Math.max(2, resolved.contributionCap));
+  for (const series of seriesList) {
+    if (!resolved.includeLabel(series.label)) continue;
+    const { label, timestamps, values } = series;
+    const { preWindow, postWindow } = windowSizesFor(timestamps, resolved);
+    for (let index = preWindow; index + postWindow <= timestamps.length; index += 1) {
+      const timestamp = timestamps[index]!;
+      if (timestamp < startMs || timestamp > endMs) continue;
+      if (isHourArtifact(timestamp, resolved.hourArtifactMinutes)) continue;
+      const pre = values.slice(index - preWindow, index);
+      const preMedian = median(pre);
+      let peakDeviation = 0;
+      let peakIndex = index;
+      let peakDelta = 0;
+      for (let offset = 0; offset < postWindow; offset += 1) {
+        const value = values[index + offset]!;
+        const deviation = Math.abs(value - preMedian);
+        if (deviation > peakDeviation) {
+          peakDeviation = deviation;
+          peakIndex = index + offset;
+          peakDelta = value - preMedian;
+        }
+      }
+      const magnitude = Math.max(Math.abs(preMedian), Math.abs(preMedian + peakDelta));
+      const scale = Math.max(
+        robustDeviation(pre, preMedian),
+        resolved.relativeFloor * magnitude,
+        1e-12,
+      );
+      const z = peakDeviation / scale;
+      if (!(z > resolved.zThreshold)) continue;
+      const relative = peakDeviation / Math.max(Math.abs(preMedian), 1e-9);
+      if (!(relative > resolved.minRelativeChange)) continue;
+      const peakTimestamp = timestamps[peakIndex]!;
+      if (peakTimestamp < startMs || peakTimestamp > endMs) continue;
+      visit(label, peakTimestamp, Math.min(1, Math.log1p(z) / capLog));
+    }
+  }
+}
+
+/**
+ * Change evidence per bucket: sustained step score plus `spikeWeight` times impulse score.
+ *
+ * Ranking and onset selection consume this blend so a sharp short fault and a level shift
+ * both register. Value is zero-weight by default, which reproduces the sustained-only map.
+ */
+export function scoreChangeEvidence(
+  seriesList: readonly OpenRcaSeries[],
+  startMs: number,
+  endMs: number,
+  options: OnsetOptions = {},
+): Map<number, number> {
+  const resolved = resolveOptions(options);
+  const scores = scoreSustainedChanges(seriesList, startMs, endMs, options);
+  if (!(resolved.spikeWeight > 0)) return scores;
+  forEachSpikeContribution(
+    seriesList,
+    startMs,
+    endMs,
+    resolved,
+    (_label, timestamp, contribution) => {
+      scores.set(timestamp, (scores.get(timestamp) ?? 0) + resolved.spikeWeight * contribution);
+    },
+  );
+  return scores;
+}
+
+/**
  * Sum the capped per-series contributions at every bucket in `[startMs, endMs]`.
  */
 export function scoreSustainedChanges(
@@ -271,7 +365,7 @@ export function scoreEntityAnomalies(
   options: OnsetOptions = {},
 ): EntityAnomaly[] {
   return Object.entries(entities).map(([entity, seriesList]) =>
-    summarizeEntityAnomaly(entity, scoreSustainedChanges(seriesList, startMs, endMs, options)),
+    summarizeEntityAnomaly(entity, scoreChangeEvidence(seriesList, startMs, endMs, options)),
   );
 }
 
@@ -285,7 +379,7 @@ export function detectOnsetFromSeries(
   endMs: number,
   options: OnsetOptions = {},
 ): number | null {
-  const scores = scoreSustainedChanges(seriesList, startMs, endMs, options);
+  const scores = scoreChangeEvidence(seriesList, startMs, endMs, options);
   return summarizeEntityAnomaly('', scores).peakTimeMs;
 }
 

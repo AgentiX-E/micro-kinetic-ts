@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { OpenRcaCase, OpenRcaSeries } from '../src/openrca-model.js';
+import { scoreSustainedChanges } from '../src/openrca-onset.js';
 import {
   detectComponentOnset,
   OPENRCA_ANOMALY_WEIGHTS,
@@ -273,23 +274,44 @@ describe('OpenRCA onset profiles', () => {
     expect(OPENRCA_ONSET_PROFILES.Bank).toEqual({
       adaptiveWindows: true,
       minPostConsistency: 0.1,
+      spikeWeight: 0.5,
     });
     expect(OPENRCA_ONSET_PROFILES.Market).toEqual({
       adaptiveWindows: false,
       minPostConsistency: 0,
+      spikeWeight: 0.2,
     });
     expect(OPENRCA_ONSET_PROFILES.Telecom).toEqual({
       adaptiveWindows: true,
       minPostConsistency: 0.1,
+      spikeWeight: 0,
     });
   });
 
   it('applies the profile consistency to Bank losses and not to Market', () => {
+    const series = [makeSeries(12, 15)];
+    const bankScores = scoreSustainedChanges(
+      series,
+      BASE,
+      BASE + 12 * MIN,
+      OPENRCA_ONSET_PROFILES.Bank,
+    );
+    const marketScores = scoreSustainedChanges(
+      series,
+      BASE,
+      BASE + 12 * MIN,
+      OPENRCA_ONSET_PROFILES.Market,
+    );
+    expect(bankScores.has(BASE + MIN)).toBe(false);
+    expect(marketScores.has(BASE + MIN)).toBe(true);
+    // Both profiles blend impulse evidence, which pins the blended onset to the step start.
     const data = makeCase();
-    const bank = selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }]);
-    const market = selectOpenRcaFailures('Market', data, [{ serviceId: 'A' }]);
-    expect(bank[0]!.timeMs).toBe(BASE + 2 * MIN);
-    expect(market[0]!.timeMs).toBe(BASE + MIN);
+    expect(selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }])[0]!.timeMs).toBe(
+      BASE + 2 * MIN,
+    );
+    expect(selectOpenRcaFailures('Market', data, [{ serviceId: 'A' }])[0]!.timeMs).toBe(
+      BASE + 2 * MIN,
+    );
   });
 });
 
