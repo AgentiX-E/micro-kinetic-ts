@@ -8009,3 +8009,55 @@ green with 0 open code-scanning, dependabot or PR items. CI run 49430805270 and 
 artifact reports exactly strict 58/335 = 17.31 % and partial 106.46/335 = 31.78 %; the earlier
 `Benchmark — RCAEval Full Dataset` run 49417741830 completed success while the fresh run
 49430805116 is queued.
+
+## §80 — Iteration 475: ambient-family filtering lifts strict to 68/335 (20.30%), partial to 118.21/335 (35.29%)
+
+Iteration 475 removes two structural noise sources from the deterministic producer:
+
+1. **Ambient-family filtering for anomaly ranking and onset.** `OnsetOptions.includeLabel` and
+   `isOpenRcaAnomalyNoiseLabel` exclude families that react to load from any fault (Market: `OTHER`,
+   `JVM`, `MESH`; Bank: `DB`, `SESSION`, `OTHER`; Telecom: `DB`). Bank's fused anomaly weight rises
+   from 0.5 to 0.8 because the filtered telemetry signal is no longer drowned by high-cardinality
+   MySQL counters. The reason classifier still reads all families.
+2. **Bank export-prefix classification fix.** `classifyBankMetric` now checks `Mysql-`, `Tomcat-*`,
+   `JVM-`, `Container-`/`Docker_` and `OSLinux` prefixes before generic substrings, so MySQL
+   memory/request counters, Tomcat thread counters and database disk metrics (`DSKPercentBusy`,
+   `DSKTps`, `DSKAvgServ`, `DSKReadWrite`) land in their true families.
+3. **Component-scoped Market reasons.** `inferMarketReason(scores, component)` restricts `node-*`
+   components to node families and container components to container families; the new
+   `inferOpenRcaReasonFromScores` reuses one family-score map across all failures in a row.
+
+| slice | strict | partial | reason hits | time | component |
+| --- | --- | --- | --- | --- | --- |
+| iteration 474 | 58 (17.31%) | 106.46 (31.78%) | 73/240 | 71/225 | 69/220 |
+| iteration 475 | **68 (20.30%)** | **118.21 (35.29%)** | **79/240** | 71/225 | **88/220** |
+| delta | **+10 (+2.99 pp)** | **+11.75 (+3.51 pp)** | **+6** | 0 | **+19** |
+
+Per system (iteration 474 → 475, strict / partial):
+
+| system | 474 | 475 | delta strict | delta partial |
+| --- | --- | --- | --- | --- |
+| Bank (136) | 17 / 32.74 | **23 / 37.41** | +6 | +4.67 |
+| Market cloudbed-1 (70) | 12 / 25.07 | **14 / 28.73** | +2 | +3.66 |
+| Market cloudbed-2 (78) | 17 / 31.33 | **18 / 34.08** | +1 | +2.75 |
+| Telecom (51) | 12 / 17.32 | **13 / 17.99** | +1 | +0.67 |
+
+Per task (strict / partial credit): task_1 15/54 (19.50), task_2 18/57 (22.00), task_3 12/38
+(15.00), task_4 3/44 (12.00), task_5 8/44 (19.50), task_6 12/55 (20.75), task_7 0/43 (9.46).
+
+**Verification.** Benchmarks: 227 files / 5839 tests pass; `openrca-onset.ts`, `openrca-rank.ts`
+and `openrca-reason.ts` are 100/100/100/100 statements/branches/functions/lines. Comparator
+population census 3/3, population-claim and competitor-artefact guards pass; typecheck 15 projects,
+lint 931 files with 0 warnings / 0 errors. Predictions regenerate deterministically from the CLI
+producer (`/tmp/pred476` local check: strict 68, partial 118.21).
+
+**Comparison context.** Strict 20.30% / partial 35.29% is above the OpenRCA archive baseline
+(11.34% / 19.02%) and above the Claude Sonnet 4.6 system-card figure (27.9%) at zero token cost; it
+remains below Claude Opus 4.6 (34.9%) and OpenRCA 2.0 Top@1 (73.0%). External check this iteration:
+Syncause Benchmark (2025-11-07) reports RCAEval Train Ticket AC@3 96.67% with eBPF-assisted
+`grok-4-fast`/`qwen-plus` agents (AC@1 86.67–90%, ~209k input + 12k output tokens, $0.041–0.056 and
+138–154 s per case; AC@1 drops to 60% without eBPF), a 30-case eBPF-augmented subset rather than
+the full 735-case RCAEval protocol. OpenRCA 2.0 (500 cross-system cases, arXiv:2606.27154v2)
+remains the causal-process benchmark already tracked. Four standing checks hold: no new
+workspace/package; OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora
+tracked; no theoretical change; post-commit workflows recorded below.

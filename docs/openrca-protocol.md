@@ -308,6 +308,32 @@ partial (reason 20), Market cloudbed-1 12 / 25.07 (16), cloudbed-2 17 / 31.33 (2
 Benchmarks: 227 files / 5834 tests pass; `openrca-onset.ts`, `openrca-rank.ts` and
 `openrca-reason.ts` are 100% on statements/branches/functions/lines.
 
+### Iteration 475 — ambient-family filtering and component-scoped reasons
+
+Two sources of structural noise were removed from the producer path. First, anomaly-based
+component ranking and onset selection now ignore ambient engineering families through
+`OnsetOptions.includeLabel` and `isOpenRcaAnomalyNoiseLabel` (Market: `OTHER`, `JVM`, `MESH`;
+Bank: `DB`, `SESSION`, `OTHER`; Telecom: `DB`). The Bank fused weight rises from 0.5 to 0.8
+because the filtered anomaly signal is no longer swamped by high-cardinality MySQL counters; the
+reason classifier still reads every family (the mesh-error gate uses `MESH_ERR`). Second,
+`classifyBankMetric` checks export prefixes (`Mysql-`, `Tomcat-*`, `JVM-`, `Container-`/`Docker_`,
+`OSLinux`) before generic substrings so MySQL memory/request counters, Tomcat thread counters and
+database disk metrics (`DSKPercentBusy`, `DSKTps`, `DSKAvgServ`, `DSKReadWrite`) land in their
+true families. Third, Market reasons are scoped by the failure's own component: `node-*` components
+select only node families, service/pod components only container families, and
+`inferOpenRcaReasonFromScores` reuses one family-score map for every failure in a row.
+
+Measured through the shipped TypeScript producer on the 335 real queries: **strict 68/335 (20.30%)
+and partial 118.21/335 (35.29%)**, zero model tokens. Against iteration 474 (strict 58 / partial
+106.46) this is **+10 strict (+2.99 pp) and +11.75 partial (+3.51 pp)**; field hits become time
+71/225, component **88/220** (+19) and reason **79/240** (+6). Per system (strict / partial / time /
+component / reason): Bank 23 / 37.41 / 20 / 34 / 22; Market cloudbed-1 14 / 28.73 / 25 / 23 / 18;
+cloudbed-2 18 / 34.08 / 16 / 29 / 25; Telecom 13 / 17.99 / 10 / 2 / 14. Per task: task_1 15/54
+strict (19.50 partial), task_2 18/57 (22.00), task_3 12/38 (15.00), task_4 3/44 (12.00), task_5
+8/44 (19.50), task_6 12/55 (20.75), task_7 0/43 (9.46). Benchmarks: 227 files / 5839 tests pass;
+`openrca-onset.ts`, `openrca-rank.ts` and `openrca-reason.ts` remain 100% on all four coverage
+dimensions.
+
 ## 8. Reproduce
 
 ```bash

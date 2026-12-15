@@ -13319,3 +13319,26 @@ graph-contribution ablation remain next.
 Post-commit: final master 40c15301 (CodeQL dotted-prefix warning fixed via `isSystemFamily`, predictions
 byte-identical, 0 open alerts/PRs); CI and Release green; OpenRCA evaluation artifact confirms strict
 58/335 = 17.31% and partial 106.46/335 = 31.78%.
+
+
+## §425 — OpenRCA ICLR'25 ambient-family filtering lifts strict to 68/335 (20.30%), partial to 118.21/335 (35.29%)
+
+`OnsetOptions.includeLabel` plus `isOpenRcaAnomalyNoiseLabel` remove ambient engineering families
+from anomaly-based component ranking and onset selection (Market `OTHER`/`JVM`/`MESH`, Bank
+`DB`/`SESSION`/`OTHER`, Telecom `DB`), and the Bank fused weight moves from 0.5 to 0.8.
+`classifyBankMetric` now resolves export prefixes before generic substrings, routing MySQL
+memory/request counters, Tomcat thread counters and `DSKPercentBusy`/`DSKTps`/`DSKAvgServ`/
+`DSKReadWrite` to their true families. Market reasons are scoped by component type through
+`inferMarketReason(scores, component)` and `inferOpenRcaReasonFromScores`.
+
+Measured through the shipped TypeScript producer on 335 queries: **strict 68/335 = 20.30%, partial
+118.21/335 = 35.29%**, up from 58/17.31% and 106.46/31.78% (+10 strict, +11.75 partial). Component
+hits jumped 69 to 88/220 while reason hits rose 73 to 79/240 and time stayed 71/225. Per system:
+Bank 23/37.41, Market cloudbed-1 14/28.73, cloudbed-2 18/34.08, Telecom 13/17.99. Benchmarks: 227
+files / 5839 tests pass; `openrca-reason.ts`, `openrca-onset.ts` and `openrca-rank.ts` are 100%
+statements/branches/functions/lines. Deterministic with zero model tokens.
+
+**Not closed.** Opus 4.6 system card is 34.9% strict and OpenRCA 2.0 Top@1 is 73.0%; remaining
+deterministic headroom is Bank fallback-graph rows (43), Telecom component attribution (2/23), and
+network latency versus packet loss / `db close` separation. The gated LLM reason head and
+graph-contribution ablation remain next.
