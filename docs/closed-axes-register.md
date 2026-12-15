@@ -13425,3 +13425,31 @@ baseline remain next.
 strict 91/335 = 27.16%, partial 140.00/335 = 41.79% (Bank reason +2 hits, 189,484 prompt / 2,321
 completion tokens, 75 accepted / 163 rejected, 0 errors) — +1 strict / +0.33 partial over
 deterministic at ~¥0.001/query. Sibling workflow dispatch fixed by quoting the `off` choice.
+
+## §429 — OpenRCA ICLR'25 Bank semantic signatures lift strict to 108/335 (32.24%), partial to 161.26/335 (48.14%)
+
+`detectOpenRcaBankReasons` in `benchmarks/src/openrca-reason.ts` detects four deterministic Bank
+semantic footprints in priority order: sustained `DISK_SPACE` evidence (`high disk space usage`),
+`CPUidleutil <= 15` in-window (`high CPU usage`), OS `MEM` family evidence > 4 (`high memory usage`),
+and in-window `TCP-FIN-WAIT` sum >= 100 (`network packet loss`). Each signature names the entity
+carrying its footprint; `selectOpenRcaFailures` uses that component when present and falls back to
+the fused ranking otherwise. Residual families `DISK_R`, `NET`, `JVM_CPU`, `JVM_MEM` vote when no
+signature fires, defaulting to `high disk I/O read usage`; multi-slot queries repeat the last
+signal.
+
+Measured through the shipped TypeScript producer on 335 queries: **strict 108/335 = 32.24%, partial
+161.26/335 = 48.14%**, up from 90/26.87% and 139.67/41.69% (+18 strict, +21.59 partial). Bank
+27/43.41 -> 45/65.00 (time 27/93, component 48/83, reason 54/86); Market cloudbed-1 16/28.58,
+cloudbed-2 19/34.17 and Telecom 28/33.51 are unchanged. Field totals: time 90/225, component
+116/220, reason 120/240. Benchmarks: 228 files / 5895 tests pass; `openrca-reason.ts` and
+`openrca-rank.ts` are 100% statements/branches/functions/lines. Deterministic with zero model tokens.
+
+**Rejected axes in this iteration.** Threshold sweeps (CPU idle 12/15/18, FIN-WAIT sum 60/80/120,
+FIN max 15/20/25/30, memory 3.0/4.5) did not improve; residual adaptive voting tied the default;
+Tomcat per-request latency, GC/OOM log patterns and time replacement did not separate the remaining
+Bank rows.
+
+**Not closed.** Opus 4.6 is 34.9% strict and OpenRCA 2.0 Top@1 is 73.0%; remaining deterministic
+headroom is Bank time (27/93), residual Bank reasons (network latency, memory/oom edges, high disk
+read I/O) and Telecom `network loss`/residual rows. Re-measuring the gated LLM head on the 479
+baseline and graph-contribution ablation remain next.

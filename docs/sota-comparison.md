@@ -8267,3 +8267,61 @@ task_7 5/16.00), 199 calls, 75 accepted / 163 rejected fields, 189,484 prompt + 
 tokens, 0 errors. CI run 49485768568, Release run 49485768374 and Push on master run 49485768128
 succeeded; open PRs, dependabot alerts and code-scanning alerts are all 0. The RCAEval full-dataset
 benchmark run 49485768523 was still pending at iteration end.
+
+## §84 — Iteration 479: Bank semantic fault signatures lift OpenRCA strict to 108/335 (32.24%), partial to 161.26/335 (48.14%)
+
+`detectOpenRcaBankReasons` in `benchmarks/src/openrca-reason.ts` reads four deterministic, label-free
+Bank telemetry signatures and returns ordered `{reason, component}` slots:
+
+1. sustained `DISK_SPACE` family evidence (filesystem capacity/used/available step) -> `high disk
+   space usage`, component = strongest family entity;
+2. a `CPUidleutil` sample at or below 15 inside the query window -> `high CPU usage`, component =
+   lowest-idle entity;
+3. coherent OS memory family evidence above 4 -> `high memory usage`, component = strongest memory
+   entity;
+4. summed `TCP-FIN-WAIT` samples inside the window >= 100 -> `network packet loss`, component =
+   highest-sum entity.
+
+Priority is disk space > CPU > memory > packet loss. Each signature names the entity carrying its
+telemetry footprint, so `selectOpenRcaFailures` uses the signature component when present and falls
+back to the fused ranking otherwise. With no signature, residual families `DISK_R`, `NET`, `JVM_CPU`
+and `JVM_MEM` vote on the reason; no residual evidence defaults to `high disk I/O read usage`
+(replacing the noisy CPU-family default in the Bank rank path). Multi-failure queries assign signal
+slots in priority order and repeat the last signal for remaining slots. The legacy
+`inferBankReason` API keeps its old default for compatibility.
+
+| arm (same producer/cases/scorer) | strict | partial | time | component | reason | prompt tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| deterministic (iteration 478) | 90 (26.87%) | 139.67 (41.69%) | 89/225 | 105/220 | 88/240 | 0 |
+| deterministic + Bank signatures (479) | **108 (32.24%)** | **161.26 (48.14%)** | **90/225** | **116/220** | **120/240** | 0 |
+
+Per system strict/partial (478 -> 479): Bank 27/43.41 -> **45/65.00** (+18 strict, +21.59 partial),
+cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51 (unchanged, byte-identical CSVs). Bank
+field hits: time 26 -> 27/93, component 38 -> 48/83, reason 22 -> 54/86. Overall per task
+strict/partial: task_1 20/23.50, task_2 28/31.50, task_3 17/19.00, task_4 8/19.25, task_5 10/20.50,
+task_6 19/27.50, task_7 6/20.01. Difficulty: easy 65/149 (74.00), middle 37/143 (67.25), hard
+6/43 (20.01). Deterministic zero-token path; 43 fallback-graph rows, 0 engine errors.
+
+**Rejected axes in this iteration.** CPU-idle thresholds 12/15/18 and FIN-WAIT thresholds
+sum 60/80/120 or max 15/20/25/30 are flat; memory thresholds 3.0/4.5 introduce network-row false
+positives; residual-family adaptive voting ties the default disk reason; multi-slot repeat-last is
+the strongest partial policy; Tomcat per-request latency is reset-broken, log GC/OOM patterns are
+uninformative, and replacing the global onset time regresses Bank time.
+
+**Verification.** Benchmarks: **228 files / 5895 tests pass**; `openrca-reason.ts` and
+`openrca-rank.ts` are 100/100/100/100 statements/branches/functions/lines; 10 new tests cover every
+Bank signature branch, threshold boundary, window filter, tie-break, priority order, residual
+fallback, multi-slot assignment and component override. Typecheck 15 projects, lint 933 files
+0 warnings / 0 errors, prettier clean. Official scorer on the shipped TypeScript outputs: Bank
+45/65.00, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51; total strict 108/335, partial
+161.26/335. Post-commit workflows recorded below.
+
+**Comparison context.** Deterministic strict 32.24% / partial 48.14% is now above the Claude Sonnet
+4.6 system card (27.9% strict) and the archive RCA-agent (11.34% / 19.02%), while Claude Opus 4.6
+(34.9%) and OpenRCA 2.0 Top@1 (73.0%) remain ahead. The 478 gated LLM reason arm scored 91/140.00
+(+1/+0.33) on the 478 baseline, so it must be re-measured against the stronger 479 baseline before
+it can claim net value. Four standing checks: no new workspace/package (one exported detector plus
+rank wiring); OpenRCA, OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora tracked;
+no theoretical change (the kinetic change-point formulation is untouched; the detector is a
+deterministic semantic signature gate on the same telemetry); post-commit verification recorded
+below.

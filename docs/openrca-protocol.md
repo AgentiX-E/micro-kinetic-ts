@@ -469,3 +469,32 @@ on the 478 deterministic baseline scores strict **91/335 (27.16%)** and partial 
 (41.79%)** (Bank 28/43.74, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51; reason hits
 90/240), 199 calls, 75 accepted / 163 rejected fields, 189,484 prompt + 2,321 completion tokens,
 0 errors. The deterministic arm remains the zero-token default; the LLM head stays opt-in.
+
+### Iteration 479 — Bank semantic fault signatures (zero tokens)
+
+`detectOpenRcaBankReasons` in `benchmarks/src/openrca-reason.ts` detects four deterministic Bank
+telemetry footprints in priority order, each returning `{reason, component}`:
+
+1. sustained `DISK_SPACE` family evidence (filesystem capacity/used step) -> `high disk space usage`
+   on the strongest family entity;
+2. an in-window `CPUidleutil <= 15` sample -> `high CPU usage` on the lowest-idle entity;
+3. coherent OS `MEM` family evidence > 4 -> `high memory usage` on the strongest memory entity;
+4. in-window `TCP-FIN-WAIT` sum >= 100 -> `network packet loss` on the highest-sum entity.
+
+Without a signature, residual families `DISK_R`, `NET`, `JVM_CPU`, `JVM_MEM` vote and default to
+`high disk I/O read usage`. `selectOpenRcaFailures` maps signature slots in priority order, repeats
+the last signal for extra slots, and uses the signature component when named (falling back to the
+fused ranking otherwise).
+
+Measured through the shipped TypeScript producer: Bank **strict 45/136 (33.09%), partial 65.00**
+(time 27/93, component 48/83, reason 54/86), up from 27/43.41. Total OpenRCA **strict 108/335
+(32.24%), partial 161.26/335 (48.14%)**, +18 strict and +21.59 partial over iteration 478, with
+90/225 time, 116/220 component and 120/240 reason hits. Zero prompt and completion tokens.
+
+Reuse command (deterministic, zero tokens):
+
+```bash
+pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
+  --cases cases/bank-early --out results/predictions-bank.csv --system Bank \
+  --llm-head off
+```
