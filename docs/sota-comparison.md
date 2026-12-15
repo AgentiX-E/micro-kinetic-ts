@@ -8000,8 +8000,8 @@ parameter switch is enabled. The four standing checks hold: no new workspace/pac
 OpenRCA 2.0 / OPS-Lite, RCAEval, RCABench and ORCA corpora already tracked; no theoretical change;
 post-commit workflows verified separately.
 
-**Post-commit verification (final master 40c15301).** CodeQL flagged two
-`js/incomplete-url-substring-sanitization` warnings on the dotted `system.io` / `system.net` prefix
+**Post-commit verification (final master 40c15301).** CodeQL flagged two incomplete-URL-substring
+sanitization warnings on the dotted `system.io` / `system.net` prefix
 literals; `classifyMarketMetric` now matches the `system.<family>` namespace through a dot-delimited
 `isSystemFamily` helper, regenerated predictions are byte-identical, and the JS/TS CodeQL analysis is
 green with 0 open code-scanning, dependabot or PR items. CI run 49430805270 and Release run
