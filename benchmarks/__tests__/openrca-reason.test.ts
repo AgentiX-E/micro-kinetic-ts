@@ -10,7 +10,9 @@ import {
   inferBankReason,
   inferMarketReason,
   inferOpenRcaReason,
+  inferOpenRcaReasonFromScores,
   inferTelecomReason,
+  isOpenRcaAnomalyNoiseLabel,
   OPENRCA_MESH_ERROR_GATE,
   OPENRCA_MIN_FAMILY_EVIDENCE,
 } from '../src/openrca-reason.js';
@@ -120,6 +122,7 @@ describe('classifyBankMetric', () => {
     ['JVM-Operating System_7778_JVM_JVM_CPULoad', 'JVM_CPU'],
     ['JVM-Memory_7778_JVM_Memory_HeapMemoryUsed', 'JVM_MEM'],
     ['foo_jvmmemory', 'JVM_MEM'],
+    ['foo_jvm_cpuload', 'JVM_CPU'],
     ['foo_jvmfreememory', 'JVM_MEM'],
     ['foo_jvmmaxmemory', 'JVM_MEM'],
     ['foo_jvmtotalmemory', 'JVM_MEM'],
@@ -129,7 +132,19 @@ describe('classifyBankMetric', () => {
     ['foo_dskbps', 'DISK_R'],
     ['OSLinux_DSKWrite', 'DISK_R'],
     ['foo_dskwtps', 'DISK_R'],
-    ['OSLinux_DSKPercentBusy', 'OTHER'],
+    ['OSLinux_DSKPercentBusy', 'DISK_R'],
+    ['OSLinux_DSKTps', 'DISK_R'],
+    ['OSLinux_DSKAvgServ', 'DISK_R'],
+    ['Mysql-MySQL_3306_max trx lock memory bytes', 'DB'],
+    ['Mysql-MySQL_3306_Innodb buffer pool read requests', 'DB'],
+    ['Tomcat-Requests_7441_MaxTimeRequestInfo', 'NET'],
+    ['Tomcat-Threads_7441_CurrentThreadCountThreadInfo', 'OTHER'],
+    ['Tomcat-Sessions_7441_SESSIONActiveCounter', 'SESSION'],
+    ['Tomcat-MEMORY_7441_JVMUsedMemory', 'JVM_MEM'],
+    ['JVM-Threads_7778_JVM_ThreadCount_Threads', 'OTHER'],
+    ['Container-DOCKER_CONTAINER_abc_CpuPercent', 'CPU'],
+    ['OSLinux-OSLinux_NETWORK_ens160_NETKBTotalPerSec', 'NET'],
+    ['OSLinux-OSLinux_PROCESS_PROCESS_PROCNoZombies', 'OTHER'],
     ['OSLinux_FSAvailableSpace', 'DISK_SPACE'],
     ['foo_fscapacity', 'DISK_SPACE'],
     ['OSLinux_FSInodeUsedPercent', 'DISK_SPACE'],
@@ -218,6 +233,71 @@ describe('classifyTelecomMetric', () => {
     for (const [label, family] of cases) {
       expect(classifyTelecomMetric(label)).toBe(family);
     }
+  });
+});
+
+describe('anomaly noise families', () => {
+  it('flags ambient engineering families per system and keeps physical families', () => {
+    expect(isOpenRcaAnomalyNoiseLabel('Market', 'unmatched_metric')).toBe(true);
+    expect(isOpenRcaAnomalyNoiseLabel('Market', 'java_lang_OperatingSystem_ProcessCpuLoad')).toBe(
+      true,
+    );
+    expect(isOpenRcaAnomalyNoiseLabel('Market', 'istio_requests.http.200.')).toBe(true);
+    expect(isOpenRcaAnomalyNoiseLabel('Market', 'container_cpu_usage_seconds')).toBe(false);
+    expect(isOpenRcaAnomalyNoiseLabel('Market', 'istio_requests.http.500.')).toBe(false);
+    expect(isOpenRcaAnomalyNoiseLabel('Bank', 'Mysql-MySQL_3306_Questions')).toBe(true);
+    expect(isOpenRcaAnomalyNoiseLabel('Bank', 'Redis01_keys')).toBe(true);
+    expect(isOpenRcaAnomalyNoiseLabel('Bank', 'NtpServerTimeOffset')).toBe(true);
+    expect(isOpenRcaAnomalyNoiseLabel('Bank', 'OSLinux_DSKRead')).toBe(false);
+    expect(isOpenRcaAnomalyNoiseLabel('Telecom', 'Logic_Read_Per_Sec')).toBe(true);
+    expect(isOpenRcaAnomalyNoiseLabel('Telecom', 'CPU_Used_Pct')).toBe(false);
+  });
+});
+
+describe('component-scoped Market reasons', () => {
+  it('restricts node components to node reasons and containers to container reasons', () => {
+    const mixed = new Map([
+      ['C_CPU', 100],
+      ['N_CPU', 5],
+    ]);
+    expect(inferMarketReason(mixed, 'node-1')).toBe('node CPU load');
+    expect(inferMarketReason(mixed, 'frontend-0')).toBe('container CPU load');
+    expect(inferMarketReason(new Map([['OTHER', 9]]), 'node-1')).toBe('node CPU load');
+    expect(
+      inferMarketReason(
+        new Map([
+          ['N_MEM', 5],
+          ['N_CPU', 5],
+        ]),
+        'node-1',
+      ),
+    ).toBe('node CPU load');
+    expect(inferMarketReason(new Map([['C_CPU', 0]]), 'frontend-0')).toBe(
+      'container network latency',
+    );
+    expect(
+      inferMarketReason(
+        new Map([
+          ['MESH_ERR', 9],
+          ['N_ERR', 1],
+          ['C_CPU', 2],
+        ]),
+        'frontend-0',
+      ),
+    ).toBe('container network packet corruption');
+  });
+
+  it('uses precomputed scores and component gating through the shared helper', () => {
+    const scores = new Map([
+      ['C_MEM', 4],
+      ['N_MEM', 2],
+    ]);
+    expect(inferOpenRcaReasonFromScores('Market', scores, 'node-2')).toBe(
+      'node memory consumption',
+    );
+    expect(inferOpenRcaReasonFromScores('Market', scores, 'svc-1')).toBe('container memory load');
+    expect(inferOpenRcaReasonFromScores('Bank', new Map([['NET', 2]]))).toBe('network latency');
+    expect(inferOpenRcaReasonFromScores('Telecom', new Map([['PING', 2]]))).toBe('network delay');
   });
 });
 

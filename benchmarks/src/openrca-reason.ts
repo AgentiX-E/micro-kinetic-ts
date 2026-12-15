@@ -50,6 +50,56 @@ const BANK_REASON_BY_FAMILY: ReadonlyMap<string, string> = new Map([
   ['JVM_MEM', 'JVM Out of Memory (OOM) Heap'],
 ]);
 
+/** Market node-scoped reason families (a `node-*` root cause cannot be a container fault). */
+const MARKET_NODE_FAMILIES: ReadonlySet<string> = new Set([
+  'N_CPU',
+  'N_MEM',
+  'N_READ',
+  'N_WRITE',
+  'N_SPACE',
+]);
+
+/** Market container-scoped reason families (service and pod root causes). */
+const MARKET_CONTAINER_FAMILIES: ReadonlySet<string> = new Set([
+  'C_CPU',
+  'C_MEM',
+  'C_READ',
+  'C_WRITE',
+  'C_PROC',
+]);
+
+/**
+ * Metric families that react to ambient load rather than to the injected fault.
+ *
+ * Database/session counters in Bank and Telecom, service-mesh control-plane load and
+ * JVM runtime counters in Market, and unparsed labels change under every fault type.
+ * They are excluded from anomaly-based component ranking and onset selection so an
+ * unrelated high-cardinality entity cannot dominate the candidate ordering; the reason
+ * classifier still reads them (the mesh-error gate uses `MESH_ERR`).
+ */
+const ANOMALY_NOISE_FAMILIES: Readonly<Record<OpenRcaSystem, ReadonlySet<string>>> = {
+  Bank: new Set(['DB', 'SESSION', 'OTHER']),
+  Market: new Set(['OTHER', 'JVM', 'MESH']),
+  Telecom: new Set(['DB']),
+};
+
+/** Classify one metric label for a system. */
+function classifySystemMetric(system: OpenRcaSystem, label: string): string {
+  if (system === 'Market') return classifyMarketMetric(label);
+  if (system === 'Bank') return classifyBankMetric(label);
+  return classifyTelecomMetric(label);
+}
+
+/**
+ * Whether a metric label belongs to a noise family that should not drive anomaly ranking.
+ *
+ * Ranking sums capped per-series contributions; a high-cardinality engineering family
+ * would otherwise drown the injected component's own telemetry.
+ */
+export function isOpenRcaAnomalyNoiseLabel(system: OpenRcaSystem, label: string): boolean {
+  return ANOMALY_NOISE_FAMILIES[system].has(classifySystemMetric(system, label));
+}
+
 /** Telecom reason family -> published reason string. */
 const TELECOM_REASON_BY_FAMILY: ReadonlyMap<string, string> = new Map([
   ['CPU', 'CPU fault'],
@@ -142,12 +192,60 @@ export function classifyMarketMetric(label: string): string {
 /**
  * Map one Bank metric label onto its semantic family.
  *
+ * Export prefixes are checked first so a MySQL counter that mentions memory, network,
+ * requests or threads (e.g. `Mysql-MySQL_3306_max trx lock memory bytes`,
+ * `... buffer pool read requests`) cannot leak into the physical-family vote.
  * Database/Redis counters are classified as `DB` or `SESSION` so the reason vote can
  * exclude them; they change under every fault because callers keep querying the store.
  */
 export function classifyBankMetric(label: string): string {
   const lower = label.toLowerCase();
-  if (lower.includes('jvm_cpuload')) return 'JVM_CPU';
+  if (lower.startsWith('mysql-') || lower.startsWith('mysql_')) return 'DB';
+  if (lower.startsWith('tomcat-memory')) return 'JVM_MEM';
+  if (lower.startsWith('tomcat-requests')) return 'NET';
+  if (lower.startsWith('tomcat-sessions')) return 'SESSION';
+  if (lower.startsWith('tomcat-threads')) return 'OTHER';
+  if (lower.startsWith('jvm-')) {
+    if (lower.includes('cpuload')) return 'JVM_CPU';
+    if (lower.includes('memory') || lower.includes('heap')) return 'JVM_MEM';
+    return 'OTHER';
+  }
+  if (lower.includes('redis')) return 'SESSION';
+  if (lower.startsWith('container-') || lower.startsWith('docker_')) {
+    if (lower.includes('cpu')) return 'CPU';
+    if (lower.includes('mem')) return 'MEM';
+    if (lower.includes('network')) return 'NET';
+    return 'OTHER';
+  }
+  if (lower.includes('oslinux')) {
+    if (lower.includes('localdisk') || lower.includes('_dsk')) return 'DISK_R';
+    if (lower.includes('filesystem') || lower.includes('_fs')) return 'DISK_SPACE';
+    if (lower.includes('memory')) return 'MEM';
+    if (lower.includes('cpu')) return 'CPU';
+    if (lower.includes('net')) return 'NET';
+    if (lower.includes('session')) return 'SESSION';
+    return 'OTHER';
+  }
+  if (
+    containsAny(lower, ['fsavailable', 'fscapacity', 'fsinode', 'fsused', 'dirsize', 'filesize'])
+  ) {
+    return 'DISK_SPACE';
+  }
+  if (
+    containsAny(lower, [
+      'dskread',
+      'dskrtps',
+      'dskbps',
+      'dskwrite',
+      'dskwtps',
+      'dskpercentbusy',
+      'dsktps',
+      'dskreadwrite',
+      'dskavgserv',
+    ])
+  ) {
+    return 'DISK_R';
+  }
   if (
     containsAny(lower, [
       'heapmemory',
@@ -160,19 +258,7 @@ export function classifyBankMetric(label: string): string {
   ) {
     return 'JVM_MEM';
   }
-  if (containsAny(lower, ['dskread', 'dskrtps', 'dskbps'])) return 'DISK_R';
-  if (containsAny(lower, ['dskwrite', 'dskwtps'])) return 'DISK_R';
-  if (
-    containsAny(lower, ['fsavailable', 'fscapacity', 'fsinode', 'fsused', 'dirsize', 'filesize'])
-  ) {
-    return 'DISK_SPACE';
-  }
-  if (lower.includes('docker_')) {
-    if (lower.includes('cpu')) return 'CPU';
-    if (lower.includes('mem')) return 'MEM';
-    if (lower.includes('network')) return 'NET';
-    return 'OTHER';
-  }
+  if (lower.includes('jvm_cpuload')) return 'JVM_CPU';
   if (containsAny(lower, ['mem', 'swap', 'cachemem'])) return 'MEM';
   if (lower.includes('cpu')) return 'CPU';
   if (
@@ -189,11 +275,7 @@ export function classifyBankMetric(label: string): string {
   ) {
     return 'NET';
   }
-  if (
-    containsAny(lower, ['session', 'redis']) ||
-    lower.includes('clients)') ||
-    lower.includes('keys)')
-  ) {
+  if (lower.includes('session') || lower.includes('clients)') || lower.includes('keys)')) {
     return 'SESSION';
   }
   if (
@@ -303,9 +385,11 @@ export function familyScoresForCase(
 function bestMappedFamily(
   scores: ReadonlyMap<string, number>,
   mapping: ReadonlyMap<string, string>,
+  accept?: (family: string) => boolean,
 ): { readonly family: string; readonly score: number } | null {
   let best: { readonly family: string; readonly score: number } | null = null;
   for (const family of mapping.keys()) {
+    if (accept !== undefined && !accept(family)) continue;
     const score = scores.get(family) ?? 0;
     if (!(score > 0)) continue;
     if (best === null || score > best.score || (score === best.score && family < best.family)) {
@@ -315,9 +399,26 @@ function bestMappedFamily(
   return best;
 }
 
-/** Choose the Market reason from family evidence. */
-export function inferMarketReason(scores: ReadonlyMap<string, number>): string {
-  const best = bestMappedFamily(scores, MARKET_REASON_BY_FAMILY);
+/**
+ * Choose the Market reason from family evidence.
+ *
+ * A `node-*` component can only carry node-level reasons, while service and pod
+ * components carry container-level reasons; restricting the candidate mapping by the
+ * failure's own component keeps a noisy node metric from being reported as a container
+ * fault (and vice versa). When no component is supplied the full mapping is used.
+ */
+export function inferMarketReason(scores: ReadonlyMap<string, number>, component = ''): string {
+  if (component.startsWith('node-')) {
+    const best = bestMappedFamily(scores, MARKET_REASON_BY_FAMILY, (family) =>
+      MARKET_NODE_FAMILIES.has(family),
+    );
+    return best === null ? 'node CPU load' : MARKET_REASON_BY_FAMILY.get(best.family)!;
+  }
+  const accept =
+    component.length > 0
+      ? (family: string): boolean => MARKET_CONTAINER_FAMILIES.has(family)
+      : undefined;
+  const best = bestMappedFamily(scores, MARKET_REASON_BY_FAMILY, accept);
   const meshErrors = scores.get('MESH_ERR') ?? 0;
   if (
     meshErrors >
@@ -342,13 +443,22 @@ export function inferTelecomReason(scores: ReadonlyMap<string, number>): string 
   return best === null ? 'CPU fault' : TELECOM_REASON_BY_FAMILY.get(best.family)!;
 }
 
+/** Infer the reason from precomputed family scores for one failure component. */
+export function inferOpenRcaReasonFromScores(
+  system: OpenRcaSystem,
+  scores: ReadonlyMap<string, number>,
+  component?: string,
+): string {
+  if (system === 'Bank') return inferBankReason(scores);
+  if (system === 'Telecom') return inferTelecomReason(scores);
+  return inferMarketReason(scores, component);
+}
+
 /** Infer the row's root-cause reason from its own telemetry. */
 export function inferOpenRcaReason(
   system: OpenRcaSystem,
   data: Pick<OpenRcaCase, 'entities' | 'queryStartMs' | 'queryEndMs'>,
+  component?: string,
 ): string {
-  const scores = familyScoresForCase(system, data);
-  if (system === 'Bank') return inferBankReason(scores);
-  if (system === 'Telecom') return inferTelecomReason(scores);
-  return inferMarketReason(scores);
+  return inferOpenRcaReasonFromScores(system, familyScoresForCase(system, data), component);
 }

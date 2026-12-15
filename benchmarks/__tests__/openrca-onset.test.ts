@@ -277,6 +277,32 @@ describe('selectGlobalOnsetTimes', () => {
   });
 });
 
+describe('includeLabel gate', () => {
+  it('excludes filtered labels from sustained-change scores while keeping others', () => {
+    const series = [
+      makeSeries(PULSE, BASE - 10 * MIN, 'kept'),
+      makeSeries(PULSE, BASE - 10 * MIN, 'ignored'),
+    ];
+    const all = scoreSustainedChanges(series, BASE, BASE + 12 * MIN);
+    const filtered = scoreSustainedChanges(series, BASE, BASE + 12 * MIN, {
+      includeLabel: (label) => label !== 'ignored',
+    });
+    const onlyKept = scoreSustainedChanges([series[0]!], BASE, BASE + 12 * MIN);
+    expect(filtered.size).toBeGreaterThan(0);
+    expect([...filtered.entries()]).toEqual([...onlyKept.entries()]);
+    for (const [timestamp, score] of filtered) {
+      expect(score).toBeLessThan(all.get(timestamp)!);
+    }
+  });
+
+  it('drops every series when the gate rejects all labels', () => {
+    const scores = scoreSustainedChanges([makeSeries(PULSE)], BASE, BASE + 12 * MIN, {
+      includeLabel: () => false,
+    });
+    expect(scores.size).toBe(0);
+  });
+});
+
 describe('fallbackQueryMidpointMs', () => {
   it('rounds the midpoint down to a whole second', () => {
     expect(fallbackQueryMidpointMs(1_000_000, 1_030_000)).toBe(1_015_000);

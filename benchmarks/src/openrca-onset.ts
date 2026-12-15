@@ -48,6 +48,12 @@ export interface OnsetOptions {
    * in the step's direction. Zero disables the check.
    */
   readonly minPostConsistency?: number;
+  /**
+   * Optional series-label gate for anomaly scoring. Labels for which the predicate
+   * returns false contribute nothing; `summarizeSeriesTotals` leaves the gate unset so
+   * reason evidence still sees every metric family.
+   */
+  readonly includeLabel?: (label: string) => boolean;
 }
 
 /** Sustained-change detector options matched to each system's telemetry profile. */
@@ -80,6 +86,7 @@ interface ResolvedOptions {
   readonly hourArtifactMinutes: number;
   readonly adaptiveWindows: boolean;
   readonly minPostConsistency: number;
+  readonly includeLabel: (label: string) => boolean;
 }
 
 function resolveOptions(options: OnsetOptions): ResolvedOptions {
@@ -93,6 +100,7 @@ function resolveOptions(options: OnsetOptions): ResolvedOptions {
     hourArtifactMinutes: options.hourArtifactMinutes ?? ONSET_HOUR_ARTIFACT_MINUTES,
     adaptiveWindows: options.adaptiveWindows ?? false,
     minPostConsistency: options.minPostConsistency ?? 0,
+    includeLabel: options.includeLabel ?? (() => true),
   };
 }
 
@@ -157,6 +165,7 @@ function forEachSustainedContribution(
 ): void {
   const capLog = Math.log1p(Math.max(2, resolved.contributionCap));
   for (const series of seriesList) {
+    if (!resolved.includeLabel(series.label)) continue;
     const { label, timestamps, values } = series;
     const { preWindow, postWindow } = windowSizesFor(timestamps, resolved);
     for (let index = preWindow; index + postWindow <= timestamps.length; index += 1) {

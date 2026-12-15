@@ -20,7 +20,7 @@ const SERIES_START = BASE - 10 * MIN;
 function makeSeries(
   pulseStartIndex: number | null,
   pulseEndIndex = 0,
-  label = 'cpu',
+  label = 'container_cpu_usage_seconds',
 ): OpenRcaSeries {
   const values = Array.from({ length: 31 }, (_, index) =>
     pulseStartIndex !== null && index >= pulseStartIndex && index <= pulseEndIndex ? 30 : 10,
@@ -33,9 +33,13 @@ function makeSeries(
 }
 
 function makeBurst(pulseStartIndex: number | null, pulseEndIndex = 0): OpenRcaSeries[] {
-  return ['cpu', 'mem', 'net', 'fs', 'io'].map((label) =>
-    makeSeries(pulseStartIndex, pulseEndIndex, label),
-  );
+  return [
+    'container_cpu_usage_seconds',
+    'container_memory_usage_MB',
+    'container_fs_reads./dev/vda',
+    'container_fs_writes./dev/vda',
+    'container_sockets',
+  ].map((label) => makeSeries(pulseStartIndex, pulseEndIndex, label));
 }
 
 function makeCase(overrides: Partial<OpenRcaCase> = {}): OpenRcaCase {
@@ -86,6 +90,7 @@ describe('rankOpenRcaComponents', () => {
     expect(ordered[0]).toBe('A');
     expect(ordered).toContain('Ghost');
     expect(OPENRCA_ANOMALY_WEIGHTS.Market).toBe(0.9);
+    expect(OPENRCA_ANOMALY_WEIGHTS.Bank).toBe(0.8);
   });
 
   it('balances the engine prior in Bank when no anomaly evidence exists', () => {
@@ -215,7 +220,7 @@ describe('selectOpenRcaFailures', () => {
     const data = makeCase({ failureCount: 2 });
     const failures = selectOpenRcaFailures('Market', data, []);
     expect(failures.map((failure) => failure.component)).toEqual(['A', 'B']);
-    expect(failures.every((failure) => failure.reason === 'container network latency')).toBe(true);
+    expect(failures.every((failure) => failure.reason === 'container CPU load')).toBe(true);
   });
 
   it('repeats the only candidate and uses unknown when entities are empty', () => {

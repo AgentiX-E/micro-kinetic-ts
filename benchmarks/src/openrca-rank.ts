@@ -28,8 +28,13 @@ import {
   scoreEntityAnomalies,
   selectGlobalOnsetTimes,
   type EntityAnomaly,
+  type OnsetOptions,
 } from './openrca-onset.js';
-import { inferOpenRcaReason } from './openrca-reason.js';
+import {
+  familyScoresForCase,
+  inferOpenRcaReasonFromScores,
+  isOpenRcaAnomalyNoiseLabel,
+} from './openrca-reason.js';
 
 export { OPENRCA_ONSET_PROFILES } from './openrca-onset.js';
 
@@ -41,10 +46,18 @@ export interface OpenRcaRankedCause {
 
 /** Weight given to anomaly evidence over the engine prior, per system telemetry family. */
 export const OPENRCA_ANOMALY_WEIGHTS: Readonly<Record<OpenRcaSystem, number>> = {
-  Bank: 0.5,
+  Bank: 0.8,
   Market: 0.9,
   Telecom: 0.9,
 };
+
+/** Onset-detector options with ambient engineering families excluded from anomaly scores. */
+function anomalyOptions(system: OpenRcaSystem): OnsetOptions {
+  return {
+    ...OPENRCA_ONSET_PROFILES[system],
+    includeLabel: (label) => !isOpenRcaAnomalyNoiseLabel(system, label),
+  };
+}
 
 /** Engine-rank decay scale in the fusion prior (`1 / (1 + rank / scale)`). */
 const ENGINE_RANK_SCALE = 5;
@@ -128,7 +141,7 @@ export function rankOpenRcaComponents(
     data.entities,
     data.queryStartMs,
     data.queryEndMs,
-    OPENRCA_ONSET_PROFILES[system],
+    anomalyOptions(system),
   ),
 ): string[] {
   const weight = OPENRCA_ANOMALY_WEIGHTS[system];
@@ -178,12 +191,12 @@ export function selectOpenRcaFailures(
     data.entities,
     data.queryStartMs,
     data.queryEndMs,
-    OPENRCA_ONSET_PROFILES[system],
+    anomalyOptions(system),
   );
   const ordered = rankOpenRcaComponents(system, data, ranking, anomalies);
   const onsetTimes = selectGlobalOnsetTimes(anomalies, data.failureCount);
   const fallbackTime = fallbackQueryMidpointMs(data.queryStartMs, data.queryEndMs);
-  const reason = inferOpenRcaReason(system, data);
+  const familyScores = familyScoresForCase(system, data);
 
   const failures: OpenRcaFailure[] = [];
   const anomalyByEntity = new Map(anomalies.map((entry) => [entry.entity, entry]));
@@ -197,7 +210,7 @@ export function selectOpenRcaFailures(
     failures.push({
       timeMs,
       component,
-      reason,
+      reason: inferOpenRcaReasonFromScores(system, familyScores, component),
     });
   }
 
