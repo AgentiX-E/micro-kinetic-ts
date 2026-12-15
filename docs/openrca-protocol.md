@@ -582,3 +582,11 @@ pnpm exec tsx benchmarks/src/run-openrca-agent.ts \
   --cases cases/bank-early --out results/predictions-bank.csv --system Bank \
   --llm-head off
 ```
+
+**Post-commit verification (master de65e61).** All six sibling shard predictions succeeded and
+OpenRCA Evaluation run 49582606970 confirms deterministic strict 141/335 (42.09%), partial
+192.01/335 (57.32%): Bank 78/95.75, cloudbed-1 16/28.58, cloudbed-2 19/34.17, Telecom 28/33.51.
+The gated LLM reason arm on the new `openrca-cases-481` branch (run 49582756210) keeps strict
+141/335 and partial 192.01/335 with 199 calls / 189,279 prompt + 2,343 completion tokens,
+53 accepted / 187 rejected fields, 0 errors; `--llm-head off` remains the zero-token default.
+

@@ -8476,3 +8476,21 @@ ahead on its own board. Standing checks: no new workspace/package (signature fie
 OpenRCA, OpenRCA 2.0/OPS-Lite, RCAEval, RCABench, ORCA and RCAtlas corpora tracked; no theoretical
 change (kinetic change-point formulation untouched; thresholds are deterministic telemetry
 definitions).
+
+**Post-commit verification (master de65e61, runs 49582606970 / 49582756210).** Local commit 7628a90
+was pushed through the Git Data API and rebuilt as de65e61 on origin/master. All six sibling shard
+prediction workflows succeeded on the new code (openrca-bank-dates-early 49580365438,
+bank-dates-late 49580375200, market-cloudbed-1 49580393091, market-cloudbed-2 49580409527,
+telecom-dates-early 49580420268, telecom-dates-late 49580428813). OpenRCA Evaluation run
+49582606970 confirms deterministic strict **141/335 = 42.09%** (0.420896), partial
+**192.01/335 = 57.32%** (0.573164); per system Bank 78/95.75 (57.35% / 70.40%), cloudbed-1 16/28.58
+(22.86% / 40.83%), cloudbed-2 19/34.17 (24.36% / 43.81%), Telecom 28/33.51 (54.90% / 65.71%);
+difficulty easy 80/90.50, middle 48/77.50, hard 13/24.01; tasks 26/30.50, 32/35.50, 22/24.50,
+13/22.50, 14/24.50, 21/30.50, 13/24.01. The gated LLM reason arm on the new `openrca-cases-481`
+data branch (run 49582756210) also scores strict 141/335 / partial 192.01 with 199 calls, 189,279
+prompt + 2,343 completion tokens, 53 accepted / 187 rejected fields, 0 errors (~¥0.0014/query),
+zero regression; `--llm-head off` remains the zero-token default. CI (49580297775), Release
+(49580297682) and Push on master (49580296107) succeeded; RCAEval full-dataset benchmark
+(49580297765) is still in progress in its queue; open PRs, dependabot, code-scanning and
+secret-scanning alerts are all 0.
+

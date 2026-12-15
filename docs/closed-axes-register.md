@@ -13513,3 +13513,11 @@ dimensions. Rejected: family onset replacement, network throughput/heap drops, G
 NETInErr/OutErr, FIN floor below 6, per-family latency votes. Remaining: Bank latency 13 reasons
 and residual time 40/93 misses, network packet loss edge cases, memory/OOM edges, Telecom residual
 components/reasons, gated LLM re-measure on 481, graph ablation and agentic loop.
+
+**Post-commit verification.** Remote master de65e61: sibling shards and OpenRCA Evaluation run
+49582606970 confirm strict 141/335 (42.09%), partial 192.01/335 (57.32%; Bank 78/95.75). Gated LLM
+reason arm run 49582756210 on data branch `openrca-cases-481` scores identical 141/192.01 at 199
+calls, 189,279 prompt + 2,343 completion tokens, 53 accepted / 187 rejected, 0 errors; deterministic
+`--llm-head off` remains default. CI, Release and Push on master succeeded; RCAEval full-dataset
+benchmark pending; open PRs and dependabot/code-scanning/secret-scanning alerts are 0.
+
