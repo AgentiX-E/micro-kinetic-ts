@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { OpenRcaCase, OpenRcaSeries } from '../src/openrca-model.js';
 import { OPENRCA_ONSET_PROFILES, summarizeSeriesTotals } from '../src/openrca-onset.js';
 import {
+  BANK_CPU_IDLE_MAX,
+  BANK_FIN_WAIT_PACKET_LOSS_MIN,
+  BANK_MEMORY_MIN_EVIDENCE,
   classifyBankMetric,
   classifyMarketMetric,
   classifyTelecomMetric,
+  detectOpenRcaBankReasons,
   detectOpenRcaTelecomSignal,
   familyScoresForCase,
   inferBankReason,
@@ -14,6 +18,7 @@ import {
   inferOpenRcaReasonFromScores,
   inferTelecomReason,
   isOpenRcaAnomalyNoiseLabel,
+  OPENRCA_BANK_DEFAULT_REASON,
   OPENRCA_MESH_ERROR_GATE,
   OPENRCA_MIN_FAMILY_EVIDENCE,
 } from '../src/openrca-reason.js';
@@ -672,5 +677,200 @@ describe('detectOpenRcaTelecomSignal', () => {
     expect(
       detectOpenRcaTelecomSignal(signalCase({ ...loginEntities, ...cpuEntities }))?.reason,
     ).toBe('db connection limit');
+  });
+});
+
+describe('detectOpenRcaBankReasons', () => {
+  function windowSeries(
+    label: string,
+    values: readonly number[],
+    offsetMinutes = 0,
+  ): OpenRcaSeries {
+    return {
+      label,
+      values: [...values],
+      timestamps: values.map((_, index) => BASE + (offsetMinutes + index) * MIN),
+    };
+  }
+
+  function stepValues(low: number, high: number, length = 15): number[] {
+    return Array.from({ length }, (_, index) => (index >= 3 && index <= 10 ? high : low));
+  }
+
+  it('exports the tuned Bank signature thresholds and default', () => {
+    expect(BANK_CPU_IDLE_MAX).toBe(15);
+    expect(BANK_MEMORY_MIN_EVIDENCE).toBe(4);
+    expect(BANK_FIN_WAIT_PACKET_LOSS_MIN).toBe(100);
+    expect(OPENRCA_BANK_DEFAULT_REASON).toBe('high disk I/O read usage');
+  });
+
+  it('detects a disk-space step and names the strongest entity with name ties', () => {
+    const data = makeCase({
+      A: [windowSeries('FSUsedSpace', stepValues(10, 500))],
+      B: [windowSeries('FSUsedSpace', stepValues(10, 50))],
+    });
+    expect(detectOpenRcaBankReasons(data)).toEqual([
+      { reason: 'high disk space usage', component: 'A' },
+    ]);
+    const tie = makeCase({
+      Z: [windowSeries('FSUsedSpace', stepValues(10, 500))],
+      A: [windowSeries('FSUsedSpace', stepValues(10, 500))],
+    });
+    expect(detectOpenRcaBankReasons(tie)).toEqual([
+      { reason: 'high disk space usage', component: 'A' },
+    ]);
+  });
+
+  it('detects a CPU-idle collapse inside the query window only', () => {
+    const data = makeCase({
+      A: [windowSeries('CPUidleutil', [40, 40, 15.1, 40])],
+      B: [windowSeries('OSLinux-CPU_CPU_CPUIdleUtil', [40, 40, 15, 40])],
+      C: [windowSeries('CPUidleutil', [40, 40, 40, 40])],
+    });
+    expect(detectOpenRcaBankReasons(data)).toEqual([{ reason: 'high CPU usage', component: 'B' }]);
+    const above = makeCase({
+      A: [windowSeries('CPUidleutil', [40, 40, 15.1, 40])],
+    });
+    expect(detectOpenRcaBankReasons(above)).toEqual([
+      { reason: OPENRCA_BANK_DEFAULT_REASON, component: null },
+    ]);
+    const outside = makeCase({
+      A: [windowSeries('CPUidleutil', [1, 1, 1], -4)],
+      B: [windowSeries('CPUidleutil', [1, 1], 13)],
+    });
+    expect(detectOpenRcaBankReasons(outside)).toEqual([
+      { reason: OPENRCA_BANK_DEFAULT_REASON, component: null },
+    ]);
+    const tie = makeCase({
+      Z: [windowSeries('CPUidleutil', [40, 10, 40])],
+      A: [windowSeries('CPUidleutil', [40, 10, 40])],
+    });
+    expect(detectOpenRcaBankReasons(tie)).toEqual([{ reason: 'high CPU usage', component: 'A' }]);
+    const nonIdle = makeCase({
+      A: [windowSeries('OSLinux-CPU_CPU_CPUUtil', [5, 5, 5])],
+    });
+    expect(detectOpenRcaBankReasons(nonIdle)).toEqual([
+      { reason: OPENRCA_BANK_DEFAULT_REASON, component: null },
+    ]);
+  });
+
+  it('detects coherent OS memory evidence above the threshold', () => {
+    const strong = makeCase({
+      A: [
+        windowSeries('OSLinux-Memory_MemoryUsed', stepValues(100, 1000)),
+        windowSeries('OSLinux-Memory_MemoryFree', stepValues(100, 1000)),
+        windowSeries('OSLinux-Memory_MemoryCache', stepValues(100, 1000)),
+      ],
+      B: [windowSeries('OSLinux-Memory_MemoryUsed', stepValues(100, 50))],
+    });
+    expect(detectOpenRcaBankReasons(strong)).toEqual([
+      { reason: 'high memory usage', component: 'A' },
+    ]);
+    const weak = makeCase({
+      A: [windowSeries('OSLinux-Memory_MemoryUsed', stepValues(100, 1000))],
+    });
+    expect(detectOpenRcaBankReasons(weak)).toEqual([
+      { reason: OPENRCA_BANK_DEFAULT_REASON, component: null },
+    ]);
+  });
+
+  it('detects accumulated TCP FIN-WAIT evidence and picks the strongest entity', () => {
+    const data = makeCase({
+      B: [windowSeries('OSLinux-NET_TCP-FIN-WAIT', [30, 20])],
+      A: [windowSeries('TCP-FIN-WAIT', [50, 50])],
+      C: [windowSeries('TCP-FIN-WAIT', [10, 10])],
+    });
+    expect(detectOpenRcaBankReasons(data)).toEqual([
+      { reason: 'network packet loss', component: 'A' },
+    ]);
+    const tie = makeCase({
+      B: [windowSeries('TCP-FIN-WAIT', [50, 50])],
+      A: [windowSeries('TCP-FIN-WAIT', [50, 50])],
+    });
+    expect(detectOpenRcaBankReasons(tie)).toEqual([
+      { reason: 'network packet loss', component: 'A' },
+    ]);
+    const below = makeCase({
+      A: [windowSeries('TCP-FIN-WAIT', [49, 50])],
+    });
+    expect(detectOpenRcaBankReasons(below)).toEqual([
+      { reason: OPENRCA_BANK_DEFAULT_REASON, component: null },
+    ]);
+    const outside = makeCase({
+      A: [windowSeries('TCP-FIN-WAIT', [100, 100], 13)],
+      B: [windowSeries('TCP-FIN-WAIT', [100, 100], -4)],
+    });
+    expect(detectOpenRcaBankReasons(outside)).toEqual([
+      { reason: OPENRCA_BANK_DEFAULT_REASON, component: null },
+    ]);
+  });
+
+  it('orders simultaneous signatures by specificity', () => {
+    const data = makeCase({
+      disk: [windowSeries('FSUsedSpace', stepValues(10, 500))],
+      cpu: [windowSeries('CPUidleutil', [40, 40, 10, 40])],
+      mem: [
+        windowSeries('OSLinux-Memory_MemoryUsed', stepValues(100, 1000)),
+        windowSeries('OSLinux-Memory_MemoryFree', stepValues(100, 1000)),
+        windowSeries('OSLinux-Memory_MemoryCache', stepValues(100, 1000)),
+      ],
+      net: [windowSeries('TCP-FIN-WAIT', [60, 50])],
+    });
+    expect(detectOpenRcaBankReasons(data)).toEqual([
+      { reason: 'high disk space usage', component: 'disk' },
+      { reason: 'high CPU usage', component: 'cpu' },
+      { reason: 'high memory usage', component: 'mem' },
+      { reason: 'network packet loss', component: 'net' },
+    ]);
+  });
+
+  it('falls back to residual families and then to the default reason', () => {
+    expect(
+      detectOpenRcaBankReasons({
+        entities: { A: [windowSeries('OSLinux-NET_Network', stepValues(10, 500))] },
+        queryStartMs: BASE,
+        queryEndMs: BASE + 12 * MIN,
+      }),
+    ).toEqual([{ reason: 'network latency', component: null }]);
+    expect(
+      detectOpenRcaBankReasons({
+        entities: { A: [windowSeries('jvm_heapmemoryused', stepValues(10, 500))] },
+        queryStartMs: BASE,
+        queryEndMs: BASE + 12 * MIN,
+      }),
+    ).toEqual([{ reason: 'JVM Out of Memory (OOM) Heap', component: null }]);
+    expect(
+      detectOpenRcaBankReasons({
+        entities: { A: [windowSeries('dskread', stepValues(10, 500))] },
+        queryStartMs: BASE,
+        queryEndMs: BASE + 12 * MIN,
+      }),
+    ).toEqual([{ reason: 'high disk I/O read usage', component: null }]);
+    expect(
+      detectOpenRcaBankReasons({
+        entities: {
+          A: [
+            windowSeries('OSLinux-NET_Network', stepValues(10, 500)),
+            windowSeries('jvm_heapmemoryused', stepValues(10, 500)),
+          ],
+        },
+        queryStartMs: BASE,
+        queryEndMs: BASE + 12 * MIN,
+      }),
+    ).toEqual([{ reason: 'JVM Out of Memory (OOM) Heap', component: null }]);
+    expect(
+      detectOpenRcaBankReasons({
+        entities: { A: [windowSeries('OSLinux-CPU_CPU_CPUCpuUtil', stepValues(10, 500))] },
+        queryStartMs: BASE,
+        queryEndMs: BASE + 12 * MIN,
+      }),
+    ).toEqual([{ reason: OPENRCA_BANK_DEFAULT_REASON, component: null }]);
+    expect(
+      detectOpenRcaBankReasons({
+        entities: { A: [windowSeries('Mysql-MySQL_3306_Com_commit', stepValues(10, 500))] },
+        queryStartMs: BASE,
+        queryEndMs: BASE + 12 * MIN,
+      }),
+    ).toEqual([{ reason: OPENRCA_BANK_DEFAULT_REASON, component: null }]);
   });
 });

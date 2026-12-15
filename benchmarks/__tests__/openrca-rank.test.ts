@@ -135,7 +135,7 @@ describe('rankOpenRcaComponents', () => {
 });
 
 describe('selectOpenRcaFailures', () => {
-  it('uses the global onset and infers the reason from telemetry', () => {
+  it('uses the global onset and reports the residual Bank reason without a signature', () => {
     const data = makeCase();
     const failures = selectOpenRcaFailures('Bank', data, [
       { serviceId: 'A', faultType: { category: 'CPU' } },
@@ -143,7 +143,7 @@ describe('selectOpenRcaFailures', () => {
       { serviceId: 'B', faultType: { category: 'DISK' } },
     ]);
     expect(failures).toEqual([
-      { timeMs: BASE + 2 * MIN, component: 'A', reason: 'high CPU usage' },
+      { timeMs: BASE + 2 * MIN, component: 'A', reason: 'high disk I/O read usage' },
     ]);
   });
 
@@ -170,8 +170,8 @@ describe('selectOpenRcaFailures', () => {
       { serviceId: 'A', faultType: { category: 'CPU' } },
     ]);
     expect(failures).toEqual([
-      { timeMs: BASE + 2 * MIN, component: 'A', reason: 'high CPU usage' },
-      { timeMs: BASE + 7 * MIN, component: 'B', reason: 'high CPU usage' },
+      { timeMs: BASE + 2 * MIN, component: 'A', reason: 'high disk I/O read usage' },
+      { timeMs: BASE + 7 * MIN, component: 'B', reason: 'high disk I/O read usage' },
     ]);
   });
 
@@ -244,11 +244,11 @@ describe('selectOpenRcaFailures', () => {
   it('treats a missing fault category as UNKNOWN', () => {
     const data = makeCase();
     expect(selectOpenRcaFailures('Bank', data, [{ serviceId: 'A' }])[0]!.reason).toBe(
-      'high CPU usage',
+      'high disk I/O read usage',
     );
     expect(
       selectOpenRcaFailures('Bank', data, [{ serviceId: 'A', faultType: {} }])[0]!.reason,
-    ).toBe('high CPU usage');
+    ).toBe('high disk I/O read usage');
   });
 
   it('uses the fallback onset for a ranked component with no series', () => {
@@ -264,8 +264,83 @@ describe('selectOpenRcaFailures', () => {
     expect(failures[0]).toEqual({
       timeMs: BASE + 6 * MIN,
       component: 'Missing',
-      reason: 'high CPU usage',
+      reason: 'high disk I/O read usage',
     });
+  });
+});
+
+describe('OpenRCA Bank semantic signatures', () => {
+  function windowSeries(label: string, values: readonly number[]): OpenRcaSeries {
+    return {
+      label,
+      values: [...values],
+      timestamps: values.map((_, index) => SERIES_START + index * MIN),
+    };
+  }
+
+  function stepValues(low: number, high: number, length = 31): number[] {
+    return Array.from({ length }, (_, index) => (index >= 15 && index <= 25 ? high : low));
+  }
+
+  it('overrides the component and reason with a Bank disk-space signature', () => {
+    const data = makeCase({
+      entities: {
+        A: makeBurst(12, 15),
+        Z: [windowSeries('FSUsedSpace', stepValues(10, 500))],
+      },
+    });
+    const failures = selectOpenRcaFailures('Bank', data, []);
+    expect(failures[0]!.component).toBe('Z');
+    expect(failures[0]!.reason).toBe('high disk space usage');
+  });
+
+  it('assigns distinct Bank signatures across failure slots and repeats the last one', () => {
+    const two = makeCase({
+      failureCount: 2,
+      entities: {
+        A: makeBurst(12, 15),
+        disk: [windowSeries('FSUsedSpace', stepValues(10, 500))],
+        cpu: [
+          windowSeries(
+            'CPUidleutil',
+            [
+              40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 40, 10, 40, 40, 40, 40, 40, 40, 40, 40,
+              40, 40, 40, 40, 40, 40, 40, 40, 40, 40,
+            ],
+          ),
+        ],
+      },
+    });
+    const failures = selectOpenRcaFailures('Bank', two, []);
+    expect(failures).toHaveLength(2);
+    expect(failures.map((failure) => failure.reason).sort()).toEqual([
+      'high CPU usage',
+      'high disk space usage',
+    ]);
+    expect(failures.map((failure) => failure.component).sort()).toEqual(['cpu', 'disk']);
+
+    const single = makeCase({
+      failureCount: 2,
+      entities: {
+        A: makeBurst(12, 15),
+        disk: [windowSeries('FSUsedSpace', stepValues(10, 500))],
+      },
+    });
+    const repeated = selectOpenRcaFailures('Bank', single, []);
+    expect(repeated).toHaveLength(2);
+    expect(repeated.every((failure) => failure.reason === 'high disk space usage')).toBe(true);
+  });
+
+  it('keeps the ranked component when a Bank residual signal names no entity', () => {
+    const data = makeCase({
+      entities: {
+        A: [makeSeries(null, 0, 'OSLinux-NET_Network')],
+        Z: [windowSeries('OSLinux-NET_Network', stepValues(10, 500))],
+      },
+    });
+    const failures = selectOpenRcaFailures('Bank', data, []);
+    expect(failures[0]!.reason).toBe('network latency');
+    expect(failures[0]!.component).toBe('Z');
   });
 });
 

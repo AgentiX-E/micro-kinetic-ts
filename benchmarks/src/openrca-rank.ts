@@ -31,6 +31,7 @@ import {
   type OnsetOptions,
 } from './openrca-onset.js';
 import {
+  detectOpenRcaBankReasons,
   detectOpenRcaTelecomSignal,
   familyScoresForCase,
   inferOpenRcaReasonFromScores,
@@ -197,25 +198,38 @@ export function selectOpenRcaFailures(
   const ordered = rankOpenRcaComponents(system, data, ranking, anomalies);
   const onsetTimes = selectGlobalOnsetTimes(anomalies, data.failureCount);
   const fallbackTime = fallbackQueryMidpointMs(data.queryStartMs, data.queryEndMs);
-  const familyScores = familyScoresForCase(system, data);
+  const familyScores =
+    system === 'Bank' ? new Map<string, number>() : familyScoresForCase(system, data);
   const telecomSignal = system === 'Telecom' ? detectOpenRcaTelecomSignal(data) : null;
+  const bankSignals = system === 'Bank' ? detectOpenRcaBankReasons(data) : [];
 
   const failures: OpenRcaFailure[] = [];
   const anomalyByEntity = new Map(anomalies.map((entry) => [entry.entity, entry]));
   for (let index = 0; index < data.failureCount; index += 1) {
     const signal = index === 0 ? telecomSignal : null;
+    const bankSlot = system === 'Bank' ? bankSignals[index] : undefined;
+    const bankReason =
+      system === 'Bank'
+        ? (bankSignals[index]?.reason ?? bankSignals[bankSignals.length - 1]?.reason)
+        : undefined;
     const component =
-      signal?.component ?? ordered[index] ?? ordered[ordered.length - 1] ?? 'unknown';
+      signal?.component ??
+      bankSlot?.component ??
+      ordered[index] ??
+      ordered[ordered.length - 1] ??
+      'unknown';
     const ownPeak = anomalyByEntity.get(component)?.peakTimeMs ?? null;
     let timeMs =
       data.failureCount === 1
         ? (onsetTimes[0] ?? fallbackTime)
         : (ownPeak ?? onsetTimes[index] ?? fallbackTime);
     if (signal !== null && signal.reason !== 'CPU fault') timeMs = signal.eventTimeMs;
+    const reason =
+      signal?.reason ?? bankReason ?? inferOpenRcaReasonFromScores(system, familyScores, component);
     failures.push({
       timeMs,
       component,
-      reason: signal?.reason ?? inferOpenRcaReasonFromScores(system, familyScores, component),
+      reason,
     });
   }
 

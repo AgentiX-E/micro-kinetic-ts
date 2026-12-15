@@ -437,6 +437,181 @@ export function inferBankReason(scores: ReadonlyMap<string, number>): string {
   return best === null ? 'high CPU usage' : BANK_REASON_BY_FAMILY.get(best.family)!;
 }
 
+/** Bank CPU-idle collapse threshold (percent) that indicates a high CPU fault. */
+export const BANK_CPU_IDLE_MAX = 15;
+/** Minimum sustained OS memory-family evidence for a Bank memory fault. */
+export const BANK_MEMORY_MIN_EVIDENCE = 4;
+/** Minimum summed TCP FIN-WAIT samples in the query window for packet loss. */
+export const BANK_FIN_WAIT_PACKET_LOSS_MIN = 100;
+/** Default Bank reason when no semantic signature matches. */
+export const OPENRCA_BANK_DEFAULT_REASON = 'high disk I/O read usage';
+
+/**
+ * Bank families that vote on the residual reason once the semantic signatures have run.
+ *
+ * CPU, memory, and disk-space families are captured by their own signatures because noisy
+ * host utilization series fire under every fault type; only the residual physical and JVM
+ * families remain eligible to break ties when no signature matched.
+ */
+const BANK_RESIDUAL_FAMILIES: ReadonlySet<string> = new Set([
+  'DISK_R',
+  'NET',
+  'JVM_CPU',
+  'JVM_MEM',
+]);
+
+/** One Bank semantic signature with the entity that carries its telemetry footprint. */
+export interface OpenRcaBankSignal {
+  /** Reason string from the published Bank vocabulary. */
+  readonly reason: string;
+  /** Entity carrying the signature, or `null` for a residual family fallback. */
+  readonly component: string | null;
+}
+
+interface BankFamilyBest {
+  readonly entity: string;
+  readonly total: number;
+}
+
+function bankFamilyBest(
+  data: Pick<OpenRcaCase, 'entities' | 'queryStartMs' | 'queryEndMs'>,
+): Map<string, BankFamilyBest> {
+  const options = OPENRCA_ONSET_PROFILES.Bank;
+  const best = new Map<string, BankFamilyBest>();
+  for (const [entity, seriesList] of Object.entries(data.entities)) {
+    const totals = summarizeSeriesTotals(seriesList, data.queryStartMs, data.queryEndMs, options);
+    const perFamily = new Map<string, number>();
+    for (const [label, total] of totals) {
+      const family = classifyBankMetric(label);
+      perFamily.set(family, (perFamily.get(family) ?? 0) + total);
+    }
+    for (const [family, total] of perFamily) {
+      const current = best.get(family);
+      if (
+        current === undefined ||
+        total > current.total ||
+        (total === current.total && entity < current.entity)
+      ) {
+        best.set(family, { entity, total });
+      }
+    }
+  }
+  return best;
+}
+
+function bankCpuIdleEntity(
+  entities: OpenRcaCase['entities'],
+  queryStartMs: number,
+  queryEndMs: number,
+): string | null {
+  let minimum: { readonly entity: string; readonly value: number } | null = null;
+  for (const [entity, seriesList] of Object.entries(entities)) {
+    for (const series of seriesList) {
+      if (!series.label.toLowerCase().includes('cpuidleutil')) continue;
+      for (let index = 0; index < series.timestamps.length; index += 1) {
+        const timestamp = series.timestamps[index]!;
+        if (timestamp < queryStartMs || timestamp > queryEndMs) continue;
+        const value = series.values[index]!;
+        if (
+          minimum === null ||
+          value < minimum.value ||
+          (value === minimum.value && entity < minimum.entity)
+        ) {
+          minimum = { entity, value };
+        }
+      }
+    }
+  }
+  return minimum !== null && minimum.value <= BANK_CPU_IDLE_MAX ? minimum.entity : null;
+}
+
+function bankFinWaitEvidence(
+  entities: OpenRcaCase['entities'],
+  queryStartMs: number,
+  queryEndMs: number,
+): { readonly total: number; readonly component: string | null } {
+  const perEntity = new Map<string, number>();
+  for (const [entity, seriesList] of Object.entries(entities)) {
+    let subtotal = 0;
+    for (const series of seriesList) {
+      if (!series.label.includes('TCP-FIN-WAIT')) continue;
+      for (let index = 0; index < series.timestamps.length; index += 1) {
+        const timestamp = series.timestamps[index]!;
+        if (timestamp < queryStartMs || timestamp > queryEndMs) continue;
+        subtotal += series.values[index]!;
+      }
+    }
+    if (subtotal > 0) perEntity.set(entity, subtotal);
+  }
+  let total = 0;
+  let component: string | null = null;
+  let strongest = 0;
+  for (const [entity, subtotal] of perEntity) {
+    total += subtotal;
+    if (
+      component === null ||
+      subtotal > strongest ||
+      (subtotal === strongest && entity < component)
+    ) {
+      strongest = subtotal;
+      component = entity;
+    }
+  }
+  return { total, component };
+}
+
+/**
+ * Detect Bank semantic fault signatures in priority order.
+ *
+ * Four telemetry footprints are checked from most to least specific, each naming the
+ * entity whose series carries the footprint:
+ * 1. a sustained filesystem-capacity step (`DISK_SPACE` family evidence) -> disk space;
+ * 2. a CPU-idle collapse (`CPUidleutil <= 15`) -> high CPU usage;
+ * 3. coherent OS memory displacement (`MEM` family evidence > 4) -> high memory usage;
+ * 4. accumulated half-closed sockets (`TCP FIN-WAIT >= 100`) -> network packet loss.
+ *
+ * When no signature fires, the strongest residual family among disk read I/O, network,
+ * and JVM evidence is reported, falling back to the dominant residual class (disk read
+ * I/O) when no family evidence exists. The returned list is ordered by specificity so a
+ * multi-failure query can assign distinct reasons and components to its slots.
+ */
+export function detectOpenRcaBankReasons(
+  data: Pick<OpenRcaCase, 'entities' | 'queryStartMs' | 'queryEndMs'>,
+): [OpenRcaBankSignal, ...OpenRcaBankSignal[]] {
+  const best = bankFamilyBest(data);
+  const reasons: OpenRcaBankSignal[] = [];
+  const disk = best.get('DISK_SPACE');
+  if (disk !== undefined && disk.total > 0) {
+    reasons.push({ reason: 'high disk space usage', component: disk.entity });
+  }
+  const cpuEntity = bankCpuIdleEntity(data.entities, data.queryStartMs, data.queryEndMs);
+  if (cpuEntity !== null) reasons.push({ reason: 'high CPU usage', component: cpuEntity });
+  const memory = best.get('MEM');
+  if (memory !== undefined && memory.total > BANK_MEMORY_MIN_EVIDENCE) {
+    reasons.push({ reason: 'high memory usage', component: memory.entity });
+  }
+  const finWait = bankFinWaitEvidence(data.entities, data.queryStartMs, data.queryEndMs);
+  if (finWait.total >= BANK_FIN_WAIT_PACKET_LOSS_MIN) {
+    reasons.push({ reason: 'network packet loss', component: finWait.component });
+  }
+  const [first, ...rest] = reasons;
+  if (first !== undefined) return [first, ...rest];
+  const scores = new Map<string, number>();
+  for (const [family, entry] of best) scores.set(family, entry.total);
+  const residual = bestMappedFamily(scores, BANK_REASON_BY_FAMILY, (family) =>
+    BANK_RESIDUAL_FAMILIES.has(family),
+  );
+  return [
+    {
+      reason:
+        residual === null
+          ? OPENRCA_BANK_DEFAULT_REASON
+          : BANK_REASON_BY_FAMILY.get(residual.family)!,
+      component: null,
+    },
+  ];
+}
+
 /** One semantic fault signature detected in Telecom telemetry. */
 export interface OpenRcaTelecomSignal {
   /** Reason string from the published Telecom vocabulary. */
