@@ -268,7 +268,7 @@ class TriggerPathsTest(unittest.TestCase):
                 '.github/workflows/benchmark-rcaeval.yml',
                 'scripts/convert-parquet-to-json.py',
                 'benchmarks/src/**',
-                'packages/*/src/**',
+                'src/**',
             ],
         )
 

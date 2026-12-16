@@ -1,15 +1,28 @@
 name: Release
 
+# Publishing is an explicit act, not a side effect of every push. The
+# 13-package workspace used Changesets to decide this: with no pending
+# changeset, the action exited green and published nothing. A single package
+# has no changeset queue, so the equivalent gate is a version tag or an
+# explicit dispatch. A plain push to master therefore never attempts
+# `npm publish` — which keeps CI green while a package has no registry
+# credentials and makes a real release a deliberate, auditable event.
 on:
   push:
-    branches: [master]
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the single package to npm'
+        type: boolean
+        default: false
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' || inputs.publish
     permissions:
       contents: read
       id-token: write # OIDC for npm sigstore provenance
@@ -25,31 +38,11 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - run: pnpm install --frozen-lockfile
 
-      # The single package's version is the source of truth. Publish only when
-      # that exact version is not on the registry yet, so a re-run or a no-op
-      # push cannot fail on a duplicate while a real version bump cannot be
-      # silently skipped. The 13-package workspace and its Changesets linked
-      # group are gone — there is one tarball with 14 subpath exports.
-      - name: Check whether this version is published
-        id: check
-        run: |
-          PACKAGE="@agentix-e/micro-kinetic"
-          VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          if npm view "$PACKAGE@$VERSION" version >/dev/null 2>&1; then
-            echo "publish=false" >> $GITHUB_OUTPUT
-            echo "$PACKAGE@$VERSION is already published; skipping"
-          else
-            echo "publish=true" >> $GITHUB_OUTPUT
-          fi
-
       - name: Build and verify
-        if: steps.check.outputs.publish == 'true'
         run: |
           pnpm build
           pnpm verify
           pnpm check:publish:static
 
       - name: Publish to npm with provenance
-        if: steps.check.outputs.publish == 'true'
         run: npm publish --access public --provenance
