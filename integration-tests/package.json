@@ -8,13 +8,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@agentix-e/micro-kinetic-core": "workspace:^",
-    "@agentix-e/micro-kinetic-tree": "workspace:^",
-    "@agentix-e/micro-kinetic-cutting": "workspace:^",
-    "@agentix-e/micro-kinetic-noise": "workspace:^",
-    "@agentix-e/micro-kinetic-scaling": "workspace:^",
-    "@agentix-e/micro-kinetic-wave": "workspace:^",
-    "@agentix-e/micro-kinetic": "workspace:^",
+    "@agentix-e/micro-kinetic": "workspace:*",
     "numpy-ts": "^1.4.0"
   },
   "devDependencies": {

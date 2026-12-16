@@ -24,8 +24,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { ScoreTerm } from '../../packages/core/src/types/faults.js';
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { ScoreTerm } from '../../src/core/types/faults.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 import {
   accumulateFaultCensus,
   BASE_TERM_NAME,

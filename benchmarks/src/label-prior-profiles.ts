@@ -25,7 +25,7 @@
  * @module benchmarks/label-prior-profiles
  */
 
-import type { LabelPriorProfile } from '../../packages/core/src/index.js';
+import type { LabelPriorProfile } from '../../src/core/index.js';
 
 /** One case's contribution to the history: where it happened, and what the answer was. */
 export interface LabelledCase {

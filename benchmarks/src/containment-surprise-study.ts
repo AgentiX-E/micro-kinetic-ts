@@ -29,7 +29,7 @@
  * @module benchmarks/containment-surprise-study
  */
 
-import type { ContainmentDecision } from '../../packages/tree/src/index.js';
+import type { ContainmentDecision } from '../../src/tree/index.js';
 
 import { STANDING_CRITERION, gateBar, judgeArm, type GateCriterion } from './containment-gate.js';
 import { headOf, replayAgrees, replayCase } from './containment-replay.js';

@@ -37,7 +37,7 @@
  * @module benchmarks/containment-excursion-license-study
  */
 
-import type { ContainmentDecision } from '../../packages/tree/src/index.js';
+import type { ContainmentDecision } from '../../src/tree/index.js';
 
 import {
   gateBar,

@@ -16,7 +16,7 @@
  *    both conventions in one file: `localeCompare` on its case list and a hand-rolled `<` comparator on its edge
  *    list, with the reason for `<` written beside it.
  *
- * Both are now one convention, from one owner (`packages/kinetic/src/benchmarks/case-order.ts`), and this file
+ * Both are now one convention, from one owner (`src/kinetic/benchmarks/case-order.ts`), and this file
  * is what keeps it that way. **The census has no exception list**, because a per-site exception is where the
  * class survived the last time: `run-fse26.ts`'s traversal sorted, which made the two that did not look like a
  * convention rather than a defect.
@@ -45,13 +45,7 @@ const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
  * an order, it does not decide a published population. `benchmarks/__tests__/case-corpus-walk.test.ts` names
  * `localeCompare` in order to assert that the convention DIFFERS from it, which is the opposite of the defect.
  */
-const SOURCE_ROOTS = [
-  'benchmarks/src',
-  'scripts',
-  'packages/kinetic/src',
-  'packages/tree/src',
-  'packages/core/src',
-] as const;
+const SOURCE_ROOTS = ['benchmarks/src', 'scripts', 'src/kinetic', 'src/tree', 'src/core'] as const;
 
 /**
  * A source file's text with COMMENT text blanked, and its string literals kept.
@@ -162,7 +156,8 @@ function sourceFiles(): string[] {
   const found: string[] = [];
   for (const root of SOURCE_ROOTS) {
     for (const path of globSync(`${root}/**/*.ts`, { cwd: repoRoot })) {
-      if (path.includes('node_modules') || path.includes('/dist/')) continue;
+      if (path.includes('node_modules') || path.includes('/dist/') || path.includes('/__tests__/'))
+        continue;
       found.push(path);
     }
   }
@@ -254,9 +249,9 @@ describe('the corpus traversal population', () => {
     const files = new Set(traversalSites().map((site) => site.file));
     for (const file of [
       'benchmarks/src/run-rcaeval.ts',
-      'packages/kinetic/src/benchmarks/loaders/rcaeval-loader.ts',
-      'packages/kinetic/src/benchmarks/loaders/aiops2025-loader.ts',
-      'packages/kinetic/src/benchmarks/loaders/rca100-loader.ts',
+      'src/kinetic/benchmarks/loaders/rcaeval-loader.ts',
+      'src/kinetic/benchmarks/loaders/aiops2025-loader.ts',
+      'src/kinetic/benchmarks/loaders/rca100-loader.ts',
       'scripts/run-prism.ts',
       // Iteration 265: the ONE walk the two runners share. It is in the population because it IS the traversal;
       // the runners that call it left the population by DELEGATION, which is asserted below on the rule the
@@ -303,17 +298,11 @@ describe('the order convention', () => {
     // The layering fact, asserted rather than assumed: the RCAEval loader sorts a SUITE's case directories, so a
     // comparator living in `benchmarks/src` could only be read back from the loader through a dependency
     // inversion — the defect `DEFAULT_FAILED_EDGE_MODE` had in the wrong package with four declaring sites.
-    const owner = readFileSync(
-      resolve(repoRoot, 'packages/kinetic/src/benchmarks/case-order.ts'),
-      'utf8',
-    );
+    const owner = readFileSync(resolve(repoRoot, 'src/kinetic/benchmarks/case-order.ts'), 'utf8');
     expect(owner).toContain('export function compareCasePaths');
     expect(owner).toContain('export function inCaseOrder');
     // And it is reachable through the package's own barrel, which is how a consumer is meant to get it.
-    const barrel = readFileSync(
-      resolve(repoRoot, 'packages/kinetic/src/benchmarks/index.ts'),
-      'utf8',
-    );
+    const barrel = readFileSync(resolve(repoRoot, 'src/kinetic/benchmarks/index.ts'), 'utf8');
     expect(barrel).toContain("export { compareCasePaths, inCaseOrder } from './case-order.js';");
     // No second definition anywhere in the roots: one owner, or the census would be holding two copies to each
     // other and to nothing else.
@@ -322,7 +311,7 @@ describe('the order convention', () => {
         withoutCommentsOrStrings(readFileSync(resolve(repoRoot, file), 'utf8')),
       ),
     );
-    expect(definitions).toEqual(['packages/kinetic/src/benchmarks/case-order.ts']);
+    expect(definitions).toEqual(['src/kinetic/benchmarks/case-order.ts']);
   });
 
   it('is DELEGATED to by both runners that cap their corpus', () => {

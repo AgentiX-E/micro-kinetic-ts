@@ -24,8 +24,8 @@ import type { SemanticEnhancerConfig } from './rcaeval-semantic.js';
  * provider; the topology builder therefore never has to handle "none".
  */
 export async function createSemanticConfig(): Promise<SemanticEnhancerConfig> {
-  const { TfIdfEmbeddingProvider } = await import('@agentix-e/micro-kinetic-ai');
-  const { createApiEmbeddingFromEnv } = await import('@agentix-e/micro-kinetic-ai');
+  const { TfIdfEmbeddingProvider } = await import('../../src/ai/index.js');
+  const { createApiEmbeddingFromEnv } = await import('../../src/ai/index.js');
 
   // Prefer real API embedding; fall back to TF-IDF for local-only runs.
   // ZHIPU_EMBEDDING_ENDPOINT: override the default Zhipu API endpoint.

@@ -31,8 +31,8 @@
  * @module benchmarks/dual-family-membership
  */
 
-import type { ScoreTerm } from '../../packages/core/src/types/faults.js';
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { ScoreTerm } from '../../src/core/types/faults.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 /** The term's name in the breakdown, as the formula spells it. */
 const TERM = 'dualFamily';

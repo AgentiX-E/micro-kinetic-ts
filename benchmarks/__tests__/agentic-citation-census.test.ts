@@ -4,7 +4,7 @@ import type {
   CandidateFingerprint,
   ChannelFingerprint,
   EliminationClaim,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 import {
   ORDINARY_RATE,
   citationCensusOf,

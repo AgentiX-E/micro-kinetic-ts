@@ -42,7 +42,7 @@
  * @module benchmarks/near-miss-census
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 
 import { type DepthRow } from './ranking-depth.js';
 

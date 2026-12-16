@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import type { TimeSeries } from '@agentix-e/micro-kinetic-core';
+import type { TimeSeries } from '../../src/core/index.js';
 
 import { deriveAnchorCensus } from '../src/anchor-census.js';
 import type { LatencyRouteEntry } from '../src/directional-evidence.js';
@@ -519,11 +519,11 @@ describe('the mirrored declarations — three copies of one shape, and one pair'
     // The PRODUCER. Core declares the shape the other two copy, so it is the authority and is read here rather
     // than trusted: a fence between two MIRRORS holds them to each other and to nothing else, and two mirrors
     // agreeing on a field the producer does not have is a shape nothing produces.
-    core: resolve(REPO, 'packages/core/src/types/faults.ts'),
+    core: resolve(REPO, './src/core/types/faults.ts'),
     // Where the VALUES are produced: the assembly that decides each term's cause and attaches the name it
     // carries. Read here because the census STATES the attachment as a precondition rather than defaulting it.
-    pruner: resolve(REPO, 'packages/tree/src/pruning/pruner.ts'),
-    runner: resolve(REPO, 'packages/kinetic/src/benchmarks/runners/benchmark-runner.ts'),
+    pruner: resolve(REPO, './src/tree/pruning/pruner.ts'),
+    runner: resolve(REPO, './src/kinetic/benchmarks/runners/benchmark-runner.ts'),
     census: resolve(REPO, 'benchmarks/src/loss-census.ts'),
   };
 

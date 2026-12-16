@@ -36,12 +36,12 @@
 import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
-import { compareCasePaths } from '../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../src/kinetic/benchmarks/case-order.js';
 
 import {
   classifyExceptionKind,
   RCAEvalLoader,
-} from '../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+} from '../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 
 interface CliOptions {
   dataDir: string;
@@ -68,7 +68,7 @@ function parseArgs(): CliOptions {
 }
 
 /**
- * Mirror of `packages/tree/src/causal/topology-fault-graph.ts`'s baseline path,
+ * Mirror of `src/tree/causal/topology-fault-graph.ts`'s baseline path,
  * reproduced here (as in dump-loss-metrics.ts) so the dump reports the SAME
  * base/rise/drop/deviation the engine actually scores.
  */

@@ -37,7 +37,7 @@ import {
   type EvidenceVariant,
   type NominationOptions,
   type PublishedCandidate,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
 import type { HeadroomCase } from './agentic-headroom.js';
 import {

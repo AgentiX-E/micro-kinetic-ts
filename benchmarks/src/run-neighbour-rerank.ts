@@ -29,8 +29,8 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { acceptedTruthServiceIds } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import { acceptedTruthServiceIds } from '../../src/kinetic/benchmarks/loaders/types.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 import { parseCloudOpsArgs } from './cloudopsbench-cli.js';
 import { formatCellTable, scoreByCell, type CellScore } from './cloudopsbench-score.js';

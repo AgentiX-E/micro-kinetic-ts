@@ -33,9 +33,9 @@
  * @module benchmarks/src/miss-term-census
  */
 
-import type { ScoreTerm } from '../../packages/core/src/types/faults.js';
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { ScoreTerm } from '../../src/core/types/faults.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 import type { CellTruth } from './cloudopsbench-suite.js';
 import { decompose, tableOf } from './miss-anatomy.js';

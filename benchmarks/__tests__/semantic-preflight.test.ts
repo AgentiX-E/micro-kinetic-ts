@@ -4,8 +4,8 @@
  * @module benchmarks/__tests__/semantic-preflight.test
  */
 
-import type { IEmbeddingProvider } from '@agentix-e/micro-kinetic-ai';
 import { describe, expect, it } from 'vitest';
+import type { IEmbeddingProvider } from '../../src/ai/index.js';
 
 import {
   formatTopologyLine,

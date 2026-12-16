@@ -46,12 +46,12 @@
  * @module benchmarks/order-reconstruction
  */
 
-import type { ServiceId } from '../../packages/core/src/index.js';
+import type { ServiceId } from '../../src/core/index.js';
 import {
   orderWithEmissionJurisdiction,
   pinHeadFirst,
   type EmissionJurisdictionRow,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type { TermDumpTriple } from './terms-dump.js';
 

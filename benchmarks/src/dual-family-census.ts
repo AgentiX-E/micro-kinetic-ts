@@ -30,8 +30,8 @@
  * @module benchmarks/dual-family-census
  */
 
-import type { RootCauseResult } from '../../packages/core/src/types/faults.js';
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { RootCauseResult } from '../../src/core/types/faults.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 /** The running totals for one cell. */
 export interface DualFamilyCensus {

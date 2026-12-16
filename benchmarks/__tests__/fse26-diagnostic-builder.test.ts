@@ -10,17 +10,17 @@
  * @module benchmarks/__tests__/fse26-diagnostic-builder
  */
 
-import type { FaultPropagationGraph, ServiceCallGraph } from '../../packages/core/src/index.js';
+import type { FaultPropagationGraph, ServiceCallGraph } from '../../src/core/index.js';
 import {
   buildFSE26Diagnostic,
   SERVICE_FIELD_DECIMALS,
   SyntheticBenchmarkGenerator,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+} from '../../src/kinetic/benchmarks/index.js';
 import {
   toFSE26EdgeLatency,
   toFSE26FailedEdges,
-} from '../../packages/kinetic/src/benchmarks/loaders/fse26-loader.js';
-import type { BenchmarkCase } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+} from '../../src/kinetic/benchmarks/loaders/fse26-loader.js';
+import type { BenchmarkCase } from '../../src/kinetic/benchmarks/loaders/types.js';
 import { parseDiagnosticDump } from '../src/fse26-diagnose-analyze.js';
 
 const generator = new SyntheticBenchmarkGenerator();

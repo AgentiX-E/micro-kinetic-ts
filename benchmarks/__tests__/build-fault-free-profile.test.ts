@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
-import type { MetricMap, TimeSeries } from '../../packages/core/src/index.js';
+import type { MetricMap, TimeSeries } from '../../src/core/index.js';
 
 import { discoverCaseDirs } from '../src/case-discovery.js';
 import {

@@ -27,8 +27,8 @@ import { describe, expect, it } from 'vitest';
 import {
   minimumStratumSizeForHeldOutCoverage,
   requiredCasesForHeldOutCoverage,
-} from '../../packages/optimize/src/split.js';
-import { ANOMALY_NORMALIZE_NODE_THRESHOLD } from '../../packages/tree/src/index.js';
+} from '../../src/optimize/split.js';
+import { ANOMALY_NORMALIZE_NODE_THRESHOLD } from '../../src/tree/index.js';
 import {
   CORPUS_SAMPLING_OBJECTIVE,
   OPTIMIZE_MAX_CASES,
@@ -195,7 +195,7 @@ describe('the stratum key survives a fault name that contains a colon', () => {
 describe('the module reaches the package without its barrel', () => {
   it('imports the specific module, never the package index', () => {
     // THE DEFECT THIS PINKS, which passed locally and failed in CI: importing
-    // `packages/optimize/src/index.js` re-exports `persistence.js`, which imports
+    // `src/optimize/index.js` re-exports `persistence.js`, which imports
     // `@agentix-e/micro-kinetic-storage-fs` — a workspace package the benchmarks test environment does not
     // resolve, because the benchmarks job never builds it. The failure was at COLLECT time ("Failed to
     // resolve entry for package"), so every test in the file died rather than one assertion.
@@ -209,12 +209,12 @@ describe('the module reaches the package without its barrel', () => {
       resolve(dirname(fileURLToPath(import.meta.url)), '../src/optimize-population.ts'),
       'utf8',
     );
-    expect(source).toMatch(/packages\/optimize\/src\/split\.js/);
-    expect(source).not.toMatch(/packages\/optimize\/src\/index\.js/);
+    expect(source).toMatch(/src\/optimize\/split\.js/);
+    expect(source).not.toMatch(/src\/optimize\/index\.js/);
     // And the module it reaches is standalone, so the chain ends there: `split.ts` imports nothing, which is
     // what makes this import safe in an environment that resolves nothing transitively.
     const split = readFileSync(
-      resolve(dirname(fileURLToPath(import.meta.url)), '../../packages/optimize/src/split.ts'),
+      resolve(dirname(fileURLToPath(import.meta.url)), '../../src/optimize/split.ts'),
       'utf8',
     );
     expect(

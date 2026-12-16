@@ -17,7 +17,7 @@
  * @module benchmarks/containment-replay
  */
 
-import type { ServiceId } from '../../packages/core/src/index.js';
+import type { ServiceId } from '../../src/core/index.js';
 import {
   DEFAULT_FAILURE_CONTAINMENT_SCOPE,
   applyFailureContainment,
@@ -25,7 +25,7 @@ import {
   type ContainmentPrior,
   type ContainmentVerdict,
   type FailureContainmentScope,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type { ContainmentCaseRow } from './containment-rows.js';
 import { gradeByTerm, type TermTransfer } from './containment-term.js';

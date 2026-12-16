@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { LogSignalMode } from '../../packages/tree/src/index.js';
+import type { LogSignalMode } from '../../src/tree/index.js';
 import {
   DEFAULT_DUAL_FAMILY_GATE_MODE,
   DEFAULT_FAILED_EDGE_GATE_MODE,
@@ -29,7 +29,7 @@ import {
   LOG_NORMALISATIONS,
   ONSET_SHAPES,
   TRANSIENT_GUARD_TESTS,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   DEFAULT_CONTAINMENT_DEPTH,

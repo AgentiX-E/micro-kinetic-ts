@@ -55,14 +55,14 @@ import {
   DEFAULT_STABILITY_WEIGHT,
   DEFAULT_TEMPORAL_WEIGHT,
   isPrismPooling,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   DEFAULT_CONTAINMENT_ORDER,
+  DEFAULT_FAILED_EDGE_WEIGHT,
   DEFAULT_FAILURE_ATTRIBUTION,
   DEFAULT_FAILURE_CONTAINMENT,
-} from '@agentix-e/micro-kinetic-tree';
-import { DEFAULT_FAILED_EDGE_WEIGHT } from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 import { REPORTED_CONFIG_FIELDS } from '../src/fse26-report.js';
 import { parseRCAEvalArgs } from '../src/rcaeval-cli.js';
 import {
@@ -215,7 +215,7 @@ describe('RCAEval runner configuration ownership', () => {
     // about whichever file came first in the concatenation, which is a page order, not an owner.
     const groups = [
       ...source.matchAll(
-        /import\s*\{([^}]*)\}\s*from\s*'\.\.\/\.\.\/packages\/tree\/src\/pruning\/pruner\.js'/g,
+        /import\s*\{([^}]*)\}\s*from\s*'\.\.\/\.\.\/src\/tree\/pruning\/pruner\.js'/g,
       ),
     ];
     expect(groups.length).toBeGreaterThanOrEqual(2);

@@ -37,21 +37,17 @@
 import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
-import type {
-  FaultPropagationGraph,
-  RootCauseResult,
-  ServiceId,
-} from '../../packages/core/src/index.js';
+import type { FaultPropagationGraph, RootCauseResult, ServiceId } from '../../src/core/index.js';
 
-import { TopologyUnion } from '../../packages/ai/src/agent/index.js';
-import type { BenchmarkCase, FSE26RawCase } from '../../packages/kinetic/src/benchmarks/index.js';
+import { TopologyUnion } from '../../src/ai/agent/index.js';
+import type { BenchmarkCase, FSE26RawCase } from '../../src/kinetic/benchmarks/index.js';
 import {
   buildFSE26Diagnostic,
   computeAvgAtKMultiLabel,
   dropFSE26MetricNames,
   FSE26Loader,
   toFaultGraphOptions,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+} from '../../src/kinetic/benchmarks/index.js';
 import {
   computeSelfTimeDetail,
   DEFAULT_FAULT_FREE_SIGMA,
@@ -59,8 +55,8 @@ import {
   EMPTY_SELF_TIME_CENSUS,
   mergeSelfTimeCensus,
   type SelfTimeCensus,
-} from '../../packages/tree/src/index.js';
-import { TreePruner } from '../../packages/tree/src/pruning/pruner.js';
+} from '../../src/tree/index.js';
+import { TreePruner } from '../../src/tree/pruning/pruner.js';
 
 import { FingerprintDump } from './agentic-fingerprint-file.js';
 import { buildCandidateFingerprints } from './agentic-fingerprint.js';
@@ -371,7 +367,7 @@ async function main(): Promise<void> {
         // spell the options out inline and had silently dropped `traceActivity`
         // and `failedTraceEdges`, so both signals were dead on the benchmark
         // with the largest case count — reporting "no change", which reads as a
-        // result. See packages/kinetic/src/benchmarks/runners/fault-graph-options.ts.
+        // result. See src/kinetic/benchmarks/runners/fault-graph-options.ts.
         faultGraph = pruner.buildFaultGraph(
           benchCase.callGraph,
           benchCase.metrics,

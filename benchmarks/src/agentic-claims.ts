@@ -19,8 +19,8 @@
  *   was simply cautious.
  */
 
-import type { EliminationClaim } from '../../packages/ai/src/agent/index.js';
-import { ELIMINATOR_PROTOCOL } from '../../packages/ai/src/agent/index.js';
+import type { EliminationClaim } from '../../src/ai/agent/index.js';
+import { ELIMINATOR_PROTOCOL } from '../../src/ai/agent/index.js';
 
 /**
  * Provenance of a structured synthesis-repair on this answer.

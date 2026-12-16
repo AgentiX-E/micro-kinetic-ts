@@ -42,9 +42,9 @@
  * @module benchmarks/cell-band
  */
 
-import type { MetricMap } from '@agentix-e/micro-kinetic-core';
-import type { FaultFreeProfile, FaultFreeProfileOptions } from '../../packages/tree/src/index.js';
-import { buildFaultFreeProfile } from '../../packages/tree/src/index.js';
+import type { MetricMap } from '../../src/core/index.js';
+import type { FaultFreeProfile, FaultFreeProfileOptions } from '../../src/tree/index.js';
+import { buildFaultFreeProfile } from '../../src/tree/index.js';
 
 /** Where a run's band comes from. */
 export const BAND_MODES = ['off', 'corpus'] as const;

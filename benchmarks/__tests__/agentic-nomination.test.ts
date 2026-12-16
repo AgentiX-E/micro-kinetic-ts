@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  CandidateFingerprint,
-  PublishedCandidate,
-} from '../../packages/ai/src/agent/index.js';
-import { DEFAULT_NOMINATION_OPTIONS } from '../../packages/ai/src/agent/index.js';
+import type { CandidateFingerprint, PublishedCandidate } from '../../src/ai/agent/index.js';
+import { DEFAULT_NOMINATION_OPTIONS } from '../../src/ai/agent/index.js';
 import { DEFAULT_FINGERPRINT_OPTIONS } from '../src/agentic-fingerprint.js';
 import type { HeadroomCase } from '../src/agentic-headroom.js';
 import {

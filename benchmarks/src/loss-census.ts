@@ -28,10 +28,10 @@
  * @module benchmarks/loss-census
  */
 
-import type { ServiceCallGraph, TimeSeries } from '@agentix-e/micro-kinetic-core';
+import type { ServiceCallGraph, TimeSeries } from '../../src/core/index.js';
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
-import { rollupSuiteAccuracy } from '../../packages/kinetic/src/benchmarks/runners/suite-accuracy.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
+import { rollupSuiteAccuracy } from '../../src/kinetic/benchmarks/runners/suite-accuracy.js';
 
 import type { AnchorCensus } from './anchor-census.js';
 import type { LatencyRouteEntry } from './directional-evidence.js';

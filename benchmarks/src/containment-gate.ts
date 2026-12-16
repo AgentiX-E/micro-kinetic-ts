@@ -39,7 +39,7 @@ import {
   DEFAULT_FAILURE_CONTAINMENT_SCOPE,
   type ContainmentDecision,
   type ContainmentPrior,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import { headOf, replayAgrees, replayCase } from './containment-replay.js';
 import { edgeCounts, residuals, type ResidualScore } from './containment-residual.js';

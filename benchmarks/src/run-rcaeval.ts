@@ -35,11 +35,11 @@ import {
   DEFAULT_CLASSIFICATION_RULES,
   DI_TOKENS,
   RegexFaultClassifier,
-} from '../../packages/core/src/index.js';
+} from '../../src/core/index.js';
 import type {
   FusionCasePrediction,
   RoutingProbeRecord,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+} from '../../src/kinetic/benchmarks/index.js';
 import {
   analyzeRoutingProbe,
   BenchmarkRunner,
@@ -49,16 +49,13 @@ import {
   extractExceptionNames,
   mergeRunResults,
   RCAEvalLoader,
-} from '../../packages/kinetic/src/benchmarks/index.js';
-import type {
-  BenchmarkCase,
-  BenchmarkSuite,
-} from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import { acceptedTruthServiceIds } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+} from '../../src/kinetic/benchmarks/index.js';
+import type { BenchmarkCase, BenchmarkSuite } from '../../src/kinetic/benchmarks/loaders/types.js';
+import { acceptedTruthServiceIds } from '../../src/kinetic/benchmarks/loaders/types.js';
 import type {
   CasePrediction,
   RunResult,
-} from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+} from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 import {
   buildSystemHistories,
   priorExcludingTruth,
@@ -71,7 +68,7 @@ import {
 // The corpus assembly — the augmentation, the two direction-carrying inputs and the span activity — now
 // lives in one owner, because this path and the study's had assembled it differently (this one pruned the
 // graph from traces and the study never did).
-import type { InjectionAnchorProvenance } from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+import type { InjectionAnchorProvenance } from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 import {
   assembleRCAEvalCase,
   formatCorpusLine,
@@ -82,19 +79,16 @@ import {
 // The corpus traversal's ORDER, from its one owner: `readdirSync` order is unspecified, and this runner caps
 // the corpus with `metas.slice(0, maxCases)`, so an unsorted walk made a capped run's population a property of
 // the filesystem. See the module's docblock.
-import { inCaseOrder } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { inCaseOrder } from '../../src/kinetic/benchmarks/case-order.js';
 import { discoverCaseMetas } from './case-corpus-walk.js';
 
-import { NumpyTsMatrixOps } from '../../packages/tree/src/math/numpy-provider.js';
-import {
-  DEFAULT_FAILED_EDGE_GATE_SHARE,
-  TreePruner,
-} from '../../packages/tree/src/pruning/pruner.js';
+import { NumpyTsMatrixOps } from '../../src/tree/math/numpy-provider.js';
+import { DEFAULT_FAILED_EDGE_GATE_SHARE, TreePruner } from '../../src/tree/pruning/pruner.js';
 import { deriveAnchorCensus } from './anchor-census.js';
 // The mode union, from the package that OWNS it — the same guard the CLI accepts its flag with and the same
 // function the log census asks about admission, so one value means one thing along the whole chain.
-import type { LogSignalMode } from '../../packages/tree/src/index.js';
-import { TreeRCAEngine } from '../../packages/tree/src/rca/tree-rca.js';
+import type { LogSignalMode } from '../../src/tree/index.js';
+import { TreeRCAEngine } from '../../src/tree/rca/tree-rca.js';
 // The latency-route census, from the module that owns the three views — and the SAME renderer the battery
 // prints with, so the two artifacts' corpus lines are comparable across runs rather than merely similar. One
 // renderer over two artifacts is what makes a candidate measured on one of them readable on the other.

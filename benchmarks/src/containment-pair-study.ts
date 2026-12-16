@@ -31,7 +31,7 @@ import {
   CONTAINMENT_DECISIONS,
   isContainmentDecision,
   type ContainmentDecision,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /** One adjacent pair as the census wrote it. */
 export interface PairCensusRow {

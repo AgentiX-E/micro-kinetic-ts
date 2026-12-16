@@ -115,7 +115,7 @@ describe('the constants the pre-registration fixes', () => {
     // would leave every `p` in the table described by a correction that no longer bounds the family — so the list
     // is checked against the only file that produces the names.
     const source = readFileSync(
-      fileURLToPath(new URL('../../packages/tree/src/pruning/pruner.ts', import.meta.url)),
+      fileURLToPath(new URL('../../src/tree/pruning/pruner.ts', import.meta.url)),
       'utf8',
     );
     // `\s*` after the paren, because `victim` is written across four lines and the scan that produced this list

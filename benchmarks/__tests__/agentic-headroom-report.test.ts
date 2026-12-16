@@ -6,7 +6,7 @@ import {
   SKIP_REASONS,
   type ClaimRejection,
   type SkipReason,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
 import {
   formatArmTable,

@@ -16,7 +16,7 @@ import {
   type ClaimRejection,
   type EliminationClaim,
   verifyClaim,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
 import {
   type ReplayRow,

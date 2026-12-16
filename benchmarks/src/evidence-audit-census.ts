@@ -18,8 +18,8 @@
  * never folded into a zero, for the same reason `auditEvidence` answers `undefined` rather than an empty audit: a
  * run that took no diagnostic pass would otherwise render three perfect rates.
  */
-import type { MetricDiagnostic, ScoreTerm } from '@agentix-e/micro-kinetic-core';
-import { auditEvidence, type EvidenceFailureFamily } from '@agentix-e/micro-kinetic-tree';
+import type { MetricDiagnostic, ScoreTerm } from '../../src/core/index.js';
+import { auditEvidence, type EvidenceFailureFamily } from '../../src/tree/index.js';
 
 /** The part of a diagnosed case the census reads. `DiagnosedCaseRecord` satisfies it structurally. */
 export interface AuditableCase {

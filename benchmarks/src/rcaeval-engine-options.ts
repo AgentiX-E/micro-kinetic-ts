@@ -56,7 +56,7 @@ import type {
   TopoEdgeRise,
   TopoPrecedence,
   TransientGuardTest,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 import {
   DEFAULT_CONTAINMENT_ORDER,
   DEFAULT_FAILURE_ATTRIBUTION,
@@ -64,7 +64,7 @@ import {
   formatTopoEdgeRise,
   type ContainmentScale,
   type SourceScreen,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type { CliOptions } from './rcaeval-cli.js';
 

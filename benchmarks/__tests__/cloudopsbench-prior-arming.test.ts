@@ -26,7 +26,7 @@ import {
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import { pricesLabelPrior, resolveEngineOptions } from '../src/cloudopsbench-engine-options.js';
 

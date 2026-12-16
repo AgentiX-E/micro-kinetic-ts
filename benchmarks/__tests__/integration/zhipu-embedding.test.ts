@@ -12,12 +12,12 @@
  * @module benchmarks/__tests__/integration/zhipu-embedding.test
  */
 
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   ApiEmbeddingProvider,
   cosineSimilarity,
   createApiEmbeddingFromEnv,
-} from '@agentix-e/micro-kinetic-ai';
-import { beforeAll, describe, expect, it } from 'vitest';
+} from '../../../src/ai/index.js';
 
 // ── Skip Check ───────────────────────────────────────────
 

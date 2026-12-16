@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { ELIMINATOR_PROTOCOL, buildEliminatorPrompt } from '../../packages/ai/src/agent/index.js';
+import { ELIMINATOR_PROTOCOL, buildEliminatorPrompt } from '../../src/ai/agent/index.js';
 import { formatClaimRecord, parseClaimRecords } from '../src/agentic-claims.js';
 import { parseEliminatorArgs, runStudy } from '../src/agentic-eliminator-study.js';
 import { formatFingerprintRecord } from '../src/agentic-fingerprint-file.js';

@@ -37,7 +37,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { CallEdge, ServiceCallGraph } from '@agentix-e/micro-kinetic-core';
+import type { CallEdge, ServiceCallGraph } from '../../src/core/index.js';
 import {
   classifyWinnerRelation,
   formatWinnerDirection,

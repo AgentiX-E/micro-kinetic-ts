@@ -20,8 +20,8 @@
 
 import { readFileSync } from 'node:fs';
 
-import { ApiEmbeddingProvider } from '@agentix-e/micro-kinetic-ai';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ApiEmbeddingProvider } from '../../src/ai/index.js';
 
 import { createSemanticConfig } from '../src/semantic-config.js';
 

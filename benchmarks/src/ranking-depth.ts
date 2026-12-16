@@ -36,7 +36,7 @@
 
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
-import type { RootCauseResult } from '../../packages/core/src/index.js';
+import type { RootCauseResult } from '../../src/core/index.js';
 
 /**
  * The rungs the ladder reports.

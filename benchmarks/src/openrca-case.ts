@@ -8,17 +8,9 @@
  * @module benchmarks/openrca-case
  */
 
-import type {
-  CallEdge,
-  MetricMap,
-  ServiceCallGraph,
-  TimeSeries,
-} from '@agentix-e/micro-kinetic-core';
+import type { CallEdge, MetricMap, ServiceCallGraph, TimeSeries } from '../../src/core/index.js';
 
-import type {
-  BenchmarkCase,
-  BenchmarkLogEntry,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+import type { BenchmarkCase, BenchmarkLogEntry } from '../../src/kinetic/benchmarks/index.js';
 
 import type { OpenRcaCase, OpenRcaLogEntry } from './openrca-model.js';
 

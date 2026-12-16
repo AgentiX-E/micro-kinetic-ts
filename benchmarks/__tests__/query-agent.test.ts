@@ -56,7 +56,7 @@ import {
   TRACE_CHARS,
 } from '../src/query-agent.js';
 
-import type { BenchmarkCase } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+import type { BenchmarkCase } from '../../src/kinetic/benchmarks/loaders/types.js';
 import type {
   ContrastEvidence,
   EntryPriorEvidence,

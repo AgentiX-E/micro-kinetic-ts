@@ -20,7 +20,7 @@ import {
   admitsFailedEdgeTerm,
   FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR,
   FAILED_EDGE_RANK_ONE_LAT_RISE_PLATEAU,
-} from '@agentix-e/micro-kinetic-tree';
+} from '../../src/tree/index.js';
 import type { DiagnosedCase } from './fse26-diagnose-analyze.js';
 import { foldOf } from './fse26-discriminator.js';
 import type { AgreementReport } from './fse26-engine-agreement.js';
@@ -193,7 +193,7 @@ export function formatProxyAudit(audit: ProxyAudit, agreement: AgreementReport):
  *    `latEdges`, exception COUNTS) — no kind.
  * 2. **The dump's edge line** renders pairs, `caller>callee`, with no per-edge failure count and therefore no kind.
  * 3. **The engine's edge record** — the input of `computeFailedEdgeScores` in
- *    `packages/tree/src/pruning/ranking-signals.ts` — carries `caller`, `callee`, `failed` and `baseline`. Counts.
+ *    `src/tree/pruning/ranking-signals.ts` — carries `caller`, `callee`, `failed` and `baseline`. Counts.
  *
  * So the kind is not discarded at dump time; **it never enters the data model.** Retaining it is a capture change at the
  * source that builds edges from traces, and until that happens **no gate keyed on the fault class can be deployed**, and
@@ -750,7 +750,7 @@ export interface PortAgreement {
  * Hold the ENGINE's ported predicate to the BENCHMARK's proxy, over the artifact.
  *
  * Section 22 licensed an arm that was measured *in the benchmark*; iteration 123 moved the predicate
- * into `packages/tree/src/pruning/pruner.ts`. Those are two implementations of one rule, and the
+ * into `src/tree/pruning/pruner.ts`. Those are two implementations of one rule, and the
  * entire claim that the engine now does what the measurement describes rests on their agreeing — so
  * it is checked rather than asserted. The two read the same two observables **through different
  * code**: `admitsToGate` (this module) and `admitsFailedEdgeTerm` (the engine), each with its own

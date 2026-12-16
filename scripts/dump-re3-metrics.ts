@@ -24,8 +24,8 @@ import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { compareCasePaths } from '../packages/kinetic/src/benchmarks/case-order.js';
-import { RCAEvalLoader } from '../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+import { compareCasePaths } from '../src/kinetic/benchmarks/case-order.js';
+import { RCAEvalLoader } from '../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 
 interface CliOptions {
   dataDir: string;
@@ -56,7 +56,7 @@ function parseArgs(): CliOptions {
  * (change-point detection -> robust baseline -> rise/drop/deviation), reproduced
  * here so the dump reveals WHY a metric got its reported base/rise/drop without
  * exporting the private helpers. Kept in lockstep with
- * `packages/tree/src/causal/topology-fault-graph.ts`.
+ * `src/tree/causal/topology-fault-graph.ts`.
  */
 function medianOfRange(values: Float64Array, start: number, end: number): number {
   const slice = Array.from(values.slice(start, end)).sort((a, b) => a - b);
@@ -270,7 +270,7 @@ function main(): void {
     }
   }
   // Code units, not collation: a dump is diffed between runs and filesystems, so its order must be a
-  // property of the data. See `packages/kinetic/src/benchmarks/case-order.ts`.
+  // property of the data. See `src/kinetic/benchmarks/case-order.ts`.
   cases.sort((a, b) => compareCasePaths(a.name, b.name));
 
   console.log(`Dumping ${cases.length} cases (system=${opts.system}, suite=${opts.suite})`);

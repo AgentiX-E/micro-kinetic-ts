@@ -26,7 +26,7 @@
  * @module benchmarks/__tests__/trace-channel-census
  */
 
-import type { BenchmarkCase, FSE26RawCase } from '../../packages/kinetic/src/benchmarks/index.js';
+import type { BenchmarkCase, FSE26RawCase } from '../../src/kinetic/benchmarks/index.js';
 import {
   TRACE_ARM_NAMES,
   TRACE_CHANNELS,

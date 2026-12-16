@@ -1,5 +1,5 @@
-import type { MetricDiagnostic } from '@agentix-e/micro-kinetic-core';
 import { describe, expect, it } from 'vitest';
+import type { MetricDiagnostic } from '../../src/core/index.js';
 import {
   accumulateEvidenceAuditCensus,
   createEvidenceAuditCensus,

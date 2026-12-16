@@ -43,19 +43,16 @@
  * @module benchmarks/agentic-fingerprint
  */
 
-import type { MetricMap, RootCauseResult } from '../../packages/core/src/index.js';
+import type { MetricMap, RootCauseResult } from '../../src/core/index.js';
 
-import type {
-  CandidateFingerprint,
-  ChannelFingerprint,
-} from '../../packages/ai/src/agent/index.js';
-import { channelsByEvidence } from '../../packages/ai/src/agent/index.js';
+import type { CandidateFingerprint, ChannelFingerprint } from '../../src/ai/agent/index.js';
+import { channelsByEvidence } from '../../src/ai/agent/index.js';
 import {
   DEFAULT_FAULT_FREE_SIGMA,
   injectionSplitIndex,
   medianOfRange,
   type FaultFreeProfile,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /**
  * How much of a ranking one fingerprint may carry.

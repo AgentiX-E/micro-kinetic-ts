@@ -34,7 +34,7 @@
  * @module benchmarks/fault-family
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 
 /**
  * Below this, the truth's own level rose by less than roughly a third: inside the day-to-day variation a

@@ -9,7 +9,7 @@
  * @module benchmarks/topology-alias-census
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import { resolveDatasetAliases, topologyNodeIndex } from './topology-aliases.js';
 
 /** One case's service set, as the corpus spells it. */

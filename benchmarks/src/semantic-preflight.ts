@@ -23,7 +23,7 @@
  * @module benchmarks/semantic-preflight
  */
 
-import type { IEmbeddingProvider } from '@agentix-e/micro-kinetic-ai';
+import type { IEmbeddingProvider } from '../../src/ai/index.js';
 
 import type { SemanticEnhancerConfig } from './rcaeval-semantic.js';
 
@@ -170,7 +170,7 @@ export async function preflightSemanticConfig(
 /** Import the local provider lazily, so a run that never degrades never loads it. */
 async function loadLocalProviderFactory(): Promise<() => Promise<IEmbeddingProvider>> {
   return async () => {
-    const { TfIdfEmbeddingProvider } = await import('@agentix-e/micro-kinetic-ai');
+    const { TfIdfEmbeddingProvider } = await import('../../src/ai/index.js');
     return new TfIdfEmbeddingProvider();
   };
 }

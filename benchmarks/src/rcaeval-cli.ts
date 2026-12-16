@@ -44,6 +44,11 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import type { TopoDiscountScope } from '../../src/tree/causal/topology-fault-graph.js';
+import {
+  DEFAULT_TOPO_DISCOUNT_SCOPE,
+  isTopoDiscountScope,
+} from '../../src/tree/causal/topology-fault-graph.js';
 import {
   CONTAINMENT_SCALES,
   DEFAULT_CONTAINMENT_SCALE,
@@ -53,18 +58,13 @@ import {
   SOURCE_SCREENS,
   type ContainmentScale,
   type SourceScreen,
-} from '@agentix-e/micro-kinetic-tree';
-import type { TopoDiscountScope } from '../../packages/tree/src/causal/topology-fault-graph.js';
-import {
-  DEFAULT_TOPO_DISCOUNT_SCOPE,
-  isTopoDiscountScope,
-} from '../../packages/tree/src/causal/topology-fault-graph.js';
+} from '../../src/tree/index.js';
 import {
   FAULT_FREE_SELECTIONS,
   isFaultFreeSelection,
   type FaultFreeSelection,
-} from '../../packages/tree/src/pruning/fault-free-profile.js';
-import type { OnsetShape } from '../../packages/tree/src/pruning/pruner.js';
+} from '../../src/tree/pruning/fault-free-profile.js';
+import type { OnsetShape } from '../../src/tree/pruning/pruner.js';
 import {
   DEFAULT_COLLISION_WEIGHT,
   DEFAULT_DUAL_FAMILY_GATE,
@@ -112,10 +112,10 @@ import {
   type FailedEdgeGateMode,
   type FailedEdgeMutualRule,
   type FailedEdgeOverrideRule,
-} from '../../packages/tree/src/pruning/pruner.js';
+} from '../../src/tree/pruning/pruner.js';
 import { BAND_MODES, isBandMode, type BandMode } from './cell-band.js';
 
-import { SERVICE_FIELD_DECIMALS } from '../../packages/kinetic/src/benchmarks/fse26-diagnose.js';
+import { SERVICE_FIELD_DECIMALS } from '../../src/kinetic/benchmarks/fse26-diagnose.js';
 import type {
   BaselineAnchor,
   DropDeviationMode,
@@ -129,7 +129,7 @@ import type {
   TopoClosure,
   TopoEdgeRise,
   TopoPrecedence,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 import {
   ANOMALY_NORMALIZE_NODE_THRESHOLD,
   DEFAULT_ANOMALY_BREADTH_GATE,
@@ -170,7 +170,7 @@ import {
   parseTopoEdgeRise,
   TRANSIENT_GUARD_TESTS,
   type TransientGuardTest,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   hasValue,

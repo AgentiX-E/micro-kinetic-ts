@@ -25,7 +25,7 @@
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import { parseCloudOpsArgs } from './cloudopsbench-cli.js';
 import { movementOf, toFlagCase, type FlagCase } from './dual-family-membership.js';
 import { gatedPriorArm, PRIOR_ARMS, topMargin, type PriorOptions } from './margin-gated-prior.js';

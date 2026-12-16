@@ -126,7 +126,7 @@ describe('the quarantine fence: a printed comparison cannot skip its own label',
     // contains every one of them — the notice is a description of the engine, and a description that no longer
     // appears in the engine is the stale-number defect `docs/accuracy-aggregation.md` §8 records, one surface
     // over.
-    const pruner = readFileSync(join(REPO, 'packages/tree/src/pruning/pruner.ts'), 'utf8');
+    const pruner = readFileSync(join(REPO, './src/tree/pruning/pruner.ts'), 'utf8');
     for (const entry of printedSignalEvidence(re3Pinned())) {
       expect(pruner, `${entry.signal}'s term is no longer in pruner.ts`).toContain(entry.term);
     }

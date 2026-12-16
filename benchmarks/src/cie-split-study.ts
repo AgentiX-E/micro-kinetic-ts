@@ -39,7 +39,7 @@
  * @module benchmarks/cie-split-study
  */
 
-import { classifyMetricChannel } from '@agentix-e/micro-kinetic-core';
+import { classifyMetricChannel } from '../../src/core/index.js';
 
 /** One candidate channel as the fingerprint artifact carries it. */
 export interface FingerprintChannel {

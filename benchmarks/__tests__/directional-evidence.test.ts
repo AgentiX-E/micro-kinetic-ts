@@ -23,10 +23,10 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import type { FaultFailedEdge } from '../../packages/core/src/interfaces/rca-engine.js';
-import { countDirectionalInputs } from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
-import type { BenchmarkTraceSpan } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import { computeFailedEdgeScores } from '../../packages/tree/src/pruning/ranking-signals.js';
+import type { FaultFailedEdge } from '../../src/core/interfaces/rca-engine.js';
+import { countDirectionalInputs } from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
+import type { BenchmarkTraceSpan } from '../../src/kinetic/benchmarks/loaders/types.js';
+import { computeFailedEdgeScores } from '../../src/tree/pruning/ranking-signals.js';
 import {
   formatDirectionalCoverage,
   formatDirectionalEvidence,

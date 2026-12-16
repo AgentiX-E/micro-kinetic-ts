@@ -31,9 +31,9 @@ import {
   type ClaimRejection,
   type EliminationClaim,
   verifyClaim,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
-import type { CandidateFingerprint, ClaimVerdict } from '../../packages/ai/src/agent/index.js';
+import type { CandidateFingerprint, ClaimVerdict } from '../../src/ai/agent/index.js';
 
 /** One claim paired with the posterior it was verified against — the joined unit of a replay. */
 export interface ReplayRow {

@@ -31,10 +31,10 @@ on:
       - 'benchmarks/baselines/cloudopsbench-arms.json'
       - 'benchmarks/src/cloudopsbench-*.ts'
       - 'benchmarks/src/run-cloudopsbench.ts'
-      - 'packages/tree/src/pruning/**'
-      - 'packages/tree/src/causal/**'
-      - 'packages/kinetic/src/benchmarks/runners/**'
-      - 'packages/kinetic/src/benchmarks/loaders/**'
+      - 'src/tree/pruning/**'
+      - 'src/tree/causal/**'
+      - 'src/kinetic/benchmarks/runners/**'
+      - 'src/kinetic/benchmarks/loaders/**'
 
 permissions:
   contents: read

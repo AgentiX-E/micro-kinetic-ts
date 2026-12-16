@@ -31,7 +31,7 @@
  * @module benchmarks/fse26-separator
  */
 
-import { DEFAULT_LAT_MIN_RISE } from '../../packages/tree/src/index.js';
+import { DEFAULT_LAT_MIN_RISE } from '../../src/tree/index.js';
 
 import type { DiagnosedCase, DiagnosedService } from './fse26-diagnose-analyze.js';
 // The FOLD ASSIGNMENT is imported rather than re-derived: two modules that split the same dump

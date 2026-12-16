@@ -11,7 +11,7 @@
  * It is **not** a re-run of `topoWeight`. That field is an ADDITIVE prior on the engine's own score scale, and it
  * was refused twice for a reason the register names: on TrainTicket the graph builder rank-normalises the anomaly,
  * so an additive term's relative effect is linear in the population (§`docs/closed-axes-register.md`, and the
- * `topoDiscount` docblock in `packages/tree/src/pruning/pruner.ts` records −46.4 pp on RE1-TrainTicket at
+ * `topoDiscount` docblock in `src/tree/pruning/pruner.ts` records −46.4 pp on RE1-TrainTicket at
  * `topoWeight = 0.1`). This probe's operator is scale-free BY CONSTRUCTION: every score is first mapped into
  * `[0, 1]` within its own case, so the blend is a convex combination of two quantities on one scale and cannot
  * grow with the size of the pool.
@@ -53,8 +53,8 @@
  * @module benchmarks/src/neighbour-rerank
  */
 
-import { bestAcceptedRank } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import { bestAcceptedRank } from '../../src/kinetic/benchmarks/loaders/types.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 import type { CellScore } from './cloudopsbench-score.js';
 import { ALL_SYSTEMS, scoreByCell } from './cloudopsbench-score.js';

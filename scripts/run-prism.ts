@@ -22,13 +22,13 @@ import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import type { TimeSeries } from '../packages/core/src/types/time-series.js';
+import type { TimeSeries } from '../src/core/types/time-series.js';
 
-import { RCAEvalLoader } from '../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+import { RCAEvalLoader } from '../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 import {
   computePrismRanking,
   type PrismPooling,
-} from '../packages/kinetic/src/benchmarks/leaderboard/prism.js';
+} from '../src/kinetic/benchmarks/leaderboard/prism.js';
 
 interface CliOptions {
   dataDir: string;

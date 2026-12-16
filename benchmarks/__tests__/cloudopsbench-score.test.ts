@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 import {
   ALL_SYSTEMS,

@@ -34,7 +34,7 @@
  * @module benchmarks/gate-fit
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import type { ReachCase } from './weight-reachability.js';
 import { nextRandom } from './weight-reachability.js';
 

@@ -37,7 +37,7 @@
 
 import { readFileSync } from 'node:fs';
 
-import { bestAcceptedRank } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+import { bestAcceptedRank } from '../../src/kinetic/benchmarks/loaders/types.js';
 
 import type { PerCaseVerdict } from './fse26-per-case.js';
 import { PER_CASE_RANK_LIMIT } from './fse26-per-case.js';

@@ -79,7 +79,7 @@ export interface PrintedSignalEvidence {
  * The term each comparison enters, and the option field that weights it.
  *
  * The `term` strings are the engine's own `finalScore` lines, quoted VERBATIM from
- * `packages/tree/src/pruning/pruner.ts` — including the `×` and `−=` characters — rather than paraphrased: a
+ * `src/tree/pruning/pruner.ts` — including the `×` and `−=` characters — rather than paraphrased: a
  * reader who follows one to the engine has to arrive at the arithmetic, not at a sentence about it.
  *
  * `signal-evidence.test.ts` reads that file and asserts every string below still appears in it, so a formula

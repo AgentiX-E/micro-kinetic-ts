@@ -32,7 +32,7 @@ import {
   DEFAULT_ELIMINATOR_OPTIONS,
   DEFAULT_REPAIR_ATTEMPTS,
   MAX_REPAIR_ATTEMPTS,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 import { citationCensusOf, formatCitationCensus } from './agentic-citation-census.js';
 import {
   formatClaimRecord,

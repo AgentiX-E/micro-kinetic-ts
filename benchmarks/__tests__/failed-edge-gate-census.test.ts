@@ -9,9 +9,9 @@
  * @module benchmarks/__tests__/failed-edge-gate-census
  */
 
-import { SyntheticBenchmarkGenerator } from '../../packages/kinetic/src/benchmarks/index.js';
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
-import { FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR } from '../../packages/tree/src/index.js';
+import { SyntheticBenchmarkGenerator } from '../../src/kinetic/benchmarks/index.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
+import { FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR } from '../../src/tree/index.js';
 import {
   accumulateFailedEdgeGateCensus,
   createFailedEdgeGateCensus,

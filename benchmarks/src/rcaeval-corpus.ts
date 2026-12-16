@@ -69,20 +69,20 @@
 
 import { join } from 'node:path';
 
-import type { ServiceCallGraph, TraceSpan } from '@agentix-e/micro-kinetic-core';
-import type { FaultEdgeLatency } from '../../packages/core/src/interfaces/rca-engine.js';
+import type { ServiceCallGraph, TraceSpan } from '../../src/core/index.js';
+import type { FaultEdgeLatency } from '../../src/core/interfaces/rca-engine.js';
 import {
   countDirectionalInputs,
   countTraceActivityByService,
   type InjectionAnchorProvenance,
   type RCAEvalLoader,
-} from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+} from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 import type {
   BenchmarkCase,
   BenchmarkTraceSpan,
   RCAEvalCase,
-} from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import { augmentTopologyWithTraces } from '../../packages/kinetic/src/signals/trace-topology.js';
+} from '../../src/kinetic/benchmarks/loaders/types.js';
+import { augmentTopologyWithTraces } from '../../src/kinetic/signals/trace-topology.js';
 
 import { toEngineDirectionalInputs, type LatencyRouteEntry } from './directional-evidence.js';
 
@@ -621,7 +621,7 @@ export async function assembleRCAEvalCase(
   // ── Retain only the log rows a consumer can read ──
   //
   // Every consumer of a case's logs discards a row whose level is not ERROR/FATAL before doing anything with
-  // it: the five ranking loops in `packages/tree/src/pruning/ranking-signals.ts` each open with that guard,
+  // it: the five ranking loops in `src/tree/pruning/ranking-signals.ts` each open with that guard,
   // and this repository's own log diagnostics do the same. So the rows dropped here cannot reach a score or
   // a count — what they reached was the HEAP. RCAEval's `logs.csv` files run to millions of lines per case
   // and TrainTicket's are the largest, so retaining every row costs on the order of 240 MB per case and

@@ -43,7 +43,7 @@
  * @module benchmarks/fse26-formulation
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import type { DiagnosedCase } from './fse26-diagnose-analyze.js';
 import type { TermOracleOptions } from './fse26-term-oracle.js';
 import { latencySlopes, rankCase } from './fse26-term-oracle.js';

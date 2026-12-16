@@ -20,7 +20,7 @@
  * @module benchmarks/ops-lite-score
  */
 
-import { computeAvgAtKMultiLabel } from '../../packages/kinetic/src/benchmarks/runners/metrics.js';
+import { computeAvgAtKMultiLabel } from '../../src/kinetic/benchmarks/runners/metrics.js';
 
 /** The four system families OPS-Lite mixes, in report order. */
 export const OPS_LITE_POPULATIONS = ['batch', 'hs', 'ts', 'otel'] as const;

@@ -15,7 +15,7 @@
 
 import { readFileSync } from 'node:fs';
 
-import { FSE26Loader } from '../../packages/kinetic/src/benchmarks/index.js';
+import { FSE26Loader } from '../../src/kinetic/benchmarks/index.js';
 import {
   FAILURE_CODES,
   accumulateFailureCodeCensus,

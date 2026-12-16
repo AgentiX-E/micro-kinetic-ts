@@ -19,14 +19,14 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { TreePruner } from '@agentix-e/micro-kinetic-tree';
 import type {
   MetricMap,
   RootCauseResult,
   ServiceCallGraph,
   ServiceNode,
   TimeSeries,
-} from '../../packages/core/src/index.js';
+} from '../../src/core/index.js';
+import { TreePruner } from '../../src/tree/index.js';
 import { prepareCases, screenPrepared } from '../src/term-weight-screen.js';
 import { TermDump, parseTermsDump, readTermsDump } from '../src/terms-dump.js';
 

@@ -41,13 +41,13 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import type { FaultPropagationGraph } from '../../packages/core/src/index.js';
+import type { FaultPropagationGraph } from '../../src/core/index.js';
 import {
   MAX_FIELD_DECIMALS,
   SERVICE_FIELD_DECIMALS,
   SyntheticBenchmarkGenerator,
-} from '../../packages/kinetic/src/benchmarks/index.js';
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+} from '../../src/kinetic/benchmarks/index.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 import { parseFSE26Args } from '../src/fse26-cli.js';
 import { parseDiagnosticDump } from '../src/fse26-diagnose-analyze.js';

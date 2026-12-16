@@ -13,13 +13,13 @@
  *   pnpm exec tsx benchmarks/src/optimize-all.ts
  */
 
-import { toFaultGraphOptions } from '../../packages/kinetic/src/benchmarks/runners/fault-graph-options.js';
-import { SyntheticBenchmarkGenerator } from '../../packages/kinetic/src/benchmarks/synthetic/data-generator.js';
+import { toFaultGraphOptions } from '../../src/kinetic/benchmarks/runners/fault-graph-options.js';
+import { SyntheticBenchmarkGenerator } from '../../src/kinetic/benchmarks/synthetic/data-generator.js';
 
-import type { RCAConfiguration } from '../../packages/optimize/src/config-space.js';
-import { DEFAULT_CONFIG, DEFAULT_CONFIG_SPACE } from '../../packages/optimize/src/config-space.js';
-import { createEngineWithConfig } from '../../packages/optimize/src/integration.js';
-import { AdaptiveConfigOptimizer } from '../../packages/optimize/src/optimizer.js';
+import type { RCAConfiguration } from '../../src/optimize/config-space.js';
+import { DEFAULT_CONFIG, DEFAULT_CONFIG_SPACE } from '../../src/optimize/config-space.js';
+import { createEngineWithConfig } from '../../src/optimize/integration.js';
+import { AdaptiveConfigOptimizer } from '../../src/optimize/optimizer.js';
 
 // ── Config ────────────────────────────────────────────────
 

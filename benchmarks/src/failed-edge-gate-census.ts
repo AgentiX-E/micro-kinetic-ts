@@ -56,14 +56,14 @@
  * @module benchmarks/failed-edge-gate-census
  */
 
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
-import type { FailedEdgeGateMode } from '../../packages/tree/src/index.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
+import type { FailedEdgeGateMode } from '../../src/tree/index.js';
 import {
   admitsFailedEdgeTerm,
   FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR,
   maxInboundRise,
   namesDurationChannel,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /** The term's name in the breakdown, as the formula spells it. */
 const TERM = 'failedEdge';

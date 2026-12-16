@@ -46,12 +46,12 @@ import type {
   FailureAttribution,
   FailureContainmentScope,
   FailureFlow,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 import {
   isContainmentDecision,
   isFailureAttribution,
   isFailureContainmentScope,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /** One adjacent pair that carried a call edge, and what the arm decided about it. */
 export interface ContainmentPairRow {

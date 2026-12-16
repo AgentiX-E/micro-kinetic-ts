@@ -35,13 +35,13 @@
 // version of this file imported the barrel, passed locally — where resolution differs — and failed in CI.
 // The ONE order convention. `localeCompare` answers from ICU and the active locale — machine state — and
 // every sequence here is either a case POPULATION or a sequence a reader diffs.
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import {
   minimumStratumSizeForHeldOutCoverage,
   requiredCasesForHeldOutCoverage,
   type SplitRatios,
-} from '../../packages/optimize/src/split.js';
-import { ANOMALY_NORMALIZE_NODE_THRESHOLD } from '../../packages/tree/src/index.js';
+} from '../../src/optimize/split.js';
+import { ANOMALY_NORMALIZE_NODE_THRESHOLD } from '../../src/tree/index.js';
 
 /** The parts of a loaded case this report needs. Structural, so a test needs no loader. */
 export interface PopulationCase {

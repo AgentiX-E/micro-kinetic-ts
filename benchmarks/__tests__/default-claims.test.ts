@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import * as tree from '../../packages/tree/src/index.js';
+import * as tree from '../../src/tree/index.js';
 import {
   checkClaim,
   findProblems,
@@ -190,7 +190,7 @@ describe('the repository', () => {
   };
 
   it('finds the claims it is supposed to guard, so an empty scan is a failure and not a pass', () => {
-    const files = [...sources('packages'), ...sources('benchmarks/src')].map((file) => ({
+    const files = [...sources('src'), ...sources('benchmarks/src')].map((file) => ({
       file: file.slice(root.length),
       text: readFileSync(file, 'utf8'),
     }));
@@ -204,7 +204,7 @@ describe('the repository', () => {
   });
 
   it('agrees with every constant it names', () => {
-    const files = [...sources('packages'), ...sources('benchmarks/src')].map((file) => ({
+    const files = [...sources('src'), ...sources('benchmarks/src')].map((file) => ({
       file: file.slice(root.length),
       text: readFileSync(file, 'utf8'),
     }));

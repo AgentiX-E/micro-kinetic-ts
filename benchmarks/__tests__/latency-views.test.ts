@@ -22,13 +22,10 @@
  * @module benchmarks/__tests__/latency-views
  */
 
-import {
-  admitsFailedEdgeTerm,
-  FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR,
-} from '@agentix-e/micro-kinetic-tree';
 import { describe, expect, it } from 'vitest';
+import { admitsFailedEdgeTerm, FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR } from '../../src/tree/index.js';
 
-import type { BenchmarkTraceSpan } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+import type { BenchmarkTraceSpan } from '../../src/kinetic/benchmarks/loaders/types.js';
 import { deriveLatencyViews } from '../src/rcaeval-corpus.js';
 
 const DURATION = 'http.server.request.duration';

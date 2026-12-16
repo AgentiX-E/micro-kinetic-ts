@@ -47,7 +47,7 @@ import {
   DEFAULT_STABILITY_WEIGHT,
   DEFAULT_TEMPORAL_WEIGHT,
   isPrismPooling,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   PRODUCTION_ROWS,

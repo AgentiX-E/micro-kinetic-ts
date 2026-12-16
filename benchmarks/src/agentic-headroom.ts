@@ -51,7 +51,7 @@ import {
   type ClaimRejection,
   type EliminationClaim,
   type SkipReason,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
 import type { FingerprintRecord } from './agentic-fingerprint-file.js';
 import { hashId } from './agentic-sampling.js';

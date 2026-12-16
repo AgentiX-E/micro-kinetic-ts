@@ -25,9 +25,9 @@ import type {
   ILLMProvider,
   SemanticAlignmentConfig,
   ServiceDescriptor,
-} from '@agentix-e/micro-kinetic-ai';
-import { SemanticAlignmentProvider } from '@agentix-e/micro-kinetic-ai';
-import type { CallEdge } from '@agentix-e/micro-kinetic-core';
+} from '../../src/ai/index.js';
+import { SemanticAlignmentProvider } from '../../src/ai/index.js';
+import type { CallEdge } from '../../src/core/index.js';
 
 // ── Enhanced Edge ─────────────────────────────────────────
 

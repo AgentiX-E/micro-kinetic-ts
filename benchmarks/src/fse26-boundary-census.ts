@@ -33,8 +33,8 @@
  * @module benchmarks/fse26-boundary-census
  */
 
-import type { MetricMap } from '@agentix-e/micro-kinetic-core';
-import { injectionSplitIndex } from '../../packages/tree/src/index.js';
+import type { MetricMap } from '../../src/core/index.js';
+import { injectionSplitIndex } from '../../src/tree/index.js';
 
 /**
  * The two facts the summary needs about one case.

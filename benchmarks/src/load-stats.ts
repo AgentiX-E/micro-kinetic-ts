@@ -9,8 +9,8 @@
  * @module benchmarks/load-stats
  */
 
-import type { InjectionAnchorProvenance } from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
-import type { BenchmarkCase } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+import type { InjectionAnchorProvenance } from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
+import type { BenchmarkCase } from '../../src/kinetic/benchmarks/loaders/types.js';
 import {
   summarizeLatencyRoutes,
   type LatencyRouteCensus,

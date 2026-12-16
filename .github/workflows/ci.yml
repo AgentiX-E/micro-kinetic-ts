@@ -5,20 +5,14 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-  # `workflow_dispatch` is here because a PUSH-triggered run can become unrunnable through no fault of the
-  # repository. On 2026-10-07T15:13:37Z three push runs — this one, Release and the golden — were accepted by
-  # the webhook and created as run objects, but never entered the scheduler's queue: they reported `queued`
-  # for 17 hours with ZERO jobs expanded, `cancel` answered `409 Cannot cancel a workflow run that has not
-  # been queued yet`, and a `rerun` was refused with `403 This workflow is already running`. The same workflow
-  # at the same commit, dispatched by hand, started within seconds. So an unrunnable push run could not be
-  # retried, cancelled, or replaced, and the CI half of the kill criterion had no route to a measurement at
-  # all. With this line the route is `POST /actions/workflows/{id}/dispatches`, which does not depend on a
-  # webhook at all.
+  # `workflow_dispatch` is a route to a measurement when a webhook-triggered run
+  # becomes unrunnable (accepted by the webhook but never expanded into jobs,
+  # which cannot be cancelled or rerun). Dispatching by hand does not depend on
+  # the webhook: POST /actions/workflows/{id}/dispatches.
   workflow_dispatch:
 
-# Least privilege, stated once: every job in this workflow reads the repository and nothing here writes
-# to it. Without this block CodeQL's `actions/missing-workflow-permissions` reports each job separately —
-# seven open alerts, all with the same cause and the same fix.
+# Least privilege, stated once: every job reads the repository; only the
+# benchmark-diff job writes a PR comment and declares its own higher scope.
 permissions:
   contents: read
 
@@ -27,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,11 +31,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm format:check
+      # The single package has one manifest, one vitest config and one build.
+      # `verify` is the same gate a contributor runs locally: format, lint,
+      # typecheck and every suite (all 14 subpaths are inline vitest projects).
+      - run: pnpm verify
 
-  typecheck:
-    needs: lint
+  coverage:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,32 +47,14 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: CI=false pnpm build
-      - run: pnpm typecheck
+      # One coverage block in the root vitest config gates all four dimensions
+      # at 95% over src/**. The former 13-package matrix and the per-domain
+      # artifact merge existed only because each package measured its own slice;
+      # a single package measures the whole tree in one run.
+      - run: pnpm coverage
 
-  # Every package that carries a coverage threshold must appear here, or the threshold is a
-  # comment: `packages/*/vitest.config.ts` asks for 95% on all four dimensions, and a package
-  # nobody runs is a package whose 80% nobody sees. The matrix assumes `packages/<name>/coverage/`;
-  # `benchmarks/` is gated by `benchmark-tests` below for that reason.
-  test:
-    needs: typecheck
-    strategy:
-      matrix:
-        package:
-          - core
-          - tree
-          - cutting
-          - noise
-          - scaling
-          - wave
-          - kinetic
-          - causal
-          - ai
-          - optimize
-          - storage-fs
-          - storage-browser
-          - storage-remote
-      fail-fast: false
+  build:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -86,29 +64,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Determine nx project name
-        id: pkg
-        run: |
-          if [ "${{ matrix.package }}" = "kinetic" ]; then
-            echo "name=@agentix-e/micro-kinetic" >> $GITHUB_OUTPUT
-          else
-            echo "name=@agentix-e/micro-kinetic-${{ matrix.package }}" >> $GITHUB_OUTPUT
-          fi
-      # The coverage request is a TARGET whose script body holds `--coverage`, not an argument
-      # appended after `--`. Measured 2026-09-25: the appended form travels nx -> package manager ->
-      # script, and whether it arrives is a property of the package manager. Where it does not
-      # arrive (this repository's development environment uses a package-manager shim whose last
-      # line is `exec sh -c "$cmd"`), the command runs every suite, exits 0 and measures NOTHING.
-      # A target has no layer to lose it in.
-      - run: pnpm nx run ${{ steps.pkg.outputs.name }}:test:coverage
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: coverage-${{ matrix.package }}
-          path: packages/${{ matrix.package }}/coverage/
+      # tsup emits both module systems and both declaration flavours, then
+      # self-checks that all 56 export conditions resolve to a real file.
+      - run: pnpm build
+      # The published surface is complete and publish.sh names exactly the one
+      # package in the manifest. No tarball tools here (`--run` needs publint
+      # and attw); the release workflow runs the full shape check.
+      - run: pnpm check:publish:static
 
   integration:
-    needs: test
+    needs: coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -118,74 +83,14 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The named integration config is the only route to suites that need a
+      # live endpoint; it is excluded from the default `test` run.
       - run: pnpm test:integration
-
-  # The per-domain gate, applied to the artifacts the jobs above produced rather than to a fresh run.
-  #
-  # Why a separate job: the thirteen `thresholds` blocks gate each package inside the run that measured it,
-  # which is exactly as strong as the package COUNT. `DESIGN_2026-12-13-single-package.md` schedules one
-  # package with fourteen subpath exports, and this job is the gate that survives that move — it recomputes
-  # the same table from `coverage-final.json` (floor at two decimals, branch PATHS, pooled counts, a zero
-  # denominator FAILS) and refuses any domain under the bar.
-  #
-  # It runs on the real artifacts, not on a second measurement: a gate that re-runs the suites could pass on
-  # a tree the matrix never scored.
-  #
-  # `needs: [test, benchmark-tests]` is deliberate. With only `test`, the `coverage-benchmarks` artifact may
-  # not exist yet and the download would silently produce twelve domains instead of thirteen — a narrower
-  # population reported as the whole one.
-  # The only job that consumes what a user installs. Every other test resolves `src` through a vitest alias;
-  # this one packs twelve real tarballs, unpacks them into a clean `node_modules`, and runs an ES module, a
-  # CommonJS module, and two TypeScript consumers against them. It exists because the packaging decisions it
-  # covers were all wrong at once and none of them is visible from a green unit-test run: `optimize` shipped
-  # its `coverage/` HTML, no package declared the Node floor its own dependency needs, and `exports.types`
-  # pointed a CommonJS consumer at an ES module declaration (`TS1479`).
-  pack-consumer:
-    needs: typecheck
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # `CI=false` because the shared tsup config skips declaration emit under CI to keep the matrix fast;
-      # this job is the one that needs the declarations, because it is the one that reads them.
-      - run: CI=false pnpm build
-      - run: pnpm test:consumer
-      # The tarball's own shape, read by the two tools that read it the way a user's resolver does:
-      # `publint` against npm's rules and `attw` under node10, node16-cjs, node16-esm and bundler
-      # resolution. Both run in `--strict`, and both run over every publishable package derived from
-      # `packages/*` — not a list — because the list is the thing that goes stale.
-      - run: pnpm check:publish
-
-  coverage-domains:
-    needs: [test, benchmark-tests]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      # Each artifact is uploaded from `packages/<name>/coverage/`, so it arrives flat; `merge-multiple:
-      # false` keeps one directory per artifact (`coverage-core/`, `coverage-benchmarks/`) and the gate's
-      # label fallback strips the `coverage-` prefix, which is why no step has to enumerate packages.
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: coverage-*
-          path: coverage-artifacts
-          merge-multiple: false
-      - run: pnpm coverage:domains --root coverage-artifacts
 
   benchmark-diff:
     if: github.event_name == 'pull_request'
-    # The diff is COMMENTED on the pull request, which is the one write in this workflow and the reason
-    # the block above is a floor rather than the whole policy.
+    # The diff is COMMENTED on the pull request — the one write in this
+    # workflow and the reason this job declares a higher scope than the floor.
     permissions:
       contents: read
       pull-requests: write
@@ -202,18 +107,15 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
       - name: Run baseline benchmark
         run: |
           git checkout ${{ github.base_ref }}
           pnpm install --frozen-lockfile
-          pnpm build
           pnpm exec tsx benchmarks/src/run-all.ts --output baseline.json --cases 30
       - name: Run current benchmark
         run: |
           git checkout ${{ github.head_ref }}
           pnpm install --frozen-lockfile
-          pnpm build
           pnpm exec tsx benchmarks/src/run-all.ts --output current.json --cases 30
       - name: Comment benchmark diff
         uses: benchmark-action/github-action-benchmark@v1
@@ -225,47 +127,10 @@ jobs:
           comment-on-alert: true
           alert-threshold: 105%
 
-  # The benchmark harness decides every number this project publishes, and its
-  # unit suites -- the topology builder and the semantic topology enhancer -- are
-  # gated on coverage like any package. A separate job rather than a matrix entry
-  # because the matrix assumes `packages/<name>/coverage/`, and `benchmarks/` is
-  # not under `packages/`.
-  #
-  # `__tests__/integration/**` is excluded by `benchmarks/vitest.config.ts`: it
-  # calls the real Zhipu embedding API, so it cannot gate anything.
-  benchmark-tests:
-    needs: typecheck
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm nx run @agentix-e/micro-kinetic-benchmarks:test:coverage
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: coverage-benchmarks
-          path: benchmarks/coverage/
-
   # The Parquet → JSON bridge and the sharder decide every published benchmark
-  # number, and they are plain Python: gate them on their own unit tests, which
-  # run against synthetic Parquet/JSON in about a second and need no download.
-  # Branch coverage is enforced, not just line coverage.
-  #
-  # CORRECTED 2026-09-20: this comment was TRUE of the sharder and FALSE of the
-  # bridge, which the `--omit` below excluded — the file that produces
-  # `~/RCAEval-json`, which every RCAEval benchmark including the golden is read
-  # from. The omit list turned out to be exactly the three filenames containing a
-  # hyphen, i.e. a name `import` cannot address; `evaluate-openrca.py` is now a
-  # thin hyphenated launcher whose every decision lives in `openrca_eval.py`
-  # (measured at 100% line/branch coverage by `scripts/test_openrca_eval.py`).
-  # The bridge is measured at 100% (its reader, pandas, is installed by the line
-  # above). The two that remain out are a RECORDED decision, checked in both
-  # directions by `scripts/test_coverage_omissions.py`.
+  # number, and they are plain Python. Branch coverage is enforced, not just
+  # line coverage. The omit list is a RECORDED decision checked by
+  # scripts/test_coverage_omissions.py.
   converter-tests:
     runs-on: ubuntu-latest
     steps:

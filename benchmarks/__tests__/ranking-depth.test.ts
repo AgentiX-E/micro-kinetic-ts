@@ -19,7 +19,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { RootCauseResult } from '../../packages/core/src/index.js';
+import type { RootCauseResult } from '../../src/core/index.js';
 import {
   DEPTH_LADDER,
   DEPTH_TOP_LIMIT,

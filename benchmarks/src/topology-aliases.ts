@@ -33,7 +33,7 @@
  *
  * `dashboard` is the only one with evidence: `ts-ui-dashboard` in 245 of 245 TrainTicket cases, against `ts-ui` in
  * the topology and in none of them. The FSE'26 loader states the same identity independently (`'ts-ui-dashboard':
- * [...]` in `packages/kinetic/src/benchmarks/loaders/fse26-loader.ts`), which is the second source that makes this
+ * [...]` in `src/kinetic/benchmarks/loaders/fse26-loader.ts`), which is the second source that makes this
  * a fact about the corpus rather than a guess about it.
  */
 const DECORATED_SUFFIXES = ['dashboard'] as const;

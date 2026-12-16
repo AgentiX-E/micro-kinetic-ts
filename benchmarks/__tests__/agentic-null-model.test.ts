@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { EliminationClaim } from '../../packages/ai/src/agent/index.js';
+import type { EliminationClaim } from '../../src/ai/agent/index.js';
 
 import type { HeadroomCase } from '../src/agentic-headroom.js';
 import { nullReadingOf, swapTopTwo } from '../src/agentic-null-model.js';

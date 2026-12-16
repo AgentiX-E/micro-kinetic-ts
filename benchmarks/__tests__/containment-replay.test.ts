@@ -10,10 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  DEFAULT_FAILURE_CONTAINMENT_SCOPE,
-  failureEdgeKey,
-} from '../../packages/tree/src/index.js';
+import { DEFAULT_FAILURE_CONTAINMENT_SCOPE, failureEdgeKey } from '../../src/tree/index.js';
 import { headOf, replayAgrees, replayCase } from '../src/containment-replay.js';
 import {
   buildContainmentRow,

@@ -10,7 +10,7 @@
  * @module benchmarks/cli-args
  */
 
-import { MAX_FIELD_DECIMALS } from '../../packages/kinetic/src/benchmarks/index.js';
+import { MAX_FIELD_DECIMALS } from '../../src/kinetic/benchmarks/index.js';
 
 /**
  * Whether `argv[index]` is a VALUE rather than the next flag.

@@ -11,7 +11,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RootCauseResult } from '../../packages/kinetic/src/index.js';
+import type { RootCauseResult } from '../../src/kinetic/index.js';
 
 import { fingerprintSourceOrder } from '../src/fingerprint-width.js';
 

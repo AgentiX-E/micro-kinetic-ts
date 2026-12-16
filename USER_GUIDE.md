@@ -21,23 +21,27 @@
 
 ## 1. 安装与配置
 
-### 完整安装（含 CLI）
+### 安装
 
 ```bash
-pnpm add @agentix-e/micro-kinetic numpy-ts
+pnpm add @agentix-e/micro-kinetic
 ```
 
-### 按需安装
+一个包即可：运行依赖（`numpy-ts`、`ubique`、`decimal.js`、`simple-statistics`）随包安装，无需手动加 peer，也无需判断要装哪个子包。
 
-```bash
-# 仅 RCA
-pnpm add @agentix-e/micro-kinetic-tree numpy-ts
+### 按需导入（仍是一个包）
 
-# 仅告警降噪
-pnpm add @agentix-e/micro-kinetic-noise numpy-ts decimal.js simple-statistics
+所有能力通过 14 个子路径导出，按需从对应子路径导入即可，不会拉起重依赖，且类身份与主入口一致：
 
-# 仅规模分析
-pnpm add @agentix-e/micro-kinetic-scaling numpy-ts ubique
+```typescript
+// 仅 RCA
+import { TreeRCAEngine } from '@agentix-e/micro-kinetic/tree';
+
+// 仅告警降噪
+import * as noise from '@agentix-e/micro-kinetic/noise';
+
+// 仅规模分析
+import * as scaling from '@agentix-e/micro-kinetic/scaling';
 ```
 
 ### Node.js 版本要求
@@ -108,8 +112,8 @@ interface RootCauseResult {
 ### 示例代码
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
-import { registerTreeModule } from '@agentix-e/micro-kinetic-tree';
+import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
+import { registerTreeModule } from '@agentix-e/micro-kinetic/tree';
 
 const container = new Container();
 registerTreeModule(container);
@@ -156,8 +160,8 @@ for (const r of results) {
 ### 示例代码
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
-import { registerCuttingFactories } from '@agentix-e/micro-kinetic-cutting';
+import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
+import { registerCuttingFactories } from '@agentix-e/micro-kinetic/cutting';
 
 const container = new Container();
 registerCuttingFactories(container);
@@ -215,8 +219,8 @@ if (convergence.converged) {
 ### 示例代码
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
-import { registerNoiseFactories } from '@agentix-e/micro-kinetic-noise';
+import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
+import { registerNoiseFactories } from '@agentix-e/micro-kinetic/noise';
 
 const container = new Container();
 registerNoiseFactories(container);
@@ -267,8 +271,8 @@ Nd² = 常数（全局故障密度不变）
 ### 示例代码
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
-import { registerScalingFactories } from '@agentix-e/micro-kinetic-scaling';
+import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
+import { registerScalingFactories } from '@agentix-e/micro-kinetic/scaling';
 
 const container = new Container();
 registerScalingFactories(container);
@@ -313,8 +317,8 @@ C(t) = C₀ × exp(-t/τ)，其中 τ = 1/spectralGap
 ### 示例代码
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
-import { registerWaveFactories } from '@agentix-e/micro-kinetic-wave';
+import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
+import { registerWaveFactories } from '@agentix-e/micro-kinetic/wave';
 
 const container = new Container();
 registerWaveFactories(container);

@@ -51,7 +51,7 @@
  * @module benchmarks/trace-share-census
  */
 
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 /**
  * The floors simulated, in ascending order.

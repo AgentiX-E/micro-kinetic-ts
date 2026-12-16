@@ -187,6 +187,69 @@ export function formatProblems(problems: readonly ShapeProblem[]): string {
   return problems.map((problem) => `${problem.kind}: ${problem.message}`).join('\n');
 }
 
+/**
+ * The publishable surface of the SINGLE package, read from the root manifest.
+ *
+ * The 13-package workspace was collapsed into one package with 14 subpath
+ * exports. `readPackages` still reads a `packages/` tree because it is a
+ * general manifest parser with its own fixture tests, but the repository now
+ * has one tarball at its root, and that is what a release actually ships.
+ */
+export interface SinglePackageManifest {
+  readonly name: string;
+  readonly version: string;
+  /** The `exports` keys — `'.'` plus one per domain. */
+  readonly subpaths: readonly string[];
+  /** The condition keys under each subpath, e.g. `['import', 'require']`. */
+  readonly conditions: Readonly<Record<string, readonly string[]>>;
+  readonly bins: readonly string[];
+  readonly binTargets: readonly string[];
+  /** Dependency names still carrying a `workspace:` specifier (must be empty). */
+  readonly workspaceDependencies: readonly string[];
+}
+
+/**
+ * Read the one publishable package at `root`.
+ *
+ * A `workspace:` specifier that survives into the root manifest is a release
+ * defect: `npm publish` cannot resolve it outside the workspace, so it is
+ * surfaced here rather than left for the registry to reject.
+ */
+export function readSinglePackage(root: string): SinglePackageManifest {
+  const raw = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
+    name?: unknown;
+    version?: unknown;
+    exports?: Record<string, unknown>;
+    bin?: Record<string, string>;
+    dependencies?: Record<string, string>;
+    peerDependencies?: Record<string, string>;
+    optionalDependencies?: Record<string, string>;
+  };
+  const exportsMap = raw.exports ?? {};
+  const conditions: Record<string, string[]> = {};
+  for (const [subpath, map] of Object.entries(exportsMap)) {
+    conditions[subpath] = Object.keys(map as Record<string, unknown>);
+  }
+  const deps = {
+    ...raw.dependencies,
+    ...raw.peerDependencies,
+    ...raw.optionalDependencies,
+  };
+  const workspaceDependencies = Object.entries(deps)
+    .filter(([, spec]) => typeof spec === 'string' && spec.startsWith('workspace:'))
+    .map(([name]) => name)
+    .sort();
+  return {
+    name: String(raw.name ?? ''),
+    version: String(raw.version ?? ''),
+    subpaths: Object.keys(exportsMap),
+    conditions,
+    bins: Object.keys(raw.bin ?? {}),
+    binTargets: Object.values(raw.bin ?? {}),
+    workspaceDependencies,
+  };
+}
+
 /** One external tool and its argv — never a shell string. */
 export interface ToolCommand {
   readonly tool: string;

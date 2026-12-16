@@ -44,9 +44,9 @@ function sources(dir: string): string[] {
   return out;
 }
 
-const packages = resolve(repoRoot, 'packages');
+const packages = resolve(repoRoot, 'src');
 const productSources = readdirSync(packages)
-  .map((name) => resolve(packages, name, 'src'))
+  .map((name) => resolve(packages, name))
   .filter((dir) => {
     try {
       return statSync(dir).isDirectory();

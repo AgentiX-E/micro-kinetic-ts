@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  CandidateFingerprint,
-  ChannelFingerprint,
-} from '../../packages/ai/src/agent/index.js';
+import type { CandidateFingerprint, ChannelFingerprint } from '../../src/ai/agent/index.js';
 
 import type { FingerprintRecord } from '../src/agentic-fingerprint-file.js';
 import {

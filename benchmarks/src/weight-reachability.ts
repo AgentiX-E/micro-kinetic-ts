@@ -46,7 +46,7 @@
  * @module benchmarks/weight-reachability
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import type { PreparedCase, PreparedCorpus } from './term-weight-screen.js';
 
 /**

@@ -14,7 +14,7 @@ Micro-Kinetic 遵循四项核心原则：
 
 ### 1.2 零依赖契约层（core 包）
 
-`@agentix-e/micro-kinetic-core` **绝不引入任何外部 npm 依赖**。它只定义抽象接口和类型契约。所有具体实现下沉到子包。
+`./core` 子路径（`src/core/`）**绝不引入任何外部 npm 依赖**。它只定义抽象接口和类型契约。所有具体实现下沉到其余子路径。
 
 ### 1.3 DI 容器解耦
 
@@ -202,35 +202,37 @@ ServiceCallGraph + TimeSeries[]
 
 ```
 micro-kinetic-ts/
-├── packages/
-│   ├── core/src/        # 接口契约 + 类型 + DI Token + 异常 + 工具
+├── src/                     # 单一发布包，14 个子路径导出
+│   ├── core/            → './core'   接口契约 + 类型 + DI Token + 异常 + 工具
 │   │   ├── types/       #   7 个类型模块
 │   │   ├── interfaces/  #   6 个引擎 + 1 个 math-provider 接口
 │   │   ├── di/          #   Token 定义 + Container + Registry
 │   │   ├── exceptions/  #   4 个异常家族
 │   │   └── utils/       #   invariant 断言
-│   ├── tree/src/        # 碰撞树 RCA
+│   ├── tree/            → './tree'   碰撞树 RCA
 │   │   ├── graph/       #   图构建 + 环检测 + 邻接矩阵
 │   │   ├── pruning/     #   碰撞贡献 + 阈值定理 + 剪枝器
 │   │   ├── rca/         #   树上 RCA + 排序 + 置信度
 │   │   └── math/        #   numpy-ts + ubique 后端
-│   ├── cutting/src/     # 切割算法
+│   ├── cutting/         → './cutting'  切割算法
 │   │   ├── segmentation/#   自适应 + 固定窗口切割
 │   │   ├── convergence/ #   局部误差估计 + 归纳证明
 │   │   └── chronic/     #   内存泄漏 + 连接池 + 劣化曲线
-│   ├── noise/src/       # 告警降噪
+│   ├── noise/           → './noise'  告警降噪
 │   │   ├── stoss/       #   耦合稀疏度 + 独立性检验 + 降噪器
 │   │   └── math/        #   decimal.js + simple-statistics 后端
-│   ├── scaling/src/     # 规模分析
+│   ├── scaling/         → './scaling'  规模分析
 │   │   ├── bbgky/       #   层级构建 + 截断 + 张量
 │   │   └── boltzmann-grad/ # 标度分析 + 故障概率渐近
-│   ├── wave/src/        # 告警传播
+│   ├── wave/            → './wave'  告警传播
 │   │   └── cascade/     #   级联模型 + 模拟器 + 阈值估计
-│   └── kinetic/src/     # 伞包
-│       ├── di/          #   全局容器组装
-│       ├── pipeline/    #   全流程 Pipeline
-│       └── cli/         #   CLI (commander)
-└── integration-tests/   # 跨包集成测试
+│   ├── ai/              → './ai'    Embedding / LLM provider 抽象
+│   ├── causal/          → './causal'  因果溯源（不进入主入口命名空间）
+│   ├── optimize/        → './optimize'  权重搜索与消融
+│   ├── storage-*/       → './storage-*'  文件/浏览器/远端存储
+│   └── kinetic/         → '.'     伞包（DI + Pipeline + CLI + 场景 API）
+├── build.mjs            # tsup 双格式构建 + 56 exports 条件自检
+└── integration-tests/   # 独立命名的集成测试命令
 ```
 
 ---
@@ -239,14 +241,14 @@ micro-kinetic-ts/
 
 | 工具 | 选择 | 理由 |
 |------|------|------|
-| 包管理器 | pnpm 9.x | workspace protocol |
+| 包管理器 | pnpm 9.x | 单包 + 2 个私有项目 |
 | TypeScript | 5.7+ strict | NodeNext module |
-| 构建 | tsup | ESM + CJS 双输出 |
-| 测试 | Vitest 3.x | 原生 ESM + v8 coverage |
-| Lint | oxlint + ESLint 9 | 极速 + 全面 |
-| 编排 | Nx 20+ | 增量构建 + 缓存 |
-| 版本 | Changesets | 独立版本 |
-| CI | GitHub Actions | 矩阵 test + benchmark diff |
+| 构建 | tsup | 一次构建 ESM + CJS + 双声明，共享模块图保类身份 |
+| 测试 | Vitest 4.x | 单 config + inline projects + v8 coverage |
+| Lint | oxlint + Prettier | 极速 + 格式门禁 |
+| 编排 | 无 | 一份 package.json，无 Nx / workspace / Changesets |
+| 版本 | 单 manifest version | 一个包一个版本 |
+| CI | GitHub Actions | 单 verify + coverage + build + benchmark diff |
 
 ---
 
@@ -255,10 +257,9 @@ micro-kinetic-ts/
 ```
 MAJOR.MINOR.PATCH
 
-MAJOR: core 包接口契约破坏性变更
+MAJOR: core 子路径接口契约破坏性变更
 MINOR: 新算法模块 / 新引擎实现
 PATCH: Bug 修复 / 性能优化
 
-所有 7 个包处于 linked 版本组（Changesets linked mode），
-保证兼容性。
+单包单版本，无 linked 版本组；14 个子路径随同一版本号一起发布。
 ```

@@ -52,7 +52,7 @@ import { batteryRows } from './helpers/ablation-battery.js';
 import type {
   BenchmarkCase,
   BenchmarkTraceSpan,
-} from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+} from '../../src/kinetic/benchmarks/loaders/types.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (rel: string): string => readFileSync(resolve(HERE, '..', rel), 'utf8');

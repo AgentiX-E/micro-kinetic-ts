@@ -23,7 +23,7 @@ export interface FSE26Anchor {
   readonly sotaBestTop1: number;
 }
 
-import type { FaultFailedEdge } from '../../packages/core/src/index.js';
+import type { FaultFailedEdge } from '../../src/core/index.js';
 import type {
   BaselineAnchor,
   DropDeviationMode,
@@ -43,7 +43,7 @@ import type {
   TopoDiscountScope,
   TopoEdgeRise,
   TransientGuardTest,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   DEFAULT_CONTAINMENT_MARGIN,
@@ -61,7 +61,7 @@ import {
   DEFAULT_TOPO_DISCOUNT_GATE,
   DEFAULT_TOPO_EDGE_RISE,
   formatTopoEdgeRise,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /**
  * Everything that determines the reported numbers.

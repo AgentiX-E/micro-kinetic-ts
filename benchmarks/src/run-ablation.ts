@@ -27,19 +27,15 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 
 import {
   Container,
   DEFAULT_CLASSIFICATION_RULES,
   DI_TOKENS,
   RegexFaultClassifier,
-} from '../../packages/core/src/index.js';
-import type {
-  AccuracyCell,
-  AxisPoint,
-  PrismPooling,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+} from '../../src/core/index.js';
+import type { AccuracyCell, AxisPoint, PrismPooling } from '../../src/kinetic/benchmarks/index.js';
 import {
   analyzePrismSweep,
   axisPoint,
@@ -54,14 +50,11 @@ import {
   // headline and `caseWeightedMean` for the four numbers reported beside it.
   meanOverFaultTypes,
   RCAEvalLoader,
-} from '../../packages/kinetic/src/benchmarks/index.js';
-import type {
-  BenchmarkCase,
-  BenchmarkSuite,
-} from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import { NumpyTsMatrixOps } from '../../packages/tree/src/math/numpy-provider.js';
-import { TreePruner } from '../../packages/tree/src/pruning/pruner.js';
-import { TreeRCAEngine } from '../../packages/tree/src/rca/tree-rca.js';
+} from '../../src/kinetic/benchmarks/index.js';
+import type { BenchmarkCase, BenchmarkSuite } from '../../src/kinetic/benchmarks/loaders/types.js';
+import { NumpyTsMatrixOps } from '../../src/tree/math/numpy-provider.js';
+import { TreePruner } from '../../src/tree/pruning/pruner.js';
+import { TreeRCAEngine } from '../../src/tree/rca/tree-rca.js';
 import {
   buildAblationEngineOptions,
   configDiff,
@@ -457,7 +450,7 @@ async function main(): Promise<void> {
   let embeddingProvider: SemanticEnhancerConfig['embeddingProvider'];
   if (zhipuKey && !forceTfIdf) {
     try {
-      const { createApiEmbeddingFromEnv } = await import('@agentix-e/micro-kinetic-ai');
+      const { createApiEmbeddingFromEnv } = await import('../../src/ai/index.js');
       const created = createApiEmbeddingFromEnv({
         vendorPrefix: 'ZHIPU',
         endpoint:

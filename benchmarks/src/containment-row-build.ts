@@ -35,7 +35,7 @@
  * @module benchmarks/containment-row-build
  */
 
-import type { ServiceId } from '../../packages/core/src/index.js';
+import type { ServiceId } from '../../src/core/index.js';
 
 import {
   applyFailureContainment,
@@ -44,7 +44,7 @@ import {
   type ContainmentSweep,
   type FailureAttribution,
   type FailureContainmentScope,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type {
   ContainmentCaseRow,

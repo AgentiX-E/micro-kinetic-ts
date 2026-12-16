@@ -28,7 +28,14 @@
  * @module benchmarks/__tests__/publish-order
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,6 +46,7 @@ import {
   formatProblems,
   readPackages,
   readPublishOrder,
+  readSinglePackage,
   shapeProblems,
   tarballCommands,
   type PackageManifest,
@@ -209,54 +217,98 @@ describe('readPackages, on a workspace written to break it', () => {
 });
 
 describe('the repository', () => {
-  it('reads a dozen publishable packages and excludes the private one', () => {
-    const packages = readPackages(REPO_ROOT);
-    expect(packages.length).toBe(12);
-    expect(packages.map((pkg) => pkg.name)).not.toContain('@agentix-e/micro-kinetic-causal');
+  const manifest = readSinglePackage(REPO_ROOT);
+
+  it('publishes one public package with 14 subpaths, no private package to exclude', () => {
+    expect(manifest.name).toBe('@agentix-e/micro-kinetic');
+    expect(manifest.subpaths.length).toBe(14);
+    expect(manifest.subpaths).toContain('.');
+    expect(manifest.subpaths).toContain('./causal');
   });
 
-  it('publishes them in dependency order', () => {
-    const packages = readPackages(REPO_ROOT);
-    const order = readPublishOrder(readFileSync(join(REPO_ROOT, 'scripts', 'publish.sh'), 'utf8'));
-    expect(formatProblems(shapeProblems(packages, order))).toBe(
-      'publish order: complete and dependency-ordered',
-    );
+  it('exposes a subpath for every source domain, derived rather than listed', () => {
+    // The domains are the directories under src/ carrying an index.ts; each
+    // must have a matching './<domain>' export, so a new domain cannot be
+    // built but unreachable by a consumer of the one package.
+    const domains = readdirSync(join(REPO_ROOT, 'src'), { withFileTypes: true })
+      .filter((e) => e.isDirectory() && existsSync(join(REPO_ROOT, 'src', e.name, 'index.ts')))
+      .map((e) => `./${e.name}`)
+      .sort();
+    const published = manifest.subpaths.filter((p) => p !== '.').sort();
+    expect(published).toEqual(domains);
   });
 
-  it('derives each workspace dependency from the manifest, not from a list', () => {
-    // The one package whose dependency made the old order wrong, read back from its own manifest.
-    const optimize = readPackages(REPO_ROOT).find((pkg) => pkg.dir === 'optimize');
-    expect(optimize?.workspaceDependencies).toContain('@agentix-e/micro-kinetic-storage-fs');
+  it('leaves no workspace dependency to resolve at publish time', () => {
+    // Every former cross-package edge is now a relative import inside the one
+    // package, so npm publish has no workspace: specifier to rewrite — the
+    // failure mode this describe existed to catch cannot occur by construction.
+    expect(manifest.workspaceDependencies).toEqual([]);
+  });
+
+  it('offers both documented bin names at a single entry', () => {
+    expect([...manifest.bins].sort()).toEqual(['aiops-kinetic', 'micro-kinetic']);
+    expect(new Set(manifest.binTargets).size).toBe(1);
   });
 });
 
 /**
- * One import per package, which is a statement about what a user has to learn rather than a
- * statement about npm.
+ * The published entry points, which are a statement about what a user has to
+ * learn rather than a statement about npm.
  *
- * `core` published five entry points until iteration 450: `.` plus `./types`, `./interfaces`,
- * `./di` and `./exceptions` — the package's own internal folder names, handed to a consumer as
- * choices. Four of them were unusable under the node10 resolver (a tarball holds
- * `dist/di/index.js`, never `di/index.js`), so the menu offered options that a whole class of
- * TypeScript configurations could not take. `attw --profile strict` reported all four as
- * unresolvable, and no document and no consumer in either repository imported any of them.
- *
- * The rule this test states is narrower than "the exports map is valid": **a published package has
- * one entry point**, and everything it offers is reachable from there. The day a package genuinely
- * needs a subpath, this test is where the decision has to be written down.
+ * `core` used to publish its own internal folder names as entry points —
+ * `./types`, `./interfaces`, `./di`, `./exceptions` — four of which were
+ * unresolvable under the node10 resolver (a tarball holds `dist/di/index.js`,
+ * never `di/index.js`). The single package keeps the lesson: every subpath it
+ * does publish must offer BOTH module systems with a declaration each, and must
+ * point at a real emitted file rather than an internal folder name. A domain
+ * subpath is now a deliberate, documented choice rather than an accident of
+ * directory layout, and this test is where that remains checkable.
  */
 describe('published entry points', () => {
-  it('exposes exactly one specifier per package', () => {
-    const offenders = readPackages(REPO_ROOT)
-      .map((pkg) => {
-        const manifest = JSON.parse(
-          readFileSync(join(REPO_ROOT, 'packages', pkg.dir, 'package.json'), 'utf8'),
-        ) as { exports?: Record<string, unknown> };
-        return { name: pkg.name, keys: Object.keys(manifest.exports ?? {}) };
-      })
-      .filter((entry) => entry.keys.join(',') !== '.')
-      .map((entry) => `${entry.name}: ${entry.keys.join(', ')}`);
+  it('gives every subpath both module systems, types first', () => {
+    const manifest = readSinglePackage(REPO_ROOT);
+    const offenders: string[] = [];
+    for (const subpath of manifest.subpaths) {
+      const conditions = manifest.conditions[subpath] ?? [];
+      // Each subpath is `{ import: {...}, require: {...} }`; both modes must be
+      // present, and their inner order (types before default) is checked by the
+      // package-manifest fence. Here the invariant is equal coverage across all
+      // 14 subpaths — a partial condition set is a resolver trap.
+      if (!conditions.includes('import') || !conditions.includes('require')) {
+        offenders.push(`${subpath}: ${conditions.join(', ')}`);
+      }
+    }
     expect(offenders).toEqual([]);
+  });
+
+  it('points every condition at a dist file with the right extension', () => {
+    // Existence is checked by the build's own self-check (and must not be
+    // asserted here: `test` runs before `build` in verify). What the manifest
+    // ALWAYS owes is the shape — a target under dist/ whose extension matches
+    // its module system and declaration flavour — so a hand-edited export that
+    // names an internal folder (the old `./di` defect) fails without a build.
+    const raw = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as {
+      exports?: Record<string, Record<string, Record<string, string>>>;
+    };
+    const bad: string[] = [];
+    for (const [subpath, map] of Object.entries(raw.exports ?? {})) {
+      for (const [mode, cond] of Object.entries(map)) {
+        for (const [key, target] of Object.entries(cond)) {
+          const extension =
+            mode === 'import'
+              ? key === 'types'
+                ? '.d.ts'
+                : '.js'
+              : key === 'types'
+                ? '.d.cts'
+                : '.cjs';
+          if (!target.startsWith('./dist/') || !target.endsWith(extension)) {
+            bad.push(`${subpath} ${mode}.${key} -> ${target} (expected *${extension})`);
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([]);
   });
 });
 

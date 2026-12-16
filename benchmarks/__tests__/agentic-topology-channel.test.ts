@@ -5,7 +5,7 @@ import {
   TopologyUnion,
   buildNominationPrompt,
   type CandidateFingerprint,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
 /**
  * The arm's guard, tested as a property of a POPULATION rather than of one prompt.

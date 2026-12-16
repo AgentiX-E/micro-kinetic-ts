@@ -14,7 +14,7 @@ import {
   type DualFamilyGateMode,
   type LabelPriorJurisdiction,
   type LogSignalMode,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /** Parsed command line. */
 export interface CloudOpsArgs {

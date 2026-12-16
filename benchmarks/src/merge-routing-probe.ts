@@ -21,7 +21,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import {
   analyzeRoutingProbe,
   type RoutingProbeRecord,
-} from '../../packages/kinetic/src/benchmarks/leaderboard/routing-probe.js';
+} from '../../src/kinetic/benchmarks/leaderboard/routing-probe.js';
 
 interface SuiteReport {
   suite?: string;

@@ -43,7 +43,7 @@
  * @module benchmarks/trace-vote-census
  */
 
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 /**
  * The rank edges the histogram reports, as the upper bound of each bucket.

@@ -16,7 +16,7 @@ import {
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   ANOMALY_NORMALIZE_NODE_THRESHOLD,
@@ -55,7 +55,7 @@ import {
   DEFAULT_TRACE_WEIGHT,
   DEFAULT_TRANSIENT_GUARD_TEST,
   DEFAULT_VICTIM_WEIGHT,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 import type { Fse26CliOptions } from '../src/fse26-cli.js';
 import { parseFSE26Args } from '../src/fse26-cli.js';
 import { NON_ENGINE_OPTION_KEYS, buildFse26EngineOptions } from '../src/fse26-engine-options.js';

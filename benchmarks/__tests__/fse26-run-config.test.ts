@@ -36,7 +36,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TOPO_CLOSURE } from '../../packages/tree/src/index.js';
+import { DEFAULT_TOPO_CLOSURE } from '../../src/tree/index.js';
 import type { Fse26CliOptions } from '../src/fse26-cli.js';
 import { parseFSE26Args } from '../src/fse26-cli.js';
 import { buildFse26EngineOptions } from '../src/fse26-engine-options.js';

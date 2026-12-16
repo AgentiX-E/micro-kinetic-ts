@@ -17,11 +17,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 
-import {
-  DEFAULT_ELIMINATOR_OPTIONS,
-  applyClaims,
-  verifyClaim,
-} from '../../packages/ai/src/agent/index.js';
+import { DEFAULT_ELIMINATOR_OPTIONS, applyClaims, verifyClaim } from '../../src/ai/agent/index.js';
 
 import { parseClaimRecords, replayOf } from './agentic-claims.js';
 import { readFingerprintFile } from './agentic-fingerprint-file.js';

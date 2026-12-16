@@ -23,14 +23,14 @@ import { describe, expect, it } from 'vitest';
 import {
   formatFSE26Diagnostic,
   SERVICE_FIELD_DECIMALS,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+} from '../../src/kinetic/benchmarks/index.js';
 import {
   ANOMALY_NORMALIZE_NODE_THRESHOLD,
   computePoolMetricScores,
   DEFAULT_HTTP_DOMINANCE_THRESHOLD,
   DEFAULT_ONSET_SHAPE,
   POOL_METRIC_PREFIX,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type { DiagnosedCase } from '../src/fse26-diagnose-analyze.js';
 import {

@@ -23,7 +23,7 @@
 
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
-import { digestOf } from '../../packages/ai/src/agent/index.js';
+import { digestOf } from '../../src/ai/agent/index.js';
 
 /** The one record a corpus-level brief file holds. */
 export interface TopologyBriefRecord {

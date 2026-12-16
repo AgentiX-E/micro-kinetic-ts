@@ -49,7 +49,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_FAILURE_CONTAINMENT_SCOPE } from '@agentix-e/micro-kinetic-tree';
+import { DEFAULT_FAILURE_CONTAINMENT_SCOPE } from '../../src/tree/index.js';
 
 const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const WORKFLOW = readFileSync(resolve(repoRoot, '.github/workflows/benchmark-agentic.yml'), 'utf8');

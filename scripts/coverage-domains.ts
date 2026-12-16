@@ -2,7 +2,7 @@
  * Entry point for the per-domain coverage gate.
  *
  * Three statements and no logic: every branch, message and exit code lives in
- * {@link runCli} in `packages/kinetic/src/benchmarks/coverage-gate/domains.ts`, which is inside the measured
+ * {@link runCli} in `src/kinetic/benchmarks/coverage-gate/domains.ts`, which is inside the measured
  * tree and held to the same 95% gate it enforces. A gate implemented here would be the one piece of
  * repository infrastructure exempt from the rule it exists for.
  *
@@ -15,7 +15,7 @@
  * @module scripts/coverage-domains
  */
 
-import { runCli } from '../packages/kinetic/src/benchmarks/coverage-gate/domains.js';
+import { runCli } from '../src/kinetic/benchmarks/coverage-gate/domains.js';
 
 const { exitCode, stdout, stderr } = runCli(process.argv.slice(2));
 if (stdout.length > 0) console.log(stdout);

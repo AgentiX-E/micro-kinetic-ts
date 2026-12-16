@@ -11,22 +11,19 @@
  * @module benchmarks/run-local-bench
  */
 
-import type { TimeSeries } from '../../packages/core/src/index.js';
+import type { TimeSeries } from '../../src/core/index.js';
 import {
   Container,
   DEFAULT_CLASSIFICATION_RULES,
   DI_TOKENS,
   RegexFaultClassifier,
-} from '../../packages/core/src/index.js';
-import type {
-  BenchmarkCase,
-  BenchmarkSuite,
-} from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import { BenchmarkRunner } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
-import { meanOverFaultTypes } from '../../packages/kinetic/src/benchmarks/runners/suite-accuracy.js';
-import { NumpyTsMatrixOps } from '../../packages/tree/src/math/numpy-provider.js';
-import { TreePruner } from '../../packages/tree/src/pruning/pruner.js';
-import { TreeRCAEngine } from '../../packages/tree/src/rca/tree-rca.js';
+} from '../../src/core/index.js';
+import type { BenchmarkCase, BenchmarkSuite } from '../../src/kinetic/benchmarks/loaders/types.js';
+import { BenchmarkRunner } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
+import { meanOverFaultTypes } from '../../src/kinetic/benchmarks/runners/suite-accuracy.js';
+import { NumpyTsMatrixOps } from '../../src/tree/math/numpy-provider.js';
+import { TreePruner } from '../../src/tree/pruning/pruner.js';
+import { TreeRCAEngine } from '../../src/tree/rca/tree-rca.js';
 import { buildRCAEvalCallGraph, initRCAEvalTopology } from './rcaeval-topology.js';
 
 // ── Per-benchmark service name lists ─────────────────────

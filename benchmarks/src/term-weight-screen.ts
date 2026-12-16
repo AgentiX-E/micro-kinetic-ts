@@ -38,7 +38,7 @@
  * @module benchmarks/term-weight-screen
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import { MIN_FAMILY_CASES, RESIDUAL_TOLERANCE } from './term-decomposition.js';
 
 import type { Correction, LossCount } from './risk-control.js';

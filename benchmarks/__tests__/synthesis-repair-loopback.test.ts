@@ -16,7 +16,7 @@ import {
   buildEliminatorPrompt,
   repairSynthesis,
   type CandidateFingerprint,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 import { createChatClient } from '../src/chat-completions.js';
 
 interface Seen {

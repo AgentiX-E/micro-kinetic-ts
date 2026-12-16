@@ -59,7 +59,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
  */
 const NO_FAILED_INTERFACES: ReadonlyMap<string, unknown> = new Map();
 
-import type { FaultPropagationGraph } from '../../packages/core/src/index.js';
+import type { FaultPropagationGraph } from '../../src/core/index.js';
 import {
   DEFAULT_CONTAINMENT_MARGIN,
   DEFAULT_LICENSE_BY_EXCURSION,
@@ -68,7 +68,7 @@ import {
   type ContainmentDecision,
   type ContainmentScale,
   type SourceScreen,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /** One adjacent pair the sweep examined, with every number it decided on. */
 export interface ContainmentPairCensusRow {

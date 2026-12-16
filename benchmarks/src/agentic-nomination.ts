@@ -42,7 +42,7 @@ import {
   type PromotionOutcome,
   type PublishedCandidate,
   type RankStrategy,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
 import type { HeadroomCase } from './agentic-headroom.js';
 import type { ParsedTermCase } from './terms-dump.js';

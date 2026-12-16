@@ -14,8 +14,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ServiceId } from '../../packages/core/src/index.js';
-import type { FaultFreeChannel, FaultFreeProfile } from '../../packages/tree/src/index.js';
+import type { ServiceId } from '../../src/core/index.js';
+import type { FaultFreeChannel, FaultFreeProfile } from '../../src/tree/index.js';
 
 import { parseBuildProfileArgs } from '../src/fault-free-profile-build.js';
 import {

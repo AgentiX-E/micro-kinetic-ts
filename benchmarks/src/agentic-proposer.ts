@@ -25,7 +25,7 @@ import {
   repairSynthesis,
   type EliminatorOptions,
   type SynthesisFault,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 import type { ClaimRecord, RepairProvenance } from './agentic-claims.js';
 import type { HeadroomCase } from './agentic-headroom.js';
 import type { ChatClient } from './chat-completions.js';

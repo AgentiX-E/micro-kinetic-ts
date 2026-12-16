@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY_SELF_TIME_CENSUS, type SelfTimeCensus } from '../../packages/tree/src/index.js';
+import { EMPTY_SELF_TIME_CENSUS, type SelfTimeCensus } from '../../src/tree/index.js';
 
 import { formatSelfTimeCensus } from '../src/self-time-census-report.js';
 

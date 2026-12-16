@@ -2,7 +2,7 @@
  * The runner's own flags: what each one means, and what a refusal has to say.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LABEL_PRIOR_JURISDICTION } from '../../packages/tree/src/index.js';
+import { DEFAULT_LABEL_PRIOR_JURISDICTION } from '../../src/tree/index.js';
 
 import { parseCloudOpsArgs } from '../src/cloudopsbench-cli.js';
 

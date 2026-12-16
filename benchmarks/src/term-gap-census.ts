@@ -34,8 +34,8 @@
  * @module benchmarks/term-gap-census
  */
 
-import type { ScoreTerm } from '../../packages/core/src/types/faults.js';
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { ScoreTerm } from '../../src/core/types/faults.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 /** One term's aggregate gap over a cell's failing cases. */
 export interface TermGapEntry {

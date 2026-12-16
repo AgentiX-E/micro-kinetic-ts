@@ -52,7 +52,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 // The direct module rather than the benchmarks barrel: `bestAcceptedRank` has one owner and this file reads it
 // from where it is defined, which is also how every other runner here imports it (`run-rcaeval.ts`).
-import { bestAcceptedRank } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+import { bestAcceptedRank } from '../../src/kinetic/benchmarks/loaders/types.js';
 
 /**
  * How many ranked services a verdict row carries.

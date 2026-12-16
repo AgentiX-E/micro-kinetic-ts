@@ -19,8 +19,8 @@
  * @module benchmarks/fault-free-profile-build
  */
 
-import { FSE26Loader } from '../../packages/kinetic/src/benchmarks/index.js';
-import { buildFaultFreeProfile, type FaultFreeObservation } from '../../packages/tree/src/index.js';
+import { FSE26Loader } from '../../src/kinetic/benchmarks/index.js';
+import { buildFaultFreeProfile, type FaultFreeObservation } from '../../src/tree/index.js';
 import { discoverCaseDirs } from './case-discovery.js';
 import { writeFaultFreeProfileFile } from './fault-free-profile-file.js';
 

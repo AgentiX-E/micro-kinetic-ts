@@ -27,7 +27,7 @@
  *
  * ## What the guard holds
  *
- * `packages/kinetic/src/benchmarks/runners/suite-accuracy.ts` owns both conventions and returns them
+ * `src/kinetic/benchmarks/runners/suite-accuracy.ts` owns both conventions and returns them
  * together, so a caller cannot take the published statistic without the case-weighted one in the same
  * object. These fences hold the two properties a source-shape check can hold for files that call `main()`
  * at import time: **every fold site goes through the owner**, and **each site's headline is the published
@@ -64,9 +64,9 @@ const RCAEVAL = read('src/run-rcaeval.ts');
 const ABLATION = read('src/run-ablation.ts');
 const LOCAL_BENCH = read('src/run-local-bench.ts');
 
-const OWNER = read('../packages/kinetic/src/benchmarks/runners/suite-accuracy.ts');
-const SWEEP = read('../packages/kinetic/src/benchmarks/leaderboard/prism-sweep.ts');
-const RUNNER = read('../packages/kinetic/src/benchmarks/runners/benchmark-runner.ts');
+const OWNER = read('../src/kinetic/benchmarks/runners/suite-accuracy.ts');
+const SWEEP = read('../src/kinetic/benchmarks/leaderboard/prism-sweep.ts');
+const RUNNER = read('../src/kinetic/benchmarks/runners/benchmark-runner.ts');
 
 describe('the fold has one owner, and 5 sites used to have their own', () => {
   it('declares exactly the two conventions, under the names the artifacts would quote', () => {

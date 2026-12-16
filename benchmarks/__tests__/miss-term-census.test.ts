@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 import type { CellTruth } from '../src/cloudopsbench-suite.js';
 import { SCORED_TIE, TRUTH_NOT_RANKED } from '../src/miss-anatomy.js';

@@ -31,8 +31,8 @@
  * @module benchmarks/trace-z-census
  */
 
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
-import type { ServiceSignificance } from '../../packages/kinetic/src/benchmarks/runners/trace-significance.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
+import type { ServiceSignificance } from '../../src/kinetic/benchmarks/runners/trace-significance.js';
 
 /**
  * The significance bar both simulated policies use: three standard deviations.

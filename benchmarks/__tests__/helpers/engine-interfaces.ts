@@ -24,11 +24,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../../..');
 
 /** Where the engine declares the FIRST constructor argument's fields. */
-export const PRUNER_PATH = resolve(REPO_ROOT, 'packages/tree/src/pruning/pruner.ts');
+export const PRUNER_PATH = resolve(REPO_ROOT, './src/tree/pruning/pruner.ts');
 /** Where the engine declares the SECOND constructor argument's fields. */
-export const TOPOLOGY_PATH = resolve(REPO_ROOT, 'packages/tree/src/causal/topology-fault-graph.ts');
+export const TOPOLOGY_PATH = resolve(REPO_ROOT, './src/tree/causal/topology-fault-graph.ts');
 /** Where the engine declares the fields `TreePrunerOptions` INHERITS. */
-export const CORE_FAULTS_PATH = resolve(REPO_ROOT, 'packages/core/src/types/faults.ts');
+export const CORE_FAULTS_PATH = resolve(REPO_ROOT, './src/core/types/faults.ts');
 
 /**
  * The members of an interface, read from the source that declares it.

@@ -66,7 +66,7 @@ import {
   DEFAULT_ONSET_SHAPE,
   POOL_METRIC_PREFIX,
   type OnsetShape,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type { DiagnosedCase } from './fse26-diagnose-analyze.js';
 

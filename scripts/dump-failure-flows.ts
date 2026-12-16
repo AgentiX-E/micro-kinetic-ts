@@ -36,15 +36,15 @@ import { createWriteStream, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 
-import type { FSE26RawCase } from '../packages/kinetic/src/benchmarks/index.js';
-import { FSE26Loader, toFaultGraphOptions } from '../packages/kinetic/src/benchmarks/index.js';
+import type { FSE26RawCase } from '../src/kinetic/benchmarks/index.js';
+import { FSE26Loader, toFaultGraphOptions } from '../src/kinetic/benchmarks/index.js';
 import type {
   FailureAttribution,
   FailureContainmentScope,
   FailureFlow,
-} from '../packages/tree/src/index.js';
-import { applyFailureContainment, unexplainedFailures } from '../packages/tree/src/index.js';
-import { TreePruner } from '../packages/tree/src/pruning/pruner.js';
+} from '../src/tree/index.js';
+import { applyFailureContainment, unexplainedFailures } from '../src/tree/index.js';
+import { TreePruner } from '../src/tree/pruning/pruner.js';
 
 import { discoverCaseDirs } from '../benchmarks/src/case-discovery.js';
 import { readFaultFreeProfileFile } from '../benchmarks/src/fault-free-profile-file.js';

@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { RCAEvalLoader } from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+import { RCAEvalLoader } from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 import type { LatencySource } from '../src/rcaeval-corpus.js';
 import { assembleRCAEvalCase } from '../src/rcaeval-corpus.js';
 import { buildRCAEvalCallGraph } from '../src/rcaeval-topology.js';
@@ -321,7 +321,7 @@ describe('the corpus owner, on a real case directory', () => {
     // comment: each loop that walks a case's logs opens by rejecting rows whose level is not ERROR/FATAL. If a
     // future signal reads an INFO row, the filter above stops being inert — and this is where that is
     // discovered, rather than in a number that moved for no visible reason.
-    const signals = readFromRoot('packages/tree/src/pruning/ranking-signals.ts');
+    const signals = readFromRoot('./src/tree/pruning/ranking-signals.ts');
     const loops = [...signals.matchAll(/for \(const log of logs\) \{\n(?:[^\n]*\n){1,3}/g)].map(
       (m) => m[0],
     );

@@ -15,7 +15,7 @@
  * @module benchmarks/self-time-census-report
  */
 
-import type { SelfTimeCensus } from '../../packages/tree/src/index.js';
+import type { SelfTimeCensus } from '../../src/tree/index.js';
 
 /**
  * Render the census.

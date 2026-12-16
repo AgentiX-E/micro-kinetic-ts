@@ -29,7 +29,7 @@ import {
   type QueryAgentClient,
 } from '../src/query-agent.js';
 
-import type { BenchmarkCase } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+import type { BenchmarkCase } from '../../src/kinetic/benchmarks/loaders/types.js';
 
 const INJECT = 1_700_000_000_000;
 

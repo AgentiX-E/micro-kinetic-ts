@@ -32,16 +32,16 @@
  * @module benchmarks/log-route
  */
 
-import type { FaultLogEntry } from '../../packages/core/src/interfaces/rca-engine.js';
+import type { FaultLogEntry } from '../../src/core/interfaces/rca-engine.js';
 import {
   classifyExceptionKind,
   extractDeepestExceptionClass,
   type ExceptionKind,
-} from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+} from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 import {
   logLineAdmittedByMode,
   type LogSignalMode,
-} from '../../packages/tree/src/pruning/ranking-signals.js';
+} from '../../src/tree/pruning/ranking-signals.js';
 
 /**
  * The four exception kinds, as the zeroed accumulator's key set.

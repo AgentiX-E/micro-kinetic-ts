@@ -13,9 +13,9 @@
  * @module benchmarks/fse26-diagnose-sink
  */
 
-import type { DiagnosticCaseInput } from '../../packages/kinetic/src/benchmarks/index.js';
-import { buildFSE26Diagnostic } from '../../packages/kinetic/src/benchmarks/index.js';
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { DiagnosticCaseInput } from '../../src/kinetic/benchmarks/index.js';
+import { buildFSE26Diagnostic } from '../../src/kinetic/benchmarks/index.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 /** What the dump needs that the record does not carry. */
 export interface DiagnoseDumpOptions {

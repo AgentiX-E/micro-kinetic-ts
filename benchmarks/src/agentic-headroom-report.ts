@@ -12,7 +12,7 @@
  * @module benchmarks/agentic-headroom-report
  */
 
-import type { ClaimRejection } from '../../packages/ai/src/agent/index.js';
+import type { ClaimRejection } from '../../src/ai/agent/index.js';
 
 import type { ArmOutcome, GatePoint, SweepPoint } from './agentic-headroom.js';
 

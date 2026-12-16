@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CandidateFingerprint } from '../../packages/ai/src/agent/index.js';
+import type { CandidateFingerprint } from '../../src/ai/agent/index.js';
 import type { HeadroomCase } from '../src/agentic-headroom.js';
 import {
   formatGateCeiling,

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CandidateFingerprint } from '../../packages/ai/src/agent/index.js';
+import type { CandidateFingerprint } from '../../src/ai/agent/index.js';
 import type { HeadroomCase } from '../src/agentic-headroom.js';
 import {
   DEFAULT_SWEEP,

@@ -59,7 +59,7 @@
 
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
-import type { RootCauseResult } from '../../packages/core/src/index.js';
+import type { RootCauseResult } from '../../src/core/index.js';
 
 /** One term's `[name, weight, slope]` triple, with `null` for a factor the term never had. */
 export type TermDumpTriple = readonly [string, number | null, number | null];

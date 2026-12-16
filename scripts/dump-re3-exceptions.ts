@@ -40,14 +40,14 @@ import { readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { compareCasePaths } from '../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../src/kinetic/benchmarks/case-order.js';
 import {
   RCAEvalLoader,
   classifyExceptionKind,
   extractDeepestExceptionClass,
   extractExceptionNames,
   type ExceptionKind,
-} from '../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+} from '../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 
 interface CliOptions {
   dataDir: string;

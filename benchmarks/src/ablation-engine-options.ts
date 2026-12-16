@@ -46,7 +46,7 @@ import type {
   SelfTimeScope,
   StabilityScope,
   TransientGuardTest,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 import {
   DEFAULT_ANOMALY_BREADTH_WEIGHT,
   DEFAULT_ANOMALY_CV_WEIGHT,
@@ -78,7 +78,7 @@ import {
   DEFAULT_TRANSIENT_GUARD_TEST,
   DEFAULT_VICTIM_WEIGHT,
   type DropDeviationMode,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /**
  * The features this study switches, one boolean each.

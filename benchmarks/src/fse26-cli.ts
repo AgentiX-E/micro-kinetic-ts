@@ -31,8 +31,8 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { DEFAULT_DIAGNOSE_LIMIT } from '../../packages/kinetic/src/benchmarks/fse26-diagnose.js';
-import { SERVICE_FIELD_DECIMALS } from '../../packages/kinetic/src/benchmarks/index.js';
+import { DEFAULT_DIAGNOSE_LIMIT } from '../../src/kinetic/benchmarks/fse26-diagnose.js';
+import { SERVICE_FIELD_DECIMALS } from '../../src/kinetic/benchmarks/index.js';
 import type {
   BaselineAnchor,
   DropDeviationMode,
@@ -50,7 +50,7 @@ import type {
   TopoDiscountScope,
   TopoEdgeRise,
   TransientGuardTest,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 import {
   ANOMALY_NORMALIZE_NODE_THRESHOLD,
   DEFAULT_ANOMALY_BREADTH_GATE,
@@ -145,7 +145,7 @@ import {
   type FailureAttribution,
   type OnsetShape,
   type PrismPooling,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   hasValue,
@@ -869,7 +869,7 @@ export interface Fse26CliOptions {
    * value.
    *
    * This knob's only record is a code comment — the census classifies it `comment-only` — and its
-   * measurement lives on `computeMetricDirection` in `packages/tree/src/pruning/ranking-signals.ts`,
+   * measurement lives on `computeMetricDirection` in `src/tree/pruning/ranking-signals.ts`,
    * citing "benchmark #226/227". A reachable flag is a precondition for promoting that record into a
    * document; it is not the promotion itself.
    */

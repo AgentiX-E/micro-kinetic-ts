@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ELIMINATOR_PROTOCOL } from '../../packages/ai/src/agent/index.js';
+import { ELIMINATOR_PROTOCOL } from '../../src/ai/agent/index.js';
 import {
   formatClaimRecord,
   parseClaimRecords,

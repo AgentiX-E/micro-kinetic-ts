@@ -14,14 +14,14 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { FaultPropagationGraph, ServiceCallGraph } from '@agentix-e/micro-kinetic-core';
+import { describe, expect, it } from 'vitest';
+import type { FaultPropagationGraph, ServiceCallGraph } from '../../src/core/index.js';
 import {
   DEFAULT_CONTAINMENT_MARGIN,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
   inspectContainmentOrder,
-} from '@agentix-e/micro-kinetic-tree';
-import { describe, expect, it } from 'vitest';
+} from '../../src/tree/index.js';
 
 import {
   ContainmentPairDump,

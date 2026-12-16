@@ -4,9 +4,10 @@
  * The kill criterion has two halves, and the second one — "RCAEval golden 9-cell byte-identical" — is
  * a claim about a run. `.github/workflows/benchmark-rcaeval.yml` is the only workflow that produces
  * those nine cells, and its `push` filter listed `benchmarks/src/**` plus two python/shell paths but
- * NOT the engine: a change to `packages/<name>/src/**`, which is where the ranking lives, landed
+ * NOT the engine: a change to the engine sources, which is where the ranking lives, landed
  * with no golden verification at all. A criterion nothing runs is not a criterion — the same shape as
- * the coverage matrix, where six packages carried a threshold nobody executed.
+ * the coverage matrix, where six packages carried a threshold nobody executed. In the single-package
+ * layout every domain's sources are under `src/`.
  *
  * Read as TEXT rather than parsed, because the failure mode is a MISSING ENTRY IN A LIST and nothing
  * but the list itself can see that.
@@ -109,10 +110,11 @@ function pushPaths(): string[] {
 }
 
 describe('the golden benchmark is triggered by the engine it measures', () => {
-  it('runs when any package’s sources change', () => {
-    // `packages/tree` holds the shipped score, the weights and the pruner. Without this entry an
-    // engine change — the only kind that can move the 9-cell — triggers nothing.
-    expect(pushPaths()).toContain('packages/*/src/**');
+  it('runs when any domain’s sources change', () => {
+    // `src/tree` holds the shipped score, the weights and the pruner. Without this entry an
+    // engine change — the only kind that can move the 9-cell — triggers nothing. The
+    // single-package layout puts every domain under `src/`, so one glob covers them all.
+    expect(pushPaths()).toContain('src/**');
   });
 
   it('still runs on the benchmark sources it already covered', () => {

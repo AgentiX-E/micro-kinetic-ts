@@ -26,15 +26,15 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import type { ServiceId } from '../../packages/core/src/index.js';
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import type { ServiceId } from '../../src/core/index.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import {
   DEFAULT_FAULT_FREE_MIN_SAMPLES,
   DEFAULT_FAULT_FREE_MIN_WINDOWS,
   DEFAULT_FAULT_FREE_SIGMA,
   type FaultFreeChannel,
   type FaultFreeProfile,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 /** One channel as the file stores it: the service and the label are fields rather than keys. */
 interface StoredChannel {

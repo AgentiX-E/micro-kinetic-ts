@@ -21,7 +21,7 @@ import type {
   ILLMProvider,
   LlmAlignmentResult,
   SingleEntityAlignmentResult,
-} from '@agentix-e/micro-kinetic-ai';
+} from '../../../src/ai/index.js';
 
 /**
  * An embedding provider backed by a fixed text → vector table.

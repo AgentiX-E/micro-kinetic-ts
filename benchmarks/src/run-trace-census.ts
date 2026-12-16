@@ -42,13 +42,13 @@
 
 import { writeFileSync } from 'node:fs';
 
-import type { FSE26RawCase } from '../../packages/kinetic/src/benchmarks/index.js';
+import type { FSE26RawCase } from '../../src/kinetic/benchmarks/index.js';
 import {
   dropFSE26MetricNames,
   FSE26Loader,
   toFaultGraphOptions,
-} from '../../packages/kinetic/src/benchmarks/index.js';
-import { TreePruner } from '../../packages/tree/src/pruning/pruner.js';
+} from '../../src/kinetic/benchmarks/index.js';
+import { TreePruner } from '../../src/tree/pruning/pruner.js';
 
 import { discoverCaseDirs } from './case-discovery.js';
 import { extractOwnFlags } from './cli-args.js';

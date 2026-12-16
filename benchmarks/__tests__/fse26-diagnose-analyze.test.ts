@@ -16,12 +16,12 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import type { MetricDiagnostic } from '../../packages/core/src/index.js';
+import type { MetricDiagnostic } from '../../src/core/index.js';
 import {
   formatFSE26Diagnostic,
   ONSET_FIELD_HALF_QUANTUM,
   SERVICE_FIELD_DECIMALS,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+} from '../../src/kinetic/benchmarks/index.js';
 import {
   computeEdgeLatencyScores,
   DEFAULT_LAT_MIN_RISE,
@@ -30,7 +30,7 @@ import {
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   DEFAULT_TEMPORAL_WEIGHT,
   POOL_METRIC_PREFIX,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type {
   Admissibility,
@@ -8374,7 +8374,7 @@ describe('gainResolution — the lead the formatter discards', () => {
     // The two are equal TODAY and are deliberately separate bindings; see the test that holds the reader to
     // its own constant.
     const producer = readFileSync(
-      new URL('../../packages/kinetic/src/benchmarks/fse26-diagnose.ts', import.meta.url),
+      new URL('../../src/kinetic/benchmarks/fse26-diagnose.ts', import.meta.url),
       'utf-8',
     );
     expect(producer).toContain('x.toFixed(decimals)');

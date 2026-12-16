@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { MetricMap, TimeSeries } from '../../packages/core/src/index.js';
+import type { MetricMap, TimeSeries } from '../../src/core/index.js';
 import {
   boundaryPlaceable,
   formatBoundaryCensus,

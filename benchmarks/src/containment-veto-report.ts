@@ -21,7 +21,7 @@
  * @module benchmarks/containment-veto-report
  */
 
-import type { ContainmentDecision } from '../../packages/tree/src/index.js';
+import type { ContainmentDecision } from '../../src/tree/index.js';
 
 import { STANDING_CRITERION, formatGateCriterion, type GateCriterion } from './containment-gate.js';
 import type { VetoReading, VetoVerdict } from './containment-veto-study.js';

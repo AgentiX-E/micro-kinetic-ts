@@ -29,7 +29,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 
 import { parseClosureLabel, type ClosureParse } from './closure-labels.js';
 import { readCaseLogs, type CaseLogs } from './cloudopsbench-logs.js';

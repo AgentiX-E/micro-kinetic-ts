@@ -33,15 +33,15 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { discoverCaseDirs } from './case-discovery.js';
 
-import { RCAEvalLoader } from '../../packages/kinetic/src/benchmarks/index.js';
-import type { BenchmarkCase } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import { toFaultGraphOptions } from '../../packages/kinetic/src/benchmarks/runners/fault-graph-options.js';
+import { RCAEvalLoader } from '../../src/kinetic/benchmarks/index.js';
+import type { BenchmarkCase } from '../../src/kinetic/benchmarks/loaders/types.js';
+import { toFaultGraphOptions } from '../../src/kinetic/benchmarks/runners/fault-graph-options.js';
 import {
   cycleCertificate,
   formatAttenuation,
   measureAttenuation,
-} from '../../packages/optimize/src/cycle-bound.js';
-import type { RCAConfiguration } from '../../packages/optimize/src/index.js';
+} from '../../src/optimize/cycle-bound.js';
+import type { RCAConfiguration } from '../../src/optimize/index.js';
 import {
   coordinateDescent,
   createEngineWithConfig,
@@ -51,7 +51,7 @@ import {
   rankingToVector,
   stratifiedSplit,
   vectorToRanking,
-} from '../../packages/optimize/src/index.js';
+} from '../../src/optimize/index.js';
 import {
   formatDirectionalEvidence,
   formatEvidenceSeparation,

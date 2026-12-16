@@ -27,7 +27,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { TRANSIENT_GUARD_TESTS } from '../../packages/tree/src/index.js';
+import { TRANSIENT_GUARD_TESTS } from '../../src/tree/index.js';
 
 const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const FSE26 = readFileSync(resolve(repoRoot, '.github/workflows/fse26-benchmark.yml'), 'utf8');

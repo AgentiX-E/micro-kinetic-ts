@@ -37,7 +37,7 @@
 import type {
   BenchmarkCase,
   BenchmarkLogEntry,
-} from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+} from '../../src/kinetic/benchmarks/loaders/types.js';
 import type { ChannelDeparture } from './channel-kind.js';
 import { channelKindOf, conduitUnder, departureOf } from './channel-kind.js';
 import type { ChatClient } from './chat-completions.js';

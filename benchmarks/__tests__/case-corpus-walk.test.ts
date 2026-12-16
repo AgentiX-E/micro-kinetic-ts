@@ -32,7 +32,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 // `compareCasePaths` comes from its OWNER, not re-exported through the walk: a second name for one value is
 // the alias defect iteration 98 closed, and an alias is not an owner a census can resolve.
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import {
   discoverCaseMetas,
   walkCaseDirectories,

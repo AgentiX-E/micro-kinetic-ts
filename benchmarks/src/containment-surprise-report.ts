@@ -14,7 +14,7 @@
  * @module benchmarks/containment-surprise-report
  */
 
-import type { ContainmentDecision } from '../../packages/tree/src/index.js';
+import type { ContainmentDecision } from '../../src/tree/index.js';
 
 import { STANDING_CRITERION, formatGateCriterion, type GateCriterion } from './containment-gate.js';
 import type { SurpriseReading, SurpriseVerdict } from './containment-surprise-study.js';

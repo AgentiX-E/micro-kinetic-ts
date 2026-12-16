@@ -10,8 +10,8 @@
  * @module benchmarks/__tests__/integration/semantic-enhancer-zhipu.test
  */
 
-import { createApiEmbeddingFromEnv } from '@agentix-e/micro-kinetic-ai';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { createApiEmbeddingFromEnv } from '../../../src/ai/index.js';
 import { RCAEvalSemanticEnhancer } from '../../src/rcaeval-semantic.js';
 
 // ── Skip Check ───────────────────────────────────────────

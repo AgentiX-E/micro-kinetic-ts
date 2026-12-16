@@ -22,7 +22,7 @@
  * Both are pure functions of the artifact. Neither touches the network, and neither takes a model.
  */
 
-import type { EliminationClaim } from '../../packages/ai/src/agent/index.js';
+import type { EliminationClaim } from '../../src/ai/agent/index.js';
 import type { HeadroomCase } from './agentic-headroom.js';
 
 /**

@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { FaultLogEntry } from '../../packages/core/src/interfaces/rca-engine.js';
+import type { FaultLogEntry } from '../../src/core/interfaces/rca-engine.js';
 import {
   type LogFloodInput,
   type LogFloodRow,

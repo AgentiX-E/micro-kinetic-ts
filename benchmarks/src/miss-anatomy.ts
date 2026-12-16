@@ -19,7 +19,7 @@
  * @module benchmarks/miss-anatomy
  */
 
-import type { ScoreTerm } from '../../packages/core/src/types/faults.js';
+import type { ScoreTerm } from '../../src/core/types/faults.js';
 
 /** One candidate's named contributions, as the formula spelled them. */
 export type TermTable = Readonly<Record<string, number>>;

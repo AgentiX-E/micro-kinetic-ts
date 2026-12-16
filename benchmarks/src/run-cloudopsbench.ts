@@ -43,16 +43,16 @@ import {
   DEFAULT_CLASSIFICATION_RULES,
   DI_TOKENS,
   RegexFaultClassifier,
-} from '../../packages/core/src/index.js';
-import { BenchmarkRunner } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
-import { NumpyTsMatrixOps } from '../../packages/tree/src/math/numpy-provider.js';
-import { TreePruner } from '../../packages/tree/src/pruning/pruner.js';
-import { TreeRCAEngine } from '../../packages/tree/src/rca/tree-rca.js';
+} from '../../src/core/index.js';
+import { BenchmarkRunner } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
+import { NumpyTsMatrixOps } from '../../src/tree/math/numpy-provider.js';
+import { TreePruner } from '../../src/tree/pruning/pruner.js';
+import { TreeRCAEngine } from '../../src/tree/rca/tree-rca.js';
 
 // Imported from the module that DEFINES it rather than from the benchmarks index: `benchmarks/index.ts` re-exports
 // this function inside an `export type { … }` block, where a value is erased — so the name is unusable there and a
 // reader who took the index's word for it would import `undefined` in a JavaScript build.
-import { acceptedTruthServiceIds } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+import { acceptedTruthServiceIds } from '../../src/kinetic/benchmarks/loaders/types.js';
 import {
   compareArms,
   parseArmBaseline,

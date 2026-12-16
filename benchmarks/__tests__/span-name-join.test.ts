@@ -17,7 +17,7 @@ import * as path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { RCAEvalLoader } from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
+import { RCAEvalLoader } from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
 import { assembleRCAEvalCase, traceServiceResolver } from '../src/rcaeval-corpus.js';
 import { buildRCAEvalCallGraph } from '../src/rcaeval-topology.js';
 

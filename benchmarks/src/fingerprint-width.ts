@@ -34,7 +34,7 @@
  * @module benchmarks/fingerprint-width
  */
 
-import type { RootCauseResult } from '../../packages/kinetic/src/index.js';
+import type { RootCauseResult } from '../../src/kinetic/index.js';
 
 /** What a caller has in hand when it asks this question. */
 export interface FingerprintWidthInput {

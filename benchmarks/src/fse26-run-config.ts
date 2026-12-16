@@ -30,7 +30,7 @@
  * @module benchmarks/fse26-run-config
  */
 
-import { DEFAULT_CONTAINMENT_ORDER } from '../../packages/tree/src/index.js';
+import { DEFAULT_CONTAINMENT_ORDER } from '../../src/tree/index.js';
 
 import type { Fse26CliOptions } from './fse26-cli.js';
 import type { FSE26RunConfig } from './fse26-report.js';

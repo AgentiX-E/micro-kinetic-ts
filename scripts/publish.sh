@@ -1,60 +1,33 @@
 #!/bin/bash
-# Publish all @agentix-e/micro-kinetic-* packages to npm with sigstore provenance.
-# Requires npm 11.x+ (for OIDC sigstore support) and NPM_TOKEN env var.
-# 
+# Publish the single @agentix-e/micro-kinetic package to npm with sigstore
+# provenance. The 13-package workspace was collapsed into one tarball with 14
+# subpath exports, so there is no dependency order to honour any more: one
+# build, one test gate, one publish.
+# Requires npm 11.x+ (OIDC sigstore) and either NPM_TOKEN or CI OIDC exchange.
+#
 # Usage:
 #   export NPM_TOKEN=npm_xxxxxxxxxxxx
 #   bash scripts/publish.sh
-#
-# Or via CI (OIDC token exchange):
-#   bash scripts/publish.sh
 set -e
 
-echo "=== Publishing @agentix-e/micro-kinetic packages to npm ==="
-
-# Build all packages
-pnpm build
-
-# Verify tests pass
-pnpm test:all
-
-# Publish in dependency order: a package may appear only after every workspace package it
-# depends on, because `npm publish` replaces `workspace:` specifiers with the version this
-# checkout holds. Publishing a dependent first therefore ships a tarball whose dependency does not
-# exist on the registry yet.
-#
-# This array was out of order until iteration 450: `optimize` was published before `storage-fs`,
-# which it depends on at install time. `scripts/package-shape.ts` now checks the closure against
-# `packages/*` and `packages/kinetic/__tests__/unit/package-shape.test.ts` fails the build on any
-# package that is missing, duplicated, unknown or out of order.
+# A single-element array: `scripts/package-shape.ts` reads this exact array and
+# checks it against the manifest, so the script and the published name cannot
+# drift apart. The array shape is kept rather than a bare variable for that
+# reason — a hand-edited name that disagrees with package.json fails the gate.
 packages=(
-  "@agentix-e/micro-kinetic-core"
-  "@agentix-e/micro-kinetic-ai"
-  "@agentix-e/micro-kinetic-tree"
-  "@agentix-e/micro-kinetic-cutting"
-  "@agentix-e/micro-kinetic-noise"
-  "@agentix-e/micro-kinetic-scaling"
-  "@agentix-e/micro-kinetic-wave"
-  "@agentix-e/micro-kinetic-storage-browser"
-  "@agentix-e/micro-kinetic-storage-fs"
-  "@agentix-e/micro-kinetic-storage-remote"
-  "@agentix-e/micro-kinetic-optimize"
   "@agentix-e/micro-kinetic"
 )
 
-for pkg in "${packages[@]}"; do
-  dir=$(echo "$pkg" | sed 's/@agentix-e\/micro-kinetic-//' | sed 's/@agentix-e\/micro-kinetic$/kinetic/')
-  echo ""
-  echo "Publishing $pkg (packages/$dir)..."
-  cd "packages/$dir"
-  npm publish --access public --provenance 2>&1 || {
-    echo "WARNING: $pkg publish failed (may already exist or need auth)"
-  }
-  cd ../..
-done
+echo "=== Publishing ${packages[0]} to npm ==="
+
+pnpm build
+pnpm test:all
+pnpm check:publish:static
+
+echo ""
+echo "Publishing ${packages[0]} (single package, 14 subpath exports)..."
+npm publish --access public --provenance
 
 echo ""
 echo "=== Publish complete ==="
-for pkg in "${packages[@]}"; do
-  echo "https://www.npmjs.com/package/$pkg"
-done
+echo "https://www.npmjs.com/package/${packages[0]}"

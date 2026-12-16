@@ -26,8 +26,8 @@
  * @module benchmarks/src/cloudopsbench-score
  */
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 
 import type { CellTruth } from './cloudopsbench-suite.js';
 

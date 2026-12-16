@@ -28,10 +28,7 @@
 
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 
-import type {
-  CandidateFingerprint,
-  ChannelFingerprint,
-} from '../../packages/ai/src/agent/index.js';
+import type { CandidateFingerprint, ChannelFingerprint } from '../../src/ai/agent/index.js';
 
 import type { FingerprintCensus } from './agentic-fingerprint.js';
 

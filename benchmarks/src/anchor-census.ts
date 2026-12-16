@@ -26,7 +26,7 @@ import {
   type AnchorRefusal,
   type BaselineAnchor,
   type PreWindowGuard,
-} from '../../packages/tree/src/causal/topology-fault-graph.js';
+} from '../../src/tree/causal/topology-fault-graph.js';
 
 /** The readings the census prices on every series: no guard, and the two guard KINDS. */
 export type AnchorReading = 'unguarded' | 'stationary' | 'non-rising';

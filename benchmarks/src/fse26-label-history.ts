@@ -31,7 +31,7 @@
 import { closeSync, openSync, readFileSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { LabelPriorProfile } from '../../packages/core/src/index.js';
+import type { LabelPriorProfile } from '../../src/core/index.js';
 
 import {
   buildSystemHistories,

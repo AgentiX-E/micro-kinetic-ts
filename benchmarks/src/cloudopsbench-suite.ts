@@ -40,18 +40,13 @@
  * @module benchmarks/src/cloudopsbench-suite
  */
 
-import type {
-  CallEdge,
-  ServiceCallGraph,
-  ServiceNode,
-  TimeSeries,
-} from '@agentix-e/micro-kinetic-core';
+import type { CallEdge, ServiceCallGraph, ServiceNode, TimeSeries } from '../../src/core/index.js';
 
 import type {
   BenchmarkCase,
   BenchmarkGroundTruth,
   BenchmarkSuite,
-} from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+} from '../../src/kinetic/benchmarks/loaders/types.js';
 
 import type { CaseSeries, CloudOpsCase } from './cloudopsbench-case.js';
 import { buildSystemCallGraph, isRCAEvalTopologyInitialized } from './rcaeval-topology.js';

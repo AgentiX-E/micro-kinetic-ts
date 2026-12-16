@@ -14,15 +14,12 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  MAX_FIELD_DECIMALS,
-  SERVICE_FIELD_DECIMALS,
-} from '../../packages/kinetic/src/benchmarks/index.js';
+import { MAX_FIELD_DECIMALS, SERVICE_FIELD_DECIMALS } from '../../src/kinetic/benchmarks/index.js';
 import {
   DEFAULT_TOPO_DISCOUNT,
   DEFAULT_TOPO_DISCOUNT_SCOPE,
   DEFAULT_TRACE_WEIGHT,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   extractOwnFlags,

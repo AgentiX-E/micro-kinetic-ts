@@ -31,14 +31,14 @@ import type {
   FaultEdgeLatency,
   FaultPropagationGraph,
   ServiceCallGraph,
-} from '../../packages/core/src/index.js';
+} from '../../src/core/index.js';
 import {
   buildFSE26Diagnostic,
   SERVICE_FIELD_DECIMALS,
   SyntheticBenchmarkGenerator,
-} from '../../packages/kinetic/src/benchmarks/index.js';
-import type { BenchmarkCase } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
-import { computeEdgeLatencyByCallee } from '../../packages/tree/src/index.js';
+} from '../../src/kinetic/benchmarks/index.js';
+import type { BenchmarkCase } from '../../src/kinetic/benchmarks/loaders/types.js';
+import { computeEdgeLatencyByCallee } from '../../src/tree/index.js';
 import type { DiagnosedService } from '../src/fse26-diagnose-analyze.js';
 import {
   onsetAvailability,
@@ -662,7 +662,7 @@ describe("the census's VALUATION — a rendered zero is a value only where its p
   // sentence that justified the constant was the producer's own doc for `bothExceptionCount`: "`both=0` is
   // NEVER omitted because it is zero — `both=0` is a measurement (the sets are disjoint)". Applied to
   // `inject-time` it is wrong, and wrong in the direction that MANUFACTURES coverage: `injectTimeMs: 0` is the
-  // engine's spelling of "unknown" (`packages/tree/src/causal/topology-fault-graph.ts`: "injectTimeMs: 0, //
+  // engine's spelling of "unknown" (`src/tree/causal/topology-fault-graph.ts`: "injectTimeMs: 0, //
   // unknown — temporal anchor disabled by default"; `dist/index.d.ts`: "0 = unknown -> no time filter", ×3),
   // and `.github/workflows/benchmark-rcaeval.yml` runs `run-rcaeval.ts --no-inject-time` for all three
   // suites. The census called those artifacts `every/every` — a certificate for an artifact that cannot serve

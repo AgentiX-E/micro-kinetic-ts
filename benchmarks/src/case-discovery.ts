@@ -17,7 +17,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 
 /**
  * What a case directory is identified by.

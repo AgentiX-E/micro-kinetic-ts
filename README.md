@@ -11,7 +11,7 @@
 
 ## 概述
 
-Micro-Kinetic 是一个 **13 包 pnpm monorepo**（12 个可发布包 + 1 个内部包），将邓煜（Yu Deng）在 2026 年获得菲尔兹奖的动理学理论——从牛顿方程严格推导玻尔兹曼方程的数学工具——**精确映射到微服务系统的根因分析（RCA）、告警降噪和故障传播建模**。
+Micro-Kinetic 是**一个 npm 包**，通过 **14 个子路径导出**暴露全部能力，将邓煜（Yu Deng）在 2026 年获得菲尔兹奖的动理学理论——从牛顿方程严格推导玻尔兹曼方程的数学工具——**精确映射到微服务系统的根因分析（RCA）、告警降噪和故障传播建模**。
 
 这不仅是另一个 AIOps 工具。这是**第一次有人尝试从第一性原理出发**，用数学严格的动理学方程来建模微服务集群的行为。
 
@@ -27,14 +27,14 @@ Micro-Kinetic 是一个 **13 包 pnpm monorepo**（12 个可发布包 + 1 个内
 
 ## 六个理论映射
 
-| 邓煜的数学工具                   | Micro-Kinetic 包                   | 工程价值                              |
+| 邓煜的数学工具                   | Micro-Kinetic 子路径               | 工程价值                              |
 | :------------------------------- | :--------------------------------- | :------------------------------------ |
-| **碰撞树 (Collision Tree)**      | `@agentix-e/micro-kinetic-tree`    | NP-hard 全图 RCA → 树上多项式可解     |
-| **切割算法 (Cutting Algorithm)** | `@agentix-e/micro-kinetic-cutting` | 内存泄漏/连接池耗尽等慢性劣化严格检测 |
-| **Stosszahlansatz**              | `@agentix-e/micro-kinetic-noise`   | 有数学依据的降噪阈值，非经验魔法常量  |
-| **BBGKY Hierarchy**              | `@agentix-e/micro-kinetic-scaling` | 多服务关联分析的复杂度控制            |
-| **Boltzmann-Grad 极限**          | `@agentix-e/micro-kinetic-scaling` | 故障概率 P_fault(N) 的渐近估计        |
-| **波动理学方程 (WKE)**           | `@agentix-e/micro-kinetic-wave`    | 告警传播速度/衰减/预测                |
+| **碰撞树 (Collision Tree)**      | `@agentix-e/micro-kinetic/tree`    | NP-hard 全图 RCA → 树上多项式可解     |
+| **切割算法 (Cutting Algorithm)** | `@agentix-e/micro-kinetic/cutting` | 内存泄漏/连接池耗尽等慢性劣化严格检测 |
+| **Stosszahlansatz**              | `@agentix-e/micro-kinetic/noise`   | 有数学依据的降噪阈值，非经验魔法常量  |
+| **BBGKY Hierarchy**              | `@agentix-e/micro-kinetic/scaling` | 多服务关联分析的复杂度控制            |
+| **Boltzmann-Grad 极限**          | `@agentix-e/micro-kinetic/scaling` | 故障概率 P_fault(N) 的渐近估计        |
+| **波动理学方程 (WKE)**           | `@agentix-e/micro-kinetic/wave`    | 告警传播速度/衰减/预测                |
 
 ---
 
@@ -46,7 +46,7 @@ pnpm add @agentix-e/micro-kinetic
 
 一条命令即可：运行依赖（`numpy-ts`、`ubique`、`decimal.js`、`simple-statistics`）随包安装，不需要手动安装任何 peer 依赖，也不需要判断自己需要哪个子包。
 
-> 只想用核心 RCA 引擎、不要 CLI 与其它能力时，可以只装子包：`pnpm add @agentix-e/micro-kinetic-tree`。
+> 只想引用核心 RCA 引擎、不要 CLI 与其它能力时，从子路径导入即可：`import { TreeRCAEngine } from '@agentix-e/micro-kinetic/tree'`。同一份源码，类身份与主入口完全一致，不会拉起重依赖。
 
 ---
 
@@ -139,31 +139,34 @@ micro-kinetic benchmark --dataset rcaeval-re1 --data-dir ./data/RE1
 
 ## 包结构
 
+一个发布包 `@agentix-e/micro-kinetic`，14 个子路径导出（`.` 主入口 + 13 个域）。一份 `package.json`、一份 `vitest.config.ts`、一次 tsup 双格式构建，无 Nx / workspace / Changesets 编排。
+
 ```
-@agentix-e/micro-kinetic/          （伞包：CLI + Pipeline + 场景 API）
-├── packages/
-│   ├── core/            → 零依赖契约层（类型 + DI + 不变量）
-│   ├── ai/              → Embedding / LLM provider 抽象（DeepSeek、智谱、离线 TF-IDF）
-│   ├── tree/            → 碰撞树 RCA 引擎
-│   ├── cutting/         → 切割算法（慢性劣化检测）
-│   ├── noise/           → Stosszahlansatz 告警降噪
-│   ├── scaling/         → BBGKY + Boltzmann-Grad 标度分析
-│   ├── wave/            → 波动理学告警传播
-│   ├── causal/          → 因果溯源（内部包，未发布）
-│   ├── optimize/        → 权重搜索与消融
-│   ├── storage-fs/      → 文件系统存储
-│   ├── storage-browser/ → 浏览器存储
-│   └── storage-remote/  → 远端存储
-└── bin/cli.js           → micro-kinetic / aiops-kinetic
+@agentix-e/micro-kinetic/          （唯一发布包：CLI + Pipeline + 场景 API + 全部符号）
+├── .                        → 主入口（伞包，旧 514 符号零丢失）
+├── ./core                   → 零依赖契约层（类型 + DI + 不变量）
+├── ./ai                     → Embedding / LLM provider 抽象（DeepSeek、智谱、离线 TF-IDF）
+├── ./tree                   → 碰撞树 RCA 引擎
+├── ./cutting                → 切割算法（慢性劣化检测）
+├── ./noise                  → Stosszahlansatz 告警降噪
+├── ./scaling                → BBGKY + Boltzmann-Grad 标度分析
+├── ./wave                   → 波动理学告警传播
+├── ./causal                 → 因果溯源（测量工具用；不进入主入口命名空间）
+├── ./optimize               → 权重搜索与消融
+├── ./storage-fs             → 文件系统存储
+├── ./storage-browser        → 浏览器存储
+├── ./storage-remote         → 远端存储
+├── ./kinetic                → 伞包入口别名
+└── bin/cli.js               → micro-kinetic / aiops-kinetic
 ```
 
 ---
 
 ## 测试与覆盖率
 
-每个包独立运行 `vitest --coverage`，四个维度（statements / branches / functions / lines）各自门禁 **≥95%**；
-CI 矩阵逐包执行，任一项不达标即失败——没有 `continue-on-error`，没有跳过用例，没有 `|| true`。
-当前全仓 **425 个测试文件 / 10,320 个用例**（`pnpm verify`），本地与 CI 同一条命令。
+单一 `vitest --coverage` 覆盖全部 `src/**`，四个维度（statements / branches / functions / lines）各自门禁 **≥95%**；
+本地与 CI 同一条命令，任一项不达标即失败——没有 `continue-on-error`，没有跳过用例，没有 `|| true`。
+当前全仓 **460 个测试文件 / 11,024 个用例**（`pnpm verify`），覆盖率实测 99.25 / 98.51 / 99.15 / 99.36。
 
 ---
 

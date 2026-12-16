@@ -23,7 +23,7 @@
  * @module benchmarks/agentic-preference-census
  */
 
-import type { EliminationClaim } from '../../packages/ai/src/agent/index.js';
+import type { EliminationClaim } from '../../src/ai/agent/index.js';
 import type { HeadroomCase } from './agentic-headroom.js';
 
 /** How many services the census reports. A long tail of three-case services states nothing. */

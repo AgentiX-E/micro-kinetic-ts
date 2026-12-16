@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { renderTopologyBrief } from '../../packages/ai/src/agent/index.js';
+import { renderTopologyBrief } from '../../src/ai/agent/index.js';
 
 import {
   TopologyBriefDump,

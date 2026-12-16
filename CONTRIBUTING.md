@@ -13,38 +13,47 @@ pnpm build
 
 **Requirements**: Node.js ≥22, pnpm ≥9.15.0 (auto-detected from `packageManager`).
 
-## Monorepo Structure
+## Package Structure
+
+One publishable package `@agentix-e/micro-kinetic` with 14 subpath exports (`.` plus one per domain). One `package.json`, one `tsconfig.json` pair, one `vitest.config.ts`, one `build.mjs` — no Nx, no workspace protocol, no Changesets linked groups.
 
 ```
-packages/
-├── core/       @agentix-e/micro-kinetic-core      Zero-dependency contracts (types, interfaces, DI tokens, exceptions)
-├── tree/       @agentix-e/micro-kinetic-tree       Collision Tree RCA engine
-├── cutting/    @agentix-e/micro-kinetic-cutting    Cutting algorithm — chronic fault detection
-├── noise/      @agentix-e/micro-kinetic-noise      Stosszahlansatz — alert denoising
-├── scaling/    @agentix-e/micro-kinetic-scaling    BBGKY hierarchy + Boltzmann-Grad scaling
-├── wave/       @agentix-e/micro-kinetic-wave       Wave kinetic equation — alert propagation
-└── kinetic/    @agentix-e/micro-kinetic            Umbrella: DI assembly + CLI + Pipeline + Benchmark
+src/
+├── kinetic/         →  '.'        Umbrella: DI assembly + CLI + Pipeline + Scenario API
+├── core/            →  './core'   Zero-dependency contracts (types, interfaces, DI tokens, exceptions)
+├── ai/              →  './ai'     Embedding / LLM provider abstraction
+├── tree/            →  './tree'   Collision Tree RCA engine
+├── cutting/         →  './cutting'  Cutting algorithm — chronic fault detection
+├── noise/           →  './noise'  Stosszahlansatz — alert denoising
+├── scaling/         →  './scaling'  BBGKY hierarchy + Boltzmann-Grad scaling
+├── wave/            →  './wave'   Wave kinetic equation — alert propagation
+├── causal/          →  './causal'  Causal inference (measurement harness; not in the umbrella namespace)
+├── optimize/        →  './optimize'  Weight search and ablation
+├── storage-fs/      →  './storage-fs'    Filesystem store
+├── storage-browser/ →  './storage-browser'  Browser store
+└── storage-remote/  →  './storage-remote'  Remote store
 ```
 
-Each package is independently versioned with Changesets. Inter-package dependencies use `workspace:^`.
+Domains import each other by relative path inside the one package. The version is the single manifest's version.
 
 ## Commands
 
 | Command | Description |
 |---------|-------------|
-| `pnpm build` | Build all packages |
-| `pnpm test` | Run all unit tests (workspace mode) |
+| `pnpm build` | Build the one package (ESM + CJS + both declaration flavours, 14 subpaths) |
+| `pnpm test` | Run all unit tests (one vitest config, inline projects per domain) |
 | `pnpm test:all` | Run unit + integration tests |
+| `pnpm coverage` | Run the coverage gate (all four dimensions ≥95%) |
 | `pnpm lint` | Run oxlint across all source files |
 | `pnpm format` | Auto-format with Prettier |
 | `pnpm format:check` | Check formatting (CI) |
-| `pnpm typecheck` | TypeScript type checking for all packages |
+| `pnpm typecheck` | TypeScript type checking (source + workspace legs) |
+| `pnpm verify` | format:check + lint + typecheck + test — the local/CI gate |
 | `pnpm benchmark` | Run synthetic benchmark suite |
 
-To target a single package:
+To run one domain's suites, use vitest's project filter:
 ```bash
-pnpm nx test @agentix-e/micro-kinetic-core -- --coverage
-pnpm nx build @agentix-e/micro-kinetic-tree
+pnpm exec vitest run --project @agentix-e/micro-kinetic-core
 ```
 
 ## Coverage Standards
@@ -84,12 +93,13 @@ Common types: `feat`, `fix`, `test`, `refactor`, `style`, `docs`, `ci`, `chore`.
 
 ## CI Pipeline
 
-On every push to `main`:
-1. **Lint** — oxlint + Prettier format check
-2. **Typecheck** — `tsc --noEmit` on all packages
-3. **Test** — Matrix of 7 package tests with coverage, plus integration tests
-4. **Release** — Changesets version bump PR creation (publish requires `NPM_TOKEN` secret)
-5. **Benchmark** — RCAEval real dataset benchmark (requires cache from `cache-datasets`)
+On every push to `master`:
+1. **Verify** — format check + oxlint + typecheck + the full vitest suite (one gate, all domains)
+2. **Coverage** — one v8 run over `src/**`, all four dimensions gated at ≥95%
+3. **Build** — tsup ESM + CJS + declarations, then the publish-shape static check
+4. **Integration** — separately named integration suites (live endpoints only)
+5. **Release** — publishes the single package when its version is not yet on npm (requires `NPM_TOKEN`)
+6. **Benchmark** — RCAEval / CloudOpsBench / FSE'26 dataset benchmarks (cache from `cache-datasets`)
 
 ## Dependency Injection
 

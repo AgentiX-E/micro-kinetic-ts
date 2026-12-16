@@ -22,7 +22,7 @@
  *
  * @module benchmarks/src/cloudopsbench-census
  */
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 
 import type { ClosureCall, ClosureLabel, ClosureToolUse } from './closure-labels.js';
 import { matchesUse } from './closure-labels.js';

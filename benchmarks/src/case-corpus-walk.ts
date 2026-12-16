@@ -44,7 +44,7 @@ import { join } from 'node:path';
 // The order convention's ONE owner, imported rather than restated: it lives in the kinetic package because the
 // RCAEval loader's own suite-case sort has to reach it, and a comparator placed in this package could only be
 // read back from there through a dependency inversion.
-import { inCaseOrder } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { inCaseOrder } from '../../src/kinetic/benchmarks/case-order.js';
 
 /**
  * One directory entry, as much of `Dirent` as the walk reads.

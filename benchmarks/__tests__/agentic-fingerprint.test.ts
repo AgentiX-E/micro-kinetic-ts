@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { MetricMap, RootCauseResult, TimeSeries } from '../../packages/core/src/index.js';
-import type { FaultFreeProfile } from '../../packages/tree/src/index.js';
+import type { MetricMap, RootCauseResult, TimeSeries } from '../../src/core/index.js';
+import type { FaultFreeProfile } from '../../src/tree/index.js';
 
-import { buildEliminatorPrompt } from '../../packages/ai/src/agent/index.js';
+import { buildEliminatorPrompt } from '../../src/ai/agent/index.js';
 
 import {
   DEFAULT_FINGERPRINT_OPTIONS,

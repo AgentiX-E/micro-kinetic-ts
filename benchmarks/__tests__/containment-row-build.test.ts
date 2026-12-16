@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { failureEdgeKey } from '../../packages/tree/src/index.js';
+import { failureEdgeKey } from '../../src/tree/index.js';
 import {
   buildContainmentRow,
   type BuildContainmentRowInput,

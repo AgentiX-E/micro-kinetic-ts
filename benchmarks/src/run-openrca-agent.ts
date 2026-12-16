@@ -23,8 +23,8 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import { toFaultGraphOptions } from '../../packages/kinetic/src/benchmarks/index.js';
-import { TreePruner } from '../../packages/tree/src/pruning/pruner.js';
+import { toFaultGraphOptions } from '../../src/kinetic/benchmarks/index.js';
+import { TreePruner } from '../../src/tree/pruning/pruner.js';
 
 import { createChatClientFromEnv } from './chat-completions.js';
 import { toOpenRcaBenchCase } from './openrca-case.js';

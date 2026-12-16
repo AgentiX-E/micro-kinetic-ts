@@ -18,17 +18,12 @@
  * @module benchmarks/rcaeval-topology
  */
 
-import { StaticTopologyProvider } from '@agentix-e/micro-kinetic-causal';
-import type {
-  CallEdge,
-  ServiceCallGraph,
-  ServiceId,
-  ServiceNode,
-} from '@agentix-e/micro-kinetic-core';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { StaticTopologyProvider } from '../../src/causal/index.js';
+import type { CallEdge, ServiceCallGraph, ServiceId, ServiceNode } from '../../src/core/index.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import type {
   EdgeProvenance,
   ProvenancedCallEdge,

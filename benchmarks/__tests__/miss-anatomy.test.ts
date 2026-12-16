@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { ScoreTerm } from '../../packages/core/src/types/faults.js';
+import type { ScoreTerm } from '../../src/core/types/faults.js';
 import {
   SCORED_TIE,
   TRUTH_NOT_RANKED,

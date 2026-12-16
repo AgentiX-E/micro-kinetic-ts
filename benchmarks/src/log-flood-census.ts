@@ -41,11 +41,11 @@
  * @module benchmarks/log-flood-census
  */
 
-import type { FaultLogEntry } from '../../packages/core/src/interfaces/rca-engine.js';
+import type { FaultLogEntry } from '../../src/core/interfaces/rca-engine.js';
 import {
   type LogSignalMode,
   logLineAdmittedByMode,
-} from '../../packages/tree/src/pruning/ranking-signals.js';
+} from '../../src/tree/pruning/ranking-signals.js';
 
 /** One datapack's flood, counted exactly as the ranking counts it. */
 export interface LogFloodInput {

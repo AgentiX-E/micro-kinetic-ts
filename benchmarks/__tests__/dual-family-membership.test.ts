@@ -10,9 +10,9 @@
  * @module benchmarks/__tests__/dual-family-membership
  */
 
-import type { RootCauseResult, ScoreTerm } from '../../packages/core/src/types/faults.js';
-import { SyntheticBenchmarkGenerator } from '../../packages/kinetic/src/benchmarks/index.js';
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { RootCauseResult, ScoreTerm } from '../../src/core/types/faults.js';
+import { SyntheticBenchmarkGenerator } from '../../src/kinetic/benchmarks/index.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 import {
   flipBudget,
   isHit,

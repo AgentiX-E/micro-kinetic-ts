@@ -13,7 +13,7 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 
-import { FSE26Loader } from '../../packages/kinetic/src/benchmarks/index.js';
+import { FSE26Loader } from '../../src/kinetic/benchmarks/index.js';
 import { discoverCaseDirs } from './case-discovery.js';
 import { CHAT_KEY_VARIABLE, createChatClient } from './chat-completions.js';
 import { parseFlagMap, parseNonNegativeInteger } from './cli-flag-map.js';

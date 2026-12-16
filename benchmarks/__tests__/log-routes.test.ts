@@ -36,7 +36,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { logLineAdmittedByMode } from '../../packages/tree/src/pruning/ranking-signals.js';
+import { logLineAdmittedByMode } from '../../src/tree/pruning/ranking-signals.js';
 import {
   deriveLogRoute,
   formatLogRoutes,
@@ -46,7 +46,7 @@ import {
   type LogRouteCensus,
 } from '../src/log-route.js';
 
-import type { FaultLogEntry } from '../../packages/core/src/interfaces/rca-engine.js';
+import type { FaultLogEntry } from '../../src/core/interfaces/rca-engine.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (rel: string): string => readFileSync(resolve(HERE, '..', rel), 'utf8');
@@ -486,7 +486,7 @@ describe('the log-route census, and the verdict its counts earn', () => {
 
 describe('the admission rule has ONE owner, and the golden runner reports the census', () => {
   it('exports the gate and has the scorer call it, rather than each site spelling it', () => {
-    const signals = read('../packages/tree/src/pruning/ranking-signals.ts');
+    const signals = read('../src/tree/pruning/ranking-signals.ts');
     // The rule is a module-level pure function of (mode, row)…
     expect(signals).toMatch(
       /export function logLineAdmittedByMode\(\s*mode: LogSignalMode,\s*log: FaultLogEntry,?\s*\): boolean/,
@@ -496,7 +496,7 @@ describe('the admission rule has ONE owner, and the golden runner reports the ce
     // …and the local closure it replaced is gone, so a second spelling cannot survive beside it.
     expect(signals).not.toMatch(/const isSourceSignature = \(log: FaultLogEntry\): boolean =>/);
     // The package entry exposes it, because the benchmarks half is a DIFFERENT package.
-    expect(read('../packages/tree/src/index.ts')).toMatch(/logLineAdmittedByMode,/);
+    expect(read('../src/tree/index.ts')).toMatch(/logLineAdmittedByMode,/);
   });
 
   it('prints the census on the half that decides, from the owner’s own renderer', () => {

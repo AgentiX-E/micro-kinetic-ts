@@ -29,9 +29,9 @@ import {
   buildNominationPrompt,
   formatPromotionCensus,
   type PublishedCandidate,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 
-import { inCaseOrder } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { inCaseOrder } from '../../src/kinetic/benchmarks/case-order.js';
 
 import { readFingerprintFile } from './agentic-fingerprint-file.js';
 import { joinHeadroom, type HeadroomCase } from './agentic-headroom.js';

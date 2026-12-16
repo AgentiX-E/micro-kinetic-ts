@@ -44,8 +44,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   isHttpExceptionMessage,
   isLogicExceptionMessage,
-} from '../../packages/kinetic/src/benchmarks/loaders/rcaeval-loader.js';
-import type { BenchmarkLogEntry } from '../../packages/kinetic/src/benchmarks/loaders/types.js';
+} from '../../src/kinetic/benchmarks/loaders/rcaeval-loader.js';
+import type { BenchmarkLogEntry } from '../../src/kinetic/benchmarks/loaders/types.js';
 
 /**
  * The corpus's wall clock, as an offset to ADD to a real instant to reach the axis `alert.json` states.

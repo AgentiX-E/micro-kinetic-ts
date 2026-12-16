@@ -49,7 +49,7 @@ import {
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   DEFAULT_SELF_ANOMALY_WEIGHT,
   DEFAULT_STABILITY_WEIGHT,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import {
   PRODUCTION_JOINT_ARMS,

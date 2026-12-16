@@ -31,7 +31,7 @@ import {
   DEFAULT_TOPO_EDGE_RISE,
   DEFAULT_TRACE_SKIPS_LEADER,
   DEFAULT_TRANSIENT_GUARD_TEST,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type { FSE26RunConfig } from '../src/fse26-report.js';
 import {

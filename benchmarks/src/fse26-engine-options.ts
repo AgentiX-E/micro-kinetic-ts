@@ -40,7 +40,7 @@ import type {
   TopoDiscountScope,
   TopoEdgeRise,
   TopologyFaultGraphConfig,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import type { Fse26CliOptions } from './fse26-cli.js';
 

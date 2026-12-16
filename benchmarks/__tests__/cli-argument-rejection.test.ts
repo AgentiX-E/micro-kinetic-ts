@@ -69,7 +69,7 @@ import {
   TOPO_CLOSURES,
   TOPO_PRECEDENCES,
   TRANSIENT_GUARD_TESTS,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
 import { parseFSE26Args } from '../src/fse26-cli.js';
 import { DEFAULT_CASE_CHUNK, parseRCAEvalArgs } from '../src/rcaeval-cli.js';

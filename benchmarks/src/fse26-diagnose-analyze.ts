@@ -29,11 +29,11 @@ import {
   isOnsetShape,
   ONSET_SHAPES,
   POOL_METRIC_PREFIX,
-} from '../../packages/tree/src/index.js';
+} from '../../src/tree/index.js';
 
-import type { OnsetShape } from '../../packages/tree/src/index.js';
+import type { OnsetShape } from '../../src/tree/index.js';
 
-import { ONSET_FIELD_HALF_QUANTUM } from '../../packages/kinetic/src/benchmarks/fse26-diagnose.js';
+import { ONSET_FIELD_HALF_QUANTUM } from '../../src/kinetic/benchmarks/fse26-diagnose.js';
 
 import { compositionScreens, formatCompositionReport } from './fse26-composition.js';
 import {
@@ -158,7 +158,7 @@ export interface DiagnosedMetricOutcome {
  * `fse26-capability-census.test.ts` in both directions.
  *
  * There are TWO tokens, not one, and the second is why this exists. `fmt`/`fmtRatio`/`fmtBase`
- * (`packages/kinetic/src/benchmarks/fse26-diagnose.ts`) render a non-finite value as the literal
+ * (`src/kinetic/benchmarks/fse26-diagnose.ts`) render a non-finite value as the literal
  * `nonfinite`, which the producer documents as a TRIPWIRE — *"louder than a silently skipped row"* — and
  * which its own suite asserts (`'guards against non-finite self-anomaly values'`). Read as a token rather
  * than parsed, it used to become `Number('nonfinite')` = `NaN`: a `number`, so every "is it measured?" test
@@ -314,7 +314,7 @@ export interface DiagnosedService {
  *   a service the block chose not to render. `undefined` therefore means exactly one thing — this artifact
  *   cannot answer — and no formatter writes a token into it.
  * - `undetermined-capable` — a formatter renders into it, and `fmt`/`fmtRatio`/`fmtBase`
- *   (`packages/kinetic/src/benchmarks/fse26-diagnose.ts`) return the literal `nonfinite` for a non-finite
+ *   (`src/kinetic/benchmarks/fse26-diagnose.ts`) return the literal `nonfinite` for a non-finite
  *   value. `scripts/dump_capability.channels.json` declares that token in these channels' `absent` sets, so the
  *   two sides of this fence are the same fact read by two languages.
  */
@@ -8300,7 +8300,7 @@ export function formatDiscriminatorSection(
     engineAgreement(cases, options),
   );
   // **The port itself, held to the instrument it came from.** Every block above measures the arm IN
-  // THIS HARNESS; iteration 123 moved the predicate into `packages/tree/src/pruning/pruner.ts`, and a
+  // THIS HARNESS; iteration 123 moved the predicate into `src/tree/pruning/pruner.ts`, and a
   // port is only the same rule while the two implementations agree case for case. The check reads both
   // — this module's `admitsToGate` and the ENGINE's `admitsFailedEdgeTerm` — and prints the arm's own
   // result at the ENGINE's floor beside the agreement, so a reader meets "is this the same rule"

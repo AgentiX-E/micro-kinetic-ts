@@ -67,7 +67,7 @@ describe('a runner that scores cases assembles the engine inputs in one place', 
   it('leaves the shared assembly itself forwarding every optional field', () => {
     // If the assembly dropped a field, every runner would drop it together — which is exactly the silent
     // failure this module was written to end, moved one level up.
-    const assembly = read('../../packages/kinetic/src/benchmarks/runners/fault-graph-options.ts');
+    const assembly = read('../../src/kinetic/benchmarks/runners/fault-graph-options.ts');
     for (const field of ['logs', 'traceActivity', 'failedTraceEdges', 'edgeLatency']) {
       expect(assembly, `the assembly forwards ${field}`).toContain(`${field}: benchCase.${field}`);
     }
@@ -123,7 +123,7 @@ describe('a runner that scores cases assembles the engine inputs in one place', 
     // `injectTimeMs` is a parameter rather than a field because the runners own that policy: the ablation
     // runner disables the anchor. A fence that required a field here would be asserting a policy the
     // repository does not hold.
-    const assembly = read('../../packages/kinetic/src/benchmarks/runners/fault-graph-options.ts');
+    const assembly = read('../../src/kinetic/benchmarks/runners/fault-graph-options.ts');
     expect(assembly).toContain('injectTimeMs: number');
     expect(assembly).toContain('injectTimeMs,');
   });

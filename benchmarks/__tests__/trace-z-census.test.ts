@@ -23,11 +23,11 @@ import {
   Z_SIGNIFICANT,
 } from '../src/trace-z-census.js';
 
-import type { CasePrediction } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+import type { CasePrediction } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 import type {
   ServiceSignificance,
   TraceSignificance,
-} from '../../packages/kinetic/src/benchmarks/runners/trace-significance.js';
+} from '../../src/kinetic/benchmarks/runners/trace-significance.js';
 
 /** One service's entry, with `expected` derived so a fixture cannot state an inconsistent triple. */
 function entry(service: string, pre: number, post: number, drift: number): ServiceSignificance {

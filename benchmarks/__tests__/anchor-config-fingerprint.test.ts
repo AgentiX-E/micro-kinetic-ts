@@ -42,7 +42,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_TRANSIENT_GUARD_TEST } from '@agentix-e/micro-kinetic-tree';
+import { DEFAULT_TRANSIENT_GUARD_TEST } from '../../src/tree/index.js';
 
 import { parseRCAEvalArgs } from '../src/rcaeval-cli.js';
 import { formatSignalLine } from '../src/rcaeval-engine-options.js';

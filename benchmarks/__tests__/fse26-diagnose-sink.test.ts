@@ -13,13 +13,13 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { FaultPropagationGraph } from '../../packages/core/src/index.js';
+import type { FaultPropagationGraph } from '../../src/core/index.js';
 
 import {
   SERVICE_FIELD_DECIMALS,
   SyntheticBenchmarkGenerator,
-} from '../../packages/kinetic/src/benchmarks/index.js';
-import type { DiagnosedCaseRecord } from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+} from '../../src/kinetic/benchmarks/index.js';
+import type { DiagnosedCaseRecord } from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 import { parseDiagnosticDump } from '../src/fse26-diagnose-analyze.js';
 import { diagnoseDumpInput, renderDiagnosedCase } from '../src/fse26-diagnose-sink.js';
 

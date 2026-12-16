@@ -26,7 +26,7 @@
  * @module benchmarks/agentic-citation-census
  */
 
-import type { ChannelFingerprint, EliminationClaim } from '../../packages/ai/src/agent/index.js';
+import type { ChannelFingerprint, EliminationClaim } from '../../src/ai/agent/index.js';
 import type { HeadroomCase } from './agentic-headroom.js';
 
 /**

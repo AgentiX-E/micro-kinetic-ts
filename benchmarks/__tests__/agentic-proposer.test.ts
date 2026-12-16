@@ -4,7 +4,7 @@ import {
   buildEliminatorPrompt,
   DEFAULT_ELIMINATOR_OPTIONS,
   ELIMINATOR_PROTOCOL,
-} from '../../packages/ai/src/agent/index.js';
+} from '../../src/ai/agent/index.js';
 import type { ClaimRecord } from '../src/agentic-claims.js';
 import type { HeadroomCase } from '../src/agentic-headroom.js';
 import { digestsOf, proposeClaims } from '../src/agentic-proposer.js';

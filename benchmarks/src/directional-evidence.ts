@@ -29,11 +29,8 @@
 
 // The ONE order convention. `localeCompare` answers from ICU and the active locale — machine state — and
 // every sequence here is either a case POPULATION or a sequence a reader diffs.
-import type {
-  FaultEdgeLatency,
-  FaultFailedEdge,
-} from '../../packages/core/src/interfaces/rca-engine.js';
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import type { FaultEdgeLatency, FaultFailedEdge } from '../../src/core/interfaces/rca-engine.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import { DEFAULT_SEPARATOR_CRITERION, separationPValue } from './fse26-separator.js';
 
 /**

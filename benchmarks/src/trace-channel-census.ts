@@ -46,7 +46,7 @@
  * @module benchmarks/trace-channel-census
  */
 
-import type { BenchmarkCase, FSE26RawCase } from '../../packages/kinetic/src/benchmarks/index.js';
+import type { BenchmarkCase, FSE26RawCase } from '../../src/kinetic/benchmarks/index.js';
 
 /**
  * The part of a ranking position this census reads.

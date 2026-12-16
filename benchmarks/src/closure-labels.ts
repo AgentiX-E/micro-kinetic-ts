@@ -61,7 +61,7 @@
  *
  * @module benchmarks/src/closure-labels
  */
-import { compareCasePaths } from '../../packages/kinetic/src/benchmarks/case-order.js';
+import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 
 /** What a case says its root cause is, at the granularity its own label uses. */
 export type LabelScope =
@@ -382,7 +382,7 @@ export function summariseCorpus(labels: readonly ClosureLabel[]): ClosureCensus 
     uses,
     // The histogram's order comes from the repository's ONE order convention, not from a comparator here: a
     // `localeCompare` would make a published table's row order a property of the machine's ICU version, which is
-    // the exact defect `packages/kinetic/src/benchmarks/case-order.ts` exists to prevent.
+    // the exact defect `src/kinetic/benchmarks/case-order.ts` exists to prevent.
     tools: [...tools.entries()].sort(([a, na], [b, nb]) => nb - na || compareCasePaths(a, b)),
   };
 }

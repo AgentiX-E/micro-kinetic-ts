@@ -48,12 +48,12 @@
  * @module benchmarks/riser-census
  */
 
-import { DEFAULT_TRACE_ACTIVITY_OPTIONS } from '@agentix-e/micro-kinetic-tree';
+import { DEFAULT_TRACE_ACTIVITY_OPTIONS } from '../../src/tree/index.js';
 
 import type {
   CasePrediction,
   RiserVector,
-} from '../../packages/kinetic/src/benchmarks/runners/benchmark-runner.js';
+} from '../../src/kinetic/benchmarks/runners/benchmark-runner.js';
 import { shareOf } from './trace-share-census.js';
 
 /** How one wrong vote's truth was excluded by the rule, in the rule's own order. */
