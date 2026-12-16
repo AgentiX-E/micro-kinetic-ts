@@ -566,6 +566,36 @@ describe('applyOpenRcaLlmHead', () => {
     }
   });
 
+  it('rejects a datetime inside the telemetry window but outside the query window', async () => {
+    // The prompt instructs the model to "keep every datetime inside the query window" (14:47..14:53),
+    // but the validator compared against the wider telemetry window (14:32..14:58). A reply of 14:55:00
+    // therefore passed validation and overwrote the deterministic onset with a time the prompt explicitly
+    // forbade. The validator must use the same query window the prompt declares. Iteration 487.
+    const server = await listen([
+      {
+        content: JSON.stringify({
+          failures: [{ datetime: '2021-03-04 14:55:00', component: 'alpha', reason: 'CPU fault' }],
+        }),
+      },
+    ]);
+    try {
+      const outcome = await applyOpenRcaLlmHead(
+        'Telecom',
+        makeCase({ taskIndex: 7, failureCount: 1 }),
+        [failure()],
+        ['alpha'],
+        clientFor(server.endpoint),
+        { mode: 'full' },
+      );
+      // 14:55 is out of query window → the field is rejected and the deterministic time (BASE+1min) stands.
+      expect(outcome.failures[0]!.timeMs).toBe(failure().timeMs);
+      expect(outcome.record!.rejected).toContain('time');
+      expect(outcome.usage.rejectedFields).toBeGreaterThanOrEqual(1);
+    } finally {
+      await server.close();
+    }
+  });
+
   it('rejects invalid full fields per field and keeps deterministic values', async () => {
     const server = await listen([
       {

@@ -542,26 +542,31 @@ describe('SemanticAlignmentProvider', () => {
       expect(llm.alignEntity).toHaveBeenCalledTimes(2);
     });
 
-    it('should not resolve a span from a cache entry below the LLM threshold', async () => {
+    it('keeps a best-effort match stable when the same low-confidence result comes back from cache', async () => {
+      // A best-effort result accepted on the first call must stay accepted when the identical cached
+      // entry is replayed. The cache-hit branch used to re-apply the llmThreshold gate that only the
+      // FIRST-call path applies through align()'s best-effort clause, so confidence 0.4 was accepted live
+      // but silently dropped on the cache hit — the same input yielded different matches (non-idempotent),
+      // and a result the user already paid for was thrown away. Iteration 487.
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
         embeddingThreshold: 0.99,
         llmThreshold: 0.95,
+        fallbackStrategy: 'best-effort',
       };
       const llm = makeMockLLM({
         mappings: { 'pos-service': 'paymentservice' },
-        confidences: { 'pos-service': 0.4 }, // cached, but far below llmThreshold
+        confidences: { 'pos-service': 0.4 }, // below llmThreshold, accepted only via best-effort
       });
       const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
 
-      // The first call caches the entry whether or not it clears the threshold.
       const first = await provider.align(['pos-service'], TOPOLOGY_SERVICES);
       const second = await provider.align(['pos-service'], TOPOLOGY_SERVICES);
 
       expect(first.matches.get('pos-service')).toBe('paymentservice');
       expect(vi.mocked(llm.alignEntity)).toHaveBeenCalledTimes(1);
-      // On the cache hit the low confidence is rejected again rather than replayed as a match.
-      expect(second.matches.has('pos-service')).toBe(false);
+      // The cached best-effort match must be replayed, not re-judged against the threshold.
+      expect(second.matches.get('pos-service')).toBe('paymentservice');
     });
   });
 
@@ -611,7 +616,9 @@ describe('SemanticAlignmentProvider', () => {
       expect(result.matches.size).toBe(0);
     });
 
-    it('should skip cost tracking when the LLM returns no usage info', async () => {
+    it('records the match and still charges an estimated cost when usage is absent', async () => {
+      // The match itself is unaffected by metering; only the charged amount changes. An unmetered call
+      // is billed at the conservative estimate so the daily cap keeps its meaning (see the cap test below).
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
         embeddingThreshold: 0.99,
@@ -626,9 +633,80 @@ describe('SemanticAlignmentProvider', () => {
 
       const result = await provider.align(['svc-a'], TOPOLOGY_SERVICES);
 
-      // Match is recorded normally; no usage → no cost accrued
       expect(result.matches.get('svc-a')).toBe('frontend');
-      expect(provider.totalDailyCost).toBe(0);
+      expect(provider.totalDailyCost).toBeCloseTo(500 * 0.27e-6 + 500 * 1.1e-6, 10);
+    });
+
+    it('charges a conservative estimate when usage is missing so the daily cap still bounds spend', async () => {
+      // `usage` is optional in the provider contract. When a provider omits it, trackCost() returned early
+      // and dailyCost stayed 0 forever, so `withinBudget()` never tripped and the $0.02/day cap became a
+      // no-op — unbounded paid calls. The meter must charge a documented conservative per-call estimate
+      // when the provider fails to report tokens, so the cap still closes. Iteration 487.
+      const estimate = 500 * 0.27e-6 + 500 * 1.1e-6; // the documented fallback: 500 in + 500 out tokens
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99,
+        llmThreshold: 0.6,
+        dailyCostCapUSD: estimate * 1.5, // exactly one estimated call fits; the second must be refused
+      };
+      const llm = makeMockLLM({
+        mappings: { 'svc-a': 'frontend', 'svc-b': 'cartservice', 'svc-c': 'checkoutservice' },
+        confidences: { 'svc-a': 0.8, 'svc-b': 0.8, 'svc-c': 0.8 },
+        omitUsage: true,
+      });
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      await provider.align(['svc-a'], TOPOLOGY_SERVICES);
+      expect(provider.totalDailyCost).toBeCloseTo(estimate, 10);
+
+      // Each unmetered call now adds the estimate to dailyCost. With cap = 1.5·estimate: call 1 is
+      // recorded, call 2 is made but not recorded (post-bill check), and call 3 is refused before it is
+      // sent. Before the fix dailyCost stayed 0, all three were called and all three were recorded.
+      await provider.align(['svc-b', 'svc-c'], TOPOLOGY_SERVICES);
+      expect(provider.totalDailyCost).toBeCloseTo(estimate * 2, 10);
+      expect(provider.totalDailyCost).toBeGreaterThanOrEqual(config.dailyCostCapUSD);
+      expect(vi.mocked(llm.alignEntity)).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not let two service ids separated by "|" collide into one cache entry', async () => {
+      // cacheKey joined sorted topology ids with '|' and used NUL only for the span. Topologies
+      // ['a','b|c'] and ['a','b','c'] both serialise to 'a|b|c', so a match computed for one graph was
+      // replayed in the other. A length-prefixed or JSON encoding keeps the key injective. Iteration 487.
+      const config: SemanticAlignmentConfig = {
+        ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
+        embeddingThreshold: 0.99,
+        llmThreshold: 0.6,
+      };
+      const alignEntity = vi.fn(
+        async (_span: string, candidates: readonly EntityAlignmentCandidate[]) => ({
+          topologyId: candidates[0]?.id ?? null,
+          confidence: 0.9,
+          reasoning: 'first candidate',
+          usage: { promptTokens: 100, completionTokens: 20 },
+        }),
+      );
+      const llm: ILLMProvider = { modelId: 'mock-llm', alignEntities: vi.fn(), alignEntity };
+      const provider = new SemanticAlignmentProvider(embeddingProvider, llm, config);
+
+      const topoPipe: ServiceDescriptor[] = [
+        { id: 'a', name: 'a' },
+        { id: 'b|c', name: 'bc' },
+      ];
+      const topoPlain: ServiceDescriptor[] = [
+        { id: 'a', name: 'a' },
+        { id: 'b', name: 'b' },
+        { id: 'c', name: 'c' },
+      ];
+
+      const first = await provider.align(['svc-x'], topoPipe);
+      expect(first.matches.get('svc-x')).toBe('a');
+      expect(alignEntity).toHaveBeenCalledTimes(1);
+
+      // Distinct topology set → distinct key → a fresh call, not the 'a' cached from topoPipe.
+      // topoPlain's candidates sorted are ['a','b','c'], so the answer there is still 'a' but the CALL
+      // count proves the entries were not conflated.
+      await provider.align(['svc-x'], topoPlain);
+      expect(alignEntity).toHaveBeenCalledTimes(2);
     });
   });
 

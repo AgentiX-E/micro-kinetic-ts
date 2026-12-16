@@ -67,6 +67,16 @@ interface LlmCacheEntry {
  */
 const EMBEDDING_BATCH_CACHE_MAX = 256;
 
+/**
+ * Conservative per-call token estimate charged when a provider omits `usage`.
+ *
+ * `usage` is optional in the ILLMProvider contract. A provider that declines to report tokens must not
+ * turn the daily cap into a no-op: charging 0 leaves `dailyCost` at 0 forever, so `withinBudget()` never
+ * closes and paid calls run unbounded. We charge a deliberately pessimistic 500 input + 500 output tokens
+ * so a missing meter fails CLOSED on spend. Iteration 487.
+ */
+const MISSING_USAGE_ESTIMATE = { promptTokens: 500, completionTokens: 500 } as const;
+
 // ── Provider Implementation ──────────────────────────────
 
 /**
@@ -315,10 +325,10 @@ export class SemanticAlignmentProvider {
    * sorted service ids so the key is stable regardless of descriptor order. Iteration 424.
    */
   private cacheKey(spanService: string, topologyServices: readonly ServiceDescriptor[]): string {
-    const topology = topologyServices
-      .map((t) => t.id)
-      .sort()
-      .join('|');
+    // Join with NUL, not '|': a service id may itself contain '|' (e.g. 'b|c'), so joining ids with
+    // '|' made ['a','b|c'] and ['a','b','c'] collide into one key and replay a match across graphs.
+    // JSON.stringify is injective over string arrays and keeps the sorted order stable. Iteration 487.
+    const topology = JSON.stringify(topologyServices.map((t) => t.id).sort());
     return `${topology}\u0000${spanService.toLowerCase()}`;
   }
 
@@ -344,7 +354,13 @@ export class SemanticAlignmentProvider {
       const cached = this.llmCache.get(cacheKey);
       const now = Date.now();
       if (cached && now - cached.timestamp < this.config.cacheTtlMs) {
-        if (cached.result !== null && cached.confidence >= this.config.llmThreshold) {
+        // A cached non-null result must be replayed to align() verbatim, with the SAME confidence the
+        // live path returned. Do not re-apply the llmThreshold gate here: the first-call path (below)
+        // puts every non-null topologyId into `result`, and align() alone decides whether a low score is
+        // accepted (best-effort) or dropped (none). Re-judging on cache hit made the identical input
+        // resolve on the first call but vanish from the cache — a paid result silently lost and a
+        // non-idempotent provider. Iteration 487.
+        if (cached.result !== null) {
           result.set(spanSvc, {
             topologyId: cached.result,
             confidence: cached.confidence,
@@ -434,7 +450,11 @@ export class SemanticAlignmentProvider {
    * Track LLM usage cost and rollover to new day if needed.
    */
   private trackCost(usage?: { promptTokens: number; completionTokens: number }): void {
-    if (!usage) return;
+    // A provider that omits `usage` must still be billed conservatively. Returning early here left
+    // `dailyCost` at 0 for every such call, so the cap never tripped — an unbounded-spend hole for any
+    // provider (or proxy) that does not report tokens. Charge the documented estimate instead. The
+    // FINITE/NON-NEGATIVE guards below apply equally to the estimate and to reported usage. Iteration 487.
+    const metered = usage ?? MISSING_USAGE_ESTIMATE;
 
     // A provider-reported token count is an input we do not control. Two failure modes both break the daily
     // cap: a negative count makes dailyCost negative so `withinBudget()` stays true forever (unbounded paid
@@ -442,9 +462,10 @@ export class SemanticAlignmentProvider {
     // negatives to zero (a negative token report is a defective meter, not a refund) and refuse non-finite
     // reports outright — the same finite/non-negative convention used by agent/budget.ts (iteration 426).
     // Iteration 428.
-    if (!Number.isFinite(usage.promptTokens) || !Number.isFinite(usage.completionTokens)) return;
-    const promptTokens = Math.max(0, usage.promptTokens);
-    const completionTokens = Math.max(0, usage.completionTokens);
+    if (!Number.isFinite(metered.promptTokens) || !Number.isFinite(metered.completionTokens))
+      return;
+    const promptTokens = Math.max(0, metered.promptTokens);
+    const completionTokens = Math.max(0, metered.completionTokens);
 
     // DeepSeek pricing: ~$0.27/1M input, ~$1.10/1M output
     const inputCost = promptTokens * (0.27 / 1_000_000);
