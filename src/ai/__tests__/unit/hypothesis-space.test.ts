@@ -22,6 +22,16 @@ function quiet(label: string, value: number, band: readonly [number, number]): C
   return { label, pre: value, post: value, band, rate: 0 };
 }
 
+/** A channel outside its band, with an explicit fault-free excursion rate. */
+function firedWithRate(
+  label: string,
+  post: number,
+  band: readonly [number, number],
+  rate: number,
+): ChannelFingerprint {
+  return { label, pre: band[0], post, band, rate };
+}
+
 function candidate(
   service: string,
   rank: number,
@@ -229,6 +239,45 @@ describe('verifyClaim', () => {
     expect(verifyClaim(claim, [riser, auth]).ok).toBe(true);
   });
 
+  // DiagGuard OMIT1 / hypothesis-space rule 8: a candidate whose evidence sits INSIDE its fault-free band is
+  // chronic background, not event evidence, and must be refused regardless of which statistic the claim names.
+  // `band` is a post-level interval; comparing a `delta` (post - pre) against it is a unit mismatch that lets a
+  // healthy channel be "removed" on the strength of a difference that is itself inside the band's scale.
+  it('refuses a delta claim whose channel is inside its band (grounding applies to every statistic)', () => {
+    const chronic = candidate('c', 0, 1.0, [
+      { label: 'latency_p99', pre: 11, post: 12, band: [11, 14.2], rate: 0 },
+    ]);
+    const claim: EliminationClaim = {
+      remove: 'c',
+      keep: 'ts-auth-service',
+      because: { channel: 'latency_p99', statistic: 'delta', observed: 1, band: [11, 14.2] },
+    };
+    // post=12 is inside [11,14.2]: no evidence the candidate is out of band. The delta (1) is a smaller number
+    // that also sits inside the band's numeric range, so the current insideBand(delta, band) check wrongly passes.
+    expect(verifyClaim(claim, [chronic, auth])).toMatchObject({
+      ok: false,
+      reason: 'removed-candidate-is-inside-its-band',
+    });
+  });
+
+  it('refuses an onset claim whose channel is inside its band, for the same grounding reason', () => {
+    const chronic = candidate('c', 0, 1.0, [
+      { label: 'latency_p99', pre: 11, post: 12, band: [11, 14.2], rate: 0, onset: 5 },
+    ]);
+    const keptWithOnset = candidate('k', 1, 0.8, [
+      { label: 'latency_p99', pre: 200, post: 220, band: [11, 14.2], rate: 0, onset: 3 },
+    ]);
+    const claim: EliminationClaim = {
+      remove: 'c',
+      keep: 'k',
+      because: { channel: 'latency_p99', statistic: 'onset', observed: 5, band: [11, 14.2] },
+    };
+    expect(verifyClaim(claim, [chronic, keptWithOnset])).toMatchObject({
+      ok: false,
+      reason: 'removed-candidate-is-inside-its-band',
+    });
+  });
+
   it('carries the refusal back with the claim, so a caller can report what was refused', () => {
     const verdict = verifyClaim({ ...grounded, remove: 'ts-absent' }, posterior);
     expect(verdict.claim).toEqual({ ...grounded, remove: 'ts-absent' });
@@ -383,5 +432,54 @@ describe('decideConsultation', () => {
   it('reads a non-positive leading score as zero margin, because a ratio would be negative', () => {
     const zero = [candidate('a', 0, 0, [fired('cpu', 0.9, [0, 0.1])]), candidate('b', 1, 0, [])];
     expect(decideConsultation(zero, DEFAULT_CONSULTATION_OPTIONS).margin).toBe(0);
+  });
+
+  // DiagGuard MIS2 ("significance bias") / evidence.ts docblock: a channel that leaves its band in ~all
+  // fault-free windows carries no information. Counting it as decisive evidence lets a close case be skipped
+  // as "already resolved" when the leader actually rests on three noise channels.
+  it('does not count a high-rate excursion as decisive evidence (DiagGuard MIS2 grounding)', () => {
+    const noisy = [
+      candidate('a', 0, 1.0, [
+        firedWithRate('disk_available', 1.1e8, [0, 1e8], 0.99),
+        firedWithRate('pod_fs_available', 2.1e8, [0, 2e8], 0.98),
+        firedWithRate('heap_bytes', 3.1e8, [0, 3e8], 1.0),
+      ]),
+      candidate('b', 1, 0.99, [fired('cpu', 0.8, [0, 0.1])]),
+    ];
+    const decision = decideConsultation(noisy, {
+      ...DEFAULT_CONSULTATION_OPTIONS,
+      maxInformativeRate: 0.5,
+    });
+    // Three out-of-band rows, but all are ~always out of band even when healthy => zero information.
+    expect(decision.decisiveChannels).toBe(0);
+    // Margin is close (1%), so with no informative evidence the case must be sent to the agent.
+    expect(decision).toMatchObject({ consult: true, reason: 'none' });
+  });
+
+  it('restores the ungrounded gate when maxInformativeRate is ablated to 1', () => {
+    const noisy = [
+      candidate('a', 0, 1.0, [
+        firedWithRate('disk_available', 1.1e8, [0, 1e8], 0.99),
+        firedWithRate('pod_fs_available', 2.1e8, [0, 2e8], 0.98),
+        firedWithRate('heap_bytes', 3.1e8, [0, 3e8], 1.0),
+      ]),
+      candidate('b', 1, 0.99, [fired('cpu', 0.8, [0, 0.1])]),
+    ];
+    // rate > 1 is never true, so the three noise channels count again and the case is skipped as "evidence".
+    const ablated = decideConsultation(noisy, {
+      ...DEFAULT_CONSULTATION_OPTIONS,
+      maxInformativeRate: 1,
+    });
+    expect(ablated.decisiveChannels).toBe(3);
+    expect(ablated).toMatchObject({ consult: false, reason: 'evidence' });
+  });
+
+  it('defaults to discounting channels above 0.9 without any explicit option', () => {
+    const noisy = [
+      candidate('a', 0, 1.0, [firedWithRate('disk_available', 1.1e8, [0, 1e8], 0.99)]),
+      candidate('b', 1, 0.99, []),
+    ];
+    // The shipped default already applies the grounding gate; no caller has to opt in.
+    expect(decideConsultation(noisy, DEFAULT_CONSULTATION_OPTIONS).decisiveChannels).toBe(0);
   });
 });

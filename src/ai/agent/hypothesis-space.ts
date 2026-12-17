@@ -202,7 +202,15 @@ export function verifyClaim(
   if (claim.because.rate !== undefined && !sameNumber(onRemoved.rate, claim.because.rate)) {
     return { ok: false, reason: 'rate-disagrees-with-fingerprint', claim };
   }
-  if (insideBand(observedOnRemoved, onRemoved.band)) {
+  // Rule 8 is the one judgement in the list, and it asks whether the removed candidate's EVIDENCE is inside its
+  // fault-free band — i.e. whether the channel's post-injection level is normal, making the removal a preference
+  // rather than a comparison (the failure arXiv:2608.21310 calls unsupported reasoning). `band` is a post-level
+  // interval, so the test must read `post`, not `observedOnRemoved`: for a `delta` claim the observed value is a
+  // difference (post - pre) and for an `onset` claim it is milliseconds, neither on the band's scale. Comparing
+  // those against the band let a healthy channel (post inside band) be removed on the strength of a delta or
+  // onset that happened to fall outside the band's numeric range. The claim's asserted observed value is still
+  // checked against the fingerprint above; only this band-membership judgement uses the band's own quantity.
+  if (insideBand(onRemoved.post, onRemoved.band)) {
     return { ok: false, reason: 'removed-candidate-is-inside-its-band', claim };
   }
   return { ok: true, claim };
@@ -272,6 +280,20 @@ export interface ConsultationDecision {
 }
 
 /**
+ * Default ceiling on a channel's fault-free excursion rate for it to count as decisive evidence.
+ *
+ * A channel that leaves its band in most fault-free windows carries no information: `evidence.ts` records that
+ * `container.filesystem.available` and `k8s.pod.filesystem.available` were out of band in 99 % of fault-free
+ * windows yet cited by 48 % of model claims. The same defect lets {@link decideConsultation} treat a close case
+ * as "already resolved" when its leader rests on such noise. This is DiagGuard's MIS2 (significance bias) and
+ * OMIT1 (no baseline comparison) applied to the consultation gate.
+ *
+ * `0.9` discounts a channel that is out of band in more than nine fault-free windows in ten. Pass `1` to disable
+ * the discount entirely and reproduce the pre-fix behaviour — the parameter is the ablation switch.
+ */
+export const DEFAULT_MAX_INFORMATIVE_RATE = 0.9;
+
+/**
  * Decides whether a case is worth spending a model call on, without a model.
  *
  * The rule is the cost model's largest single saving and it is deliberately crude: a case where the engine's top
@@ -280,17 +302,28 @@ export interface ConsultationDecision {
  * where the published agents earn their 47 points over a statistical ranker, and those are the cases this rule
  * routes to the agent.
  *
+ * A channel only counts as decisive if it is out of band AND informative: its fault-free excursion rate must not
+ * exceed {@link DEFAULT_MAX_INFORMATIVE_RATE}. Without that second test a channel that is always out of band —
+ * therefore evidence of nothing — would satisfy the "several decisive channels" skip and hide a close case the
+ * agent should see.
+ *
  * Both thresholds are parameters rather than constants because the fraction of cases skipped is itself a
  * measurement: on RCABench the prediction is that the rule skips about half, and if it skips 90 % the layer is
- * measuring a fifth of the benchmark while reporting a score for all of it.
+ * measuring a fifth of the benchmark while reporting a score for all of it. The rate ceiling is likewise a
+ * parameter so its contribution can be ablated (`maxInformativeRate: 1` restores the ungrounded gate).
  *
  * @param candidates - The posterior, in rank order.
- * @param options - Thresholds. `marginThreshold` is relative (see {@link ConsultationDecision.margin}).
+ * @param options - Thresholds. `marginThreshold` is relative (see {@link ConsultationDecision.margin});
+ *   `maxInformativeRate` is optional for backward compatibility and defaults to {@link DEFAULT_MAX_INFORMATIVE_RATE}.
  * @returns The decision, with the quantities that produced it, so a trace can be audited.
  */
 export function decideConsultation(
   candidates: readonly CandidateFingerprint[],
-  options: { readonly marginThreshold: number; readonly decisiveChannels: number },
+  options: {
+    readonly marginThreshold: number;
+    readonly decisiveChannels: number;
+    readonly maxInformativeRate?: number;
+  },
 ): ConsultationDecision {
   const first = candidates[0];
   if (first === undefined) {
@@ -302,10 +335,14 @@ export function decideConsultation(
   const margin =
     second === undefined || first.score <= 0 ? 0 : (first.score - second.score) / first.score;
 
+  const maxRate = options.maxInformativeRate ?? DEFAULT_MAX_INFORMATIVE_RATE;
   let decisive = 0;
   for (const channel of first.channels) {
     const value = channel.post;
-    if (!insideBand(value, channel.band)) decisive += 1;
+    // A high-rate excursion is out of band in the healthy window too, so it cannot decide anything. `rate` is
+    // clamped to [0, 1] by the fingerprint builder; a NaN fails the comparison and is treated as informative by
+    // the verifier elsewhere, so it is conservative to keep it here rather than silently discard an observation.
+    if (!insideBand(value, channel.band) && !(channel.rate > maxRate)) decisive += 1;
   }
 
   if (margin >= options.marginThreshold)
@@ -316,8 +353,9 @@ export function decideConsultation(
   return { consult: true, reason: 'none', margin, decisiveChannels: decisive };
 }
 
-/** Defaults for {@link decideConsultation}: a 5 % relative lead, or three out-of-band channels, resolves a case. */
+/** Defaults for {@link decideConsultation}: a 5 % relative lead, or three informative out-of-band channels, resolves a case. */
 export const DEFAULT_CONSULTATION_OPTIONS = {
   marginThreshold: 0.05,
   decisiveChannels: 3,
+  maxInformativeRate: DEFAULT_MAX_INFORMATIVE_RATE,
 } as const;
