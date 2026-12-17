@@ -105,6 +105,12 @@ export default defineConfig({
         // runner. Every arm's status, gate reason and the absence of an accAt1 on a gated arm are asserted here, so
         // an empty cell can never silently become a zero in a published table.
         'src/frozen-report.ts',
+        // Added with the module: the τ-channel ablation report. Registered because the whole claim is the
+        // separation of a MECHANISM that reorders under a real latency scale from a BENCHMARK contribution on
+        // normalised-latency edges (where p99Latency=1 makes the decay inert). The refusal to credit a dormant
+        // switch with accuracy is a branch of this module; a report that conflated the two would manufacture a
+        // SOTA number from a knob the scored corpus never exercises.
+        'src/tau-ablation-report.ts',
         // Added with the module: the band the relational pass reads, estimated per cell from that cell's own
         // pre-injection segments. Registered because the three refusals are the claim — an empty cell, a cell
         // of anchorless cases, and a cell whose pre-segments are all below the sample floor — and each is a

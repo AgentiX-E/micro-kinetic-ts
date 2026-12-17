@@ -466,6 +466,8 @@ export {
 export type { LabelPriorJurisdiction } from './pruning/label-prior.js';
 
 // RCA
+export { rankDelta } from './rca/tau-ablation.js';
+export type { RankingDelta } from './rca/tau-ablation.js';
 export { TreeRCAEngine } from './rca/tree-rca.js';
 export type { TreeRCAOptions } from './rca/tree-rca.js';
 

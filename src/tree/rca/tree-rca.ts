@@ -60,12 +60,22 @@ export interface TreeRCAOptions {
   readonly tauMs: number;
   /** Default Top-K */
   readonly defaultTopK: number;
+  /**
+   * Whether the propagation-time decay `exp(-latency/τ)` is applied to child contributions.
+   *
+   * Ships `true` so every published number is unchanged. Set `false` to ablate the τ channel — the
+   * engine then ranks on topology and weights alone, isolating the Deng-Yu-shaped source/propagation
+   * term. An explicit `undefined` is stripped to `true` by the constructor, so a caller assembling
+   * options from optional fields cannot silently disable decay.
+   */
+  readonly useTauDecay: boolean;
 }
 
 const DEFAULT_TREE_RCA_OPTIONS: TreeRCAOptions = {
   decayAlpha: 0.8,
   tauMs: 1000,
   defaultTopK: 10,
+  useTauDecay: true,
 };
 
 /**
@@ -104,7 +114,16 @@ export class TreeRCAEngine {
   private readonly options: TreeRCAOptions;
 
   constructor(options?: Partial<TreeRCAOptions>) {
-    this.options = { ...DEFAULT_TREE_RCA_OPTIONS, ...options };
+    const merged = { ...DEFAULT_TREE_RCA_OPTIONS, ...options };
+    // Only useTauDecay gets undefined-fallback: a caller assembling it from an optional field would
+    // otherwise overwrite the shipped `true` with undefined and silently disable decay. Every other
+    // option keeps its contract — notably tauMs, where an explicit undefined is REJECTED below rather
+    // than defaulted (a blanket strip would mask that input error).
+    const useTauDecay =
+      options !== undefined && options.useTauDecay === undefined
+        ? DEFAULT_TREE_RCA_OPTIONS.useTauDecay
+        : merged.useTauDecay;
+    this.options = { ...merged, useTauDecay };
     invariantRange(this.options.decayAlpha, 0, 1, 'decayAlpha');
     // `tauMs` divides the latency inside `Math.exp(-avgLatency / tauMs)`. An explicit `undefined` from a
     // spread config survives the spread and turns every latency decay into NaN, silently zeroing the ranking.
@@ -193,9 +212,13 @@ export class TreeRCAEngine {
 
         const weight = edgeWeightMap.get(edgeKey)!;
 
-        // Latency decay: δ = exp(−latency_avg / τ)
+        // Latency decay: δ = exp(−latency_avg / τ), or 1 when the τ channel is ablated.
+        // The switch is applied at the point of use so one engine instance has one fixed policy and
+        // an ablation is two engines over the same tree — never a per-edge mix.
         const avgLatency = edgeLatencyMap.get(edgeKey)!;
-        const latencyDecay = Math.exp(-avgLatency / this.options.tauMs);
+        const latencyDecay = this.options.useTauDecay
+          ? Math.exp(-avgLatency / this.options.tauMs)
+          : 1;
 
         // Raw weighted child contribution (uncapped, not normalised by
         // child count).  Multiple high-score children are a strong signal

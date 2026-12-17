@@ -33,7 +33,7 @@ import { NumpyTsMatrixOps } from '../math/numpy-provider.js';
 import { UbiqueLinearAlgebra } from '../math/ubique-provider.js';
 import { TreePruner } from '../pruning/pruner.js';
 import { ConfidenceEstimator } from '../rca/confidence.js';
-import { TreeRCAEngine } from '../rca/tree-rca.js';
+import { TreeRCAEngine, type TreeRCAOptions } from '../rca/tree-rca.js';
 
 /**
  * Factory: create a TreePruner (IRCAEngine implementation).
@@ -62,13 +62,19 @@ export function createTreePruner(_container: IContainer): TreePruner {
  * tree in O(V+E) time, ranking root cause candidates.
  *
  * @param container - DI container for resolving dependencies
+ * @param overrides - Optional ranking overrides. `useTauDecay: false` ablate the τ channel for a run
+ *   without touching the shipped default; callers that pass nothing get the published configuration.
  * @returns Configured TreeRCAEngine instance
  */
-export function createTreeRCAEngine(_container: IContainer): TreeRCAEngine {
+export function createTreeRCAEngine(
+  _container: IContainer,
+  overrides?: Partial<TreeRCAOptions>,
+): TreeRCAEngine {
   return new TreeRCAEngine({
     decayAlpha: 0.8,
     tauMs: 1000,
     defaultTopK: 10,
+    ...overrides,
   });
 }
 
