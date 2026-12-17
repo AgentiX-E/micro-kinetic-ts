@@ -2,10 +2,11 @@
  * Aggregation and rendering for the tau-channel ablation.
  *
  * Two claims are kept strictly apart, because a mechanism can be live in principle and inert on a
- * particular corpus: `MECHANISM` = the switch reorders a ranking on a tree with a real latency scale;
- * `BENCHMARK` = the switch reorders on the corpus actually scored (whose edges are frequently
- * normalised to p99Latency 1, where exp(-1/1000) ≈ 0.999 and the term is effectively absent). A
- * dormant benchmark switch earns NO accuracy credit, however sound the mechanism is.
+ * particular fixture: `MECHANISM` = the switch reorders a ranking on a tree with a real latency scale;
+ * `BENCHMARK` = the switch reorders on the synthetic NORMALISED lower-bound probe (p99Latency 1, where
+ * exp(-1/1000) ≈ 0.999). Iteration 492 measured the real topology configs and found all 121 matched
+ * edges are 10–100 ms (real-scale), so this probe is NOT a stand-in for the scored corpora; see
+ * `tau-topology-latency.ts`. A dormant probe earns NO accuracy credit, however sound the mechanism is.
  *
  * @module benchmarks/tau-ablation-report
  */
@@ -35,7 +36,7 @@ export interface TauAblationAggregate {
 }
 
 /** A latency at or above this is a real ms scale; below it is the benchmark's normalised scale. */
-const REAL_SCALE_THRESHOLD = 10;
+export const REAL_SCALE_THRESHOLD = 10;
 
 /**
  * Aggregate per-case rows into the mechanism/benchmark split.
@@ -96,8 +97,8 @@ export function formatTauAblationReport(agg: TauAblationAggregate): string {
     `  MECHANISM: ${mechanism}`,
     `  real-scale Top-1 change: ${benchmarkChange}; normalised-latency Top-1 change: ${normalisedChange}`,
     `  ${claim}`,
-    '  Caveat: benchmark edges are frequently normalised to p99Latency=1 where exp(-1/1000)≈0.999;',
-    '  a dormant switch there does not disprove the mechanism, but earns zero accuracy credit.',
+    '  Caveat: the normalised column is a synthetic p99Latency=1 probe (exp(-1/1000)≈0.999), not the corpus;',
+    '  real topology edges are 10–100ms (see tau-topology-latency.ts). No dormant probe earns accuracy credit.',
     `  ${agg.top1Changed}/${agg.cases} total cases reordered; ${agg.changedPositionsTotal} K-positions moved.`,
   ].join('\n');
 }

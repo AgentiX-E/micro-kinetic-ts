@@ -111,6 +111,13 @@ export default defineConfig({
         // switch with accuracy is a branch of this module; a report that conflated the two would manufacture a
         // SOTA number from a knob the scored corpus never exercises.
         'src/tau-ablation-report.ts',
+        // Added with the module (iteration 492): the latency-scale census over the REAL topology configs.
+        // Registered because the claim is a falsifiable measurement — 491 asserted the scored corpora were
+        // normalised to p99Latency=1, but every topology-matched edge is 10–100 ms (>= the real-scale
+        // threshold) and only ring-connect fallbacks are 1. Both classifiers and both sum branches are
+        // asserted, including the non-finite case and the empty population, so this module can tell a real
+        // propagation scale from a synthetic proxy instead of inheriting the old premise.
+        'src/tau-topology-latency.ts',
         // Added with the module: the band the relational pass reads, estimated per cell from that cell's own
         // pre-injection segments. Registered because the three refusals are the claim — an empty cell, a cell
         // of anchorless cases, and a cell whose pre-segments are all below the sample floor — and each is a

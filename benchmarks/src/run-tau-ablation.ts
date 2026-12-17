@@ -6,9 +6,14 @@
  * and never conflated:
  *   - a REAL latency scale (tens to hundreds of ms, the scale τ=1000 was designed for), where the
  *     switch is expected to be live;
- *   - a NORMALISED scale (p99Latency=1, as the benchmark topology builders emit), where exp(-1/1000)
- *     ≈ 0.999 and the term is effectively inert.
- * The report refuses to credit the benchmark with any accuracy the switch did not actually produce.
+ *   - a NORMALISED scale (p99Latency=1), a synthetic LOWER-BOUND probe where exp(-1/1000)≈0.999.
+ *
+ * The 1 ms case is a synthetic inertness probe, NOT a claim about the scored corpora. Iteration 491
+ * described it as "as the benchmark topology builders emit", but iteration 492 measured the real
+ * `configs/topology/*.yaml`: all 121 topology-matched edges carry 10–100 ms (>= the real-scale
+ * threshold of 10), and only ring-connect FALLBACK edges are 1. See `tau-topology-latency.ts` for the
+ * census that falsifies the old premise. With real edge latencies the decay is 0.905–0.990, not 0.999.
+ * The report still refuses to credit the benchmark with any accuracy the switch did not actually produce.
  *
  * This module performs no IO at import time; `buildTauCases` is pure and testable, and `main` is the
  * only side-effecting entry point.
@@ -37,11 +42,17 @@ interface TauCase {
   readonly latencyB: number;
 }
 
-/** The populations: a real-ms scale where τ is designed to act, and the benchmark's normalised scale. */
+/**
+ * The populations: a real-ms scale where τ is designed to act, plus the observed real-topology scale
+ * (10–100 ms, from `configs/topology/*.yaml`), plus a 1 ms synthetic lower-bound inertness probe.
+ * The probe is NOT a stand-in for the benchmark — the census in `tau-topology-latency.ts` shows the
+ * scored topology edges are real-scale.
+ */
 export const DEFAULT_TAU_CASES: readonly TauCase[] = [
   { name: 'link-900ms', latencyA: 10, latencyB: 900 },
   { name: 'link-200ms', latencyA: 10, latencyB: 200 },
-  { name: 'link-1ms-normalised', latencyA: 1, latencyB: 1 },
+  { name: 'link-10-100ms-real-topology', latencyA: 10, latencyB: 100 },
+  { name: 'link-1ms-inert-probe', latencyA: 1, latencyB: 1 },
 ];
 
 function edge(from: string, to: string, p99Latency: number): CallEdge {
