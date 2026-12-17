@@ -118,6 +118,12 @@ export default defineConfig({
         // asserted, including the non-finite case and the empty population, so this module can tell a real
         // propagation scale from a synthetic proxy instead of inheriting the old premise.
         'src/tau-topology-latency.ts',
+        // Added with the module (iteration 493): the structural wiring audit. Registered because the claim is
+        // falsifiable — the τ switch lives on TreeRCAEngine/ROOT_CAUSE_RANKER, while every scoring path binds
+        // RCA_ENGINE to TreePruner and never resolves the τ-owner token. Both routes to "reaches scoring" and
+        // both verdicts are asserted against facts pinned to the real source, so an isolated-engine ablation
+        // can never again be credited with a benchmark accuracy it structurally cannot produce.
+        'src/tau-wiring-audit.ts',
         // Added with the module: the band the relational pass reads, estimated per cell from that cell's own
         // pre-injection segments. Registered because the three refusals are the claim — an empty cell, a cell
         // of anchorless cases, and a cell whose pre-segments are all below the sample floor — and each is a
