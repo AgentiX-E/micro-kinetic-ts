@@ -93,6 +93,12 @@ export default defineConfig({
         // a ranking change. Every branch is asserted on a fixture where the arms disagree in exactly one way, plus
         // the three refusals (dropped case, invented case, edited truth) and the empty population.
         'src/arm-diff.ts',
+        // Added with the module: the YAML 1.1 scalar guard for workflow_dispatch choices. Registered because a
+        // bare `off` parsed as boolean false made the zero-token OpenRCA control arm unreachable (HTTP 422 on
+        // dispatch) while the code and the comment both claimed it existed. The classifier and the directory
+        // scan are asserted on hand-written YAML and on the real workflow tree, so a future bare boolean word
+        // cannot silently turn another product switch into a knob nobody can turn.
+        'src/dispatch-choice-scalars.ts',
         // Added with the module: the honesty gate of the frozen-backbone report. Registered because the entire
         // claim is that a gated arm carries NO accuracy, and the two states a reader must not confuse — "credential
         // absent, not measured" versus "artifact absent, not measured" — are branches of this module, not of the

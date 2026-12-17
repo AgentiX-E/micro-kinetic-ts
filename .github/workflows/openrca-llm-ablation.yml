@@ -18,7 +18,9 @@ on:
         default: 'reason'
         type: choice
         options:
-          - off
+          # Quote `off`: YAML 1.1 parses a bare `off` as boolean false, so the dispatch validator
+          # rejected `llm_head=off` (HTTP 422) and the zero-token control arm was unreachable.
+          - 'off'
           - reason
           - full
 
