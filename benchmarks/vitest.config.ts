@@ -93,6 +93,12 @@ export default defineConfig({
         // a ranking change. Every branch is asserted on a fixture where the arms disagree in exactly one way, plus
         // the three refusals (dropped case, invented case, edited truth) and the empty population.
         'src/arm-diff.ts',
+        // Added with the module: the honesty gate of the frozen-backbone report. Registered because the entire
+        // claim is that a gated arm carries NO accuracy, and the two states a reader must not confuse — "credential
+        // absent, not measured" versus "artifact absent, not measured" — are branches of this module, not of the
+        // runner. Every arm's status, gate reason and the absence of an accAt1 on a gated arm are asserted here, so
+        // an empty cell can never silently become a zero in a published table.
+        'src/frozen-report.ts',
         // Added with the module: the band the relational pass reads, estimated per cell from that cell's own
         // pre-injection segments. Registered because the three refusals are the claim — an empty cell, a cell
         // of anchorless cases, and a cell whose pre-segments are all below the sample floor — and each is a

@@ -2,7 +2,6 @@ export {
   CLAIM_REJECTIONS,
   CLAIM_STATISTICS,
   DEFAULT_CONSULTATION_OPTIONS,
-  DEFAULT_MAX_INFORMATIVE_RATE,
   SKIP_REASONS,
   applyClaims,
   decideConsultation,
@@ -121,3 +120,18 @@ export type {
 export { TOPOLOGY_BRIEF_HEADING, TopologyUnion, renderTopologyBrief } from './topology-brief.js';
 
 export type { RenderedTopologyBrief, TopologyBriefInput, TopologyEdge } from './topology-brief.js';
+
+// Frozen evaluation contract: three backbone layers + mechanism switches. `assertComparable` is the executable
+// honesty boundary — an absolute Acc@1 is only comparable inside one frozen backbone; across arms report a delta.
+export {
+  DEEPSEEK_FROZEN_MODEL,
+  MECHANISMS_OFF,
+  assertComparable,
+  assertValidContract,
+  backboneKeyOf,
+  deltaOf,
+  fingerprintOf,
+  isZeroToken,
+} from './freeze.js';
+
+export type { DataLock, FreezeContract, MechanismFlags, ModelLock, PromptLock } from './freeze.js';
