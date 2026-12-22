@@ -69,6 +69,7 @@ import {
 
 import { DEFAULTS } from '../di/defaults.js';
 import { deriveAlertsFromAnomalies } from './alert-derivation.js';
+import { classifyDegenerateInput, type PipelineDegradation } from './degradation.js';
 
 // ── Pipeline Result Types ─────────────────────────────────
 
@@ -120,6 +121,13 @@ export interface RCAPipelineResult {
   readonly stages: readonly StageResult[];
   /** Total execution time in milliseconds */
   readonly totalDurationMs: number;
+  /**
+   * Present ONLY when the pipeline returned without ranking because its input was degenerate
+   * (empty node set, no edges, or an empty metric map) — the structured form of what used to
+   * be a thrown `callGraph must have at least one edge` from inside the tree builder.
+   * Absent on every normal analysis. See `pipeline/degradation.ts` for the reason codes.
+   */
+  readonly degraded?: PipelineDegradation;
 }
 
 /** Configuration for the RCA pipeline. */
@@ -187,6 +195,28 @@ export class RCAPipeline {
   ): Promise<RCAPipelineResult> {
     const startTime = Date.now();
     const stages: StageResult[] = [];
+
+    // ── Degenerate input ─────────────────────────────────
+    // A structurally valid input the engine cannot rank (no nodes, no edges, no metrics)
+    // returns a documented degraded result instead of throwing from inside the tree
+    // builder. The stage is recorded as skipped — nothing ran — with the reason in `data`.
+    const degradation = classifyDegenerateInput(callGraph, metrics);
+    if (degradation !== undefined) {
+      stages.push({
+        stage: 'Collision Tree RCA',
+        success: true,
+        skipped: true,
+        durationMs: 0,
+        data: { reason: degradation.message },
+      });
+      return {
+        rootCauses: [],
+        chronicDetected: false,
+        stages,
+        totalDurationMs: Date.now() - startTime,
+        degraded: degradation,
+      };
+    }
 
     // ── Stage 1: Tree RCA ────────────────────────────────
     const rcaEngine = this.container.resolve<IRCAEngine>(DI_TOKENS.RCA_ENGINE);

@@ -122,6 +122,18 @@ export {
 } from './scenarios.js';
 export type { AnalyzeOptions, Kinetic } from './scenarios.js';
 
+// ── Host contract (pre-flight validation + self-description) ─
+
+export { describe, validateCallGraph, validateMetricMap } from './contract.js';
+export type {
+  EngineDescription,
+  FaultTypeDescription,
+  InputValidation,
+  ScenarioDescription,
+  ScoreTermDescription,
+} from './contract.js';
+export type { DegradationCode, PipelineDegradation } from './pipeline/degradation.js';
+
 // ── Input adaptation (JSON documents → engine inputs) ─────
 
 export {

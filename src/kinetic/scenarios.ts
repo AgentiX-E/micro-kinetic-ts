@@ -31,6 +31,7 @@ import {
   type ServiceCallGraph,
 } from '../core/index.js';
 
+import { callGraphStructureIssues, metricMapStructureIssues } from './contract.js';
 import { createDefaultContainer } from './di/container.js';
 import { graphFromAlerts } from './input.js';
 import { createPipeline, type PipelineScenario } from './pipeline/pipeline-factory.js';
@@ -91,80 +92,26 @@ export class AnalysisInputError extends TypeError {
   }
 }
 
-/** A short description of a value's runtime type, for an error message. */
-function describeValue(value: unknown): string {
-  if (value === null) return 'null';
-  if (Array.isArray(value)) return 'an array';
-  return `a ${typeof value}`;
-}
-
-/** Whether a value indexes like a `ReadonlyMap` — the two operations every stage performs. */
-function isMapLike(value: unknown): boolean {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { get?: unknown }).get === 'function' &&
-    typeof (value as { size?: unknown }).size === 'number'
-  );
-}
-
 /**
  * Refuse a graph the engines cannot index, at the call site that knows what was meant.
  *
- * This is not defensiveness: `ServiceCallGraph.nodes` is a `ReadonlyMap` because every stage reads it by id,
- * while a JSON document parsed from a file holds a plain object under the same key. Handing the document
- * straight to `analyze` produced `TypeError: Cannot read properties of undefined (reading 'size')` from inside
- * `TreePruner.buildFaultGraph` — four modules from the line the user wrote. The check costs one call and turns
- * that into a sentence naming the field.
+ * The structural checks live in `contract.ts` so the throwing path here and the
+ * non-throwing `validateCallGraph` pre-flight cannot drift apart; the first issue found is
+ * the sentence raised. A well-formed but degenerate graph (no edges) passes this and is
+ * reported by the pipeline as a structured degradation instead.
  */
 function assertCallGraph(value: unknown): asserts value is ServiceCallGraph {
-  // `Array.isArray` is part of the check, not an afterthought: an array is `typeof 'object'` and would
-  // otherwise fall through to the `nodes` message, which describes a field the caller never wrote.
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new AnalysisInputError(
-      `graph must be a ServiceCallGraph, received ${describeValue(value)}`,
-    );
-  }
-  const candidate = value as Partial<ServiceCallGraph>;
-  if (!isMapLike(candidate.nodes)) {
-    throw new AnalysisInputError(
-      'graph.nodes must be a Map of service id → node; build it with buildCallGraph() from the documented JSON shape',
-    );
-  }
-  if (!Array.isArray(candidate.edges)) {
-    throw new AnalysisInputError('graph.edges must be an array of call edges');
-  }
-  const nodes = candidate.nodes as ReadonlyMap<string, unknown>;
-  candidate.edges.forEach((edge, index) => {
-    if (
-      typeof edge !== 'object' ||
-      edge === null ||
-      typeof edge.from !== 'string' ||
-      typeof edge.to !== 'string'
-    ) {
-      throw new AnalysisInputError(`graph.edges[${index}] must be an object with from and to`);
-    }
-    // A dangling endpoint is the one shape no stage can absorb: the pruner walks the edge into a node that is
-    // not in the map. Naming the service here is the difference between a sentence and a stack frame.
-    for (const end of ['from', 'to'] as const) {
-      if (!nodes.has(edge[end])) {
-        throw new AnalysisInputError(
-          `graph.edges[${index}].${end} names '${edge[end]}', which is not in graph.nodes`,
-        );
-      }
-    }
-  });
-  if (typeof candidate.systemLoad !== 'number' || !Number.isFinite(candidate.systemLoad)) {
-    throw new AnalysisInputError('graph.systemLoad must be a finite number in [0, 1]');
+  const issues = callGraphStructureIssues(value);
+  if (issues.length > 0) {
+    throw new AnalysisInputError(issues[0]!);
   }
 }
 
 /** Refuse a metric map the engines cannot index, naming the field. */
 function assertMetricMap(value: unknown): asserts value is MetricMap {
-  if (!isMapLike(value)) {
-    throw new AnalysisInputError(
-      `metrics must be a Map of service id → series[]; build it with buildMetricMap() from the documented JSON shape, received ${describeValue(value)}`,
-    );
+  const issues = metricMapStructureIssues(value);
+  if (issues.length > 0) {
+    throw new AnalysisInputError(issues[0]!);
   }
 }
 
