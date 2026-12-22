@@ -1109,6 +1109,7 @@ describe('TreePruner', () => {
         dualFamilyWeight: 0.7,
         podStateWeight: 0.6,
 
+        tauWeight: 0.95,
         faultFreeWeight: 0,
       });
 
@@ -1131,6 +1132,7 @@ describe('TreePruner', () => {
         victimWeight: 0.9,
         dualFamilyWeight: 0.7,
         podStateWeight: 0.6,
+        tauWeight: 0.95,
         faultFreeWeight: 0,
       });
 
@@ -2344,6 +2346,7 @@ describe('TreePruner — failed-edge-direction signal', () => {
       dualFamilyWeight: 0.7,
       podStateWeight: 0.6,
 
+      tauWeight: 0,
       faultFreeWeight: 0,
     });
 
@@ -2615,6 +2618,7 @@ describe('TreePruner — DB-connection-pool dominance penalty', () => {
       dualFamilyWeight: 0.7,
       podStateWeight: 0.6,
 
+      tauWeight: 0,
       faultFreeWeight: 0,
     });
 
@@ -2651,6 +2655,7 @@ describe('TreePruner — DB-connection-pool dominance penalty', () => {
       dualFamilyWeight: 0.7,
       podStateWeight: 0.6,
 
+      tauWeight: 0,
       faultFreeWeight: 0,
     });
 
@@ -3137,6 +3142,7 @@ describe('the score breakdown — the total IS its terms', () => {
       'victim',
       'dualFamily',
       'podState',
+      'tau',
       // Iteration 367: appended rather than inserted, because the term is appended in `performTreeRCA` — it is
       // built from a SECOND cache (`gatedCache`) that wraps the first, so the prior is the last row of every
       // breakdown. It appears at the shipped weight of 0 on the rule every zero-weight term here follows: an
@@ -4307,6 +4313,7 @@ describe('the base term’s weight — the one quantity the formula used to writ
       dualFamilyWeight: 0.25,
       podStateWeight: 0.5,
 
+      tauWeight: 0,
       faultFreeWeight: 0,
     });
     expect(weights.selfAnomalyWeight).toBe(0.75);

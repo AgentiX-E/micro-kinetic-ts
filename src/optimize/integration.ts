@@ -57,6 +57,10 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'and none of them identifiable. Its value is a dispatch question (docs/base-term-price.md)',
   latWeight:
     'the largest shipped ranking weight, solved by an FSE-26 screen and held OUT of this search space',
+  tauWeight:
+    "the τ propagation-support term, shipped OFF at 0 until a paired A/B moves a published Top@1: it is the scoring-path form of Deng Yu's exp(-latency/τ) shape, and a continuous search would spend its evaluations interpolating toward an arm the benchmark has not admitted",
+  tauMs:
+    'the propagation time constant τ the term reads, shipped at the TreeRCAEngine value 1000 ms: it scales no term while tauWeight is 0 and is a physical constant of the attenuation curve rather than a fusion coefficient, so a search over weights would move it only by accident — a dispatch axis like the other shape parameters above',
   latMinRise:
     'the latency term\u2019s rise floor; measured as a PAIR with latWeight, so never searched alone',
   poolMetricPenaltyWeight: 'the pool penalty, solved outside this search space',

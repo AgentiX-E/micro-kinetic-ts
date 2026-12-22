@@ -151,6 +151,16 @@ export interface RankingWeights {
    */
   readonly latWeight?: number;
   /**
+   * τ propagation-support prior: rewards a candidate whose own anomaly is high AND whose callers are
+   * anomalous, attenuated by the call's collision time `exp(-latency/τ)`.
+   *
+   *   finalScore(v) += tauWeight × tauScore(v)
+   *
+   * The scoring-path form of Deng Yu's source-plus-propagation shape. OPTIONAL and absent/0 means
+   * off, which is the shipped configuration until a paired A/B against published Top@1 earns it.
+   */
+  readonly tauWeight?: number;
+  /**
    * Pool-dominance penalty: subtracts when the metric that won a service's
    * anomaly maximum is a DB connection-pool series (`db.client.connections.*`).
    *

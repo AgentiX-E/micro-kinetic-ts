@@ -333,6 +333,10 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // The statistic beside the weight, held for `selfTimeScope`'s reason.
       'stabilityScope',
       'stabilityWeight',
+      // Iteration 495: the τ propagation-support term and its time constant, held at the shipped OFF
+      // weight 0 and the TreeRCAEngine value 1000 ms until a paired A/B earns the term.
+      'tauMs',
+      'tauWeight',
       // The deduction's four fields, in code-unit order: `C` before `D`, so the closure heads the family.
       'topoClosure',
       'topoDiscount',

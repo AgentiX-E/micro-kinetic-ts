@@ -175,6 +175,7 @@ import {
   gatedRiseContribution,
   maxInboundRise,
 } from './ranking-signals.js';
+import { computeTauPropagationScores } from './tau-propagation.js';
 
 // The credit vocabulary is DEFINED beside the ledger that applies it, and re-exported here because the option that
 // selects it is declared in this module: every runner reads the engine's constants from the options module, and a
@@ -903,6 +904,30 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    */
   readonly latWeight: number;
   /**
+   * Weight of the τ propagation-support term on the SCORING engine.
+   *
+   *   finalScore(v) += tauWeight × tauScore(v)
+   *   tauScore(v) = max-normalised anomaly(v) × Σ_{u→v} anomaly(u) × w(u→v) × exp(-delay(u→v) / tauMs)
+   *
+   * This is Deng Yu's source-plus-propagation shape moved onto `TreePruner` itself, the engine every
+   * published number comes from. Iterations 491–493 fenced the same shape on `TreeRCAEngine`, which
+   * no scoring path resolves; this option makes the scoring engine able to price it.
+   *
+   * Default: **0** (off) — the shipped ranking is byte-identical by construction until a paired A/B
+   * against the published cells earns a non-zero weight. That is the route's explicit rule: no credit
+   * for a term that did not move a published Top@1.
+   */
+  readonly tauWeight: number;
+  /**
+   * The propagation time constant τ for {@link tauWeight}, in milliseconds.
+   *
+   * Default: **1000** — the same constant `TreeRCAEngine` uses, so the scoring term and the isolated
+   * tree engine describe one physical attenuation curve. Only read when `tauWeight !== 0`; an
+   * explicit non-positive or non-finite value is refused at construction rather than turning every
+   * decay into NaN and silently zeroing the ranking.
+   */
+  readonly tauMs: number;
+  /**
    * Rise a service must clear before the latency term credits it at all.
    *
    * Default {@link DEFAULT_LAT_MIN_RISE}. A floor turns the term into a *precision*
@@ -1408,6 +1433,7 @@ export function toRankingWeights(
     | 'prismWeight'
     | 'failedEdgeWeight'
     | 'latWeight'
+    | 'tauWeight'
     | 'poolMetricPenaltyWeight'
     | 'stabilityWeight'
     | 'selfTimeWeight'
@@ -1430,6 +1456,7 @@ export function toRankingWeights(
     prismWeight: options.prismWeight,
     failedEdgeWeight: options.failedEdgeWeight,
     latWeight: options.latWeight,
+    tauWeight: options.tauWeight,
     poolMetricPenaltyWeight: options.poolMetricPenaltyWeight,
     stabilityWeight: options.stabilityWeight,
     selfTimeWeight: options.selfTimeWeight,
@@ -2745,6 +2772,8 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   failedEdgeOverrideRule: DEFAULT_FAILED_EDGE_OVERRIDE_RULE,
   latWeight: DEFAULT_LAT_WEIGHT,
   latMinRise: DEFAULT_LAT_MIN_RISE,
+  tauWeight: 0,
+  tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   stabilityWeight: DEFAULT_STABILITY_WEIGHT,
   selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
@@ -2840,6 +2869,10 @@ export class TreePruner {
     invariantRange(this.options.criticalLoadThreshold, 0, 1, 'criticalLoadThreshold');
     invariantPositiveInt(this.options.defaultTopK, 'defaultTopK');
     invariantPositiveInt(this.options.maxPropagationDepth, 'maxPropagationDepth');
+    invariant(
+      Number.isFinite(this.options.tauMs) && this.options.tauMs > 0,
+      'tauMs must be a positive finite number',
+    );
     // Checked HERE as well as inside the operator, because the operator only rejects it when the deduction is
     // switched on: a misspelt closure on a run at `topoDiscount = 0` would otherwise be carried, printed on the
     // `signals:` line and never executed — a configuration that reports an arm nobody runs.
@@ -3319,6 +3352,20 @@ export class TreePruner {
           )
         : undefined;
 
+    // The τ propagation-support term: the scoring-path form of Deng Yu's source-plus-propagation
+    // shape. Built only when its weight is non-zero so the shipped path is byte-identical by
+    // construction; it reads the same propagation weights and case latency the other terms read.
+    const tauScores =
+      this.options.tauWeight !== 0
+        ? computeTauPropagationScores(
+            topologyGraph.edges,
+            propagationWeights,
+            anomalyScores,
+            options?.edgeLatency,
+            this.options.tauMs,
+          )
+        : undefined;
+
     return {
       callGraph: topologyGraph,
       propagationWeights,
@@ -3355,6 +3402,7 @@ export class TreePruner {
       emissionScores,
       channelSymmetry,
       dualFamilyServices,
+      tauScores,
       containmentExcursions,
       containmentDepartures,
       containmentSurprises,
@@ -3500,6 +3548,7 @@ export class TreePruner {
       graph.channelSymmetry,
       graph.dualFamilyServices,
       graph.podStateScores,
+      graph.tauScores,
       graph.labelPrior,
       deduction.audit,
     );
@@ -3602,6 +3651,7 @@ export class TreePruner {
           graph.channelSymmetry,
           graph.dualFamilyServices,
           graph.podStateScores,
+          graph.tauScores,
           graph.labelPrior,
           deduction.audit,
         ),
@@ -4095,6 +4145,7 @@ function performTreeRCA(
   channelSymmetry?: ReadonlyMap<ServiceId, number>,
   dualFamilyServices?: ReadonlySet<ServiceId>,
   podStateScores?: ReadonlyMap<ServiceId, number>,
+  tauScores?: ReadonlyMap<ServiceId, number>,
   labelPrior?: LabelPriorProfile,
   topoAudit?: TopoDeductionAudit,
 ): RootCauseResult[] {
@@ -4423,6 +4474,9 @@ function performTreeRCA(
   // carried no per-edge measurements, so a case without the field scores exactly
   // as it did before this term existed.
   const latWeight = options.latWeight;
+  // The τ propagation-support weight: the scoring-path form of the Deng-Yu source-plus-propagation
+  // shape, shipped off until a paired A/B moves a published cell.
+  const tauWeight = options.tauWeight;
   // The DB-connection-pool penalty, and the only NEGATIVE term here whose sign is
   // not already inside the signal (the collision term's `ratioContrib` is defined
   // as a penalty; this indicator is 1 = pool-dominant, so the minus is the term's).
@@ -4538,6 +4592,7 @@ function performTreeRCA(
       const prismEntry = prismScores?.get(id);
       const failedEdgeEntry = failedEdgeScores?.get(id);
       const latEntry = edgeLatencyScores?.get(id);
+      const tauEntry = tauScores?.get(id);
       const poolEntry = poolMetricScores?.get(id);
       const stabilityEntry = stabilityScores?.get(id);
       const faultFreeEntry = faultFreeScores?.get(id);
@@ -4686,6 +4741,14 @@ function performTreeRCA(
         buildTerm('podState', podStateWeight, podStateEntry ?? 0, {
           presence: presenceOf(podStateScores, id),
           source: 'podStateScores',
+        }),
+        // The τ propagation-support prior: own anomaly times caller anomaly attenuated by the
+        // call's collision time exp(-latency/τ). Beside the other fusion terms and order-identical
+        // to the formula; its map is ABSENT at weight 0 (not built), and a candidate missing from
+        // it contributes zero on the same rule every sparse map follows.
+        buildTerm('tau', tauWeight, tauEntry ?? 0, {
+          presence: presenceOf(tauScores, id),
+          source: 'tauScores',
         }),
       ];
       termCache.set(id, t);

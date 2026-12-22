@@ -438,6 +438,15 @@ export interface FaultPropagationGraph {
    */
   readonly edgeLatencyRises?: Float64Array;
   /**
+   * Per-service τ propagation-support score in [0, 1] — the scoring-path form of Deng Yu's
+   * source-plus-propagation shape: `anomaly(v) × Σ_{u→v} anomaly(u) × w(u→v) × exp(-latency/τ)`,
+   * max-normalised over the candidate set.
+   *
+   * Optional: ABSENT at `tauWeight = 0` (the shipped default), because the map is not built at all
+   * and the shipped path is byte-identical by construction. Feeds the opt-in `tauWeight` term.
+   */
+  readonly tauScores?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-service topological-source score (0-1) — `1 − maxParentExplanation`,
    * where `maxParentExplanation` is the largest `propagationWeight(p→v) ×
    * anomaly(p)` over a node's upstream parents. A source (no strongly

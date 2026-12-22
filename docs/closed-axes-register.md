@@ -13595,3 +13595,20 @@ ranking then emit the correct tuple. Exact-engine + official-scorer A/B: row 60 
 78→79 strict / 95.75→96.75 partial, full 335 141→142 strict / 192.01→193.01 partial, zero other
 changes, zero LLM calls. A multi-entity test guards against a burst masking a stronger accumulation.
 Deng/Hani kinetic tools remain analogy-only (0 contribution, refused as an additive weight).
+
+## §436 — Iteration 495: the Deng-Yu τ term is wired on the scoring path at weight 0, and the local subset is not the certifying panel
+
+`tau-scoring-term.md` closes the gap iteration 493 fenced and 495 wired: `TreePruner` now builds
+the τ propagation term (`computeTauPropagationScores`, `tau-propagation.ts`) and emits it as a
+`buildTerm('tau', …)` row behind `tauWeight` (default 0) and `tauMs` (default 1000). The term is
+`tauRaw(v) = a(v) × Σ_{u→v} a(u) × w(u→v) × exp(-d(u→v)/τ)` max-normalised to [0,1], with `d` from
+per-edge `FaultEdgeLatency.postMeanMs` when present and `CallEdge.p99Latency` otherwise. Paired A/B
+on the 500-case FSE'26 RCABench local subset (exit 0, all nine weights, τ=1000): Top@1 70.20% at
+weight 0 → 70.60% (0.02) → 71.00% (0.03) → 72.20% (0.05) → 72.20% (0.10) → 71.20% (0.15) → 70.80%
+(0.25) → 70.20% (0.50) → 69.40% (1.00), while Top@3 falls monotonically from 85.40% (0) to 83.20%
+(1.00). The dose-response is non-monotone, reverses past 0.05, and the local loader carries no
+per-edge latency (p99Latency = 50 on every edge), so `exp(-d/τ)` is a constant on this corpus and
+the measurement only certifies the anomaly-coupling half. The weight stays 0; the candidate needs
+a paired dispatch on the published panel (RCAEval nine-cell + full 1422-case RCABench with
+per-edge latency) before any nonzero value is considered. LagRCA (FSE'26 Industry Track
+Distinguished Paper) independently confirms multi-lag propagation as the industry shape.
