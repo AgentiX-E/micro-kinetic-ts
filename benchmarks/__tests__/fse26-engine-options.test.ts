@@ -81,6 +81,9 @@ describe('buildFse26EngineOptions', () => {
       failedEdgeMinRecords: 1,
       latWeight: DEFAULT_LAT_WEIGHT,
       latMinRise: DEFAULT_LAT_MIN_RISE,
+      // The Deng-Yu tau propagation weight, shipped off at 0: forwarded like every weight so the arm
+      // that turns it on reaches the engine rather than the record alone.
+      tauWeight: 0,
       poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
       stabilityWeight: DEFAULT_STABILITY_WEIGHT,
       // The corpus-wide prior, at its shipped 0 — which is the ablation, and therefore the value a silently
@@ -266,6 +269,17 @@ describe('buildFse26EngineOptions', () => {
 
     const fromArgv = buildFse26EngineOptions(parseFSE26Args(['--lat-min-rise', '12']));
     expect(fromArgv.signals.latMinRise).toBe(12);
+  });
+
+  it('forwards the tau propagation weight, off by default and reachable end to end', () => {
+    // The term is built on the scoring engine behind this weight and ships at 0. A dropped forwarding would
+    // leave a dispatched `tau_weight` arm running the shipped path while its record named the arm — the
+    // silent no-op this file exists to prevent, and one whose shipped value 0 is exactly what a dropped key
+    // would produce.
+    expect(buildFse26EngineOptions(BASE).signals.tauWeight).toBe(0);
+    expect(buildFse26EngineOptions({ ...BASE, tauWeight: 0.05 }).signals.tauWeight).toBe(0.05);
+    const fromArgv = buildFse26EngineOptions(parseFSE26Args(['--tau-weight', '0.02']));
+    expect(fromArgv.signals.tauWeight).toBe(0.02);
   });
 
   it('forwards rank normalization, which is load-bearing on the large topologies', () => {

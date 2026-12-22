@@ -87,6 +87,8 @@ const KNOBBED = parseFSE26Args([
   '0',
   '--lat-min-rise',
   '20.5',
+  '--tau-weight',
+  '0.5',
   '--pool-penalty',
   '0.5',
   '--stability-weight',

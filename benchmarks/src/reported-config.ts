@@ -41,6 +41,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'the same missing column one pass over: the failure-flow order reads the per-call failure ledger, which the ' +
     'RCAEval cells do not carry, so the traversal is unreadable on that half and a line that printed it would ' +
     'name a knob this half cannot turn',
+  tauWeight:
+    'the Deng-Yu tau propagation-support weight is wired on the FSE26 runner only: the RCAEval cells carry ' +
+    'no traceEdgeLatency channel, so the golden runner does not forward the weight and it stays at the ' +
+    'engine default of 0 on every cell',
 };
 
 /**

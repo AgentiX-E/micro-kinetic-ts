@@ -157,6 +157,12 @@ export interface FSE26RunConfig {
    */
   readonly latMinRise: number;
   /**
+   * Weight of the Deng-Yu tau propagation-support term. Ships at 0, so this field is printed
+   * unconditionally: an omitted-when-default rule would render the shipped run and a dispatched
+   * tau arm byte-identically on the one artifact that has to tell them apart.
+   */
+  readonly tauWeight: number;
+  /**
    * Weight of the DB-connection-pool dominance penalty. Required here for the same
    * reason the weights above are: this line is the only record of which
    * configuration produced a number.
@@ -562,6 +568,7 @@ export const REPORTED_CONFIG_FIELDS = [
   'failedEdgeMinRecords',
   'latWeight',
   'latMinRise',
+  'tauWeight',
   'poolMetricPenaltyWeight',
   'stabilityWeight',
   'stabilityScope',
@@ -689,6 +696,10 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   if (config.latMinRise !== 1) {
     line += ` latMinRise=${config.latMinRise}`;
   }
+  // Unconditional, on the same rule as `latWeight` above: the shipped value is 0 and a candidate may
+  // move it, so an omitted-when-default field would render a dispatched tau arm byte-identically to the
+  // shipped run on the artifact that is supposed to attribute the difference.
+  line += ` tauWeight=${config.tauWeight}`;
   // Unconditional, on the same rule as the latency weight: this term's shipped value
   // will be NON-zero once measured, so an omitted-when-default field would render a
   // byte-identical line for the shipped run and for `--pool-penalty 0`. Printing it

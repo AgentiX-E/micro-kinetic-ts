@@ -57,6 +57,14 @@ and that upstream adjustment separates sources from amplified downstream victims
   fail if the built list disagrees.
 - The optimizer mapping holds `tauWeight` and `tauMs` in `HELD_AT_ENGINE_DEFAULT` with reasons; the
   L2 weight search does not tune them this round.
+- **FSE'26 dispatch surface, wired in iteration 496:** `parseFSE26Args(['--tau-weight', x])` sets the
+  option (invalid/blank values fall back to the shipped 0), `buildFse26EngineOptions` forwards it into
+  `TreePruner`, `buildFse26RunConfig` records it and the `Config:` line prints `tauWeight=` always
+  (shipped 0 and the arm must be distinguishable). The workflow packs `tau_weight` inside the
+  existing `ranking_knobs` input because the FSE'26 workflow declares 25/25 inputs; the
+  `dispatch-surface-census` owns the row (`--tau-weight` / `tau_weight` / `tauWeight`). The RCAEval
+  runner does not forward the weight: those cells carry no `traceEdgeLatency`, so it stays at the
+  engine default of 0 there (recorded as an explicit exemption in `reported-config.ts`).
 - No new package subpath or user concept is added.
 
 ## 4. Paired A/B — local FSE'26 RCABench 500-case subset

@@ -1520,6 +1520,15 @@ export const DEFAULT_LAT_MIN_RISE = 10.3;
 export const DEFAULT_LAT_WEIGHT = 0.561495;
 
 /**
+ * The shipped weight of the Deng-Yu tau propagation-support term: 0, so the tau term the scoring engine
+ * builds contributes nothing until a paired dispatch moves a published cell.
+ * The first paired A/B (iteration 495, 500-case local subset) was non-monotone and turned over past
+ * 0.05; `docs/tau-scoring-term.md` records why the certifying evidence is a full-panel dispatch rather
+ * than a default flip.
+ */
+export const DEFAULT_TAU_WEIGHT = 0;
+
+/**
  * The shipped weight of the DB-connection-pool dominance penalty.
  *
  * 0.0679 — the midpoint of the measured zero-regression window, not a round number:
@@ -2772,7 +2781,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   failedEdgeOverrideRule: DEFAULT_FAILED_EDGE_OVERRIDE_RULE,
   latWeight: DEFAULT_LAT_WEIGHT,
   latMinRise: DEFAULT_LAT_MIN_RISE,
-  tauWeight: 0,
+  tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   stabilityWeight: DEFAULT_STABILITY_WEIGHT,

@@ -104,6 +104,7 @@ import {
   DEFAULT_SUPPRESS_IDLE_TRANSIENTS,
   DEFAULT_SUPPRESS_NEAR_ZERO_BASELINE_RISE,
   DEFAULT_SUPPRESS_ZERO_BASELINE_LATENCY,
+  DEFAULT_TAU_WEIGHT,
   DEFAULT_TEMPORAL_WEIGHT,
   DEFAULT_TOPO_CLOSURE,
   DEFAULT_TOPO_DISCOUNT,
@@ -489,6 +490,18 @@ export interface Fse26CliOptions {
    * 0.03) is a 6-case regression. `1` restores the credited-everything shape.
    */
   readonly latMinRise: number;
+  /**
+   * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
+   * behaviour).
+   *
+   * Scores a candidate by its own anomaly times the anomaly of its callers attenuated
+   * by `exp(-delay / tauMs)`; reads `traceEdgeLatency` when the corpus carries it and
+   * the static edge latency otherwise. Shipped OFF: the local 500-case paired A/B was
+   * non-monotone and turned over past 0.05, so the certifying evidence is a full-panel
+   * dispatch like this flag. Default read from the engine's own shipped options, not a
+   * literal here, so the parser and the engine cannot disagree about the shipped value.
+   */
+  readonly tauWeight: number;
   /**
    * Weight of the DB-connection-pool dominance penalty: subtracts it from a
    * service whose anomaly maximum was won by a `db.client.connections.*` series.
@@ -1032,6 +1045,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     failedEdgeMinRecords: DEFAULT_FAILED_EDGE_MIN_RECORDS,
     latWeight: DEFAULT_LAT_WEIGHT,
     latMinRise: DEFAULT_LAT_MIN_RISE,
+    tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
     stabilityScope: DEFAULT_STABILITY_SCOPE,
@@ -1209,6 +1223,10 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       // non-finite one would drop every measurement through the mask.
       const rise = Number(argv[++i]!);
       opts.latMinRise = Number.isFinite(rise) && rise >= 1 ? rise : DEFAULT_LAT_MIN_RISE;
+    } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
+      // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
+      // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.
+      opts.tauWeight = parseWeight(argv[++i]!, DEFAULT_TAU_WEIGHT);
     } else if (arg === '--pool-penalty' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, not an inline `Number(...)`: an empty value must
       // fall back to the SHIPPED weight rather than select 0, which is a

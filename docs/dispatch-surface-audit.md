@@ -53,6 +53,7 @@ it at all**, which is a fact about the kill criterion rather than bookkeeping.
 | `failedEdgeMinRecords` | `--failed-edge-min-records` | `failed_edge_min_records` | — | `fse26-failed-edge-verdict.md` |
 | `latWeight` | `--lat-weight` | `lat_weight` | — | `fse26-latency-term-verdict.md` |
 | `latMinRise` | `--lat-min-rise` | `lat_min_rise` | — | `fse26-latency-term-verdict.md` |
+| `tauWeight` | `--tau-weight` | `ranking_knobs` | — | `tau-scoring-term.md` |
 | `poolMetricPenaltyWeight` | `--pool-penalty` | `pool_penalty` | — | `fse26-pool-penalty-verdict.md` |
 | `stabilityWeight` | `--stability-weight` | `stability_weight` | `stability_weight` | `fse26-cv-screen.md` |
 | `temporalWeight` | `--temporal-weight` | `temporal_weight` | `temporal_weight` | `fse26-onset-verdict.md` |

@@ -414,6 +414,9 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     '--self-time-scope',
     // Iteration 302: the decisive-stability statistic, packed on the same rule and the same reason.
     '--stability-scope',
+    // Iteration 496: the tau propagation weight. Packed here because the workflow declares its 25 inputs
+    // already, and it is the arm that makes the tau term measurable on the full corpus.
+    '--tau-weight',
     // Iteration 138: a GUARD rather than a weight, and it travels in the packed block for the same reason —
     // the golden half has no input of its own to spend (25/25 used).
     '--suppress-zero-baseline-latency',
@@ -766,6 +769,15 @@ const KNOBS: Readonly<
     owner: 'fse26-latency-term-verdict.md',
     fse26: 'lat_weight',
     rcaeval: 'lat_weight',
+  },
+  tauWeight: {
+    // Iteration 496: the Deng-Yu tau propagation-support weight, wired on the scoring engine in iteration
+    // 495 behind an opt-in weight that ships at 0. Packed into the FSE'26 ranking_knobs block because the
+    // FSE'26 workflow declares 25/25 inputs; no RCAEval half yet, the golden corpus lacks traceEdgeLatency.
+    flag: '--tau-weight',
+    owner: 'tau-scoring-term.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
   },
   latMinRise: {
     flag: '--lat-min-rise',
@@ -2063,6 +2075,7 @@ describe('the dispatch surface has one owner per knob', () => {
       'selfTimeWeight',
       'stabilityWeight',
       'temporalWeight',
+      'tauWeight',
     ];
     const sources = [
       { name: 'fse26-cli', text: readFileSync(FSE26_CLI, 'utf8'), accepted: fse26Flags },

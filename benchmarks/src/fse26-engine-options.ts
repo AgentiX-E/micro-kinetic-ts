@@ -84,6 +84,12 @@ export interface Fse26SignalOptions {
   /** Rise a service must clear before the latency term credits it (1 = shipped). */
   readonly latMinRise: number;
   /**
+   * Weight of the Deng-Yu tau propagation-support term, at the engine's shipped 0. Required for the
+   * reason every weight here is: a silently dropped forwarding would run the shipped configuration
+   * under an arm's name, and 0 is exactly the value a dropped key would produce.
+   */
+  readonly tauWeight: number;
+  /**
    * DB-connection-pool dominance penalty. Required for the same reason as the
    * weights above: a PARTIAL passed through here would be a silent no-op if the
    * key were ever misspelled.
@@ -317,6 +323,7 @@ export function buildFse26EngineOptions(
       failedEdgeMinRecords: opts.failedEdgeMinRecords,
       latWeight: opts.latWeight,
       latMinRise: opts.latMinRise,
+      tauWeight: opts.tauWeight,
       poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
       stabilityWeight: opts.stabilityWeight,
       faultFreeWeight: opts.faultFreeWeight,

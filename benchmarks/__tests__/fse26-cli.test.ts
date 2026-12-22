@@ -439,6 +439,23 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args(['--lat-weight', '']).latWeight).toBe(DEFAULT_LAT_WEIGHT);
   });
 
+  it('parses the tau propagation weight, defaulting to the shipped 0 (term off)', () => {
+    // The tau term is wired on the scoring engine behind this weight and ships at 0 so the published
+    // configuration stays byte-identical until a paired full-panel dispatch moves a cell.
+    expect(parseFSE26Args([]).tauWeight).toBe(0);
+    expect(parseFSE26Args(['--tau-weight', '0']).tauWeight).toBe(0);
+    expect(parseFSE26Args(['--tau-weight', '0.02']).tauWeight).toBe(0.02);
+    expect(parseFSE26Args(['--tau-weight', '0.05']).tauWeight).toBe(0.05);
+  });
+
+  it('falls back to the shipped 0 tau weight on anything unusable', () => {
+    // Through parseWeight like every weight: a typo must reproduce the shipped configuration rather
+    // than invent a negative or NaN contribution for the term.
+    expect(parseFSE26Args(['--tau-weight', '0.5x']).tauWeight).toBe(0);
+    expect(parseFSE26Args(['--tau-weight', '-1']).tauWeight).toBe(0);
+    expect(parseFSE26Args(['--tau-weight', '']).tauWeight).toBe(0);
+  });
+
   it('parses the latency rise floor, defaulting to the SHIPPED measured value', () => {
     // The shipped floor is half of a measured PAIR with the weight: at the shipped
     // weight a floor of 1 scores 673 against 750, and a floor of 10.3 at the OLD weight

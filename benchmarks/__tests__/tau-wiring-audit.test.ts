@@ -36,7 +36,8 @@ function realFacts(): TauWiringFacts {
   // The scoring engine now declares the option, builds the term, and ships its weight at 0.
   expect(pruner).toContain('readonly tauWeight: number;');
   expect(pruner).toContain("buildTerm('tau'");
-  expect(pruner).toMatch(/tauWeight:\s*0,/);
+  expect(pruner).toMatch(/tauWeight:\s*DEFAULT_TAU_WEIGHT,/);
+  expect(pruner).toMatch(/export const DEFAULT_TAU_WEIGHT = 0;/);
   expect(pruner).toMatch(/tauMs:\s*1000,/);
 
   return {

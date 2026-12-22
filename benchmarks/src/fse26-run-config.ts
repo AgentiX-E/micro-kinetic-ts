@@ -158,6 +158,7 @@ export function buildFse26RunConfig(
     failedEdgeMinRecords: opts.failedEdgeMinRecords,
     latWeight: opts.latWeight,
     latMinRise: opts.latMinRise,
+    tauWeight: opts.tauWeight,
     poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
     stabilityWeight: opts.stabilityWeight,
     faultFreeWeight: opts.faultFreeWeight,

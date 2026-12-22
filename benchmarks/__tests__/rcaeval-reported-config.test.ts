@@ -528,6 +528,9 @@ describe('the RCAEval configuration line carries the configuration that produced
       'failureContainmentScope',
       'metricFleetBaseline',
       'podStateWeight',
+      // Iteration 496: the tau propagation weight is wired on the FSE26 runner only; the golden cells carry
+      // no traceEdgeLatency channel, so the weight is not forwarded and stays at the engine default of 0.
+      'tauWeight',
     ]);
   });
 
