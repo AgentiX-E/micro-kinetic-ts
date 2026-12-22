@@ -13612,3 +13612,24 @@ the measurement only certifies the anomaly-coupling half. The weight stays 0; th
 a paired dispatch on the published panel (RCAEval nine-cell + full 1422-case RCABench with
 per-edge latency) before any nonzero value is considered. LagRCA (FSE'26 Industry Track
 Distinguished Paper) independently confirms multi-lag propagation as the industry shape.
+
+## §437 — Iteration 496: the τ term is CLOSED on the full 1 422-case FSE'26 panel; the 500-case subset's gain did not survive
+
+Iteration 495's fence was closed (see `tau-scoring-term.md`) and the FSE'26 dispatch surface was wired:
+`--tau-weight` on the runner, `tau_weight` packed in `ranking_knobs` (the workflow declares 25/25
+inputs), `tauWeight` printed unconditionally on the `Config:` line, and a `dispatch-surface-census`
+row owned by `tau-scoring-term.md`. Three paired workflow dispatches on commit `b9ce103` share one
+corpus manifest (`b7fca80e…`), one fault-free profile (`d13793d135e3900e`) and byte-identical configs
+except `tauWeight`:
+
+| tauWeight | Top@1 | Top@3 | Top@5 | net Top@1 |
+| --- | --- | --- | --- | --- |
+| 0 | **83.83%** (1 192/1 422) | 88.61% (1 260) | 90.15% (1 282) | — |
+| 0.02 | 83.76% (1 191) | 88.54% (1 259) | 90.08% (1 281) | −1 (+1 / −2) |
+| 0.05 | 83.68% (1 190) | 88.40% (1 257) | 89.94% (1 279) | −2 (+4 / −6) |
+
+Both pre-registered candidate weights **regress every headline metric and two/four fault types**, the
+opposite sign of the 500-case local subset (+2 / +10). The full panel is the certifying evidence:
+the τ propagation-support term is closed as a global reweighting on FSE'26 and `tauWeight` stays 0.
+The baseline arm also re-measures the shipped headline at **83.83%** (the superseded
+81.29% reading came from an earlier snapshot), Top@3 88.61%, Top@5 90.15%.

@@ -67,7 +67,7 @@ and that upstream adjustment separates sources from amplified downstream victims
   engine default of 0 there (recorded as an explicit exemption in `reported-config.ts`).
 - No new package subpath or user concept is added.
 
-## 4. Paired A/B — local FSE'26 RCABench 500-case subset
+## 4. Paired A/B — local FSE'26 RCABench 500-case subset (iteration 495)
 
 Same commit, same cache, same config (reproduces the reported `70.20% / 85.40% / 89.80%` baseline
 exactly); only `tauWeight` differs. `τ = 1000 ms`; on this corpus the loader's edges carry no
@@ -98,12 +98,36 @@ turns over past `0.05`. This is a **candidate**, not a default flip:
 - the project's pre-registered rule requires zero-regression evidence on the full published panel
   before a default changes.
 
-Therefore `tauWeight` stays **0**, and the next step is a full-panel paired dispatch (RCAEval nine
-cells + RCABench 1 422 cases) at the candidate weights, with `edgedelay` variation present.
+Therefore `tauWeight` stayed **0**, and the next evidence owed was a full-panel paired dispatch on
+FSE'26 RCABench at the candidate weights.
+
+## 4b. Paired A/B — the published FSE'26 RCABench 1 422-case panel (iteration 496)
+
+Three workflow dispatches on the same commit (`b9ce103`), same cache and same config; the configs
+differ **only** in `tauWeight` (verified field-by-field on the artifacts). Corpus manifest digest
+`b7fca80e…`, fault-free profile digest `d13793d135e3900e`, 1 422 cases evaluated with 0 load/engine
+errors. The baseline arm is also the current measured headline (83.83%, above the earlier 81.29%
+snapshot because the engine has improved since it).
+
+| tauWeight | Top@1 | Top@3 | Top@5 | Top@1 flips | regressed fault types (Top@1) |
+| --- | --- | --- | --- | --- | --- |
+| 0 (shipped) | **83.83%** (1 192/1 422) | 88.61% (1 260) | 90.15% (1 282) | — | 0 |
+| 0.02 | 83.76% (1 191) | 88.54% (1 259) | 90.08% (1 281) | +1 / −2 (net −1) | 2 (`HTTPResponseReplaceCode` −1, `HTTPRequestReplaceMethod` −1; gain `JVMException` +1) |
+| 0.05 | 83.68% (1 190) | 88.40% (1 257) | 89.94% (1 279) | +4 / −6 (net −2) | 4 (`HTTPResponseReplaceCode` −1, `HTTPResponseAbort` −1, `NetworkCorrupt` −1, `NetworkDelay` −1; `HTTPResponseDelay` and `HTTPRequestReplaceMethod` net 0 with one gain and one loss each; `JVMException` +2) |
+
+**Verdict: both candidate weights regress all three metrics on the full published panel, with
+regressed fault types at each — the reverse of the 500-case local subset's +10 cases at 0.05.** The
+local subset's positive reading was a small-panel artefact; the full-panel dispatch is the certifying
+evidence and it **rejects the term as a global weight**. `tauWeight` stays **0**; the candidate is
+closed on FSE'26 rather than tuned further, and any future τ proposal needs a mechanism change (e.g.
+a per-case discriminator or a different attenuation form), not another weight sweep.
 
 ## 5. Verification
 
 - New module `src/tree/pruning/tau-propagation.ts`: 100% statements / branches / functions / lines.
 - Engine-level tests cover the weight-0 byte-identical path (`WEIGHT_ZERO`, omitted map), the
   non-zero contribution and terms-sum identity, `τ` monotonicity, and construction validation.
-- `pnpm verify` green (counts in the commit message); coverage gates unchanged.
+- Dispatch wiring (iteration 496): CLI parsing and fallback, engine-option forwarding, reported
+  config line, run-config parity, dispatch-surface census ownership, and the golden-half exemption;
+  `pnpm verify` 473 files / 11 184 tests green, coverage 99.58 / 98.62 / 99.54 / 99.72, build
+  14 subpaths / 56 conditions.
