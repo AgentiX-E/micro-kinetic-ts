@@ -252,4 +252,65 @@ Consequences, stated rather than implied:
    The ablation battery builds its options in code from the engine defaults, so it is the `adjacent` pole; the
    headline cell is the dispatch's, and the two are labelled differently on purpose.
 
+## 7. The mirror ordering — a caller ranked below its callee (iteration 501)
+
+Both traversals read the pair in ONE ordering: the candidate ranked above is the caller and the candidate ranked
+below is the callee, and the pair rule lifts the callee. That is the read the failure-flow model was written for —
+a callee whose own calls did not account for its inbound failures is the source — and it is why `liftCallers` and
+`invertAdjacent` carried `if (from > to)` / `edge(upper → lower)` from the start.
+
+It is also the wrong ordering for a request-corruption fault. `HTTPRequestReplaceMethod` injects at a CALLER:
+`loadgenerator → ts-ui-dashboard → ts-verification-code-service` sends malformed method shapes from a service that
+ranks BELOW the callee it corrupted, every failed call is reported against that callee, and the pair rule was never
+asked about it. Read on the 42 `HTTPRequestReplaceMethod` misses of the published configuration: **37 of 42 carry
+the ground truth (`ts-ui-dashboard`) as their single `sourceFed` subject**, and 36 of 42 have exactly two flow
+subjects. The evidence was present; the rule's ordering never reached it.
+
+| arm (1 422 cases, profile `d13793d135e3900e`, `--failure-containment-scope global-measured`) | Top@1 | Top@3 | Top@5 | gained / lost | verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| shipped `absolute` (control) | 1 207 (84.88 %) | 1 311 | 1 339 | — | control |
+| `either` gate (iteration 500) | 1 257 (88.40 %) | 1 333 | 1 353 | 50 / 0 | accepted |
+| unrestricted mirror | 1 204 (84.67 %) | 1 313 | 1 344 | 9 / 12 | refused: 12 victims demoted |
+| mirror + `novelOut > 0` | 1 216 (85.51 %) | 1 313 | 1 344 | 9 / 0 | accepted on base; loses 3 on `either` |
+| **mirror + both licences** | **1 216 (85.51 %)** | **1 314** | **1 344** | **9 / 0** | **accepted** |
+| `either` + mirror + `novelOut > 0` | 1 263 (88.82 %) | 1 335 | 1 358 | 9 / 3 | refused: 3 pure sources lifted |
+| **`either` + mirror + both licences** | **1 266 (89.03 %)** | **1 336** | **1 358** | **9 / 0** | **accepted** |
+
+Every gain of every arm is `HTTPRequestReplaceMethod` — 148/190 → **157/190** — and no other family moves. The
+unrestricted arm's twelve losses are `HTTPRequestAbort` (4), `HTTPResponseAbort` (2), `HTTPResponseReplaceCode` (2),
+`HTTPRequestReplacePath`, `HTTPRequestReplaceMethod`, `HTTPResponsePatchBody` and `HTTPResponseReplaceBody` — each a
+caller ranked below its callee whose `novelOut = 0`: a propagating victim, not a source.
+
+### 7.1 The two licences the mirror lift needs
+
+The residual alone cannot tell a corrupting caller from a victim reporting its callee's failures, because the flow
+is symmetric in the count. Two measurements, both required, close it:
+
+1. **`callerFlow.novelOut > 0`** — the channel charged the caller at least one outbound request shape the edge had
+   never carried. Without it the mirror arm demotes twelve propagating victims (the table's third row).
+2. **`callerFlow.knownIn + callerFlow.novelIn > 0`** — the caller itself carries measured inbound failures. On the
+   `either` arm the first licence alone lifts three cases whose failing edge is `loadgenerator → ts-ui-dashboard`:
+   `ts-ui-dashboard(0, 0, N, 0)` has novel outbound shapes but NO inbound evidence, because the external client
+   makes no failing inbound rows. Its `novelOut` is the callee's late response, not a request it malformed. The
+   three cases (`ts4-ts-ui-dashboard-request-delay-2bcxkf`, `ts5-ts-ui-dashboard-response-delay-5lz6hf`,
+   `ts5-ts-ui-dashboard-response-replace-code-fsnppw`) are the `either` arm's only interactions with the mirror,
+   and the second licence restores all three. The forward lift needs no such licence: the candidate it promotes is
+   the callee whose own calls did not account for its inbound failures, which is the original 289 reading.
+
+### 7.2 Implementation and tests
+
+- `invertAdjacent` asks both `failingEdges.get(failureEdgeKey(upper, lower))` and
+  `failingEdges.get(failureEdgeKey(lower, upper))` and applies `qualifies` or `qualifiesReversed` respectively.
+- `liftCallers` branches on `from < to` (forward: lift the callee) and `to < from` (mirror: lift the caller).
+- `qualifies` (forward) and `qualifiesReversed` (mirror) both delegate to one `pairQualifies` predicate, which
+  takes the graph roles (`caller`, `callee`), the ranked positions (`upper`, `lower`) and the `mirror` flag; the
+  rise check, the residual comparison, the relay refusal and `requireMeasured` cannot drift between directions.
+- `src/tree/__tests__/unit/failure-containment.test.ts`: five tests under `the mirror ordering — a caller ranked
+  below its callee` cover the lift, both refusals (`knownOnly`, `pureSource`), the wide (`global-measured`)
+  traversal and the degenerate-relay plus unmeasured refusals; the pre-existing "no direct edge" fixture moved to
+  an unrelated pair because `b → a` is now a legal mirror direction.
+- The engine default remains `absolute`; the mirror lift rides the `failureContainment` pass and is inert until a
+  run names a containment scope that reaches it (`global-measured` on FSE'26; `adjacent` on RCAEval, where the
+  mirror is live through `invertAdjacent` and the golden half's nine cells are the next readback).
+
 

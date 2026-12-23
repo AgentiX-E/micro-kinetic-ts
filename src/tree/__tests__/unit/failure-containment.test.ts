@@ -292,7 +292,10 @@ describe('applyFailureContainment', () => {
   });
 
   it('does nothing without a direct edge, however asymmetric the flows are', () => {
-    expect(order(['a', 'b'], asymmetric, new Map([['b\u0000a', { rise: 200, novel: 0 }]]))).toEqual(
+    // The edge relates two OTHER services (`x` calls `y`): neither `a` nor `b` is an endpoint of a failing
+    // edge of its own. A `b -> a` edge here would be a direct edge in the mirror direction, which the pair
+    // rule reads symmetrically — see the mirror-ordering block below.
+    expect(order(['a', 'b'], asymmetric, new Map([['x\u0000y', { rise: 200, novel: 0 }]]))).toEqual(
       ['a', 'b'],
     );
   });
@@ -494,6 +497,86 @@ describe('applyFailureContainment', () => {
     });
     expect(high.map((one) => one.service)).toEqual(['b', 'a']);
     expect(low.map((one) => one.service)).toEqual(['b', 'a']);
+  });
+});
+
+describe('the mirror ordering — a caller ranked below its callee', () => {
+  // The request-corruption shape seen from the other side of the ranking: the caller emits a novel shape on its
+  // outbound edge (`novelOut`), which is its OWN residual, while the callee's interface only rejected it. The
+  // pair rule is symmetric in which endpoint the fusion placed first, so the caller must be lifted above the
+  // callee when the caller's residual is the larger one. Before iteration 501 both traversals skipped any pair
+  // whose caller ranked below its callee, leaving every `HTTPRequestReplaceMethod` failure in place.
+  const novelEdge = new Map([['a\u0000b', { rise: 300, novel: 300 }]]);
+  const callerLarger = new Map([
+    ['a', flow(0, 0, 10, 300)],
+    ['b', flow(300, 300)],
+  ]);
+
+  it('lifts the caller above its callee when the caller owns the larger residual (adjacent)', () => {
+    expect(order(['b', 'a'], callerLarger, novelEdge)).toEqual(['a', 'b']);
+    // The same pair in the forward ordering is already right and is not moved a second time.
+    expect(order(['a', 'b'], callerLarger, novelEdge)).toEqual(['a', 'b']);
+  });
+
+  it('leaves the mirror pair alone when the callee is the endpoint with the larger residual', () => {
+    const calleeLarger = new Map([
+      ['a', flow(0, 0, 0, 100)],
+      ['b', flow(300, 0)],
+    ]);
+    expect(order(['b', 'a'], calleeLarger, novelEdge)).toEqual(['b', 'a']);
+  });
+
+  it('requires novel outbound evidence to lift a caller ranked below its callee', () => {
+    // A caller with a larger residual carried only by KNOWN inbound failures is an upstream victim reporting its
+    // callee's failures, not the source. Its residual can exceed the callee's on propagation alone (inbound 400,
+    // outbound 100), and the mirror lift is refused without `novelOut > 0` — the full-panel arm that lifted it
+    // unconditionally lost twelve cases across abort, patch-body and replace-code families, every one of them a
+    // caller with `novelOut = 0`.
+    const knownOnly = new Map([
+      ['a', flow(400, 100)],
+      ['b', flow(200, 0)],
+    ]);
+    const knownEdge = new Map([['a\u0000b', { rise: 100, novel: 0 }]]);
+    expect(order(['b', 'a'], knownOnly, knownEdge)).toEqual(['b', 'a']);
+    // A PURE SOURCE — an external client with novel outbound shapes but no measured inbound failures — is also
+    // refused: its only edge into the graph carries the callee's own response, so a changed response shape looks
+    // like `novelOut` at the client. The three cases where the unrestricted mirror rule overrode an `either`
+    // repair were all this shape (`loadgenerator -> ts-ui-dashboard` as the only failing edge).
+    const pureSource = new Map([
+      ['a', flow(0, 0, 0, 300)],
+      ['b', flow(0, 0, 300, 0)],
+    ]);
+    expect(order(['b', 'a'], pureSource, novelEdge)).toEqual(['b', 'a']);
+  });
+
+  it('lifts the caller in the wide traversal too (global-measured)', () => {
+    const ranked = applyFailureContainment({
+      ranking: [{ service: 'b' }, { service: 'a' }],
+      flows: callerLarger,
+      failingEdges: novelEdge,
+      scope: 'global-measured',
+    }).map((one) => one.service);
+    expect(ranked).toEqual(['a', 'b']);
+  });
+
+  it('refuses the mirror lift for the degenerate relay and for an unmeasured caller', () => {
+    // A relay where the caller's own count equals the pair rise: knownIn(203) === knownOut(203) === rise, with
+    // a novel outbound rise that is not part of that account. The refusal is the same three-way equality as the
+    // forward ordering, read on the same two flow objects.
+    const relayMirror = new Map([
+      ['a', flow(203, 203, 0, 150)],
+      ['b', flow(203, 203)],
+    ]);
+    const edge = new Map([['a\u0000b', { rise: 203, novel: 0 }]]);
+    expect(order(['b', 'a'], relayMirror, edge)).toEqual(['b', 'a']);
+    // global-measured requires both endpoints measured; an absent caller flow cannot be lifted on its own.
+    const ranked = applyFailureContainment({
+      ranking: [{ service: 'b' }, { service: 'a' }],
+      flows: new Map([['b', flow(300, 300)]]),
+      failingEdges: novelEdge,
+      scope: 'global-measured',
+    }).map((one) => one.service);
+    expect(ranked).toEqual(['b', 'a']);
   });
 });
 

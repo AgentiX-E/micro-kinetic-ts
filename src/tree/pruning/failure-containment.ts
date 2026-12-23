@@ -50,6 +50,17 @@
  * `'counts'` is therefore not a fallback but the 289 rule kept reachable, so the attribution can be ablated on
  * ONE cache: it charges every counted rise where the count says it lands.
  *
+ * ## Both orderings of the pair, and the licence the mirror one needs
+ *
+ * The pair predicate is asked in both directions — a callee ranked below its caller is lifted when its residual
+ * is the larger, and a CALLER ranked below its callee is lifted only when two measurements both say the caller
+ * is inside the failure channel as its source: the channel charged it NOVEL outbound shapes (`novelOut > 0`)
+ * and it carries measured inbound failures of its own (`knownIn + novelIn > 0`). The mirror lift needs that
+ * licence because the residual alone cannot separate a caller that corrupted the request from a caller that is
+ * simply reporting the victim's failures, and a pure source (the external client) sees its only outbound edge's
+ * failures as novel shapes caused by the callee's response. Both directions share one predicate for the edge
+ * rise, the residual comparison, the relay refusal and the measured requirement.
+ *
  * ## What this pass refuses to do
  *
  * - A pair with no direct call edge is left alone: the flow says nothing about two services that do not call
@@ -355,9 +366,19 @@ function invertAdjacent<T extends RankedService>(
   for (let i = 0; i + 1 < order.length; i++) {
     const upper = order[i]!;
     const lower = order[i + 1]!;
-    const edge = failingEdges.get(failureEdgeKey(upper.service, lower.service));
-    if (edge === undefined) continue;
-    if (!qualifies(upper.service, lower.service, flows, edge, attribution, false)) continue;
+    // BOTH graph directions of the adjacent pair are asked: the edge may run from the candidate ranked above
+    // down to the one ranked below (`upper` is the caller), or from the candidate ranked below up to the one
+    // ranked above (`lower` is the caller, which a request-corruption fault makes the SOURCE of a novel-shape
+    // rise). Reading only the first direction left the caller-ranked-below case with no move at all, which is
+    // the asymmetry `liftCallers` had too — one pair rule, two orderings (docs/failure-containment-reach.md §7).
+    const forward = failingEdges.get(failureEdgeKey(upper.service, lower.service));
+    const backward = failingEdges.get(failureEdgeKey(lower.service, upper.service));
+    const invert =
+      (forward !== undefined &&
+        qualifies(upper.service, lower.service, flows, forward, attribution, false)) ||
+      (backward !== undefined &&
+        qualifiesReversed(lower.service, upper.service, flows, backward, attribution, false));
+    if (!invert) continue;
     order[i] = lower;
     order[i + 1] = upper;
   }
@@ -401,11 +422,24 @@ function liftCallers<T extends RankedService>(
       for (let i = 0; i < order.length; i++) at.set(order[i]!.service, i);
       const from = at.get(caller);
       const to = at.get(callee);
-      if (from === undefined || to === undefined || to < from) continue;
-      if (!qualifies(caller, callee, flows, edge, attribution, requireMeasured)) continue;
-      const [lifted] = order.splice(to, 1);
-      order.splice(from, 0, lifted!);
-      moved = true;
+      if (from === undefined || to === undefined) continue;
+      if (from < to) {
+        // The caller ranks above the callee: lift the callee when its residual is the larger one.
+        if (!qualifies(caller, callee, flows, edge, attribution, requireMeasured)) continue;
+        const [lifted] = order.splice(to, 1);
+        order.splice(from, 0, lifted!);
+        moved = true;
+        continue;
+      }
+      if (to < from) {
+        // The callee ranks above the caller, the mirror ordering: lift the CALLER when its own residual is the
+        // larger one. The shape reading gives a request-corrupting caller its `novelOut` precisely so the pair
+        // rule can say this; refusing to run on the mirror order left every such case unmoved.
+        if (!qualifiesReversed(caller, callee, flows, edge, attribution, requireMeasured)) continue;
+        const [lifted] = order.splice(from, 1);
+        order.splice(to, 0, lifted!);
+        moved = true;
+      }
     }
     if (!moved) break;
   }
@@ -460,10 +494,93 @@ function qualifies(
   attribution: FailureAttribution,
   requireMeasured: boolean,
 ): boolean {
+  return pairQualifies(
+    caller,
+    callee,
+    caller,
+    callee,
+    flows,
+    edge,
+    attribution,
+    requireMeasured,
+    false,
+  );
+}
+
+/**
+ * The same rule on the mirror ordering: the callee ranks above the caller, and the caller is the candidate
+ * whose residual is read as the lower one. Both directions share {@link pairQualifies}, so the refusals cannot
+ * drift between the two orderings — only which endpoint occupies the `upper`/`lower` positions changes.
+ *
+ * @param caller - The caller endpoint of the failing edge.
+ * @param callee - The callee endpoint of the failing edge.
+ * @param flows - The per-service flow map.
+ * @param edge - The failing edge between them.
+ * @param attribution - Which reading decides the pair.
+ * @param requireMeasured - Whether an unmeasured candidate is refused outright.
+ * @returns Whether the ranked-lower caller should be lifted above the ranked-upper callee.
+ */
+function qualifiesReversed(
+  caller: ServiceId,
+  callee: ServiceId,
+  flows: ReadonlyMap<ServiceId, FailureFlow>,
+  edge: FailingEdge,
+  attribution: FailureAttribution,
+  requireMeasured: boolean,
+): boolean {
+  return pairQualifies(
+    caller,
+    callee,
+    callee,
+    caller,
+    flows,
+    edge,
+    attribution,
+    requireMeasured,
+    true,
+  );
+}
+
+/**
+ * The one pair predicate: whether the candidate in the `lower` POSITION has the strictly larger unexplained
+ * residual and may therefore be lifted above the candidate in the `upper` position. The graph roles (`caller`,
+ * `callee`) are passed separately from the ranking positions so the relay refusal always reads the same two
+ * accounts, whichever endpoint the ranking happened to put on top.
+ */
+function pairQualifies(
+  caller: ServiceId,
+  callee: ServiceId,
+  upper: ServiceId,
+  lower: ServiceId,
+  flows: ReadonlyMap<ServiceId, FailureFlow>,
+  edge: FailingEdge,
+  attribution: FailureAttribution,
+  requireMeasured: boolean,
+  mirror: boolean,
+): boolean {
   if (edge.rise <= 0) return false;
-  const upperFlow = flows.get(caller);
-  const lowerFlow = flows.get(callee);
+  const upperFlow = flows.get(upper);
+  const lowerFlow = flows.get(lower);
   if (requireMeasured && (upperFlow === undefined || lowerFlow === undefined)) return false;
+  const callerFlow = flows.get(caller);
+  const calleeFlow = flows.get(callee);
+  // The mirror lift — promoting a caller ranked below its callee — is licensed only by novel outbound shapes on
+  // a caller that itself carries measured inbound failures. Without `novelOut > 0` the larger residual is
+  // indistinguishable from a propagating victim whose inbound traffic came from upstream (every measured
+  // regression of the unrestricted mirror rule had `novelOut = 0` on the lifted caller). Without an inbound
+  // failure the caller is a pure source (the external client) whose only edge into the graph is the callee's own
+  // response, so its `novelOut` is the callee's status arriving late, not a request the caller malformed — the
+  // three cases where the unrestricted mirror arm overrode an `either` repair were all this shape. The forward
+  // lift needs no such licence: the candidate promoted there is the callee whose own calls did not account for
+  // its inbound failures, the original 289 reading.
+  if (
+    mirror &&
+    (callerFlow === undefined ||
+      !(callerFlow.novelOut > 0) ||
+      callerFlow.knownIn + callerFlow.novelIn <= 0)
+  ) {
+    return false;
+  }
   if (
     !(unexplainedFailures(lowerFlow, attribution) > unexplainedFailures(upperFlow, attribution))
   ) {
@@ -471,10 +588,10 @@ function qualifies(
   }
   const pairRise = attribution === 'counts' ? edge.rise : edge.rise - edge.novel;
   if (
-    lowerFlow !== undefined &&
-    upperFlow !== undefined &&
+    callerFlow !== undefined &&
+    calleeFlow !== undefined &&
     pairRise > 0 &&
-    relayEqualities(lowerFlow, upperFlow, pairRise, attribution)
+    relayEqualities(calleeFlow, callerFlow, pairRise, attribution)
   ) {
     return false;
   }
