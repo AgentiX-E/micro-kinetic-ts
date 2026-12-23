@@ -2301,7 +2301,8 @@ export const FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR = 300;
  * statistic was measured on, OR of the physics of the term. See {@link FailedEdgeGate} and the docblock
  * on `failedEdgeRiseBar` for the two artifacts that make that a measurement rather than an argument.
  */
-export type FailedEdgeGateMode = 'absolute' | 'fleet' | 'evidence' | 'margin' | 'boundary';
+export type FailedEdgeGateMode =
+  'absolute' | 'fleet' | 'evidence' | 'margin' | 'boundary' | 'either';
 
 /**
  * The mode vocabulary, spelled once so a parser, an artifact field and a dispatch key cannot disagree
@@ -2313,6 +2314,7 @@ export const FAILED_EDGE_GATE_MODES: Readonly<Record<FailedEdgeGateMode, true>> 
   evidence: true,
   margin: true,
   boundary: true,
+  either: true,
 };
 
 /** The shipped gate mode: the absolute bar, which is what every published cell ran. */
@@ -2520,6 +2522,29 @@ export function admitsFailedEdgeTerm(
   if (mode === 'margin') return admitsFailedEdgeReach(gate?.reach, gate?.share);
   if (mode === 'evidence') return admitsFailedEdgeEvidence(gate?.evidence, gate?.share);
   if (mode === 'boundary') return admitsFailedEdgeBoundary(gate?.boundary);
+  // `either` is the UNION of the two source-side questions rather than a sixth bar: the shipped absolute bar
+  // asks whether the champion's channel is duration-shaped and rose, the boundary rule asks whether the channel
+  // measured one source-fed interface. A case either question admits keeps the term it would have had, and a
+  // case neither admits stays at the baseline — which is what lets the boundary rule ADD a population without
+  // withdrawing the admissions the shipped bar already pays (docs/failed-edge-gate.md §13.7).
+  if (mode === 'either') {
+    return (
+      admitsFailedEdgeBoundary(gate?.boundary) ||
+      admitsFailedEdgeAbsolute(dominantMetric, latRise, gate)
+    );
+  }
+  return admitsFailedEdgeAbsolute(dominantMetric, latRise, gate);
+}
+
+/**
+ * The shipped absolute predicate: the champion's dominant metric is duration-shaped and its inbound rise clears
+ * the bar. Extracted so the `either` union and the default path ask ONE implementation of the shipped question.
+ */
+function admitsFailedEdgeAbsolute(
+  dominantMetric: string | undefined,
+  latRise: number | undefined,
+  gate: FailedEdgeGate | undefined,
+): boolean {
   if (!namesDurationChannel(dominantMetric)) return false;
   // A missing measurement is REFUSED before the bar is computed, and that ordering is the whole of the
   // rule: folding an absent rise into `0` and then comparing it would admit the case at a share of 0,
@@ -2714,7 +2739,10 @@ export function namesDurationChannel(dominantMetric: string | undefined): boolea
  * @returns The bar the rise is compared against, `Infinity` when the gate cannot name one.
  */
 function failedEdgeRiseBar(gate: FailedEdgeGate | undefined): number {
-  if (gate === undefined || gate.mode === 'absolute') return FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR;
+  // `either` delegates its second half to the SHIPPED constant bar, so it reads the same floor rather than a
+  // fleet share over a `fleetMax` it never carries.
+  if (gate === undefined || gate.mode === 'absolute' || gate.mode === 'either')
+    return FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR;
   const champion = gate.fleetMax;
   if (champion === undefined || !Number.isFinite(champion) || champion <= 0) {
     return Number.POSITIVE_INFINITY;
@@ -3620,7 +3648,8 @@ export class TreePruner {
       // failed-call measurement, and only the DECISION is conditional on the mode. Making the measurement
       // conditional would put a per-run switch inside a per-case artifact — the phase error this module's
       // containment-excursion comment records, where a graph built by one pruner decided what a second one measured.
-      boundary: gateMode === 'boundary' ? graph.failedEdgeBoundary : undefined,
+      boundary:
+        gateMode === 'boundary' || gateMode === 'either' ? graph.failedEdgeBoundary : undefined,
     };
     // A refused case keeps the baseline it already has, and an arm with no term has nothing to admit: `admitted`
     // therefore answers "the direction term ranked this case", which is exactly what decides WHICH list the two

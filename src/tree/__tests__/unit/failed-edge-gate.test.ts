@@ -478,16 +478,18 @@ describe('TreePruner — the gate decides the CASE, and the case is the engine�
  *    unrelated predicates.
  */
 describe('the gate bar — absolute versus fleet-relative', () => {
-  it('names exactly five modes, and the shipped one is the absolute bar', () => {
-    // Five, and the extra four are not four BARS on one quantity: `absolute` and `fleet` are two ways to read one
+  it('names exactly six modes, and the shipped one is the absolute bar', () => {
+    // Six, and the extra five are not five BARS on one quantity: `absolute` and `fleet` are two ways to read one
     // rise, `evidence` reads the failed-call channel's own failure rate, `margin` reads the baseline ranking's
-    // lead, and `boundary` reads neither a bar nor a name — it reads how many interfaces the channel measured and
-    // whether their traffic entered from outside the graph. The vocabulary is closed so a parser, a workflow input
+    // lead, `boundary` reads neither a bar nor a name — it reads how many interfaces the channel measured and
+    // whether their traffic entered from outside the graph — and `either` is the UNION of `absolute` and
+    // `boundary` rather than another bar. The vocabulary is closed so a parser, a workflow input
     // and a dispatch cannot disagree about which words are legal — the reason this list is asserted at all rather
     // than discovered from the type.
     expect(Object.keys(FAILED_EDGE_GATE_MODES).sort()).toEqual([
       'absolute',
       'boundary',
+      'either',
       'evidence',
       'fleet',
       'margin',
@@ -898,6 +900,75 @@ describe('the boundary bar — one measured interface, fed from outside the grap
     expect(term(admitted)?.cause).toBeUndefined();
     expect(term(admitted)?.contribution ?? 0).toBeGreaterThan(0);
     expect(admitted[0]!.serviceId).toBe('svc');
+  });
+});
+
+describe('the either bar — the shipped bar OR the single-source boundary', () => {
+  it('admits when the boundary half qualifies even though the shipped bar refuses', () => {
+    // The shipped bar refuses the resource metric with no measured rise; the boundary half answers the question
+    // the bar cannot ask — did the channel measure exactly one source-fed interface — and the union admits.
+    expect(
+      admitsFailedEdgeTerm(RESOURCE, 0, {
+        mode: 'either',
+        boundary: { subjects: 1, fromSource: true },
+      }),
+    ).toBe(true);
+    expect(
+      admitsFailedEdgeTerm(undefined, undefined, {
+        mode: 'either',
+        boundary: { subjects: 1, fromSource: true },
+      }),
+    ).toBe(true);
+  });
+
+  it('admits when the shipped bar qualifies even though the boundary half refuses or is absent', () => {
+    // The union is not a replacement: on the cases the shipped bar already admitted (a duration-dominant champion
+    // with a clearing rise) the term keeps speaking whether the channel measured one interface or many.
+    expect(
+      admitsFailedEdgeTerm(DURATION, 400, {
+        mode: 'either',
+        boundary: { subjects: 2, fromSource: true },
+      }),
+    ).toBe(true);
+    expect(
+      admitsFailedEdgeTerm(DURATION, 400, {
+        mode: 'either',
+        boundary: { subjects: 1, fromSource: false },
+      }),
+    ).toBe(true);
+    expect(admitsFailedEdgeTerm(DURATION, 400, { mode: 'either' })).toBe(true);
+    expect(admitsFailedEdgeTerm(DURATION, 400, { mode: 'either', boundary: undefined })).toBe(true);
+  });
+
+  it('refuses only when BOTH halves refuse, including an absent boundary', () => {
+    expect(
+      admitsFailedEdgeTerm(RESOURCE, 0, {
+        mode: 'either',
+        boundary: { subjects: 2, fromSource: true },
+      }),
+    ).toBe(false);
+    expect(
+      admitsFailedEdgeTerm(DURATION, 299, {
+        mode: 'either',
+        boundary: { subjects: 1, fromSource: false },
+      }),
+    ).toBe(false);
+    expect(admitsFailedEdgeTerm(RESOURCE, 0, { mode: 'either' })).toBe(false);
+    expect(
+      admitsFailedEdgeTerm(undefined, undefined, { mode: 'either', boundary: undefined }),
+    ).toBe(false);
+  });
+
+  it('pays the term on the boundary fixture, on the same graph and the same failures', () => {
+    const [callGraph, metrics] = boundaryCase();
+    const pruner = new TreePruner({ failedEdgeWeight: 3, failedEdgeGateMode: 'either' });
+    const graph = pruner.buildFaultGraph(callGraph, metrics, {
+      failedTraceEdges: boundaryFailures,
+    });
+    const results = pruner.analyze(graph, 2);
+    const term = results[0]?.terms?.find((entry) => entry.name === 'failedEdge');
+    expect(term?.cause).toBeUndefined();
+    expect(term?.contribution ?? 0).toBeGreaterThan(0);
   });
 });
 

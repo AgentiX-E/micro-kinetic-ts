@@ -182,14 +182,15 @@ describe('parseFSE26Args — other flags', () => {
     );
   });
 
-  it('parses the failed-edge gate mode as a closed vocabulary of five bars', () => {
+  it('parses the failed-edge gate mode as a closed vocabulary of six modes', () => {
     // A WORD, not a number, and the closed vocabulary is the whole safety property: `boundary` reads the call
-    // channel's own account of a case, the other four read numbers in the corpus's units, and a typo must
-    // reproduce the shipped bar rather than invent a sixth reading. The FSE'26 surface had no input here until
-    // `boundary` existed — the four bars in the corpus's units needed none — so the flag is new rather than
-    // re-wired, which is why the default is asserted from the engine's own constant below.
+    // channel's own account of a case, `either` unions it with the shipped bar, the other four read numbers in
+    // the corpus's units, and a typo must reproduce the shipped bar rather than invent a seventh reading. The
+    // FSE'26 surface had no input here until `boundary` existed — the four bars in the corpus's units needed
+    // none — so the flag is new rather than re-wired, which is why the default is asserted from the engine's own
+    // constant below.
     expect(parseFSE26Args([]).failedEdgeGateMode).toBe(DEFAULT_FAILED_EDGE_GATE_MODE);
-    for (const mode of ['absolute', 'fleet', 'evidence', 'margin', 'boundary']) {
+    for (const mode of ['absolute', 'fleet', 'evidence', 'margin', 'boundary', 'either']) {
       expect(parseFSE26Args(['--failed-edge-gate-mode', mode]).failedEdgeGateMode).toBe(mode);
     }
     expect(parseFSE26Args(['--failed-edge-gate-mode', 'boundry']).failedEdgeGateMode).toBe(

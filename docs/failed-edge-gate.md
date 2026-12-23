@@ -685,3 +685,60 @@ do not match, and the one measurement that does not lose a family is the one the
 instrument is therefore not a sixth bar but a per-candidate CREDIT — the qualifying callee paid, the others not —
 which the `trace` term already demonstrates is expressible inside the score (its `traceSkipsLeader` mask). The mode
 ships `absolute`; `boundary` ships arm-ready and off, with this table as its verdict.
+
+## 14. The `either` union, measured on the published configuration
+
+§13's tables were read on the 1 073-case control of its own snapshot and priced `boundary` as a **replacement**
+for the shipped bar. On the published configuration — 1 422 cases, fault-free profile digest
+`d13793d135e3900e` (`containmentExcursions=measured`), `--failure-containment-scope global-measured`, gate
+`absolute` — the shipped bar answers **1 207 / 1 422 (84.88 %)** Top@1, and the replacement semantics of `boundary`
+answer **1 254 (88.19 %)**: gains of 50 cases with **three** losses (`NetworkCorrupt` −2, `NetworkPartition` −1)
+that the shipped bar had admitted and `boundary` refuses.
+
+The mechanism is the one §13.7 named, seen from the other side: the two predicates admit different populations,
+and a replacement withdraws the admissions of the bar it replaces. `either` is therefore the **union** of the
+shipped predicate and the boundary rule — a case speaks if the champion's dominant metric is duration-shaped and
+its inbound rise clears the floor **or** the channel measured exactly one source-fed interface. It adds no bar,
+changes no weight, and leaves every case the shipped bar admitted on the same payment.
+
+### 14.1 Arms (1 422 cases, one snapshot, one profile)
+
+| arm | Top@1 | Top@3 | Top@5 | gained / lost | verdict |
+| --- | ---: | ---: | ---: | ---: | --- |
+| **shipped (`absolute`)** | 1 207 (84.88 %) | 1 311 (92.19 %) | 1 339 (94.16 %) | — | control |
+| `boundary` (replacement) | 1 254 (88.19 %) | 1 330 (93.53 %) | 1 352 (95.08 %) | 50 / 3 | refused: 3 families lost |
+| **`either` (union)** | **1 257 (88.40 %)** | **1 333 (93.74 %)** | **1 353 (95.15 %)** | **50 / 0** | **accepted** |
+| `margin` (share 0.3) | 1 250 (87.90 %) | 1 343 (94.44 %) | 1 361 (95.71 %) | 74 / 31 | refused: 8 families lost |
+| `label-prior jurisdiction=everywhere` | 1 235 (86.85 %) | 1 314 (92.41 %) | 1 338 (94.09 %) | 39 / 11 | refused: 3 families lost |
+| `dual-family-weight = 0` | 1 221 (85.86 %) | 1 315 (92.48 %) | 1 338 (94.09 %) | 20 / 6 | refused: 2 families lost |
+| `either + everywhere` | 1 273 (89.52 %) | 1 336 (93.95 %) | 1 354 (95.22 %) | 75 / 9 | refused: `HTTPRequestReplaceMethod` loses 3 |
+| `either + dual-family-weight = 0` | 1 264 (88.89 %) | 1 333 (93.74 %) | 1 351 (95.01 %) | 61 / 4 | refused: 2 families lost |
+
+### 14.2 `either`, per fault type
+
+| fault type | shipped | `either` | Δ |
+| --- | ---: | ---: | ---: |
+| `HTTPResponseReplaceCode` | 185 / 231 | **229 / 231** | **+44** |
+| `HTTPRequestDelay` | 71 / 88 | 74 / 88 | +3 |
+| `HTTPResponseDelay` | 71 / 89 | 73 / 89 | +2 |
+| `HTTPRequestAbort` | 49 / 60 | 50 / 60 | +1 |
+| every other family (21) | — | — | **0** |
+
+Every gain is in a failed-edge family the direction term was built for; no family loses a case. `either` is the first
+arm on this axis that clears the repository's acceptance condition (total up, zero regressed fault families) on the
+published configuration, and it is what the direction term's gate should be dispatched as.
+
+### 14.3 Implementation
+
+- `admitsFailedEdgeTerm` adds the sixth vocabulary member `either`; its predicate is
+  `admitsFailedEdgeBoundary(gate.boundary) || admitsFailedEdgeAbsolute(dominantMetric, latRise, gate)`, where the
+  absolute half is the shipped predicate extracted into one helper so the default and the union cannot drift.
+- `failedEdgeRiseBar` reads the shipped floor for `absolute`, `either` and an absent gate; the `fleetMax` branch is
+  reserved for `fleet`.
+- The graph builder populates `failedEdgeBoundary` whenever the mode is `boundary` or `either`; every other field
+  on the gate is unchanged.
+- TDD coverage in `src/tree/__tests__/unit/failed-edge-gate.test.ts`: boundary-only admission, absolute-only
+  admission with an absent/refusing boundary, refusal only when both halves refuse, and the end-to-end boundary
+  fixture paying the term under `either`. The FSE'26 workflow accepts `either` in its closed
+  `failed_edge_gate_mode` vocabulary; the engine default stays `absolute` until the golden half is re-read, so no
+  run that does not name the mode moves.
