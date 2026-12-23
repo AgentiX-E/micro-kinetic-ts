@@ -740,5 +740,29 @@ published configuration, and it is what the direction term's gate should be disp
 - TDD coverage in `src/tree/__tests__/unit/failed-edge-gate.test.ts`: boundary-only admission, absolute-only
   admission with an absent/refusing boundary, refusal only when both halves refuse, and the end-to-end boundary
   fixture paying the term under `either`. The FSE'26 workflow accepts `either` in its closed
-  `failed_edge_gate_mode` vocabulary; the engine default stays `absolute` until the golden half is re-read, so no
-  run that does not name the mode moves.
+  `failed_edge_gate_mode` vocabulary; the engine default moved to `either` in iteration 502 after the golden
+  half was read back (§15 below), so every arm that ran the absolute bar names `absolute` explicitly.
+
+## 15. The promotion — `either` is the shipped default (iteration 502)
+
+The golden half was read back before the default moved. A dispatch of `benchmark-rcaeval.yml` at
+`--anomaly_knobs failededgegate=either` (battery `51332873075` at `5523599d`, workflow vocabulary extended in the
+same commit) reproduces the standing anchor **cell for cell**:
+
+| suite | anchor (absolute) | `either` readback | cells |
+| --- | ---: | ---: | --- |
+| RE1 | 345/375 (92.0 %) | **345/375 (92.0 %)** | 113 / 119 / 113 |
+| RE2 | 249/270 (92.2 %) | **249/270 (92.2 %)** | 84 / 89 / 76 |
+| RE3 | 72/90 (80.0 %) | **72/90 (80.0 %)** | 26 / 24 / 22 |
+| total | 666/735 (90.61 %) | **666/735 (90.61 %)** | unchanged to the digit |
+
+The census says why the union is inert on the golden half: RE1's three cells carry no per-edge latency
+(`no measurement: 125 of 125`), RE2's two span-bearing cells carry `failed records none` and `term subjects 0
+cases`, so the boundary half has no subject, and RE3's span-bearing cell with `failed records 15 cases / 30
+rows` still reports `admissible 0` under `bar(either@0.50)`. On the FSE'26 half the same union gains 50 and
+loses 0 (§14), which is the trade that selected it.
+
+`DEFAULT_FAILED_EDGE_GATE_MODE` is now `either`; the anchor marker moved
+`e659b5634e6d → bc7d761cbc55` at the same cells (`docs/sota-comparison.md` §0p), and
+`benchmarks/baselines/rcaeval-nine-cells.json` follows the same digest. Every published arm that names
+`absolute` is unchanged; a run that states nothing now reads the union.

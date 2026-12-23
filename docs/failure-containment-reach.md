@@ -309,8 +309,10 @@ is symmetric in the count. Two measurements, both required, close it:
   below its callee` cover the lift, both refusals (`knownOnly`, `pureSource`), the wide (`global-measured`)
   traversal and the degenerate-relay plus unmeasured refusals; the pre-existing "no direct edge" fixture moved to
   an unrelated pair because `b → a` is now a legal mirror direction.
-- The engine default remains `absolute`; the mirror lift rides the `failureContainment` pass and is inert until a
-  run names a containment scope that reaches it (`global-measured` on FSE'26; `adjacent` on RCAEval, where the
-  mirror is live through `invertAdjacent` and the golden half's nine cells are the next readback).
+- The golden half was re-read on battery `51319386312` at `061208a2`: the mirror lift is live there through
+  `invertAdjacent`, and the nine cells are identical to the anchor (RE1 345/375, RE2 249/270, RE3 72/90).
+- The engine default gate moved to `either` in iteration 502 (`docs/failed-edge-gate.md` §15); the mirror lift
+  rides the `failureContainment` pass and is inert until a run names a containment scope that reaches it
+  (`global-measured` on FSE'26; `adjacent` on RCAEval, where the nine cells were just read back unchanged).
 
 

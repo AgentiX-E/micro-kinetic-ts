@@ -4585,10 +4585,14 @@ describe('analyzeWithFusion', () => {
       d: [10, 10, 10, 10, 10, 10.5, 10.5, 10.5, 10.5, 10.5],
       e: [10, 10, 10, 10, 10, 10.2, 10.2, 10.2, 10.2, 10.2],
     });
+    // Read at the absolute gate bar: the fixture's single failed interface enters from a source, so the
+    // shipped union gate (`either`) admits the direction term and the pre-pass order starts at `e`, which is
+    // the contrast this fixture was built to show (`passInput[0]` is `a`, the pass publishes `e`).
     const pruner = new TreePruner({
       containmentOrder: options.containmentOrder ?? false,
       failureContainment: options.failureContainment ?? true,
       failureContainmentScope: 'global-measured',
+      failedEdgeGateMode: 'absolute',
     });
     const graph = pruner.buildFaultGraph(callGraph, metrics, {
       injectTimeMs: 300_000,

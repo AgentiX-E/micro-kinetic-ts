@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 45859433294 on 7b1d3e4f, read 2026-11-27, config e659b5634e6d -->
+<!-- standing-anchor: battery 51332873075 on 5523599d, read 2026-12-23, config bc7d761cbc55 -->
 
 ```text
 RE1:OnlineBoutique 113 125
@@ -267,6 +267,16 @@ TOTAL 666 735
 > the block below is again unchanged; the twelve-hex marker is a statement about which configuration produced the
 > numbers, and a field that ships at `off` cannot move them. The arm is reachable from one dispatch-only job
 > (`rcaeval-re1-source`), which is the same containment `--containment-scale` has.
+
+
+> **THE MARKER MOVED A THIRD TIME — ITERATION 502, THE `either` FAILED-EDGE GATE.** `DEFAULT_FAILED_EDGE_GATE_MODE`
+> moved from `absolute` to `either`, the union of the absolute bar and the single-source boundary rule
+> (`docs/failed-edge-gate.md` §14–§15: +50 gained, 0 lost, 1 207 → 1 257 on the FSE'26 panel). The golden half was
+> read back first on battery `51332873075` at `5523599d` (`anomaly_knobs=failededgegate=either`): the nine cells
+> are identical to the previous anchor — RE1 `113 / 119 / 113` (`345/375`), RE2 `84 / 89 / 76` (`249/270`), RE3
+> `26 / 24 / 22` (`72/90`), total `666/735 (90.61 %)` — so the block below is unchanged. The digest moved
+> `e659b5634e6d → bc7d761cbc55`; `benchmarks/baselines/rcaeval-nine-cells.json` follows the same battery, revision
+> and digest.
 
 **Reproduced, because a standing figure has to be one a stranger can obtain rather than one this document remembers.** The readings above were taken TWICE, on one revision and one configuration, from two independent dispatches of the golden half — `41853861726` (16:15) and `41865456632` (16:57) — and **every one of the fifteen per-cell counts and all four totals is identical between them**, read off each run's own `rcaeval-re{1,2,3}-results.txt` and never off a suite line. The anchor names the second because it is the one whose artifact is complete; the first is the same number and is what the pre-registration of this flip was written against.
 

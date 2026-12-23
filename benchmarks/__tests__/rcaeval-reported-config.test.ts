@@ -625,7 +625,7 @@ describe('the RCAEval configuration line carries the configuration that produced
         // Iteration 235 appended the CREDIT behind the bar it scales. Unconditional for the reason the bar is:
         // it ships at `constant`, where it is inert, so a line that omitted defaults would render the
         // proportional arm and the shipped run byte-identically.
-        'failedEdgeWeight=3 failedEdgeGateMode=absolute failedEdgeGateShare=0.5 ' +
+        'failedEdgeWeight=3 failedEdgeGateMode=either failedEdgeGateShare=0.5 ' +
         'failedEdgeCredit=constant failedEdgeMutualRule=credit failedEdgeOverrideRule=override ' +
         'collapseDiscount=0 metricRiseCeiling=0 dropDeviationMode=bounded ' +
         'baselineAnchor=whole-file ' +

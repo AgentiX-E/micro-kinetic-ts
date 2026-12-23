@@ -494,7 +494,7 @@ describe('the gate bar — absolute versus fleet-relative', () => {
       'fleet',
       'margin',
     ]);
-    expect(DEFAULT_FAILED_EDGE_GATE_MODE).toBe('absolute');
+    expect(DEFAULT_FAILED_EDGE_GATE_MODE).toBe('either');
     for (const mode of Object.keys(FAILED_EDGE_GATE_MODES)) {
       expect(isFailedEdgeGateMode(mode)).toBe(true);
     }

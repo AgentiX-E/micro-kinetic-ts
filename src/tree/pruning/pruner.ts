@@ -2317,8 +2317,16 @@ export const FAILED_EDGE_GATE_MODES: Readonly<Record<FailedEdgeGateMode, true>> 
   either: true,
 };
 
-/** The shipped gate mode: the absolute bar, which is what every published cell ran. */
-export const DEFAULT_FAILED_EDGE_GATE_MODE: FailedEdgeGateMode = 'absolute';
+/**
+ * The shipped gate mode: the UNION of the absolute bar and the single-source boundary rule
+ * (`admitsFailedEdgeBoundary || admitsFailedEdgeAbsolute`).
+ *
+ * Promoted from `absolute` after the FSE'26 measurement (`docs/failed-edge-gate.md` §14: +50 gained, 0 lost,
+ * 1 207 -> 1 257) and the golden-half readback in `docs/failure-containment-reach.md` §7 (nine cells unchanged
+ * on battery 51332873075 at 5523599d). Every arm that ran the absolute bar reproduces it by naming `absolute`
+ * explicitly, so the ablation surface is unchanged.
+ */
+export const DEFAULT_FAILED_EDGE_GATE_MODE: FailedEdgeGateMode = 'either';
 
 /**
  * The shipped fleet share — inert at the shipped mode, and the value the first arm reads.

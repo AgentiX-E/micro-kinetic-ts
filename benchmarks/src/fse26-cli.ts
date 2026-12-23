@@ -777,7 +777,8 @@ export interface Fse26CliOptions {
   /**
    * Which bar decides whether the failed-call direction term may speak at all.
    *
-   * Ships at `DEFAULT_FAILED_EDGE_GATE_MODE` = `absolute`, the constant every published cell ran. The FSE'26
+   * Ships at `DEFAULT_FAILED_EDGE_GATE_MODE` = `either` (the union of the absolute bar and the single-source
+   * boundary rule, promoted after the golden-half readback). The FSE'26
    * surface had no input for this axis and the census recorded that as a decision rather than an omission
    * ("that corpus IS the bar's units"); `boundary` is the mode that made the input necessary, because it is
    * the only reading of the axis whose evidence is the channel's OWN account of the case rather than a number
