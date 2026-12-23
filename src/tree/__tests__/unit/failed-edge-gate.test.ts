@@ -467,8 +467,9 @@ describe('TreePruner — the gate decides the CASE, and the case is the engine�
  * So the bar has two forms, and this block asserts the properties that make the second one a mechanism
  * rather than a tuned number:
  *
- * 1. **Identity at the default.** `absolute` (and an absent gate) is the shipped predicate, bit for bit,
- *    with the share unread — so no run that does not name the other mode can move.
+ * 1. **Identity at the absolute bar.** `absolute` (and an absent gate, whose `either` union reads the same bar
+ *    when no boundary is named) is that predicate, bit for bit, with the share unread — so no run that does not
+ *    name the other mode can move.
  * 2. **Fleet-relative, not an invented floor.** `fleet` reads `share × the case's own largest measured
  *    inbound rise`, the construction `anomalyBreadthGate` and `dualFamilyGate` already use: the same
  *    statement about a 14-service graph and a 69-service one.
@@ -478,7 +479,7 @@ describe('TreePruner — the gate decides the CASE, and the case is the engine�
  *    unrelated predicates.
  */
 describe('the gate bar — absolute versus fleet-relative', () => {
-  it('names exactly six modes, and the shipped one is the absolute bar', () => {
+  it('names exactly six modes, and the shipped one is the either union', () => {
     // Six, and the extra five are not five BARS on one quantity: `absolute` and `fleet` are two ways to read one
     // rise, `evidence` reads the failed-call channel's own failure rate, `margin` reads the baseline ranking's
     // lead, `boundary` reads neither a bar nor a name — it reads how many interfaces the channel measured and

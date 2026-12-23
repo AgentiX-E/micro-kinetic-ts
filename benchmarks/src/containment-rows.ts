@@ -137,10 +137,12 @@ export interface ContainmentChain {
   /**
    * How far the flow pass looked for a pair, i.e. `FailureContainmentScope` of the run this chain is FROM.
    *
-   * The sixth input, and the only one that is a CONFIGURATION rather than a measurement. `applyFailureContainment`
-   * defaults to `'adjacent'`, and a replay that let the default speak would walk a `global-measured` run's chains
-   * with the narrow traversal: on the 1 422-case archive that is **1 179 against 1 186**, and the nine cases read
-   * as a broken dump rather than as a missing word (run `45953662488`; `docs/gate-replay.md` §8).
+   * The sixth input, and the only one that is a CONFIGURATION rather than a measurement. A replay that let the
+   * engine default speak would walk a `global-measured` run's chains with whatever scope the default names at
+   * read time: while the default was `adjacent` that was **1 179 against 1 186** on the 1 422-case archive, nine
+   * cases read as a broken dump rather than as a missing word (run `45953662488`; `docs/gate-replay.md` §8). The
+   * default is `global-measured` since iteration 503, which closes that particular gap, but a chain dumped under
+   * `adjacent` or `global` still needs its scope to be stated or the replay walks it with the wrong reach.
    *
    * Optional on the same ground as {@link chain} itself — a reader must be able to tell "this artifact predates the
    * field" from "this artifact says adjacent" — and the walk REPORTS the scope it used, so a fallback can never be

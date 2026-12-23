@@ -748,11 +748,11 @@ export interface Fse26CliOptions {
    * did not measure may not take part). Travels in the packed `ranking_knobs` block as
    * `failure_containment_scope=…`.
    *
-   * Ships at the ENGINE's default, `adjacent`: this runner does not own a second opinion about an option the
-   * engine declares, and `packages/kinetic/__tests__/unit/ranking-default-owners.test.ts` enforces exactly that.
-   * The measured arm is `global-measured` — **1 156 → 1 186 `Top@1`**, 30 gained, none lost on 1 422 cases — and
-   * it is one flag away rather than the default, because that reading has never been taken on the RCAEval cells
-   * and they do carry failed-call rows. `docs/failure-containment-reach.md` §6 states the block.
+   * Ships at the ENGINE's default, `global-measured` since iteration 503: this runner does not own a second
+   * opinion about an option the engine declares, and `packages/kinetic/__tests__/unit/ranking-default-owners.test.ts`
+   * enforces exactly that. The flag remains reachable as an explicit ablation pole — `--failure-containment-scope
+   * adjacent` reads the pre-503 traversal and the configuration line prints the token because it deviates from the
+   * constant. `docs/failure-containment-reach.md` §6 states the block.
    */
   readonly failureContainmentScope: FailureContainmentScope;
   /**

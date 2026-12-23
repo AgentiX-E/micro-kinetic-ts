@@ -129,11 +129,12 @@ describe('the agentic line runs where the corpus and the keys are', () => {
   });
 
   it('states the containment scope in BOTH workflows, and the dump carries the one it ran under', () => {
-    // `DEFAULT_FAILURE_CONTAINMENT_SCOPE` is `adjacent` and its owner says so by design: the wide state was measured
-    // on this corpus and not on the other one, so it ships as a STATED flag. `fse26-benchmark.yml` states
-    // `global-measured`, and until the artifact could carry the sweep's input this workflow had to inherit the
-    // default, which made its engine `1 157` where the published cell is `1 186` on the same 1 422 -- and the arm's
-    // row is composed over THIS order.
+    // `DEFAULT_FAILURE_CONTAINMENT_SCOPE` is `global-measured` since iteration 503: the wide state was measured on
+    // BOTH halves (1 422-case archive and the 735-case RCAEval golden half, outcome-identical there), so the engine
+    // default now states the arm. Both workflows still name it explicitly so the invocation and the artifact say
+    // the same word; `fse26-benchmark.yml` was the first to state it while the engine default was still `adjacent`,
+    // when the default made its engine `1 157` against the published cell's `1 186` on the same 1 422 -- and the
+    // arm's row is composed over THIS order.
     expect(DEFAULT_FAILURE_CONTAINMENT_SCOPE).toBe('global-measured');
     for (const [name, file] of [
       ['fse26-benchmark.yml', FSE26],

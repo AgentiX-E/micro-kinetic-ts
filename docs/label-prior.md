@@ -164,8 +164,8 @@ criterion this project applies to every term:
 | β = 0.05, τ = 0.02 | 1 182 (83.12 %) | 1 242 | 1 267 | 3 / 7 | 0.344 |
 
 All four were dispatched on the configuration the FSE'26 workflow dispatches — `--fault-free-profile` plus
-`--failure-containment-scope global-measured` — which reads **1 186** where the engine's default scope reads the
-standing table's **1 156**, so the deltas below are against the control that shares every flag and differs by exactly
+`--failure-containment-scope global-measured` — which reads **1 186** where the engine's default scope (still
+`adjacent` at the time; `global-measured` since iteration 503) read the standing table's **1 156**, so the deltas below are against the control that shares every flag and differs by exactly
 the two numbers under test.
 
 **And the reason is not the gate.** `label-prior-reach.ts` measures the gate's own input off the run's term dump: the

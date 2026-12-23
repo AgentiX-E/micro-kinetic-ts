@@ -13680,3 +13680,24 @@ runner `run-ops-lite-graph.ts`; measured on the frozen 455-case artifact: Node F
 (batch 55.7/37.8, hs 70.8/61.1, ts 66.7/48.4, otel 27.2/29.6), 17 empty-gold-graph cases scored as
 misses, artifact sha256 `de90cd27…`, 0 tokens. Full `pnpm verify`: 480 files / 11 263 tests green;
 coverage 99.57 / 98.57 / 99.50 / 99.71. No engine change; FSE'26 panel stays 84.90 % Top@1 (1 207/1 422).
+
+## §441 — Iteration 503: `global-measured` becomes the engine default after the golden half read back unchanged under it
+
+`DEFAULT_FAILURE_CONTAINMENT_SCOPE` moves `adjacent -> global-measured`. The axis is not closed — the
+narrow pole stays reachable by flag — but the default now states the configuration the published RCABench
+cell runs, so a product run without a scope reproduces it:
+
+- 1 422-case FSE'26 panel (profile `d13793d135e3900e`, gate `either`, mirror licence in): `adjacent` reads
+  1 246 (87.62 %) against `global-measured`'s **1 266 (89.03 %)**, Top@3 1 320 -> 1 336, Top@5 1 346 -> 1 358,
+  **20 gained / 0 lost** (`HTTPRequestReplaceMethod` 8, `NetworkPartition` 4, `NetworkBandwidth` 3,
+  `JVMException` 3, `NetworkLoss` 1, `NetworkCorrupt` 1). On the absolute gate the same comparison was
+  +9 / 0 (1 207 -> 1 216), so the scope and the union gate compound.
+- Golden half read back on the new default before the constant moved: RCAEval battery `51352884041`
+  (branch `scope-default-503`, commit `5edce78c`), nine cells 113/119/113, 84/89/76, 26/24/22 = **666/735
+  (90.61 %)**, unchanged to the digit under the anchor configuration `bc7d761cbc55`.
+- Surface: `formatFSE26ConfigLine` omits the scope at the default and prints it for `adjacent`/`global`;
+  `fse26-benchmark.yml` still states the flag explicitly; the ablation battery now takes the wide reading.
+  Tests added/updated: failure-containment (malformed/self-loop/non-adjacent key skip, mirror and reach),
+  containment-replay, fse26-report, containment-gate, agentic-workflow-wiring, failed-edge-gate.
+- `pnpm verify`: 480 files / 11 273 tests green; contract digest `62e5fc09…` byte-identical; coverage
+  99.56 / 98.57 / 99.49 / 99.70, `failure-containment.ts` 100 % on all four dimensions. Zero tokens.

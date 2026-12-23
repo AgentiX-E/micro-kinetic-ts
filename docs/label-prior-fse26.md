@@ -54,8 +54,8 @@ agreed), and the census says which. Without it, "no change" would be the whole r
 
 Four arms, one commit, one corpus snapshot, one fault-free profile (`d13793d135e3900e`), one flag apart. All four
 carry `--failure-containment-scope global-measured`, which is what the workflow dispatches and which reads **1 186**
-where the engine's default scope reads the standing table's **1 156** — so every delta below is against the control
-that shares every flag.
+where the engine's default scope (still `adjacent` at the time; `global-measured` since iteration 503) read the
+standing table's **1 156** — so every delta below is against the control that shares every flag.
 
 | arm | `β` | `τ` | `Top@1` | `Top@3` | `Top@5` | gained / lost | exact p |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

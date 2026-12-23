@@ -157,8 +157,8 @@ export function isFailureAttribution(value: unknown): value is FailureAttributio
  * truth carries no failure record at all. A rule that only ever swaps a caller with its OWN callee is bound to
  * an edge the case measured; a rule that compares two candidates the case never related is not.
  *
- * - `'adjacent'` — neighbouring positions only, and the pair must share a failing edge. The engine default, and
- *   the traversal every published number on both halves was measured on.
+ * - `'adjacent'` — neighbouring positions only, and the pair must share a failing edge. The traversal every
+ *   number published before iteration 503 was measured on, and the narrow pole an ablation still reads.
  * - `'global'` — any caller/callee pair that shares a failing edge may be inverted, and the callee is lifted
  *   to immediately above its caller. Strictly more inversions than `'adjacent'`, and the reason it is a
  *   separate state is that adjacency is a property of the FUSION's order, not of the evidence: a correct
@@ -175,19 +175,22 @@ export type FailureContainmentScope = 'adjacent' | 'global' | 'global-measured';
 /**
  * The scope every caller gets unless it asks for another one.
  *
- * `'adjacent'`, and it stays there in iteration 313 **because the wide state was measured on one corpus and not
- * on the other**. On the 1 422-case RCABench archive `'global-measured'` reads **1 156 → 1 186 `Top@1`**, 30
- * gained and none lost (`docs/failure-containment-reach.md`); on the RCAEval cells it has not been measured, and
- * that half DOES carry failed-call rows — `run-rcaeval.ts` attaches `failedTraceEdges` from a streaming pass over
- * `traces.csv` — and the two states were then measured there and agree case for case (735 cases, six protocols).
- * The arm therefore ships as a **stated flag**, never as a default: one option has one default and its owner is this
- * constant, so a runner-side second copy of it would be a number published under a name its owner does not hold.
- * The FSE'26 dispatch states `--failure-containment-scope global-measured` on the invocation it runs, which is why
- * its published cell is 1 186 and its artifact prints the token.
+ * `'global-measured'` since iteration 503. It became the default only after BOTH halves were measured on it,
+ * because the reach was a flag precisely while one half was unread:
  *
- * This default moves the day a reading asks it to; nothing measured so far does. The guard is free on the archive
- * (the two wide states are byte-identical over 1 422 cases) and it refuses the one comparison the measurement calls
- * unsafe.
+ * - **1 422-case RCABench archive** (profile `d13793d135e3900e`): `'adjacent'` reads 1 156 `Top@1` against the
+ *   wide reach's 1 186 at iteration 313 (30 gained, none lost), and on the shipped configuration (iteration 501
+ *   mirror licence + iteration 502 `either` gate) the same comparison reads **1 246 (87.62 %) → 1 266 (89.03 %)**,
+ *   20 gained, none lost, across six fault types — the published RCABench cell is this scope.
+ * - **735-case RCAEval golden half, six protocols**: identical outcomes under both states, case for case; read
+ *   back on the commit that ships this default (battery `51352884041`, nine cells 345/375, 249/270, 72/90 —
+ *   666/735) and on the commit that shipped `either` before it.
+ *
+ * The guard (`'global-measured'` refuses a pair with an unmeasured side) is free on the archive — the two wide
+ * states are byte-identical over 1 422 cases — and it refuses the one comparison the measurement calls unsafe.
+ * The ablation battery still builds its options from the engine defaults, so its `failureContainment` pole is
+ * now the wide reading; a narrow pole must state `--failure-containment-scope adjacent`, which the
+ * configuration line then prints because it deviates from this constant.
  */
 export const DEFAULT_FAILURE_CONTAINMENT_SCOPE: FailureContainmentScope = 'global-measured';
 

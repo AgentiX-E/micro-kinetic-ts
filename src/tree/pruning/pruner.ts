@@ -822,8 +822,8 @@ export interface TreePrunerOptions extends RCAEngineOptions {
   /**
    * Which BAR the direction term's rise is read against — see {@link FailedEdgeGateMode}.
    *
-   * Ships at {@link DEFAULT_FAILED_EDGE_GATE_MODE} (`absolute`), so the option is inert until a run names
-   * it. What licenses the field existing at all is the shipped value's reach on the golden corpus: the term
+   * Ships at {@link DEFAULT_FAILED_EDGE_GATE_MODE} (`either` since iteration 502), so the option is inert until a
+   * run names it. What licenses the field existing at all is the absolute bar's reach on the golden corpus: the term
    * reads `WEIGHT_ZERO` on **734 of 735** cases and contributed on none, while the artifact's
    * `direction-gate` line reported `CAN fire` on the cells that supply spans — because that line measures the
    * VIEW's capability rather than the gate's decisions. The causes are two and only one of them is the number
@@ -1357,23 +1357,22 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * How far through the order the containment rule may look for a pair to invert — see
    * `FailureContainmentScope`.
    *
-   *   'adjacent'        (default) neighbouring positions, the shipped traversal: the pair must be adjacent in
-   *                     the FUSION's order as well as related by a failing edge.
+   *   'adjacent'        the narrow traversal: neighbouring positions, and the pair must be adjacent in the
+   *                     FUSION's order as well as related by a failing edge.
    *   'global'          any caller/callee pair on a failing edge; the callee is lifted to immediately above its
-   *                     caller. The reach the shipped traversal cannot describe: an inversion the fusion placed
+   *                     caller. The reach the narrow traversal cannot describe: an inversion the fusion placed
    *                     thirty positions apart is invisible to a neighbour-only pass.
-   *   'global-measured' `'global'`, and a candidate the failure channel did not measure may not take part. The
-   *                     shipped traversal reads an unmeasured candidate as `unexplainedFailures = 0`, i.e. as
-   *                     fully explained, which is the one reading the measurement cannot support.
+   *   'global-measured' (default since iteration 503) `'global'`, and a candidate the failure channel did not
+   *                     measure may not take part. Without the guard the traversal reads an unmeasured candidate
+   *                     as `unexplainedFailures = 0`, i.e. as fully explained, which is the one reading the
+   *                     measurement cannot support.
    *
-   * Ships at `DEFAULT_FAILURE_CONTAINMENT_SCOPE` = `'adjacent'`, and iteration 313 deliberately did not move it.
-   * The wide reach reads **1 156 → 1 186 `Top@1`** on the 1 422-case RCABench archive (30 gained, none lost, no
-   * fault type declining), and it is **outcome-identical** on the 735 RCAEval cases across six protocols — the pass
-   * does build a failure flow there (`run-rcaeval.ts` attaches `failedTraceEdges` from a streaming pass over
-   * `traces.csv`), and the two states simply agree. The arm therefore ships as a **stated flag**: this constant owns
-   * the default, and the FSE'26 dispatch passes `--failure-containment-scope global-measured` on the one invocation
-   * it runs, so its cell is 1 186 with the token printed beside it rather than a runner-side second default.
-   * `docs/failure-containment-reach.md` is the read, §6 the release surface.
+   * Ships at `DEFAULT_FAILURE_CONTAINMENT_SCOPE` = `'global-measured'` since iteration 503. The wide reach reads
+   * **1 156 → 1 186 `Top@1`** on the 1 422-case RCABench archive at iteration 313 (30 gained, none lost, no fault
+   * type declining) and **1 246 → 1 266** on the shipped configuration (mirror licence + `either` gate; 20 gained,
+   * none lost, six fault types), and it is **outcome-identical** on the 735 RCAEval golden-half cases across six
+   * protocols (nine cells 666/735 unchanged). Both halves were measured before the default moved;
+   * `docs/failure-containment-reach.md` §6 and §8 state the release surface.
    */
   readonly failureContainmentScope: FailureContainmentScope;
   /**
@@ -2357,8 +2356,8 @@ export const DEFAULT_FAILED_EDGE_GATE_SHARE = 0.5;
  *
  * **This bar does not satisfy the engine's standing acceptance condition**, and the constant does not
  * claim it does: at every bound the frontier loses cases in nine fault families (worst −9 of 88). The
- * shipped mode stays `absolute`; `margin` is an arm a run selects, and the frontier — not this number —
- * is what the record holds.
+ * shipped mode is `either` (it was `absolute` when this bar was fitted); `margin` is an arm a run selects, and
+ * the frontier — not this number — is what the record holds.
  */
 export const DEFAULT_FAILED_EDGE_MARGIN_SHARE = 0.3;
 
@@ -2513,7 +2512,8 @@ const DURATION_DOMINANT_METRIC = /duration|latency|time|p99|p95/i;
  * @param dominantMetric - The label of the rank-1 service's dominant metric, if measured.
  * @param latRise - The rank-1 service's largest raw inbound `post / pre` rise, if measured.
  * @param gate - Which BAR the rise is read against. Omitted means {@link DEFAULT_FAILED_EDGE_GATE_MODE},
- *   which is the absolute constant, so every caller that does not name a mode runs the shipped predicate.
+ *   which is the `either` union since iteration 502, so every caller that does not name a mode runs the shipped
+ *   predicate.
  * @returns True only when both halves of the gate hold.
  */
 export function admitsFailedEdgeTerm(
@@ -2530,8 +2530,8 @@ export function admitsFailedEdgeTerm(
   if (mode === 'margin') return admitsFailedEdgeReach(gate?.reach, gate?.share);
   if (mode === 'evidence') return admitsFailedEdgeEvidence(gate?.evidence, gate?.share);
   if (mode === 'boundary') return admitsFailedEdgeBoundary(gate?.boundary);
-  // `either` is the UNION of the two source-side questions rather than a sixth bar: the shipped absolute bar
-  // asks whether the champion's channel is duration-shaped and rose, the boundary rule asks whether the channel
+  // `either` is the UNION of the two source-side questions rather than a sixth bar: the absolute bar asks
+  // whether the champion's channel is duration-shaped and rose, the boundary rule asks whether the channel
   // measured one source-fed interface. A case either question admits keeps the term it would have had, and a
   // case neither admits stays at the baseline — which is what lets the boundary rule ADD a population without
   // withdrawing the admissions the shipped bar already pays (docs/failed-edge-gate.md §13.7).
@@ -2545,8 +2545,9 @@ export function admitsFailedEdgeTerm(
 }
 
 /**
- * The shipped absolute predicate: the champion's dominant metric is duration-shaped and its inbound rise clears
- * the bar. Extracted so the `either` union and the default path ask ONE implementation of the shipped question.
+ * The absolute predicate: the champion's dominant metric is duration-shaped and its inbound rise clears the
+ * bar. One half of the shipped `either` union, and the only half an explicit `absolute` reads; extracted so the
+ * union and the bare bar ask ONE implementation of the same question.
  */
 function admitsFailedEdgeAbsolute(
   dominantMetric: string | undefined,
@@ -2620,7 +2621,7 @@ function admitsFailedEdgeEvidence(
  * The boundary bar: did the channel measure exactly one interface, and did that interface's traffic come from
  * outside the graph?
  *
- * No share, no name, no score. The two halves answer the two ways the shipped `absolute` bar goes wrong on this
+ * No share, no name, no score. The two halves answer the two ways the `absolute` bar goes wrong on this
  * corpus, both of which are counted in `docs/failed-edge-gate.md` §13: it reads the dominant metric of the rank-1
  * candidate — which is the candidate the term exists to demote — and it reads it on 1 422 cases where 78.3 % of the
  * answers were refused after the channel had already measured a failing interface.
@@ -2743,7 +2744,8 @@ export function namesDurationChannel(dominantMetric: string | undefined): boolea
  * zero — would let the absence of evidence admit the term, which is the exact failure the missing-rise
  * branch above already guards on the other axis.
  *
- * @param gate - The gate configuration, or `undefined` for the shipped absolute bar.
+ * @param gate - The gate configuration, or `undefined` for the shipped mode (`either`, whose absolute half
+ *   reads this bar).
  * @returns The bar the rise is compared against, `Infinity` when the gate cannot name one.
  */
 function failedEdgeRiseBar(gate: FailedEdgeGate | undefined): number {

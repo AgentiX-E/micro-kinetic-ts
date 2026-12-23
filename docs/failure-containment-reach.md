@@ -177,13 +177,19 @@ record a failed call at a stress-injected service would meet it on the first cas
 
 ## 6. What ships, and the half it now has been measured on
 
-**Two numbers, one flag, one owner.**
+> This section is the iteration-313 record, kept because the reading is what moved the default later. Read the
+> table's "engine default" row as historical: **iteration 503 moved `DEFAULT_FAILURE_CONTAINMENT_SCOPE` to
+> `'global-measured'`** once both halves had been measured on it (§8), and the FSE'26 published cell has since
+> moved to **1 266 (89.03 %)** through the mirror licence (§7) and the `either` gate (`docs/failed-edge-gate.md`
+> §15).
+
+**Two numbers, one flag, one owner (at iteration 313).**
 
 | where | configuration | `Top@1` | how it is stated |
 | --- | --- | ---: | --- |
-| FSE'26 dispatch (the published RCABench cell) | `global-measured` | **1 186 (83.40 %)** | stated on the command line in `.github/workflows/fse26-benchmark.yml`, printed on every artifact |
-| engine default, anything that does not ask | `adjacent` | **1 156 (81.29 %)** | `DEFAULT_FAILURE_CONTAINMENT_SCOPE`, one constant, one owner |
-| RCAEval dispatch | `adjacent` (it does not pass the flag) | 666/735 (90.61 %) | measured identical under both, below |
+| FSE'26 dispatch (the published RCABench cell at iteration 313) | `global-measured` | **1 186 (83.40 %)** | stated on the command line in `.github/workflows/fse26-benchmark.yml`, printed on every artifact |
+| engine default before iteration 503 | `adjacent` | **1 156 (81.29 %)** | `DEFAULT_FAILURE_CONTAINMENT_SCOPE`, one constant, one owner — now `'global-measured'` (§8) |
+| RCAEval dispatch at iteration 313 | `adjacent` (it does not pass the flag) | 666/735 (90.61 %) | measured identical under both, below — the default now states `global-measured`, and the cells were read back unchanged on it (§8) |
 
 The FSE'26 dispatch **states** the arm rather than defaulting it, and that is the whole release surface: no
 runner-side constant exists (`packages/kinetic/__tests__/unit/ranking-default-owners.test.ts` forbids one, and the
@@ -246,11 +252,14 @@ Consequences, stated rather than implied:
    there anyway.
 3. **The configuration line renders the reach CONDITIONALLY**, on the rule every other non-boolean field follows: it
    appears only when the effective value deviates from `DEFAULT_FAILURE_CONTAINMENT_SCOPE`. With the default
-   unchanged, "absent" names exactly one population (1 156) and 1 186 always carries its token.
+   unchanged, "absent" names exactly one population (1 156) and 1 186 always carries its token. After iteration
+   503 the default is `'global-measured'`, so "absent" names the wide reading and the **narrow** arms carry the
+   token instead.
 4. **Any published ablation row whose `failureContainment` pole was `1`** was measured with the narrow traversal and
    is still the `adjacent` reading. Re-running such a row with the flag measures a different pass and must carry it.
-   The ablation battery builds its options in code from the engine defaults, so it is the `adjacent` pole; the
-   headline cell is the dispatch's, and the two are labelled differently on purpose.
+   The ablation battery builds its options in code from the engine defaults, so it was the `adjacent` pole (the
+   engine default is `'global-measured'` since iteration 503, so a narrow pole now states the scope explicitly);
+   the headline cell is the dispatch's, and the two are labelled differently on purpose.
 
 ## 7. The mirror ordering — a caller ranked below its callee (iteration 501)
 
@@ -316,3 +325,44 @@ is symmetric in the count. Two measurements, both required, close it:
   (`global-measured` on FSE'26; `adjacent` on RCAEval, where the nine cells were just read back unchanged).
 
 
+
+## 8. The engine default moves to `global-measured` (iteration 503)
+
+The flag became the default once both halves had been read under it. `DEFAULT_FAILURE_CONTAINMENT_SCOPE`
+moves `adjacent -> global-measured`; no ranking term changes, only which pairs the containment pass may
+compare on a run that does not name a scope. Until this iteration a product run that passed no flag read
+1 246 where the published RCABench cell read 1 266 — one engine, two answers, a flag apart.
+
+**What it is worth on the shipped configuration** (1 422 cases, profile `d13793d135e3900e`, gate `either`,
+mirror licence in). The narrow pole was re-run on the shipped gate rather than inherited from the
+iteration-313 comparison, because the `either` gate admits boundary pairs the traversal reaches differently:
+
+| arm | `Top@1` | `Top@3` | `Top@5` | gained / lost |
+| --- | ---: | ---: | ---: | ---: |
+| `adjacent` + `either` (explicit flag) | 1 246 (87.62 %) | 1 320 | 1 346 | — |
+| `global-measured` + `either` (shipped default) | **1 266 (89.03 %)** | **1 336** | **1 358** | 20 / 0 |
+
+The 20 gained: `HTTPRequestReplaceMethod` 8, `NetworkPartition` 4, `NetworkBandwidth` 3, `JVMException` 3,
+`NetworkLoss` 1, `NetworkCorrupt` 1, and none lost. Without `either` (absolute bar) the same comparison was
++9 / 0 — 1 207 -> 1 216 — so most of the scope's value is only unlocked with the union gate: the two
+changes compound, they do not merely add.
+
+**The golden half was read back on the new default before the constant moved.** Dispatch battery
+`51352884041` on branch `scope-default-503` (`5edce78c`), the workflow's own configuration with no knob
+overrides: RE1 345/375 (92.0 %), RE2 249/270 (92.2 %), RE3 72/90 (80.0 %), total **666/735 (90.61 %)** —
+nine cells 113/119/113, 84/89/76, 26/24/22, identical to the anchor. The default therefore reproduces both
+published boards: the RCABench cell by construction and the RCAEval cells by measurement.
+
+**The release surface after the move.** `formatFSE26ConfigLine` prints the scope only when it deviates from
+`DEFAULT_FAILURE_CONTAINMENT_SCOPE`, so the shipped line omits it and an `adjacent` or `global` arm carries
+the token. `.github/workflows/fse26-benchmark.yml` still states `--failure-containment-scope global-measured`
+(one configuration, stated explicitly so the invocation reads as what it runs); the ablation battery, which
+builds its options in code from the engine defaults, now takes the wide reading and a narrow pole names
+`adjacent` explicitly.
+
+**What the tests pin.** `failure-containment-reach.test.ts` fixes the default value and the wide ordering;
+`containment-replay.test.ts` pins the default scope and the disagreement an explicit `adjacent` chain
+produces; `fse26-report.test.ts` pins the conditional token (absent at default, printed for the two
+deviations); `failure-containment.test.ts` adds the malformed-key case — a self-loop, a non-adjacent pair
+and a malformed key cannot invert anything, because a key that does not name two distinct ranked candidates
+is not a pair.

@@ -165,10 +165,11 @@ export interface AblationSignalOptions {
   /**
    * Which bar that weight's rise is read against.
    *
-   * Held at the shipped `absolute` by every row, on the rule `selfTimeWeight` above is held at its own shipped
-   * value: no row of the battery varies the gate, and a configuration the artifact cannot state is one a reader
-   * has to guess. The field matters because the golden half can move it — on that corpus the absolute bar refuses
-   * every case — so an artifact that can only read `absolute` must say so rather than leave it to the default.
+   * Held at the shipped constant (`DEFAULT_FAILED_EDGE_GATE_MODE`, `either` since iteration 502) by every row, on
+   * the rule `selfTimeWeight` above is held at its own shipped value: no row of the battery varies the gate, and
+   * a configuration the artifact cannot state is one a reader has to guess. The field matters because the golden
+   * half can move it — on that corpus the absolute bar refuses every case — so an artifact that can only read one
+   * mode must say so rather than leave it to the default.
    */
   readonly failedEdgeGateMode: FailedEdgeGateMode;
   /** The share that mode reads, held at the shipped value by every row. */
