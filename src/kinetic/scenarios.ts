@@ -86,6 +86,9 @@ export function createKinetic(): Kinetic {
  * field.
  */
 export class AnalysisInputError extends TypeError {
+  /** Stable code so callers can classify an input refusal without matching message text. */
+  readonly errorCode = 'ANALYSIS_INPUT_ERROR';
+
   constructor(message: string) {
     super(message);
     this.name = 'AnalysisInputError';

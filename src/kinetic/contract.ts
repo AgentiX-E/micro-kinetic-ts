@@ -47,6 +47,83 @@ function describeValue(value: unknown): string {
   return `a ${typeof value}`;
 }
 
+/** The length of an indexable numeric sequence (plain array or typed array, not a DataView). */
+function sequenceLength(value: unknown): number | undefined {
+  if (Array.isArray(value)) return value.length;
+  if (ArrayBuffer.isView(value) && !(value instanceof DataView)) {
+    return (value as unknown as { length: number }).length;
+  }
+  return undefined;
+}
+
+/** Read one sample from an array or typed array by index. */
+function sequenceAt(sequence: unknown, index: number): unknown {
+  return (sequence as ArrayLike<unknown>)[index];
+}
+
+/** How a rejected sample is printed: its value for a number, its runtime type otherwise. */
+function describeSample(value: unknown): string {
+  return typeof value === 'number' ? String(value) : `a ${typeof value}`;
+}
+
+/**
+ * Structural problems in one metric series, naming the exact element that is not a measurement.
+ *
+ * A metric series is two equally long, non-empty sequences of finite numbers. `NaN` and `±Infinity` are not
+ * extreme measurements: they are the absence of a measurement, and a single one of them reaches every
+ * arithmetic stage downstream. The engine used to accept one and answer a root-cause row with
+ * `finalScore = NaN` — or, worse, silently drop the truth from the ranking — while reporting no degradation.
+ * The boundary refuses them by name, exactly as {@link buildMetricMap} already does for JSON documents.
+ *
+ * @param serviceId - The map key the series sits under.
+ * @param index - The index of the series inside the service's list.
+ * @param raw - The candidate series value.
+ * @returns Problem sentences; empty when the series is measurable.
+ */
+function seriesStructureIssues(serviceId: string, index: number, raw: unknown): string[] {
+  const where = `metrics.${serviceId}[${index}]`;
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return [`${where} must be an object with label, timestamps and values`];
+  }
+  const series = raw as Partial<{ label: unknown; timestamps: unknown; values: unknown }>;
+  const issues: string[] = [];
+  if (typeof series.label !== 'string' || series.label.trim() === '') {
+    issues.push(`${where}.label must be a non-empty string`);
+  }
+  const timestamps = series.timestamps;
+  const values = series.values;
+  const timestampLength = sequenceLength(timestamps);
+  const valueLength = sequenceLength(values);
+  if (timestampLength === undefined) issues.push(`${where}.timestamps must be an array of numbers`);
+  if (valueLength === undefined) issues.push(`${where}.values must be an array of numbers`);
+  if (timestampLength === undefined || valueLength === undefined) return issues;
+  if (timestampLength === 0) {
+    issues.push(`${where} must carry at least one sample`);
+    return issues;
+  }
+  if (timestampLength !== valueLength) {
+    issues.push(
+      `${where} has ${timestampLength} timestamps but ${valueLength} values; length must match`,
+    );
+    return issues;
+  }
+  for (const [name, sequence] of [
+    ['timestamps', timestamps],
+    ['values', values],
+  ] as const) {
+    for (let sample = 0; sample < timestampLength; sample++) {
+      const entry = sequenceAt(sequence, sample);
+      if (typeof entry !== 'number' || !Number.isFinite(entry)) {
+        issues.push(
+          `${where}.${name}[${sample}] must be a finite number, received ${describeSample(entry)}`,
+        );
+        break;
+      }
+    }
+  }
+  return issues;
+}
+
 /**
  * Structural problems in a candidate `ServiceCallGraph` — what `analyzeDetailed` refuses.
  *
@@ -91,6 +168,14 @@ export function callGraphStructureIssues(value: unknown): string[] {
         );
       }
     }
+    for (const field of ['callRate', 'p99Latency', 'errorRate'] as const) {
+      const measured = (edge as unknown as Record<string, unknown>)[field];
+      if (measured !== undefined && (typeof measured !== 'number' || !Number.isFinite(measured))) {
+        issues.push(
+          `graph.edges[${index}].${field} must be a finite number, received ${describeSample(measured)}`,
+        );
+      }
+    }
   });
   if (typeof candidate.systemLoad !== 'number' || !Number.isFinite(candidate.systemLoad)) {
     issues.push('graph.systemLoad must be a finite number in [0, 1]');
@@ -110,7 +195,25 @@ export function metricMapStructureIssues(value: unknown): string[] {
       `metrics must be a Map of service id → series[]; build it with buildMetricMap() from the documented JSON shape, received ${describeValue(value)}`,
     ];
   }
-  return [];
+  const issues: string[] = [];
+  for (const [serviceId, seriesList] of (value as ReadonlyMap<string, unknown>).entries()) {
+    if (typeof serviceId !== 'string' || serviceId.trim() === '') {
+      issues.push('metrics keys must be non-empty service ids');
+      continue;
+    }
+    if (!Array.isArray(seriesList)) {
+      issues.push(`metrics.${serviceId} must be an array of series`);
+      continue;
+    }
+    if (seriesList.length === 0) {
+      issues.push(`metrics.${serviceId} declares no series`);
+      continue;
+    }
+    seriesList.forEach((series, index) => {
+      issues.push(...seriesStructureIssues(serviceId, index, series));
+    });
+  }
+  return issues;
 }
 
 /**

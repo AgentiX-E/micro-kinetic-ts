@@ -134,6 +134,25 @@ export type {
 } from './contract.js';
 export type { DegradationCode, PipelineDegradation } from './pipeline/degradation.js';
 
+// ── Deterministic scoring contract (issue #2) ────────────
+
+export {
+  SCORING_CONTRACT_SCHEMA_VERSION,
+  SCORING_EVIDENCE_SCHEMA_VERSION,
+  ScoringContractError,
+  parseScoringContract,
+  verifyScoringContract,
+} from './scoring-contract/index.js';
+export type {
+  ScoringContract,
+  ScoringContractVerdict,
+  ScoringEvidence,
+  ScoringInvariant,
+  ScoringProbe,
+  ScoringScenario,
+  ThresholdResult,
+} from './scoring-contract/index.js';
+
 // ── Input adaptation (JSON documents → engine inputs) ─────
 
 export {

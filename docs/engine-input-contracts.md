@@ -134,3 +134,14 @@ extended one; the branch that reached 100% did so by **deletion**, not by a test
 | `tree-rca-duplicate-edges.test.ts` | 4 | the two scores above, no repeated ranking entry, two *different* children still counting twice |
 | `tree-rca-edge-measurements.test.ts` | 5 | missing edge in `allEdges`, non-finite weight, non-finite latency, the valid case, the subset direction |
 | `utils/invariant.test.ts` | 5 | `NaN` rejected, label named, `[0, Infinity]` still admits `Infinity`, `-Infinity` below min |
+
+## 5. The degenerate-input family is now fenced by the scoring contract (iteration 498)
+
+The same failure shape — a comparison guard that `NaN` answers `false` to — was still present at the
+metric and graph boundaries and in `TreePruner`'s numeric options after the three repairs above.
+`deterministic-scoring-contract.md` documents the fail-closed repairs: `validateMetricMap` /
+`callGraphStructureIssues` reject `NaN`, `±Infinity`, empty series, length mismatches and non-numeric
+samples with path-addressed messages; `AnalysisInputError` carries `errorCode = 'ANALYSIS_INPUT_ERROR'`;
+every numeric pruner option is checked with `invariantFinite` without changing the existing `tauMs`
+message; and the scoring path no longer reads `process.env`. The 14-row boundary matrix in
+`src/kinetic/scoring-contract/boundary.ts` pins each case, including the valid baseline that must not throw.

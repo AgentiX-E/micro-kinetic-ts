@@ -63,6 +63,15 @@ import { computePropagationVelocity } from './propagation-velocity.js';
 export interface TopologyFaultGraphConfig {
   /** Minimum number of data points required for correlation. Default: 3. */
   readonly minDataPoints: number;
+  /**
+   * Whether to log the raw anomaly-score distribution once for large graphs.
+   *
+   * This diagnostic used to read `process.env.BENCHMARK_ANOMALY_DIAG` from inside the scoring path — an
+   * ambient host read inside the function whose determinism the scoring contract promises. It is now an
+   * explicit input: {@link DEFAULT_TOPOLOGY_FAULT_GRAPH_CONFIG} sets it `false`, the caller that wants the
+   * diagnostic sets it `true`, and the score never reads it.
+   */
+  readonly anomalyDiagnostics: boolean;
   /** Temporal causality bonus: added when source anomaly precedes target. Default: 0.15. */
   readonly temporalBonus: number;
   /** Default edge weight when correlation cannot be computed. Default: 0.05. */
@@ -1397,6 +1406,7 @@ export const DEFAULT_ANOMALY_BREADTH_GATE = 0.8;
  */
 export const DEFAULT_TOPOLOGY_FAULT_GRAPH_CONFIG: TopologyFaultGraphConfig = {
   minDataPoints: 3,
+  anomalyDiagnostics: false,
   temporalBonus: 0.15,
   defaultWeight: 0.05,
   useTemporalCausality: true,
@@ -1776,10 +1786,10 @@ export function buildTopologyFaultGraph(
   // This fires once per large-topology buildFaultGraph call, so it is OFF by
   // default: the L2 weight search calls buildFaultGraph thousands of times
   // (25 oracle evaluations × ~200 cases), and every TrainTicket case has a
-  // 64+ node graph, flooding the log with a `[anomaly]` line each. Opt in
-  // with BENCHMARK_ANOMALY_DIAG=1 when the raw score spread / input shape is
-  // needed for debugging.
-  const logAnomalyDistribution = process.env['BENCHMARK_ANOMALY_DIAG'] === '1';
+  // 64+ node graph, flooding the log with a `[anomaly]` line each. The caller
+  // opts in through `TopologyFaultGraphConfig.anomalyDiagnostics` when the raw
+  // score spread / input shape is needed for debugging.
+  const logAnomalyDistribution = cfg.anomalyDiagnostics;
   if (logAnomalyDistribution && callGraph.nodes.size >= 30) {
     const sampleId = diagSampleIds[0] ?? [...callGraph.nodes.keys()][0]!;
     // `sampleId` is always a valid graph node, and `ServiceNode.namespace` is

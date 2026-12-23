@@ -34,6 +34,7 @@ import {
   DEFAULT_PRISM_POOLING,
   DEFAULT_RCA_OPTIONS,
   invariant,
+  invariantFinite,
   invariantPositiveInt,
   invariantRange,
   type BuildFaultGraphOptions,
@@ -2889,6 +2890,13 @@ export class TreePruner {
       isTopoClosure(this.options.topoClosure),
       `topoClosure must be 'max' or 'sum', got '${this.options.topoClosure}'`,
     );
+    // Every numeric option must be a real number. The domain checks above own the four fields with a stated
+    // range and their specific messages; this loop guards ALL remaining numeric options against NaN and
+    // ±Infinity, which are not extreme settings but an absent measurement — one NaN weight turns the score it
+    // multiplies into NaN and the ranking into nothing.
+    for (const [key, value] of Object.entries(this.options)) {
+      if (typeof value === 'number') invariantFinite(value, key);
+    }
 
     this.cycleDetector = new JohnsonCycleDetector({
       maxCycles: this.options.maxCycles,

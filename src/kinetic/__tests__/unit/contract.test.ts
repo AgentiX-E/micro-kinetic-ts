@@ -109,6 +109,143 @@ describe('validateMetricMap', () => {
   });
 });
 
+describe('validateMetricMap — degenerate numeric inputs fail closed', () => {
+  const base = () =>
+    new Map([
+      [
+        'db',
+        [
+          {
+            label: 'cpu',
+            timestamps: [0, 1, 2],
+            values: Float64Array.from([1, 2, 3]),
+            unit: '',
+          },
+        ],
+      ],
+    ]);
+
+  it('refuses a NaN sample and names the value that is not a measurement', () => {
+    const metrics = base();
+    metrics.set('db', [
+      { label: 'cpu', timestamps: [0, 1, 2], values: Float64Array.from([1, NaN, 3]), unit: '' },
+    ]);
+    const result = validateMetricMap(metrics);
+    expect(result.ok).toBe(false);
+    expect(result.issues[0]).toBe('metrics.db[0].values[1] must be a finite number, received NaN');
+  });
+
+  it('refuses an infinite sample, in values and in timestamps', () => {
+    const metrics = base();
+    metrics.set('db', [
+      {
+        label: 'cpu',
+        timestamps: [0, 1, 2],
+        values: Float64Array.from([1, 2, Infinity]),
+        unit: '',
+      },
+    ]);
+    expect(validateMetricMap(metrics).issues[0]).toContain('metrics.db[0].values[2]');
+
+    const timestamps = base();
+    timestamps.set('db', [
+      {
+        label: 'cpu',
+        timestamps: [0, 1, -Infinity],
+        values: Float64Array.from([1, 2, 3]),
+        unit: '',
+      },
+    ]);
+    expect(validateMetricMap(timestamps).issues[0]).toBe(
+      'metrics.db[0].timestamps[2] must be a finite number, received -Infinity',
+    );
+  });
+
+  it('refuses an empty series and a length mismatch', () => {
+    const empty = base();
+    empty.set('db', [{ label: 'cpu', timestamps: [], values: new Float64Array(0), unit: '' }]);
+    expect(validateMetricMap(empty).issues[0]).toBe('metrics.db[0] must carry at least one sample');
+
+    const mismatch = base();
+    mismatch.set('db', [
+      { label: 'cpu', timestamps: [0, 1, 2], values: Float64Array.from([1, 2]), unit: '' },
+    ]);
+    expect(validateMetricMap(mismatch).issues[0]).toBe(
+      'metrics.db[0] has 3 timestamps but 2 values; length must match',
+    );
+  });
+
+  it('refuses a service with no series, a non-array series list and a malformed series record', () => {
+    const noSeries = base();
+    noSeries.set('db', []);
+    expect(validateMetricMap(noSeries).issues[0]).toBe('metrics.db declares no series');
+
+    const notArray = new Map([['db', 'cpu']]);
+    expect(validateMetricMap(notArray).issues[0]).toBe('metrics.db must be an array of series');
+
+    const malformed = new Map([['db', [null]]]);
+    expect(validateMetricMap(malformed).issues[0]).toBe(
+      'metrics.db[0] must be an object with label, timestamps and values',
+    );
+  });
+
+  it('refuses a missing label, a non-array sequence and a non-numeric sample', () => {
+    const unlabeled = new Map([
+      ['db', [{ label: '', timestamps: [0], values: Float64Array.from([1]), unit: '' }]],
+    ]);
+    expect(validateMetricMap(unlabeled).issues[0]).toBe(
+      'metrics.db[0].label must be a non-empty string',
+    );
+
+    const noTimestamps = new Map([
+      ['db', [{ label: 'cpu', values: Float64Array.from([1]), unit: '' }]],
+    ]);
+    expect(validateMetricMap(noTimestamps).issues[0]).toBe(
+      'metrics.db[0].timestamps must be an array of numbers',
+    );
+
+    const noValues = new Map([['db', [{ label: 'cpu', timestamps: [0], unit: '' }]]]);
+    expect(validateMetricMap(noValues).issues[0]).toBe(
+      'metrics.db[0].values must be an array of numbers',
+    );
+
+    const stringSample = new Map([
+      ['db', [{ label: 'cpu', timestamps: [0], values: ['1'], unit: '' }]],
+    ]);
+    expect(validateMetricMap(stringSample).issues[0]).toBe(
+      'metrics.db[0].values[0] must be a finite number, received a string',
+    );
+  });
+
+  it('accepts plain numeric arrays as sequences, so JSON-parsed series are valid', () => {
+    const plain = new Map([
+      ['db', [{ label: 'cpu', timestamps: [0, 1], values: [1, 2], unit: '' }]],
+    ]);
+    expect(validateMetricMap(plain)).toEqual({ ok: true, issues: [] });
+  });
+});
+
+describe('callGraphStructureIssues — degenerate edge measurements fail closed', () => {
+  it('refuses a non-finite edge measurement and names the field', () => {
+    const broken = {
+      ...validGraph,
+      edges: [
+        {
+          from: 'gw',
+          to: 'db',
+          type: 'REST',
+          callRate: Number.NaN,
+          p99Latency: 1,
+          errorRate: 0,
+        },
+      ],
+    };
+    const result = validateCallGraph(broken);
+    expect(result.ok).toBe(false);
+    expect(result.issues[0]).toBe('graph.edges[0].callRate must be a finite number, received NaN');
+  });
+});
+
 describe('describe (the self-describing engine)', () => {
   const info = describeEngine();
 

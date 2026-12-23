@@ -13652,3 +13652,20 @@ calibrated family (`RESPONSE_CHANNEL_EVENT_LABELS = ['error']`), `TopoDeductionI
 and the window guard/emission term still read the event family. The fleet-normalised gate of
 `topo-discount-scope.md` §9.5 remains OPEN; enrolling the spelling in the deduction stays refused until it
 exists.
+
+## §439 — Iteration 498: the deterministic scoring contract (issue #2) fails closed on degenerate input and replays byte-identically
+
+`deterministic-scoring-contract.md` records the contract requested by issue #2 and the six silent
+behaviours the probe exposed before it existed: `NaN` metric samples returning `finalScore = NaN` without
+`degraded`, empty and length-mismatched series returning a ranking, `NaN` edge measurements accepted,
+non-finite `TreePruner` numeric options accepted (except `tauMs`), and a `process.env['BENCHMARK_ANOMALY_DIAG']`
+read inside the scoring path. The scoring path now rejects degenerate metric/graph input with path-addressed
+errors (`ANALYSIS_INPUT_ERROR`), checks every numeric pruner option with `invariantFinite`, and carries
+`anomalyDiagnostics` as explicit configuration. The new `src/kinetic/scoring-contract/` module pins a
+versioned `scoring-contract/v1`, canonical JSON + SHA-256 digest, a 14-row boundary matrix, a 10-row
+threshold table in code, a static host-boundary fence over 80 core files, and two-pass byte identity via
+`pnpm check:contract`. Measured: probes 3/3, boundary 14/14, score max abs error 4.496e-10 <= 1e-9,
+host-boundary violations 0, byte-identical true, digest `62e5fc09…`; two independent CLI processes produced
+byte-identical 8 025-byte evidence files. Full `pnpm verify`: 479 files / 11 252 tests green; coverage
+99.57 / 98.56 / 99.50 / 99.71 (statements / branches / functions / lines). No engine ranking changed
+(FSE'26 Top@1 84.90 %), 0 tokens.

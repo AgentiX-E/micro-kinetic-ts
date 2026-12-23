@@ -176,7 +176,13 @@ describe('every place that builds the engine, classified', () => {
       'benchmarks/src/run-openrca-agent.ts',
       'src/kinetic/di/container.ts',
     ]);
-    expect(sitesOfKind('authored-literal')).toEqual(['src/tree/di/factories.ts']);
+    // Iteration 498: `src/kinetic/scoring-contract/boundary.ts` constructs a `TreePruner` with deliberately
+    // invalid literal options (a NaN weight, an Infinity decay, an out-of-range epsilon) in the degenerate-input
+    // matrix — the constructor refusal IS the assertion, and no ranking runs. One data-driven call site.
+    expect(sitesOfKind('authored-literal')).toEqual([
+      'src/kinetic/scoring-contract/boundary.ts',
+      'src/tree/di/factories.ts',
+    ]);
     expect(sitesOfKind('mapped-config')).toEqual(['src/optimize/integration.ts']);
   });
 

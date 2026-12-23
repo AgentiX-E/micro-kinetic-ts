@@ -28,67 +28,155 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./core": {
-      "import": { "types": "./dist/core/index.d.ts", "default": "./dist/core/index.js" },
-      "require": { "types": "./dist/core/index.d.cts", "default": "./dist/core/index.cjs" }
+      "import": {
+        "types": "./dist/core/index.d.ts",
+        "default": "./dist/core/index.js"
+      },
+      "require": {
+        "types": "./dist/core/index.d.cts",
+        "default": "./dist/core/index.cjs"
+      }
     },
     "./tree": {
-      "import": { "types": "./dist/tree/index.d.ts", "default": "./dist/tree/index.js" },
-      "require": { "types": "./dist/tree/index.d.cts", "default": "./dist/tree/index.cjs" }
+      "import": {
+        "types": "./dist/tree/index.d.ts",
+        "default": "./dist/tree/index.js"
+      },
+      "require": {
+        "types": "./dist/tree/index.d.cts",
+        "default": "./dist/tree/index.cjs"
+      }
     },
     "./cutting": {
-      "import": { "types": "./dist/cutting/index.d.ts", "default": "./dist/cutting/index.js" },
-      "require": { "types": "./dist/cutting/index.d.cts", "default": "./dist/cutting/index.cjs" }
+      "import": {
+        "types": "./dist/cutting/index.d.ts",
+        "default": "./dist/cutting/index.js"
+      },
+      "require": {
+        "types": "./dist/cutting/index.d.cts",
+        "default": "./dist/cutting/index.cjs"
+      }
     },
     "./noise": {
-      "import": { "types": "./dist/noise/index.d.ts", "default": "./dist/noise/index.js" },
-      "require": { "types": "./dist/noise/index.d.cts", "default": "./dist/noise/index.cjs" }
+      "import": {
+        "types": "./dist/noise/index.d.ts",
+        "default": "./dist/noise/index.js"
+      },
+      "require": {
+        "types": "./dist/noise/index.d.cts",
+        "default": "./dist/noise/index.cjs"
+      }
     },
     "./scaling": {
-      "import": { "types": "./dist/scaling/index.d.ts", "default": "./dist/scaling/index.js" },
-      "require": { "types": "./dist/scaling/index.d.cts", "default": "./dist/scaling/index.cjs" }
+      "import": {
+        "types": "./dist/scaling/index.d.ts",
+        "default": "./dist/scaling/index.js"
+      },
+      "require": {
+        "types": "./dist/scaling/index.d.cts",
+        "default": "./dist/scaling/index.cjs"
+      }
     },
     "./wave": {
-      "import": { "types": "./dist/wave/index.d.ts", "default": "./dist/wave/index.js" },
-      "require": { "types": "./dist/wave/index.d.cts", "default": "./dist/wave/index.cjs" }
+      "import": {
+        "types": "./dist/wave/index.d.ts",
+        "default": "./dist/wave/index.js"
+      },
+      "require": {
+        "types": "./dist/wave/index.d.cts",
+        "default": "./dist/wave/index.cjs"
+      }
     },
     "./ai": {
-      "import": { "types": "./dist/ai/index.d.ts", "default": "./dist/ai/index.js" },
-      "require": { "types": "./dist/ai/index.d.cts", "default": "./dist/ai/index.cjs" }
+      "import": {
+        "types": "./dist/ai/index.d.ts",
+        "default": "./dist/ai/index.js"
+      },
+      "require": {
+        "types": "./dist/ai/index.d.cts",
+        "default": "./dist/ai/index.cjs"
+      }
     },
     "./causal": {
-      "import": { "types": "./dist/causal/index.d.ts", "default": "./dist/causal/index.js" },
-      "require": { "types": "./dist/causal/index.d.cts", "default": "./dist/causal/index.cjs" }
+      "import": {
+        "types": "./dist/causal/index.d.ts",
+        "default": "./dist/causal/index.js"
+      },
+      "require": {
+        "types": "./dist/causal/index.d.cts",
+        "default": "./dist/causal/index.cjs"
+      }
     },
     "./optimize": {
-      "import": { "types": "./dist/optimize/index.d.ts", "default": "./dist/optimize/index.js" },
-      "require": { "types": "./dist/optimize/index.d.cts", "default": "./dist/optimize/index.cjs" }
+      "import": {
+        "types": "./dist/optimize/index.d.ts",
+        "default": "./dist/optimize/index.js"
+      },
+      "require": {
+        "types": "./dist/optimize/index.d.cts",
+        "default": "./dist/optimize/index.cjs"
+      }
     },
     "./storage-browser": {
-      "import": { "types": "./dist/storage-browser/index.d.ts", "default": "./dist/storage-browser/index.js" },
-      "require": { "types": "./dist/storage-browser/index.d.cts", "default": "./dist/storage-browser/index.cjs" }
+      "import": {
+        "types": "./dist/storage-browser/index.d.ts",
+        "default": "./dist/storage-browser/index.js"
+      },
+      "require": {
+        "types": "./dist/storage-browser/index.d.cts",
+        "default": "./dist/storage-browser/index.cjs"
+      }
     },
     "./storage-fs": {
-      "import": { "types": "./dist/storage-fs/index.d.ts", "default": "./dist/storage-fs/index.js" },
-      "require": { "types": "./dist/storage-fs/index.d.cts", "default": "./dist/storage-fs/index.cjs" }
+      "import": {
+        "types": "./dist/storage-fs/index.d.ts",
+        "default": "./dist/storage-fs/index.js"
+      },
+      "require": {
+        "types": "./dist/storage-fs/index.d.cts",
+        "default": "./dist/storage-fs/index.cjs"
+      }
     },
     "./storage-remote": {
-      "import": { "types": "./dist/storage-remote/index.d.ts", "default": "./dist/storage-remote/index.js" },
-      "require": { "types": "./dist/storage-remote/index.d.cts", "default": "./dist/storage-remote/index.cjs" }
+      "import": {
+        "types": "./dist/storage-remote/index.d.ts",
+        "default": "./dist/storage-remote/index.js"
+      },
+      "require": {
+        "types": "./dist/storage-remote/index.d.cts",
+        "default": "./dist/storage-remote/index.cjs"
+      }
     },
     "./kinetic": {
-      "import": { "types": "./dist/kinetic/index.d.ts", "default": "./dist/kinetic/index.js" },
-      "require": { "types": "./dist/kinetic/index.d.cts", "default": "./dist/kinetic/index.cjs" }
+      "import": {
+        "types": "./dist/kinetic/index.d.ts",
+        "default": "./dist/kinetic/index.js"
+      },
+      "require": {
+        "types": "./dist/kinetic/index.d.cts",
+        "default": "./dist/kinetic/index.cjs"
+      }
     }
   },
   "bin": {
     "micro-kinetic": "./bin/cli.js",
     "aiops-kinetic": "./bin/cli.js"
   },
-  "files": ["dist", "bin", "README.md"],
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
   "scripts": {
     "build": "node build.mjs",
     "prepare": "husky",
@@ -105,10 +193,11 @@
     "lint": "oxlint --config .oxlintrc.json src/ benchmarks/src/ benchmarks/__tests__/ integration-tests/src/",
     "format": "prettier --write 'src/**/*.ts' 'integration-tests/src/**/*.ts' 'benchmarks/*.ts' 'benchmarks/src/**/*.ts' 'benchmarks/__tests__/**/*.ts'",
     "format:check": "prettier --check 'src/**/*.ts' 'integration-tests/src/**/*.ts' 'benchmarks/*.ts' 'benchmarks/src/**/*.ts' 'benchmarks/__tests__/**/*.ts'",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm check:contract",
     "benchmark": "tsx benchmarks/src/run-all.ts",
     "check:publish": "tsx scripts/package-shape.ts --run",
-    "check:publish:static": "tsx scripts/package-shape.ts"
+    "check:publish:static": "tsx scripts/package-shape.ts",
+    "check:contract": "tsx scripts/deterministic-contract.ts"
   },
   "dependencies": {
     "commander": "^12.0.0",

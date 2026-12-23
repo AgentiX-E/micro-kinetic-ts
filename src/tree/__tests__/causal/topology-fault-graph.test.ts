@@ -2352,10 +2352,9 @@ describe('buildTopologyFaultGraph — Anomaly Distribution Diagnostic Gate', () 
     expect(anomalyLines).toHaveLength(0);
   });
 
-  it('logs the anomaly distribution once when BENCHMARK_ANOMALY_DIAG=1', () => {
-    vi.stubEnv('BENCHMARK_ANOMALY_DIAG', '1');
+  it('logs the anomaly distribution once when anomalyDiagnostics is enabled', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    buildTopologyFaultGraph(makeLargeGraph(), makeLargeMetrics());
+    buildTopologyFaultGraph(makeLargeGraph(), makeLargeMetrics(), { anomalyDiagnostics: true });
 
     const anomalyLines = spy.mock.calls.filter((args) => String(args[0]).includes('[anomaly]'));
     expect(anomalyLines).toHaveLength(1);
@@ -2363,9 +2362,8 @@ describe('buildTopologyFaultGraph — Anomaly Distribution Diagnostic Gate', () 
   });
 
   it('logs the diagnostic fallback when no service has a metric (empty sample)', () => {
-    vi.stubEnv('BENCHMARK_ANOMALY_DIAG', '1');
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    buildTopologyFaultGraph(makeLargeGraph(), new Map());
+    buildTopologyFaultGraph(makeLargeGraph(), new Map(), { anomalyDiagnostics: true });
 
     const anomalyLines = spy.mock.calls.filter((args) => String(args[0]).includes('[anomaly]'));
     // The diagnostic still fires (fallback sampleId + empty metric sample).
