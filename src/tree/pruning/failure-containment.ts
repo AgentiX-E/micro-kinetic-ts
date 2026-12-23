@@ -189,7 +189,7 @@ export type FailureContainmentScope = 'adjacent' | 'global' | 'global-measured';
  * (the two wide states are byte-identical over 1 422 cases) and it refuses the one comparison the measurement calls
  * unsafe.
  */
-export const DEFAULT_FAILURE_CONTAINMENT_SCOPE: FailureContainmentScope = 'adjacent';
+export const DEFAULT_FAILURE_CONTAINMENT_SCOPE: FailureContainmentScope = 'global-measured';
 
 /** Every scope, in the order the document reads them. */
 export const FAILURE_CONTAINMENT_SCOPES: readonly FailureContainmentScope[] = [
@@ -454,11 +454,13 @@ function liftCallers<T extends RankedService>(
  * be comparing two services an edge does not relate.
  *
  * @param key - A key from a `failingEdges` map.
- * @returns The pair, or two empty ids for a malformed key.
+ * @returns The pair; an id with no separator yields a second empty id, and no candidate has an empty id.
  */
 function splitFailureEdgeKey(key: string): [ServiceId, ServiceId] {
   const parts = key.split('\u0000');
-  return [(parts[0] ?? '') as ServiceId, (parts[1] ?? '') as ServiceId];
+  // `split` returns at least one element by definition, so `parts[0]` is always present; the absent half is
+  // the separator's, and an empty id matches no candidate in the order.
+  return [parts[0]! as ServiceId, (parts[1] ?? '') as ServiceId];
 }
 
 /**

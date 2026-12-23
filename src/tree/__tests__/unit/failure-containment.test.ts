@@ -462,6 +462,27 @@ describe('applyFailureContainment', () => {
     expect(order(['a', 'b'], new Map())).toEqual(['a', 'b']);
   });
 
+  it('skips a failing edge whose endpoints are not two distinct ranked candidates (wide traversal)', () => {
+    // The wide traversal walks EVERY failing edge, including ones the order cannot relate: an edge to a service
+    // the pool never ranked, a self-edge that names no direction, and a malformed key (two empty ids). Each is
+    // refused rather than read as a pair — a key that is not a pair must not be compared as if it were.
+    const flows = new Map([
+      ['a', flow(0, 0, 0, 10)],
+      ['b', flow(10, 10)],
+    ]);
+    const rank = (failingEdges: ReadonlyMap<string, FailingEdge>): string[] =>
+      applyFailureContainment({
+        ranking: [{ service: 'a' }, { service: 'b' }],
+        flows,
+        failingEdges,
+        scope: 'global-measured',
+      }).map((one) => one.service);
+    expect(rank(new Map([['a\u0000a', { rise: 10, novel: 0 }]]))).toEqual(['a', 'b']);
+    expect(rank(new Map([['x\u0000a', { rise: 10, novel: 0 }]]))).toEqual(['a', 'b']);
+    expect(rank(new Map([['a\u0000z', { rise: 10, novel: 0 }]]))).toEqual(['a', 'b']);
+    expect(rank(new Map([['malformed', { rise: 10, novel: 0 }]]))).toEqual(['a', 'b']);
+  });
+
   it('inverts ADJACENT pairs only, so an unrelated candidate in between is not jumped', () => {
     // `a` calls `b`, but the fusion published `x` between them. The rule is about the order the fusion
     // published, one position at a time — a pass that reached over `x` would be a re-sort on one instrument,

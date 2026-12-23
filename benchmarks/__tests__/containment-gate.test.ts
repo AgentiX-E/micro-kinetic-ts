@@ -629,7 +629,7 @@ describe('the scope census', () => {
     const { verdict, reason } = gateVerdict(readGate(bare, accepted));
     expect(verdict).toBe('unmeasured');
     expect(reason).toContain('ASSUMED');
-    expect(reason).toContain('adjacent');
+    expect(reason).toContain('global-measured');
   });
 
   it('raises the bar to the corpus’s own shipped arm when that arm is above the recorded 1 156', () => {

@@ -411,7 +411,7 @@ describe('the scope the flow pass ran at', () => {
     const { scope: _dropped, ...chainless } = built.chain!;
     const bare: ContainmentCaseRow = { ...built, chain: chainless as typeof built.chain };
     expect(replayCase(bare, { kind: 'off' })!.scope).toBe(DEFAULT_FAILURE_CONTAINMENT_SCOPE);
-    expect(DEFAULT_FAILURE_CONTAINMENT_SCOPE).toBe('adjacent');
+    expect(DEFAULT_FAILURE_CONTAINMENT_SCOPE).toBe('global-measured');
   });
 
   it('agrees with a wide run’s recorded top-1, which is the 33-case instrument break', () => {
@@ -420,9 +420,12 @@ describe('the scope the flow pass ran at', () => {
   });
 
   it('calls the same row a disagreement when the scope is not carried, which is honest and is why it is written', () => {
-    const wide = spanned('global-measured');
-    const { scope: _dropped, ...chainless } = wide.chain!;
-    const bare: ContainmentCaseRow = { ...wide, chain: chainless as typeof wide.chain };
+    // A row recorded under `adjacent` whose scope token is missing replays at the shipped `global-measured`
+    // default, which reaches a pair the narrow run did not — so the walk disagrees with the recorded top-1 rather
+    // than quietly assuming the narrow reading.
+    const narrow = spanned('adjacent');
+    const { scope: _dropped, ...chainless } = narrow.chain!;
+    const bare: ContainmentCaseRow = { ...narrow, chain: chainless as typeof narrow.chain };
     expect(replayAgrees(bare, replayCase(bare, { kind: 'off' }))).toBe(false);
   });
 

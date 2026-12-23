@@ -134,7 +134,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
     // `global-measured`, and until the artifact could carry the sweep's input this workflow had to inherit the
     // default, which made its engine `1 157` where the published cell is `1 186` on the same 1 422 -- and the arm's
     // row is composed over THIS order.
-    expect(DEFAULT_FAILURE_CONTAINMENT_SCOPE).toBe('adjacent');
+    expect(DEFAULT_FAILURE_CONTAINMENT_SCOPE).toBe('global-measured');
     for (const [name, file] of [
       ['fse26-benchmark.yml', FSE26],
       ['benchmark-agentic.yml', WORKFLOW],

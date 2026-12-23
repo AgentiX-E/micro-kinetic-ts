@@ -104,7 +104,7 @@ describe('the scope switch', () => {
     // owns it, so a runner-side copy would be a number published under a name its owner does not hold. The FSE'26
     // dispatch therefore STATES `--failure-containment-scope global-measured` on the invocation it runs, and its
     // artifact prints the token; this constant is what anything that does not ask reads.
-    expect(DEFAULT_FAILURE_CONTAINMENT_SCOPE).toBe('adjacent');
+    expect(DEFAULT_FAILURE_CONTAINMENT_SCOPE).toBe('global-measured');
     expect(FAILURE_CONTAINMENT_SCOPES).toEqual(['adjacent', 'global', 'global-measured']);
     for (const scope of FAILURE_CONTAINMENT_SCOPES)
       expect(isFailureContainmentScope(scope)).toBe(true);
@@ -119,11 +119,12 @@ describe('the scope switch', () => {
   });
 
   it('is the engine default when the scope is omitted', () => {
-    // Omitted means the engine's default, which is the narrow traversal — and the wide readings stay reachable
-    // only by asking for them. That is what makes the runner's default a separate, measurable decision.
-    const explicit = order(['caller', 'x', 'callee'], GRADIENT, ONE_EDGE, 'adjacent');
+    // Omitted means the engine's default, which is now the wide measured traversal: the published RCABench cell
+    // runs `global-measured`, and the engine default follows the measured reach so a product run reproduces it
+    // without the flag. The narrow reading stays reachable by asking for `adjacent`.
+    const explicit = order(['caller', 'x', 'callee'], GRADIENT, ONE_EDGE, 'global-measured');
     expect(order(['caller', 'x', 'callee'], GRADIENT, ONE_EDGE)).toStrictEqual(explicit);
-    expect(explicit).toEqual(['caller', 'x', 'callee']);
+    expect(explicit).toEqual(['callee', 'caller', 'x']);
   });
 });
 
