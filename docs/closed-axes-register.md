@@ -13669,3 +13669,14 @@ host-boundary violations 0, byte-identical true, digest `62e5fc09…`; two indep
 byte-identical 8 025-byte evidence files. Full `pnpm verify`: 479 files / 11 252 tests green; coverage
 99.57 / 98.56 / 99.50 / 99.71 (statements / branches / functions / lines). No engine ranking changed
 (FSE'26 Top@1 84.90 %), 0 tokens.
+
+## §440 — Iteration 499: OpenRCA 2.0 process graph baseline (Node F1 61.6 % / Edge F1 45.4 %, 455 cases)
+
+`openrca-protocol.md` iteration 499 adds the two missing process-layer readings of OpenRCA 2.0
+(`arXiv:2606.27154`): Node F1 and Edge F1 of a declared deterministic predicted causal graph (rank-1
+root plus its observed callers, edges oriented callee -> caller) against the PAVE-verified service-projected
+graph. New pure module `benchmarks/ops-lite-graph-score.ts` (100 % on all four coverage dimensions) and
+runner `run-ops-lite-graph.ts`; measured on the frozen 455-case artifact: Node F1 61.6 %, Edge F1 45.4 %
+(batch 55.7/37.8, hs 70.8/61.1, ts 66.7/48.4, otel 27.2/29.6), 17 empty-gold-graph cases scored as
+misses, artifact sha256 `de90cd27…`, 0 tokens. Full `pnpm verify`: 480 files / 11 263 tests green;
+coverage 99.57 / 98.57 / 99.50 / 99.71. No engine change; FSE'26 panel stays 84.90 % Top@1 (1 207/1 422).

@@ -658,3 +658,58 @@ only changed query is Bank row 60 (0.0 → 1.0), all other 334 byte-identical. G
 A/B over all 136 Bank cases confirms +1 strict / +1.00 partial with zero regressions, and the
 guard fires on exactly one Bank case. `pnpm verify` green (461 files / 11,036 tests); benchmarks
 coverage 99.56/98.96/99.42/99.68, `openrca-reason.ts` 99.81/99.77/100/100.
+
+### Iteration 499 — OpenRCA 2.0 process-layer graph readings (Node F1 / Edge F1, zero tokens)
+
+OpenRCA 2.0's process layer scores the **predicted causal graph** against the PAVE-verified graph
+under exact matching: `Node F1` and `Edge F1` (`arXiv:2606.27154` §3.2), alongside the three rungs
+already measured here (`rootExactMatch`, `anyRoot`, `grounded`). Iterations 394–396 had no graph
+readings at all. `benchmarks/src/ops-lite-graph-score.ts` + `run-ops-lite-graph.ts` close that gap at
+¥0 on the same frozen 455-case artifact (verdict `per-case-with-profile.ndjson`, graphs
+`/workspace/.opslite-394/causal_graphs`, converted cases `/workspace/.opslite-392/json`).
+
+**The reading contract (declared once, never per case).** A ranking-only engine does not author a
+graph, so the predicted graph is defined from the two facts the engine publishes and consumes:
+
+1. **root** — the engine's rank-1 service; an empty ranking predicts the empty graph;
+2. **edges** — every observed `traceEdges` call edge whose **callee** is the root, oriented
+   `callee -> caller`. The trace records `caller -> callee`; orienting the propagation edge from the
+   failing callee to its callers is the direction PAVE verified on this corpus (measured: reversed
+   orientation agrees with PAVE edges; forward orientation scores ~1–2 %).
+3. **nodes** — the root plus the endpoints of those edges.
+
+The ground truth is the PAVE `causal_graph.json` projected onto the same service vocabulary as the
+other OPS-Lite readers (`service|profile`, `span|…` through `component_to_service`, `container|…`
+through the map only); component self-loops and unplaceable endpoints drop out. Per case,
+`Node F1` / `Edge F1` are set exact-match F1; the corpus value is the macro mean. Both-empty is
+agreement (1); one-empty is 0; defective cases are counted, never dropped.
+
+**Measured (455 joined cases, 0 model tokens):**
+
+| population | cases | Node F1 | Edge F1 |
+| --- | ---: | ---: | ---: |
+| all | 455 | **61.6 %** | **45.4 %** |
+| `batch` | 176 | 55.7 % | 37.8 % |
+| `hs` | 66 | 70.8 % | 61.1 % |
+| `ts` | 197 | 66.7 % | 48.4 % |
+| `otel` | 16 | 27.2 % | 29.6 % |
+
+Integrity counters: 45 verdicts without a PAVE graph excluded before joining; 17 cases whose PAVE
+graph projects to no node/edge (isolated root, no propagated edge) are scored as misses;
+1 case has nodes but no service-level edge; 0 empty rankings. Artifact sha256
+`de90cd271f9ad942ea18b10b748abd320bb0c838a0c47c2816739dfcb7da4f7f`, reproducible in ~23 s:
+
+```bash
+pnpm exec tsx benchmarks/src/run-ops-lite-graph.ts \
+  --verdict /workspace/.opslite-392/results/per-case-with-profile.ndjson \
+  --graphs /workspace/.opslite-394/causal_graphs \
+  --cases /workspace/.opslite-392/json --json ops-lite-graph.json
+```
+
+**Interpretation.** The deterministic engine's Node F1 (61.6 %) is lower than frontier LLM agents'
+reported Node F1 (~79 % Sonnet, `docs/sota-comparison.md` §3.1 context) and its Edge F1 (45.4 %)
+lower than the ~67 % ceiling, which is expected: the engine emits a ranking, not an agent-drawn
+propagation graph, and the reading is a declared one-hop projection around its Top-1. The number is
+recorded as the first reproducible deterministic graph baseline on the 455 scorable cases, not as a
+SOTA claim; it also localises why: `otel` and `batch` have the weakest graph agreement while `hs`
+is strongest. No engine behaviour or ranking changed, 0 tokens.

@@ -887,6 +887,12 @@ export default defineConfig({
         // identity (the flat scorer drops 9 549 intra-service edges on the real corpus) and adds
         // recollision-cycle cancellation plus admissible fragmentation — a strict diagnostic lens.
         'src/ops-lite-molecule-score.ts',
+        // Added with the module: the process-layer graph reader turns the published ranking plus the
+        // case's observed call edges into a declared predicted causal graph and scores Node F1 / Edge F1
+        // against the PAVE graph under exact matching. Its orientation, projection, empty conventions and
+        // defect counters are all asserted, because the number is a reading of a contract and must not
+        // depend on an undeclared per-case choice.
+        'src/ops-lite-graph-score.ts',
         // Iteration 400: the deterministic OpenStack log causal ranker and its corpus evaluator.
         // Both are imported by their tests directly, so leaving them out would be a coverage hole,
         // not a scope choice. The ranker turns journald audit events into a service ranking without
