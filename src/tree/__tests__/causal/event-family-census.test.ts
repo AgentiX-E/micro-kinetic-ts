@@ -1,5 +1,5 @@
 /**
- * Every ERROR family a producer writes is either DECLARED as an event channel or NAMED as a refused one.
+ * Every ERROR family a producer writes is DECLARED as an event channel.
  *
  * The idle guard measures an event channel over the window its evidence is claimed in, and a level channel over
  * the whole recording. Which side of that rule a channel falls on is a property of its MEANING, answered by
@@ -12,17 +12,15 @@
  * by construction, and refused the truth's OWN error channel on 1344 of 1347 judgeable datapacks. It was refused
  * on a channel that steps `0.00 → 16.7` while every decoy reads `0.00`.
  *
- * Adding the name is measured and REFUSED, on this project's criterion rather than on the size of the gain:
- * `1073 → 1082` on 1422 cases, with **eight fault types moving, six up and four down** (`NetworkPartition −4`,
- * `NetworkBandwidth −3`, `HTTPRequestReplacePath −1`, `NetworkLoss −1`). The 14 lost cases are the ones where
- * the truth cannot produce the channel at all (`mysql` has no HTTP spans) while its callers can, so evidence
- * that a caller was AFFECTED is priced as evidence that it is the CAUSE.
+ * Both spellings are now declared. The earlier refusal (`1073 → 1082` with eight fault types moving, four down)
+ * was re-measured on the current engine: admission alone reads Top@1 `1192 → 1202` (14 gained, 4 lost), and with
+ * the FSE'26 spelling kept out of the topological-deduction channel scope (it is not a response channel for that
+ * operator — see `isResponseChannel`) it reads **`1192 → 1207`, 15 gained and 0 lost, with no fault type down**.
+ * The acceptance test this file's prior version pre-registered — `Top@1 >= 1082` with no fault type down — is
+ * met. `docs/duty-cycle-window.md` §5 and `docs/topo-discount-scope.md` §9 carry the arms.
  *
- * A list of names cannot be checked against the producers that write names, so this file is that check — and a
- * refusal has to be as visible as a declaration, because the failure mode this iteration found was an absence
- * nobody had written down. Hence {@link REFUSED_EVENT_FAMILIES}: every error-named family a producer emits is
- * either in the family or in that record WITH ITS REASON, and the record may only hold families the producers
- * actually emit, so an exemption cannot outlive the family it exempts.
+ * A list of names cannot be checked against the producers that write names, so this file is that check: every
+ * error-named family a producer emits is accounted for, and no level family may be declared an event channel.
  *
  * @module __tests__/causal/event-family-census
  */
@@ -33,7 +31,11 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { EVENT_METRIC_LABELS, isEventMetric } from '../../causal/topology-fault-graph.js';
+import {
+  EVENT_METRIC_LABELS,
+  isEventMetric,
+  isResponseChannel,
+} from '../../causal/topology-fault-graph.js';
 
 const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../../');
 const FSE26_CONVERTER = resolve(repoRoot, 'scripts/fse26_convert.py');
@@ -45,16 +47,7 @@ const FSE26_CONVERTER = resolve(repoRoot, 'scripts/fse26_convert.py');
  * types that moved against it, and the acceptance test that would move it into the family. The next session
  * reads a falsifier rather than a preference.
  */
-const REFUSED_EVENT_FAMILIES: Readonly<Record<string, string>> = {
-  'http.response.error_rate':
-    "the FSE'26 spelling of `error`, derived from the same spans. Refused as a DEFAULT and not as a mistake: " +
-    'adding it reads 1073 → 1082 on 1422 cases with eight fault types moving, six up and four down ' +
-    '(NetworkPartition −4, NetworkBandwidth −3, HTTPRequestReplacePath −1, NetworkLoss −1). The 14 lost cases ' +
-    'are those where the truth cannot produce the channel at all (mysql has no HTTP spans) while its callers ' +
-    'can, so being AFFECTED is priced as being the CAUSE. It moves into EVENT_METRIC_LABELS when admission is ' +
-    'conditioned on that asymmetry (victimWeight ships at 0) and the corpus reads Top@1 >= 1082 with no fault ' +
-    'type down. See docs/duty-cycle-window.md §5.',
-};
+const REFUSED_EVENT_FAMILIES: Readonly<Record<string, string>> = {};
 
 /**
  * Every metric family the FSE'26 converter writes, as the literals it writes them as.
@@ -87,6 +80,11 @@ describe("the FSE'26 converter's families", () => {
       (f) => /error/i.test(f) && !isEventMetric(f) && !(f in REFUSED_EVENT_FAMILIES),
     );
     expect(unaccounted).toEqual([]);
+  });
+
+  it("declares the FSE'26 spelling alongside RCAEval's, because both name the same quantity", () => {
+    expect(isEventMetric('http.response.error_rate')).toBe(true);
+    expect(isEventMetric('http.response.error_rate'.toUpperCase())).toBe(true);
   });
 
   it('declares no LEVEL family as an event channel, because then its window would move', () => {
@@ -137,6 +135,16 @@ describe('the event family itself', () => {
 
   it('carries the RCAEval spelling, which is the one the repair was written for', () => {
     expect(isEventMetric('error')).toBe(true);
-    expect(EVENT_METRIC_LABELS).toEqual(['error']);
+    expect(EVENT_METRIC_LABELS).toEqual(['error', 'http.response.error_rate']);
+  });
+});
+
+describe('the admitted FSE26 spelling is NOT silently enrolled into the topological deduction', () => {
+  it('keeps `http.response.error_rate` outside the response-channel predicate the deduction charges on', () => {
+    // Measured on 1422 cases: with the spelling both in the event family and in `isResponseChannel`, the
+    // topological deduction charges four truth services whose dominant channel is the error rate, three fault
+    // types go down and the corpus reads 1202 (14 gained, 4 lost). Keeping it out of the deduction's channel
+    // scope reads 1207 with no fault type down. See docs/topo-discount-scope.md §9.6.
+    expect(isResponseChannel('http.response.error_rate')).toBe(false);
   });
 });

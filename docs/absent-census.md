@@ -225,3 +225,13 @@ service, the service's evidence is present and quantified, the deduction is exon
 and the two conditions that would have made the admission safe are refuted with numbers rather than with
 judgement. The next arm is a source/symptom reading, and it inherits a 33-case target with a 14-case
 counter-example to test against.
+
+### 7.1 Update (iteration 497): the admission is shipped and the absent class shrinks
+
+The window admission has since been shipped as the default, with the FSE'26 spelling kept out of the topological
+deduction's calibrated response-channel family (`docs/topo-discount-scope.md` §9.6). On the full 1 422-case
+panel the shipped reading moves from Top@1 83.83 % (1 192) to **84.90 % (1 207)**, Top@3 88.61 % → 92.19 %,
+Top@5 90.15 % → 94.16 %, with **+15 / −0 cases and no fault type down**. Of the 140 cases whose truth sat
+outside the top five at the control, **57 enter the top five and 9 reach Top@1**, and all 9 of the new Top@1
+cases accept `ts-ui-dashboard` — the 86 % signature §2 measured. The pair-axis §7 named remains open for the
+rest of the class; the admission that reached it is this iteration's completion of §5.

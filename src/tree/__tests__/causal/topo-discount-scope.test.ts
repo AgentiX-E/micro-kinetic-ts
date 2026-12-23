@@ -268,11 +268,12 @@ describe('the deduction formula, fenced at the source', () => {
     expect(deduction).toMatch(
       /const deductibleOn[\s\S]{0,240}scope === 'all'[\s\S]{0,80}isResponseChannelOf/,
     );
-    // The predicate is asked WITH the run's event family. It is not a detail of the call: the shipped literal
-    // list knew `error` and not `http.response.error_rate`, so a node whose dominant channel was the second
-    // spelling had no response channel as far as this operator was concerned and kept an anomaly its callee had
-    // caused. The family argument is what makes the two predicates one question.
-    expect(deduction).toMatch(/isResponseChannel\(dominant\.label, input\.eventLabels\)/);
+    // The predicate is asked WITHOUT the run's event family. Enrolling FSE'26's `http.response.error_rate`
+    // into the event family is a window-guard admission (Top@1 1192 → 1207, no fault type down); enrolling it
+    // into THIS operator's response-channel scope charges four truths, three fault types down and Top@1 1202.
+    // The two consumers therefore read two calibrated families and the deduction reads its own default.
+    expect(deduction).toMatch(/isResponseChannel\(dominant\.label\)/);
+    expect(deduction).not.toMatch(/input\.eventLabels/);
     // The callee side must be consulted where the explanation is FOLDED, and the caller side where the charge
     // is applied: a swapped pair would compile, pass every same-channel fixture, and only a corpus would see it.
     expect(deduction).toMatch(/if \(!explainsThrough\(edge, i\)\) continue;/);

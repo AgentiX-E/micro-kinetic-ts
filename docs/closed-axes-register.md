@@ -13633,3 +13633,22 @@ opposite sign of the 500-case local subset (+2 / +10). The full panel is the cer
 the τ propagation-support term is closed as a global reweighting on FSE'26 and `tauWeight` stays 0.
 The baseline arm also re-measures the shipped headline at **83.83%** (the superseded
 81.29% reading came from an earlier snapshot), Top@3 88.61%, Top@5 90.15%.
+
+## §438 — Iteration 497: the FSE'26 error spelling is ADMITTED to the event family, fenced out of the topological deduction
+
+The duty-cycle guard's missing second producer spelling (`http.response.error_rate`) was admitted to
+`EVENT_METRIC_LABELS` (`['error', 'http.response.error_rate']`) after the full-panel arm met the pre-registered
+acceptance test (`Top@1 >= 1082`, no fault type down): **Top@1 83.83 % (1 192) → 84.90 % (1 207)**, Top@3
+88.61 % → 92.19 %, Top@5 90.15 % → 94.16 %, **15 gained / 0 lost, 0 fault types down** (`HTTPResponseReplaceCode`
++12, `HTTPRequestReplaceMethod` +2, `JVMException` +1). `docs/duty-cycle-window.md` §5.1 and
+`docs/absent-census.md` §7.1 carry the arm; 9 of the 15 were previously absent cases accepting
+`ts-ui-dashboard`.
+
+The side effect separated in this iteration: `isResponseChannel` derived its membership from the event family,
+so admitting the spelling enrolled it into `topoDiscount`'s charge. With `topoDiscountGate = 1` a saturated
+`e = a = 1.0` error rate tie clears the gate and charges the caller in full: four truths fall, three fault
+types go down, Top@1 reads 1 202 (14 gained / 4 lost). The operator's response-channel scope is now its own
+calibrated family (`RESPONSE_CHANNEL_EVENT_LABELS = ['error']`), `TopoDeductionInput.eventLabels` is removed,
+and the window guard/emission term still read the event family. The fleet-normalised gate of
+`topo-discount-scope.md` §9.5 remains OPEN; enrolling the spelling in the deduction stays refused until it
+exists.

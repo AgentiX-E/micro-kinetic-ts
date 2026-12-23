@@ -148,18 +148,6 @@ export interface TopoDeductionInput {
    */
   readonly onsets?: ReadonlyMap<ServiceId, number>;
   /**
-   * The EVENT family this run measures against, so `isResponseChannel` and the idle guard cannot disagree
-   * about which labels name a channel a call boundary transmits.
-   *
-   * Absent means the shipped family (`['error']`), which is what every caller written before the family became
-   * a configuration means. It exists because the two predicates had two copies of one list: the guard knew
-   * `http.response.error_rate` as an event channel and this file's predicate did not, so a node whose dominant
-   * channel was that spelling had NO response channel as far as the discount was concerned — the callback
-   * predicate skipped it and the node kept an anomaly its callee had caused. See
-   * `__tests__/causal/event-family-admission.test.ts`.
-   */
-  readonly eventLabels?: ReadonlySet<string>;
-  /**
    * Per-EDGE observed latency rise, raw, indexed exactly as `edges` — how much the caller of each
    * edge waited for that callee, `NaN` where the case measured nothing for it.
    *
@@ -613,7 +601,7 @@ export function deductExplainedAnomalies(
   // `__tests__/causal/topo-discount-scope.test.ts` pins which scope appears in which predicate.
   const isResponseChannelOf = (nodeId: ServiceId): boolean => {
     const dominant = input.dominantMetrics?.get(nodeId);
-    return dominant !== undefined && isResponseChannel(dominant.label, input.eventLabels);
+    return dominant !== undefined && isResponseChannel(dominant.label);
   };
   // ── The EDGE reading: one measurement, both sides, one direction ───────────────────────────────
   //

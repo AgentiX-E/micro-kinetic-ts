@@ -470,6 +470,43 @@ the fleet's distribution of the same ratio (the requirement §5 of `docs/prism-s
 any successor statistic), rather than compare two anomalies on a scale that saturates at the maximum. That is a
 different operator, it needs its own pre-registration, and `docs/closed-axes-register.md` carries it as open.
 
+### 9.6 The event-family admission is fenced OFF this operator (it.497)
+
+Iteration 497 admitted the FSE'26 error spelling `http.response.error_rate` to the event family
+(`EVENT_METRIC_LABELS`, now `['error', 'http.response.error_rate']`) and measured the consequence here. The
+family was threaded into `isResponseChannel` in iteration 260 on the premise that one list answers both
+"does a zero mean a measurement?" and "was this channel calibrated as a response channel for the deduction?".
+The two questions are not the same, and this arm separates them.
+
+| arm (1 422 FSE'26 cases, profile `d13793d135e3900e`) | Top@1 | Top@3 | Top@5 | flips | types down |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| control (shipped before admission) | 83.83 % (1 192) | 88.61 % (1 260) | 90.15 % (1 282) | — | — |
+| spelling in event family, deduction keeps calibrated response family | **84.90 % (1 207)** | 92.19 % (1 311) | 94.16 % (1 339) | **+15 / −0** | **0** |
+| spelling in event family AND in `isResponseChannel` | 84.53 % (1 202) | 91.63 % (1 303) | 93.60 % (1 331) | +14 / −4 | 3 |
+
+**Mechanism.** On the four lost cases the truth's dominant channel is the admitted spelling, and the error rate
+saturates at `1.0` on both sides of an injected call. `topoDiscountGate = 1` charges when `e(v) >= a(v)`, so the
+tie at the ceiling clears the gate and the caller is charged its whole anomaly: `ts9-ts-preserve-service-request-replace-method-dw9h5j`
+reads `selfAnomalyLog1p` 0.439 → 0.010 on the truth; `ts5-ts-preserve-service-request-replace-path-5z54d6`,
+`ts6-ts-preserve-service-request-replace-method-xjsslv` and `ts5-mysql-bandwidth-r5tp67` are the same shape.
+This is §9.3's arithmetic (`gate = 1` cannot charge the argmax, only a lower-anomaly caller) meeting a bounded
+rate that ties at the ceiling.
+
+**Repair.** `isResponseChannel(label, responseEventLabels = RESPONSE_CHANNEL_EVENT_LABEL_SET)` reads its own
+calibrated family (`['error']`), not the event family; `TopoDeductionInput.eventLabels` is removed and the
+pruner no longer forwards the run's event family to the deduction. The window guard and the emission term still
+receive the admitted family through `resolveEventFamily`; the deduction's family is the exact set its nine
+golden cells were measured on, so RCAEval is unchanged by construction (the spelling does not occur there) and
+FSE'26 reads 1 207 with no fault type down. Fences: `event-family-census.test.ts` (both spellings declared, no
+level family declared), `event-family-admission.test.ts` (the spelling is an event channel and NOT a response
+channel; deduction does not charge it; RCAEval `error` still charges), `duty-cycle-window.test.ts` (shipped
+family measures the spelling over the post-injection window).
+
+**Still open:** §9.5's fleet-normalised share. It is the only form that could make this operator safe on a
+bounded channel whose values saturate (the gate would compare the share against the fleet instead of against
+the ceiling), and this iteration does not change that verdict: enrolling the spelling in the deduction stays
+refused until such a gate exists.
+
 ## 10. The predicate's worth on FSE'26, measured by removing it (it.310)
 
 §9.3 and §9.5 said the same thing twice in different words: on RCABench this term never ran, and "byte-identical"

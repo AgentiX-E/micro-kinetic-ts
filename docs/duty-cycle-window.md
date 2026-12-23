@@ -94,7 +94,7 @@ competitors, so it biased the ranking whether or not the bias happened to move t
 ships on the argument in §2 plus the census in §3 (39 admissions, 0 new refusals on the family), and the
 measurement above is what says it is free.
 
-## 5. The second producer: the repair was right, it reached one corpus — and completing it is refused
+## 5. The second producer: the repair was right, it reached one corpus — admitted in iteration 497
 
 Everything above was measured on RCAEval, whose converter names the error family `error`. The FSE'26 converter
 derives **the same quantity** — the share of a service's spans whose HTTP response status is `>= 400` — and
@@ -216,3 +216,26 @@ zero lost**; on the full archive it reads +9 at Top@1 with fourteen correct→in
 disjoint, which is why one switch moves both directions, and the two conditions that would have separated them
 by a property of the NODE are refuted in §6 of that document. The axis that could separate them is a property
 of the PAIR, and it is open.
+
+### 5.1 Completion, measured on the full panel (iteration 497)
+
+The acceptance test this section pre-registered — `Top@1 >= 1082` with **no fault type down**, on 1422 cases,
+measured per case — is met. The admission is now the DEFAULT (`EVENT_METRIC_LABELS` names both producer
+spellings), and it is fenced apart from the topological deduction, whose response-channel scope stays the
+calibrated `error` family (`docs/topo-discount-scope.md` §9.6).
+
+| arm (1 422 cases, same profile `d13793d135e3900e`) | Top@1 | Top@3 | Top@5 | Top@1 flips | regressed fault types |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| control (iteration 496 baseline) | 83.83 % (1 192) | 88.61 % (1 260) | 90.15 % (1 282) | — | — |
+| admission only (`--event-extra-labels http.response.error_rate`, deduction scoped to calibrated family) | **84.90 % (1 207)** | **92.19 % (1 311)** | **94.16 % (1 339)** | **+15 / −0** | **0** |
+| admission + deduction sees the spelling (`isResponseChannel` derived from the event family) | 84.53 % (1 202) | 91.63 % (1 303) | 93.60 % (1 331) | +14 / −4 | 3 |
+
+The 15 gained cases move three types upward and none down: `HTTPResponseReplaceCode` 173 → 185 (+12),
+`HTTPRequestReplaceMethod` 146 → 148 (+2), `JVMException` 35 → 36 (+1). Nine of the 15 were outside the top five
+at the control and all nine accept `ts-ui-dashboard` — the absent-class signature of `docs/absent-census.md`.
+The four cases the middle arm loses are the pair-asymmetry shape this section named, and they are lost through a
+different operator: with the spelling inside `isResponseChannel`, `topoDiscount` at `gate = 1` reads a saturated
+`e = a = 1.0` tie as a full explanation and charges the caller in full (e.g.
+`ts9-ts-preserve-service-request-replace-method-dw9h5j`: truth `ts-preserve-service` `selfAnomalyLog1p`
+0.439 → 0.010). Keeping the spelling out of the deduction's calibrated response-channel family removes the four
+and keeps the 15 — the full arm-by-arm reading is in `docs/topo-discount-scope.md` §9.6.

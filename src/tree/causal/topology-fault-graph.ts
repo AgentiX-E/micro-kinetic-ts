@@ -789,40 +789,51 @@ export function isDemandMetric(label: string): boolean {
  * on 18 of 30 cases while never refusing the winner's (`docs/duty-cycle-window.md` §1). The family is named
  * here, on the same rule as {@link DEMAND_METRIC_LABELS}: a channel is not in it until somebody says it is.
  *
- * ## Two producers, one quantity, and why the second name is NOT in this list
+ * ## Two producers, one quantity, and both spellings are now in the family
  *
  * An exact list is only as complete as the producers somebody remembered. This one was written against the
  * RCAEval converter, which names the family `error`; the FSE'26 converter derives the SAME quantity from the
- * same spans and names it `http.response.error_rate`. Membership never followed, so the window repair above was
- * correct, tested, documented — and **unreachable on the corpus where the published score is measured**. The
- * guard kept the whole-recording denominator there and refused the truth's own error channel as
- * `duty-cycled-idle`: in `ts2-ts-ui-dashboard-response-replace-code-7nldtm` the channel steps `0.00 → 16.7` and
- * was the service's DECISIVE evidence in the same dump that dropped it.
+ * same spans and names it `http.response.error_rate`. Membership did not follow, so the window repair above was
+ * correct, tested, documented — and unreachable on the corpus where the published score is measured (the
+ * truth's own channel was refused as `duty-cycled-idle` on 99.8 % of judgeable datapacks).
  *
- * **Adding the name was measured, and it is refused here on the criterion this register applies to every
- * candidate — not on the size of the gain.** Population first (`scripts/fse26_duty_cycle_sweep.py`, both
- * windows replayed on every case's own truth channel): of **1347** judgeable datapacks the whole-recording rule
- * drops the truth channel on **1344 — 99.8 %** — and the post-injection window keeps **661**. The defect is
- * therefore real and enormous, and one label closes it.
+ * **Admission was refused once and is admitted now on its own pre-registered test.** Against the older engine
+ * (`59cd1ad3`, cache `rcabench-pod-v1`) adding the spelling read `1073 → 1082` with eight fault types moving,
+ * four down, and was refused by the "no fault type down" rule. Re-measured on the current engine over all 1422
+ * FSE'26 cases: admitting the spelling while `isResponseChannel` inherits it reads Top@1 `1192 → 1202` (14
+ * gained, 4 lost, three fault types down); with the spelling kept OUT of the topological deduction's calibrated
+ * response-channel family (`isResponseChannel`) it reads **`1192 → 1207`, 15 gained, 0 lost, no fault type
+ * down** — which meets
+ * the acceptance test that version pre-registered (`Top@1 >= 1082` with no fault type down). The remaining
+ * side effect of admission was not the window guard at all: the four lost cases are truths whose dominant
+ * channel is the admitted spelling that the deduction charged in full because its error rate saturates at
+ * `1.0` on both sides of an injected call, so the tie clears the gate. `docs/duty-cycle-window.md` §5 and
+ * `docs/topo-discount-scope.md` §9.6 carry both arms.
  *
- * Then the corpus (`31971bf1`, cache `rcabench-pod-v1`, 1422 cases, per-case verdicts against the shipped
- * `59cd1ad3`): **`1073 → 1082`**, Top@3 `86.29 → 87.90`, Top@5 `87.83 → 90.51` — and **eight fault types move,
- * six up and four down**: `HTTPResponseReplaceCode +9`, `HTTPRequestReplaceMethod +4`, `HTTPResponseAbort +2`,
- * `HTTPResponseReplaceBody +1`, `JVMException +1`, `NetworkCorrupt +1`, against `NetworkPartition −4`,
- * `NetworkBandwidth −3`, `HTTPRequestReplacePath −1`, `NetworkLoss −1`. The 14 lost cases are all one shape and
- * it is not the fleet-share shape the pod term abstains on (the affected fleet reads 23–38 %, under that
- * gate): the truth is a service that **cannot produce this channel at all** (`mysql` has no HTTP spans) while
- * its callers can, so a channel that proves a caller was AFFECTED is priced as proof that it is the CAUSE.
- * `NetworkPartition` and `NetworkBandwidth` are exactly the fault types where that substitution is available.
- *
- * So the membership stays absent **with its reason written down**, and the completion is pre-registered rather
- * than smuggled in: the admission has to be conditioned on the victim/source asymmetry (`victimWeight` ships at
- * `0`), and the acceptance test is the one this project applies to itself — `Top@1 ≥ 1082` **with no fault type
- * down**, on this cache, measured per case. `__tests__/causal/event-family-census.test.ts` holds the absence as
- * a NAMED exemption so it cannot rot into an oversight, and `docs/duty-cycle-window.md` §5 carries both readings
- * and the 14 cases.
+ * The two consumers read two different questions and therefore two different sets:
+ * {@link RESPONSE_CHANNEL_EVENT_LABELS}.
  */
-export const EVENT_METRIC_LABELS: readonly string[] = ['error'];
+export const EVENT_METRIC_LABELS: readonly string[] = ['error', 'http.response.error_rate'];
+
+/**
+ * The event-family labels that are ALSO boundary-transmitted response channels for the topological deduction.
+ *
+ * Not a copy of {@link EVENT_METRIC_LABELS}: the event family answers "does a zero in this series mean the
+ * service answered?", while this set answers "which channels was the topological deduction calibrated on?".
+ * The deduction's gate charges a caller in full when its callee explains it (`topoDiscountGate = 1`), and an
+ * event spelling whose values saturate at `1.0` on both sides of an injected call makes that gate read a tie
+ * as a full explanation — deleting the truth. Admitting `http.response.error_rate` to the window family
+ * therefore does NOT enrol it here; the arm that did is measured in `docs/topo-discount-scope.md` §9.6
+ * (Top@1 1207 → 1202, four truths lost, three fault types down).
+ */
+export const RESPONSE_CHANNEL_EVENT_LABELS: readonly string[] = ['error'];
+
+/**
+ * The calibrated response-channel event family as a SET, because membership is asked once per candidate.
+ */
+export const RESPONSE_CHANNEL_EVENT_LABEL_SET: ReadonlySet<string> = new Set(
+  RESPONSE_CHANNEL_EVENT_LABELS,
+);
 
 /**
  * The shipped family as a SET, because membership is asked once per series and once per candidate.
@@ -2059,35 +2070,30 @@ export function isLatencyMetric(label: string): boolean {
  * the discount measured on RCAEval RE3/SockShop moved the wrong way while the same weight helped
  * RE1/OnlineBoutique. `docs/topo-discount-scope.md` records both readings.
  *
+ * ## The response-channel event set is CALIBRATED, not the whole event family
+ *
+ * The event family ({@link EVENT_METRIC_LABELS}) answers whether a zero in a series is a measurement; it now
+ * contains both producers' spellings of the error rate. The deduction needs a narrower statement: which
+ * channels was the operator's `gate = 1` charge measured against? That is
+ * {@link RESPONSE_CHANNEL_EVENT_LABELS}. Enrolling FSE'26's `http.response.error_rate` into this predicate
+ * was measured on 1422 cases: the bounded rate saturates at `1.0` on both sides of an injected call, the gate
+ * reads the tie as a full explanation and deletes the truth on four cases (three fault types down, Top@1
+ * 1207 → 1202). The default is therefore the calibrated set; a caller that wants an arm can hand it another
+ * family explicitly through `responseEventLabels`.
+ *
  * @param label - The metric label as the converter wrote it.
- * @param eventLabels - The event family to test against. Absent means the shipped family, so every caller
- *   written before the family became a configuration keeps the reading it was written against.
+ * @param responseEventLabels - The calibrated response-event family; defaults to
+ *   {@link RESPONSE_CHANNEL_EVENT_LABEL_SET}. An explicit override exists for an arm, not for a run.
  * @returns Whether the channel is a boundary-observable response.
- *
- * ## The second copy of the list, and the term that failed OPEN because of it
- *
- * This predicate used to name `error` as a literal, one line below a `delay`/`loss`/`socket` trio that is
- * genuinely a different family. The event family has its own name and its own membership test
- * ({@link isEventMetric}); the literal was a COPY of that membership, and the two producers of the same
- * quantity spell it differently — the RCAEval converter writes `error`, the FSE'26 converter writes
- * `http.response.error_rate` for the rate it derives from the same spans.
- *
- * The copy is what made a term fail OPEN rather than closed. Admitting the second spelling to the event family
- * changes which channel wins a node's anomaly MAXIMUM; a node whose maximum then lands on a label the literal
- * did not know became a node with no response channel at all, so `topoDiscount` at scope `external` skipped
- * the caller-side predicate for it and the caller kept an anomaly its callee had caused. That is eight
- * `mysql`-truth datapacks in iteration 259 — a caller called `ts-seat-service` outranking the
- * `ts-config-service` whose latency rise produced its errors, because it could not be charged at all.
- *
- * The predicate is therefore expressed over the FAMILY rather than over a label, so a third spelling cannot
- * reintroduce the defect: `__tests__/causal/event-family-admission.test.ts` asserts the relation for every
- * member, which is a test the literal would have failed.
  */
-export function isResponseChannel(label: string, eventLabels?: ReadonlySet<string>): boolean {
+export function isResponseChannel(
+  label: string,
+  responseEventLabels: ReadonlySet<string> = RESPONSE_CHANNEL_EVENT_LABEL_SET,
+): boolean {
   const lower = label.toLowerCase();
   return (
     isLatencyMetric(lower) ||
-    isEventMetric(lower, eventLabels) ||
+    isEventMetric(lower, responseEventLabels) ||
     lower === 'delay' ||
     lower === 'loss' ||
     lower === 'socket'

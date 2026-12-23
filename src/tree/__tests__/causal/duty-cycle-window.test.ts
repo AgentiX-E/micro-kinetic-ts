@@ -93,16 +93,18 @@ describe('the idle guard measures an event channel where its evidence is claimed
 });
 
 /**
- * THE SECOND PRODUCER, and the fact that membership is a CONFIGURATION rather than a constant.
+ * THE SECOND PRODUCER, admitted to the window family by default.
  *
  * The FSE'26 converter derives the same quantity from the same spans and spells it
- * `http.response.error_rate`. At the shipped family the label is not an event channel, so the repair above —
- * which is correct, tested and documented — is unreachable on the corpus where the published score is
- * measured, and the truth's own channel is refused on 99.8 % of the judgeable datapacks.
+ * `http.response.error_rate`. It used to be outside the shipped family, so the repair above — correct, tested
+ * and documented — was unreachable on the corpus where the published score is measured, and the truth's own
+ * channel was refused on 99.8 % of the judgeable datapacks.
  *
- * The family is therefore readable from the graph's config. The default is the shipped single label, so a
- * bare run is unchanged by construction, and an admitted spelling reaches this guard through the SAME
- * predicate the first one does — there is no second list.
+ * Both spellings are now members of `EVENT_METRIC_LABELS`: the full-corpus admission reads Top@1
+ * 1192 → 1207 with no fault type down once the spelling is kept out of the topological deduction's channel
+ * scope (`docs/duty-cycle-window.md` §5, `docs/topo-discount-scope.md` §9.6). The per-run `eventExtraLabels`
+ * configuration still exists for other spellings, and an admitted label reaches this guard through the SAME
+ * predicate the shipped ones do — there is no second list.
  */
 describe('the event family is a configuration, and its default is the shipped one', () => {
   const quietThenFaultThenDecay = (): number[] => [
@@ -125,8 +127,10 @@ describe('the event family is a configuration, and its default is the shipped on
     return result.metricDiagnostics.get('svc')!.find((d) => d.label === label)!.outcome;
   };
 
-  it('refuses the FSE26 spelling at the shipped family, which is the defect and not a preference', () => {
-    expect(outcomeWhen('http.response.error_rate', quietThenFaultThenDecay(), 400_000)).toBe(
+  it('measures the FSE26 spelling over the post-injection window at the shipped family', () => {
+    // The defect this file was written against: at the shipped family the truth's own error channel was refused
+    // as duty-cycled-idle on 99.8 % of judgeable datapacks. Both producer spellings are now in the family.
+    expect(outcomeWhen('http.response.error_rate', quietThenFaultThenDecay(), 400_000)).not.toBe(
       'duty-cycled-idle',
     );
   });

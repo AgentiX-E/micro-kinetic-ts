@@ -60,7 +60,7 @@ on:
         required: false
         default: ''
       event_extra_labels:
-        description: 'Comma-separated metric labels to ADMIT to the event family, as a converter spells them (empty = the shipped family, `error`). The complement of drop_metrics and it exists because the two converters that produced this project''s two corpora spell one physical quantity two ways: RCAEval writes `error`, FSE''26 writes `http.response.error_rate`, so the guard''s post-injection repair is unreachable on this archive without this switch. Admitting the FSE''26 spelling run-wide is MEASURED and REFUSED (Top@1 1073 → 1082 with four fault types down, docs/duty-cycle-window.md §5); this input is the surface that keeps the refusal re-measurable, and the acceptance test that would reverse it is Top@1 >= 1082 with no fault type down'
+        description: 'Comma-separated metric labels to ADMIT to the event family, as a converter spells them (empty = the shipped family, both RCAEval `error` and FSE''26 `http.response.error_rate`). The complement of drop_metrics and it exists because the two converters that produced this project''s two corpora spell one physical quantity two ways: RCAEval writes `error`, FSE''26 writes `http.response.error_rate`. Iteration 497 admitted the FSE''26 spelling to the shipped family after the full 1 422-case panel met the pre-registered test: Top@1 83.83 % (1 192) → 84.90 % (1 207), 15 gained / 0 lost, zero fault types down, with the spelling kept out of the topological deduction''s calibrated response-channel family (docs/duty-cycle-window.md §5.1, docs/topo-discount-scope.md §9.6). This input remains for other producer spellings'
         required: false
         default: ''
       failed_edge_weight:

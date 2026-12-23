@@ -971,8 +971,9 @@ const DESCRIBES_IN_WORDS: Readonly<Record<string, string>> = {
     'the default is the SENTINEL 0, whose meaning ("unbounded") is what the description states; a numeric check would pass on a `0` inside any other number',
   drop_metrics: 'the default is an EMPTY LIST, and the description says "(empty = no ablation)"',
   event_extra_labels:
-    'the default is an EMPTY LIST, and the description says "(empty = the shipped family, `error`)" — the ' +
-    'shipped membership is a SET the engine carries, not a scalar this file could compare a token against',
+    'the default is an EMPTY LIST, and the description says "(empty = the shipped family, both RCAEval ' +
+    '`error` and FSE\'26 `http.response.error_rate`)" — the shipped membership is a SET the engine carries, ' +
+    'not a scalar this file could compare a token against',
   fleet_baseline:
     "the default is the boolean measured and REJECTED at +0.49pp with 6 regressed fault types, and the description states the flag's effect rather than its shipped state",
   // The anomaly composition. Its shipped values are the three coefficients plus the OFF breadth term, and

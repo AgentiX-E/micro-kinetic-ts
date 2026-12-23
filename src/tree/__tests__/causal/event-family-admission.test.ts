@@ -1,20 +1,19 @@
 /**
- * The event family has more than one consumer, and one of them kept its own copy of the list.
+ * The event family has more than one consumer, and one of them is NOT the response-channel family.
  *
  * `EVENT_METRIC_LABELS` decides which channels the idle guard measures over the post-injection window. It is
- * read through {@link isEventMetric}, and until this file existed there were TWO answers to "is this label a
- * response channel" — `isEventMetric` for the guard, and a literal `lower === 'error'` inside
- * {@link isResponseChannel} for the topological discount.
+ * read through {@link isEventMetric}, and it now names BOTH producers' spellings of the error rate — RCAEval's
+ * `error` and FSE'26's `http.response.error_rate`.
  *
- * The two spellings of one quantity are what makes the duplication load-bearing. The RCAEval converter calls
- * the rate `error`; the FSE'26 converter derives it from the same spans and calls it
- * `http.response.error_rate`. A node whose DOMINANT channel is the second spelling is not recognised by the
- * literal, so `topoDiscount` at scope `external` skips the caller-side predicate entirely — the caller becomes
- * unexplainable and keeps an anomaly its callee caused. That is a term failing OPEN, and the eight
- * `mysql`-truth cases of iteration 259 are what it costs.
+ * The topological deduction reads a different question: may a callee's movement be an explanation its caller
+ * inherits, and may the caller's own reading be explained away. That operator was calibrated on RCAEval's
+ * `error` channel, and its gate (`topoDiscountGate = 1`, `share = 1`) charges a caller in full when its callee
+ * explains it in full. On FSE'26 the admitted spelling saturates at `1.0` on both sides of an injected call, so
+ * a tie at the ceiling satisfies `e >= a` and the operator deletes the truth: four cases, three fault types
+ * down, Top@1 1207 → 1202. The response-channel predicate therefore stays the calibrated family (`error`), and
+ * the admission to the window family does not enrol the new spelling into the deduction.
  *
- * These tests state the relation rather than the literal: every member of the family is a response channel,
- * whatever the family happens to contain. A third spelling then cannot reintroduce the defect.
+ * `docs/topo-discount-scope.md` §9.6 carries the two arms; this file pins both halves of the distinction.
  *
  * @module __tests__/causal/event-family-admission
  */
@@ -27,25 +26,17 @@ import {
   EVENT_METRIC_LABELS,
   isEventMetric,
   isResponseChannel,
+  RESPONSE_CHANNEL_EVENT_LABELS,
 } from '../../causal/topology-fault-graph.js';
 
 /** The FSE'26 spelling of the same quantity the RCAEval converter calls `error`. */
 const FSE26_ERROR = 'http.response.error_rate';
 
-describe('isResponseChannel agrees with the event family', () => {
-  it('admits every label the family admits, by relation and not by literal', () => {
-    // The assertion is over the FAMILY, so admitting a third spelling to `EVENT_METRIC_LABELS` cannot leave a
-    // consumer behind. This is the test the defect would have failed.
-    for (const label of EVENT_METRIC_LABELS) {
-      expect(isEventMetric(label)).toBe(true);
-      expect(isResponseChannel(label)).toBe(true);
-    }
-  });
-
+describe('the response-channel family is its own calibrated set', () => {
   it('keeps the shipped literal set intact for the labels the discount was written against', () => {
-    // The relation must not become a widening: `delay`, `loss`, `socket` and the latency percentiles were
-    // response channels before this change and stay response channels after it.
-    for (const label of ['delay', 'loss', 'socket', 'latency-90']) {
+    // `error` is RCAEval's spelling and the channel the deduction was measured on; `delay`, `loss`, `socket`
+    // and the latency percentiles were response channels before this change and stay response channels after it.
+    for (const label of ['error', 'delay', 'loss', 'socket', 'latency-90']) {
       expect(isResponseChannel(label)).toBe(true);
     }
     // And a channel no call boundary transmits is still refused, on both sides of the predicate.
@@ -54,33 +45,33 @@ describe('isResponseChannel agrees with the event family', () => {
     }
   });
 
+  it('does NOT enrol the FSE26 spelling just because the window family admits it', () => {
+    // The measured separation: the spelling is an event channel for the idle guard's window and NOT a
+    // response channel for the topological deduction. See docs/topo-discount-scope.md §9.6.
+    expect(isEventMetric(FSE26_ERROR)).toBe(true);
+    expect(isResponseChannel(FSE26_ERROR)).toBe(false);
+    expect(RESPONSE_CHANNEL_EVENT_LABELS).toEqual(['error']);
+  });
+
   it('refuses the FSE26 duration spelling, and that refusal is MEASURED rather than inherited', () => {
-    // The other half of the same defect, and the arm that would fix it loses: `http.server.request.duration.max`
-    // and `hubble_http_request_duration_p50_seconds` are the FSE'26 names for the quantity RCAEval calls
-    // `latency-90`, so `isLatencyMetric`'s prefix test recognises neither and `topoDiscount` cannot charge a
-    // caller on this corpus. Widening the predicate to them was built and measured on the eight datapacks of
-    // `docs/topo-discount-scope.md` §8: Top@1 falls 8/8 -> 6/8, with NetworkPartition and NetworkBandwidth both
-    // losing a case. Activating the term on this corpus costs more than it gains, so the name stays outside the
-    // family and this test is the record of the arm rather than of a preference.
+    // `http.server.request.duration.max` and `hubble_http_request_duration_p50_seconds` are the FSE'26 names
+    // for the quantity RCAEval calls `latency-90`; widening the predicate to them loses two cases on the
+    // eight-datapack arm recorded in `docs/topo-discount-scope.md` §8.
     expect(isResponseChannel('http.server.request.duration.max')).toBe(false);
     expect(isResponseChannel('hubble_http_request_duration_p50_seconds')).toBe(false);
   });
 
-  it('admits a second spelling when the FAMILY it is given contains one', () => {
-    // The shipped family does not contain it, and at the shipped configuration the label is not an event
-    // channel at all — the defect, stated as the starting condition rather than hidden.
-    expect(isEventMetric(FSE26_ERROR)).toBe(false);
-    expect(isResponseChannel(FSE26_ERROR)).toBe(false);
-    // An admitted family makes both predicates agree, because there is now one rule and two callers.
-    const admitted = new Set([...EVENT_METRIC_LABELS, FSE26_ERROR]);
+  it('admits a second spelling when a caller explicitly hands it a family that contains one', () => {
+    // The predicate still accepts an explicit family for an arm; the shipped default is the calibrated set.
+    const admitted = new Set([...EVENT_METRIC_LABELS]);
     expect(isResponseChannel(FSE26_ERROR, admitted)).toBe(true);
     expect(isResponseChannel('container.cpu.usage', admitted)).toBe(false);
   });
 });
 
-describe('the topological discount can see the spelling it is given', () => {
-  /** A caller on the FSE'26 error spelling, calling a callee that is slow. */
-  const scenario = (labels: ReadonlySet<string>) => {
+describe('the topological discount acts on the calibrated channel, not on every event channel', () => {
+  /** A caller with anomaly 1 calling a callee with anomaly 1 on one edge of weight 1. */
+  const scenario = (callerLabel: string, calleeLabel: string) => {
     const edges: CallEdge[] = [
       {
         from: 'ts-seat-service',
@@ -100,10 +91,9 @@ describe('the topological discount can see the spelling it is given', () => {
         edges,
         propagationWeights: Float64Array.from([1]),
         dominantMetrics: new Map([
-          ['ts-seat-service', { label: FSE26_ERROR }],
-          ['ts-config-service', { label: 'latency-99' }],
+          ['ts-seat-service', { label: callerLabel }],
+          ['ts-config-service', { label: calleeLabel }],
         ]),
-        eventLabels: labels,
       },
       1, // rho
       'external',
@@ -116,18 +106,17 @@ describe('the topological discount can see the spelling it is given', () => {
     );
   };
 
-  it('leaves the caller unexplained when its dominant label is outside the family it was given', () => {
-    // The shipped state, and the defect: `error` is a response channel but its FSE'26 spelling is not, so the
-    // caller-side predicate refuses and a caller whose entire rise its callee caused keeps all of it.
-    const result = scenario(new Set(EVENT_METRIC_LABELS));
+  it('does NOT charge a caller whose dominant channel is the FSE26 error spelling', () => {
+    // With the spelling enrolled this fixture charges the caller (discounted 0, share 1). Left out of the
+    // response-channel family, the caller keeps its anomaly; that is the 15-gained/0-lost reading.
+    const result = scenario(FSE26_ERROR, FSE26_ERROR);
     expect(result.discounted.get('ts-seat-service')).toBe(1);
     expect(result.share.get('ts-seat-service')).toBeUndefined();
   });
 
-  it('deducts the same caller once the family admits its spelling', () => {
-    // Same graph, same anomalies, same weights — one channel of difference. `min(a, e) = 1` clears the gate of
-    // 1, so the caller falls to zero and its callee keeps everything: the source survives, the victim does not.
-    const result = scenario(new Set([...EVENT_METRIC_LABELS, FSE26_ERROR]));
+  it('still charges the same caller when its dominant channel is RCAEval `error`', () => {
+    // The calibrated behavior the nine golden cells were measured on must be untouched.
+    const result = scenario('error', 'latency-99');
     expect(result.discounted.get('ts-seat-service')).toBe(0);
     expect(result.discounted.get('ts-config-service')).toBe(1);
     expect(result.share.get('ts-seat-service')).toBe(1);

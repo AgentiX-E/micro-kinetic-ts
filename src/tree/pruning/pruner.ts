@@ -3888,7 +3888,6 @@ export class TreePruner {
         // `onset`, and a caller that filtered them here would be a second place that knows which arm is
         // running — the defect the deduction's own `off` branch exists to avoid.
         onsets: graph.anomalyOnsetTimes,
-        eventLabels: this.eventFamily,
         // The case's own per-edge measurements, handed over unconditionally for the reason the onsets are:
         // the operator reads them only when `topoEdgeRise` is set, and a caller that filtered them here
         // would be a second place that knows which arm is running.
