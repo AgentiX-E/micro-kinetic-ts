@@ -115,6 +115,7 @@ import {
   failureEdgeKey,
   failureFlows,
   isFailureAttribution,
+  novelOriginSubjects,
   unexplainedFailures,
   type FailedEdgeRise,
   type FailureAttribution,
@@ -3467,6 +3468,13 @@ export class TreePruner {
       failedInterfaces,
       failedEdgeBoundary:
         failureRows.length === 0 ? undefined : failedEdgeBoundary(failureRows, topologyGraph.edges),
+      // The per-candidate credit the case-wide gate cannot express: a source-fed subject whose own outgoing
+      // failures carry novel shapes is paid the direction term directly, whatever the gate decided. Absent when
+      // no candidate qualifies, on the same absence rule as the boundary field beside it.
+      ...(() => {
+        const novel = novelOriginSubjects(failureRows);
+        return novel.size === 0 ? {} : { novelOriginSubjects: novel };
+      })(),
       // The one field on this object the builder did not MEASURE: the caller's incident history travels through
       // untouched. Forwarded rather than rebuilt because the builder sees one case, and a frequency over root
       // causes is a statement about the population — see `types/label-prior.ts`. Absent stays absent (the
@@ -3672,7 +3680,28 @@ export class TreePruner {
         failedEdgeGate,
       );
 
-    if (admitted) {
+    // The per-candidate credit: a called subject whose own outgoing failing calls carry novel request shapes is
+    // paid the direction term even when the case-wide gate refuses — the gate asks about the champion and the
+    // channel measured a second subject, so only a per-candidate payment can use the evidence without paying
+    // every credited callee (docs/failed-edge-gate.md §13.7, §16). The weight is the run's own
+    // `failedEdgeWeight`, so the ablation (`failedEdgeWeight: 0`) disables this path with the term. The map is
+    // installed only when it carries a payment: an empty subset would enter the branch below and strip the
+    // direction credit from every non-subject candidate on an otherwise admitted case.
+    let novelCredit: Map<ServiceId, number> | undefined;
+    if (
+      directionWeight !== 0 &&
+      graph.novelOriginSubjects !== undefined &&
+      graph.novelOriginSubjects.size > 0 &&
+      graph.failedEdgeScores !== undefined
+    ) {
+      const subset = new Map<ServiceId, number>();
+      for (const [id, score] of graph.failedEdgeScores) {
+        if (graph.novelOriginSubjects.has(id)) subset.set(id, score);
+      }
+      if (subset.size > 0) novelCredit = subset;
+    }
+    const directionScores = novelCredit ?? graph.failedEdgeScores;
+    if (admitted || novelCredit !== undefined) {
       // The branch that RAN. The two calls differ only in `failedEdgeWeight`, so the passes below permute THIS
       // order and not the baseline — reporting the baseline would hand a reader an order the passes never saw,
       // which is the same class of defect as recording a five-wide window of a pool-wide traversal.
@@ -3695,7 +3724,7 @@ export class TreePruner {
           graph.riseScores,
           graph.traceActivityScores,
           graph.prismScores,
-          graph.failedEdgeScores,
+          directionScores,
           new Set(graph.deepestExceptions?.keys() ?? []),
           flowLeads,
           graph.edgeLatencyScores,
@@ -3861,6 +3890,17 @@ export class TreePruner {
             ownSurprises: graph.containmentOwnSurprises,
           }),
       margin: this.options.containmentMargin,
+      // The per-candidate novel-shape credit NAMES the origin for this case, so the latency pass's premise — a
+      // caller whose latency contains a callee's is waiting on it — is contradicted by the same case's own failed
+      // calls: the caller emitted request shapes its interfaces had never carried. A protected caller is never
+      // pushed below its callee by this pass; the ablation at `failedEdgeWeight: 0` withholds the protection with
+      // the term. Measured on the 39 cases the original predicate named: with the pass 37/39 Top@1, with the
+      // protection 39/39, because the pass had inverted three pairs, two of them the head.
+      // Full corpus at iteration 504: the per-candidate credit and this guard read 1 296 (91.14 %) against
+      // 1 266 (89.03 %), +30 / 0, every gain HTTPRequestReplaceMethod.
+      ...(this.options.failedEdgeWeight !== 0 && graph.novelOriginSubjects !== undefined
+        ? { protectedCallers: graph.novelOriginSubjects }
+        : {}),
       minCalleeExcursion: this.options.minCalleeExcursion,
       licenseByExcursion: this.options.licenseByExcursion,
       // The interface record, and the reason the pass is allowed to speak at all: an excursion is measured per

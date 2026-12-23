@@ -65,6 +65,7 @@ function reading(overrides: Partial<VetoReading> = {}): VetoReading {
       'excursion-licensed': 0,
       'prior-absent': 0,
       'prior-below': 0,
+      'novel-origin': 0,
     },
     control: {
       inverted: 117,
@@ -77,6 +78,7 @@ function reading(overrides: Partial<VetoReading> = {}): VetoReading {
       'excursion-licensed': 0,
       'prior-absent': 0,
       'prior-below': 0,
+      'novel-origin': 0,
     },
     ceiling: { atSecond: 36, reachable: 31, unreachable: 5, shipped: 15, veto: 29 },
     ...overrides,
@@ -129,10 +131,10 @@ describe('formatVetoReading', () => {
     expect(lines[4]).toBe('  arm=shipped   top1=1156 +15/-0');
     expect(lines[5]).toBe('  arm=veto      top1=1170 +29/-0');
     expect(lines[6]).toBe(
-      '  decisions inverted=242 record-silent=37 no-failed-interface=515 unmeasured=52 callee-in-band=0 not-larger=561 excursion-licensed=0 prior-absent=0 prior-below=0',
+      '  decisions inverted=242 record-silent=37 no-failed-interface=515 unmeasured=52 callee-in-band=0 not-larger=561 excursion-licensed=0 prior-absent=0 prior-below=0 novel-origin=0',
     );
     expect(lines[7]).toBe(
-      '  control   inverted=117 record-silent=0 no-failed-interface=458 unmeasured=12 callee-in-band=0 not-larger=238 excursion-licensed=0 prior-absent=0 prior-below=0',
+      '  control   inverted=117 record-silent=0 no-failed-interface=458 unmeasured=12 callee-in-band=0 not-larger=238 excursion-licensed=0 prior-absent=0 prior-below=0 novel-origin=0',
     );
     expect(lines[8]).toBe('  ceiling at-second=36 reachable=31 unreachable=5 shipped=15 veto=29');
     // The bar binds to this corpus, and the line says which of the two numbers it printed.

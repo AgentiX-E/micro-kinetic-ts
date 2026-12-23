@@ -270,6 +270,8 @@ export interface ContainmentRowsSummary {
   readonly excursionLicensed: number;
   readonly priorAbsent: number;
   readonly priorBelow: number;
+  /** Pairs a qualified inversion was prevented from making because the higher candidate is a novel-origin subject. */
+  readonly novelOrigin: number;
   readonly replayIdentical: number;
   readonly replayDiffers: number;
   readonly replayUnavailable: number;
@@ -381,6 +383,7 @@ const SUMMARY_FIELDS = [
   'excursionLicensed',
   'priorAbsent',
   'priorBelow',
+  'novelOrigin',
   'replayIdentical',
   'replayDiffers',
   'replayUnavailable',
@@ -405,6 +408,7 @@ const DECISION_FIELD: Record<
   | 'excursionLicensed'
   | 'priorAbsent'
   | 'priorBelow'
+  | 'novelOrigin'
 > = {
   inverted: 'inverted',
   'record-silent': 'recordSilent',
@@ -416,6 +420,7 @@ const DECISION_FIELD: Record<
   'excursion-licensed': 'excursionLicensed',
   'prior-absent': 'priorAbsent',
   'prior-below': 'priorBelow',
+  'novel-origin': 'novelOrigin',
 };
 
 /**
@@ -442,6 +447,7 @@ export class ContainmentRowDump {
     excursionLicensed: 0,
     priorAbsent: 0,
     priorBelow: 0,
+    novelOrigin: 0,
     replayIdentical: 0,
     replayDiffers: 0,
     replayUnavailable: 0,

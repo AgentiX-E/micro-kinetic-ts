@@ -2175,15 +2175,88 @@ describe('the recording window and the refusals', () => {
   });
 });
 
+describe('ContainmentOrderInput.protectedCallers', () => {
+  const excursions = new Map([
+    ['a', 0],
+    ['b', 2],
+  ]);
+  const licensed = new Map([[failureEdgeKey('a', 'b'), { rise: 12, novel: 0 }]]);
+
+  it('refuses to demote a protected caller and names the refusal novel-origin', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      failingEdges: licensed,
+      protectedCallers: new Set(['a']),
+    });
+    expect(servicesOf(swept.order)).toEqual(['a', 'b']);
+    expect(swept.verdicts).toHaveLength(1);
+    expect(swept.verdicts[0]!.decision).toBe('novel-origin');
+    // The refusal still carries both measurements, like every other refusal.
+    expect(swept.verdicts[0]!.upperExcursion).toBe(0);
+    expect(swept.verdicts[0]!.lowerExcursion).toBe(2);
+  });
+
+  it('inverts the same pair when the caller is not protected', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      failingEdges: licensed,
+      protectedCallers: new Set(['b']),
+    });
+    expect(servicesOf(swept.order)).toEqual(['b', 'a']);
+    expect(swept.verdicts[0]!.decision).toBe('inverted');
+  });
+
+  it('keeps earlier refusals intact rather than relabelling them novel-origin', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      failingEdges: new Map(),
+      protectedCallers: new Set(['a']),
+    });
+    expect(servicesOf(swept.order)).toEqual(['a', 'b']);
+    expect(swept.verdicts[0]!.decision).toBe('no-failed-interface');
+  });
+
+  it('guards outside the recording window, where no verdict row is written', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      failingEdges: licensed,
+      protectedCallers: new Set(['a']),
+      recordWindow: 1,
+    });
+    expect(servicesOf(swept.order)).toEqual(['a', 'b']);
+    expect(swept.verdicts).toEqual([]);
+  });
+
+  it('also guards a pair that qualified without an interface record', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALLS_AB,
+      excursions,
+      protectedCallers: new Set(['a']),
+    });
+    expect(servicesOf(swept.order)).toEqual(['a', 'b']);
+    expect(swept.verdicts[0]!.decision).toBe('novel-origin');
+  });
+});
+
 describe('CONTAINMENT_DECISIONS', () => {
-  it('lists the ten decisions once each, so a counting table cannot be missing one', () => {
+  it('lists the eleven decisions once each, so a counting table cannot be missing one', () => {
     // The list exists because iteration 461 added `carrier-callee` to nine separate places that re-spelled the
     // vocabulary, and a missing member does not fail to compile when the table is a `Record<string, number>`. The
     // length assertion is what makes a DUPLICATE fail too: a set built from this list would silently collapse one.
-    expect(CONTAINMENT_DECISIONS).toHaveLength(10);
-    expect(new Set(CONTAINMENT_DECISIONS).size).toBe(10);
+    expect(CONTAINMENT_DECISIONS).toHaveLength(11);
+    expect(new Set(CONTAINMENT_DECISIONS).size).toBe(11);
     expect(CONTAINMENT_DECISIONS[0]).toBe('inverted');
     expect(CONTAINMENT_DECISIONS).toContain('carrier-callee');
+    expect(CONTAINMENT_DECISIONS).toContain('novel-origin');
   });
 
   it('answers the decision question for words, and refuses everything else', () => {

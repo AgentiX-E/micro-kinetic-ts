@@ -159,6 +159,7 @@ function readingOf(overrides: Partial<GateReading['arms']['prior']> = {}): GateR
       'excursion-licensed': 0,
       'prior-absent': 0,
       'prior-below': 0,
+      'novel-origin': 0,
     },
     blocked: { absent: 0, below: 0 },
   };

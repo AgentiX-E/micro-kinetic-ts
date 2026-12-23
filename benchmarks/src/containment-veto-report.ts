@@ -37,6 +37,7 @@ const REASONS: readonly ContainmentDecision[] = [
   'excursion-licensed',
   'prior-absent',
   'prior-below',
+  'novel-origin',
 ];
 
 /** What the command line accepts. */

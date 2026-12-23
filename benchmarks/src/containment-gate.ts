@@ -274,6 +274,7 @@ export function readGate(
     'excursion-licensed': 0,
     'prior-absent': 0,
     'prior-below': 0,
+    'novel-origin': 0,
   };
   const tally = { fusion: 0, shipped: 0, prior: 0 };
   const gains = { shipped: 0, prior: 0 };

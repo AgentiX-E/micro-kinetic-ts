@@ -13701,3 +13701,22 @@ cell runs, so a product run without a scope reproduces it:
   containment-replay, fse26-report, containment-gate, agentic-workflow-wiring, failed-edge-gate.
 - `pnpm verify`: 480 files / 11 273 tests green; contract digest `62e5fc09…` byte-identical; coverage
   99.56 / 98.57 / 99.49 / 99.70, `failure-containment.ts` 100 % on all four dimensions. Zero tokens.
+
+## §442 — Iteration 504: novel-origin per-candidate direction credit plus containment protection (1 266 -> 1 296, +30 / 0)
+
+`novelOriginSubjects(rows)` names the case's novel-shape origin: a called subject (inbound credited rise > 0)
+with at least half of its own outgoing credited rise novel-shaped (`2 * novel >= rise`, self rows excluded).
+Measured 166 candidates in 166 cases, **166/166 labelled truth**, 30 of them current misses. The engine records
+the set on `FaultPropagationGraph.novelOriginSubjects`, pays the direction term to those candidates alone when
+`failedEdgeWeight !== 0`, and passes the set as `ContainmentOrderInput.protectedCallers` to the latency pass.
+
+- 1 422-case FSE'26 panel (profile `d13793d135e3900e`, gate `either`, mirror licence): **1 266 (89.03 %) ->
+  1 296 (91.14 %)**, Top@3 1 336 -> 1 349, Top@5 1 358 -> 1 365, **30 gained / 0 lost**, all
+  `HTTPRequestReplaceMethod` (187/190 now Top@1; 3 misses remain: rank 4/5 with no novel outgoing rise).
+- Containment guard: new decision `novel-origin` (eleven-word vocabulary in `CONTAINMENT_DECISIONS`, row dump,
+  reports); on the 39-case predicate set Top@1 37/39 -> **39/39**. Guard withheld at `failedEdgeWeight = 0`.
+- Golden half (`RCAEval`): no novel channel in `directional-evidence.ts`, so the set is empty and the nine cells
+  remain 666/735 (90.61 %).
+- Tests: predicate semantics (called requirement, half boundary, summing, self rows, empty), engine credit and
+  ablation wire, containment guard (protected/not, earlier refusal preserved, window outside record), vocabulary
+  tables. `pnpm verify`: 480 files / 11 289 tests green; coverage 99.57 / 98.56 / 99.49 / 99.70. Zero tokens.

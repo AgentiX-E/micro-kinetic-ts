@@ -542,6 +542,21 @@ export interface ContainmentOrderInput<T> {
    * so `verdicts.length <= window - 1`. Absent means every pair, which is the whole list.
    */
   readonly recordWindow?: number | undefined;
+  /**
+   * Callers the sweep may never demote below their own callee, whatever the latency measurements say.
+   *
+   * A novel-origin subject is the source of the case's novel-shape failed calls (`novelOriginSubjects`): the
+   * caller's interface carried the failure, and the novel request shape is visible on its outgoing edges. The
+   * containment mechanism reads a caller whose callee moved further out as a waiting party, but such a caller is
+   * the measured origin of the failure, not a carrier: demoting it trades a causal signal for a magnitude one.
+   * Measured on the FSE'26 corpus: without this guard the containment pass demotes the novel origin on 2 of the
+   * 39 cases the novel-credit rule repairs, and `--no-containment-order` recovers both (`39/39`).
+   *
+   * Checked LAST — after the record, the measurements, the screen and the prior — so a pair that would have been
+   * refused anyway keeps its own refusal and `novel-origin` counts exactly the inversions this guard prevented.
+   * Absent means no guard, which is the configuration every prior containment number was measured under.
+   */
+  readonly protectedCallers?: ReadonlySet<ServiceId> | undefined;
 }
 
 /** The minimum of a candidate and its rank, as the pass reads them. */
@@ -574,6 +589,12 @@ interface RankedService {
  * no failed call at all, which is not evidence about this edge but about the recording. The shipped rule refuses
  * both, at no cost, because it never has a reason to distinguish them. A walk that consults the residual where
  * the record is silent does, and the count of pairs the silence opened is the quantity that walk is read on.
+ *
+ * `novel-origin` is the one refusal that protects a causal signal from a magnitude one: the pair qualified on
+ * every measurement, and the higher candidate is the case's novel-shape origin (`protectedCallers`), so
+ * demoting it below its callee would trade the interface that carried the novel failure for a latency reading.
+ * It sits last for the same reason the prior does — it names the inversions the guard prevented, not pairs the
+ * measurements had already refused.
  */
 export type ContainmentDecision =
   | 'inverted'
@@ -585,7 +606,8 @@ export type ContainmentDecision =
   | 'carrier-callee'
   | 'excursion-licensed'
   | 'prior-absent'
-  | 'prior-below';
+  | 'prior-below'
+  | 'novel-origin';
 
 /**
  * Every decision, in the order this module's table of them reads.
@@ -612,6 +634,7 @@ export const CONTAINMENT_DECISIONS = [
   'carrier-callee',
   'prior-absent',
   'prior-below',
+  'novel-origin',
 ] as const satisfies readonly ContainmentDecision[];
 
 /**
@@ -631,6 +654,7 @@ const DECISIONS_ARE_EXHAUSTIVE: Record<ContainmentDecision, true> = {
   'carrier-callee': true,
   'prior-absent': true,
   'prior-below': true,
+  'novel-origin': true,
 };
 void DECISIONS_ARE_EXHAUSTIVE;
 
@@ -638,7 +662,7 @@ void DECISIONS_ARE_EXHAUSTIVE;
  * Is this word a decision?
  *
  * @param value - A value from an artifact.
- * @returns `true` for the ten words above.
+ * @returns `true` for the eleven words above.
  */
 export function isContainmentDecision(value: unknown): value is ContainmentDecision {
   return (CONTAINMENT_DECISIONS as readonly unknown[]).includes(value);
@@ -820,6 +844,12 @@ export function inspectContainmentOrder<T extends RankedService>(
         if (recording) verdicts.push({ ...pair, decision: 'prior-below' });
         continue;
       }
+    }
+    // The novel-origin guard, placed after every other refusal so `novel-origin` counts exactly the qualified
+    // inversions it prevented rather than relabelling pairs the measurements had already refused.
+    if (input.protectedCallers?.has(upper.service)) {
+      if (recording) verdicts.push({ ...pair, decision: 'novel-origin' });
+      continue;
     }
     order[i] = lower;
     order[i + 1] = upper;

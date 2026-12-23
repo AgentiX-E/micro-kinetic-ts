@@ -766,3 +766,59 @@ loses 0 (§14), which is the trade that selected it.
 `e659b5634e6d → bc7d761cbc55` at the same cells (`docs/sota-comparison.md` §0p), and
 `benchmarks/baselines/rcaeval-nine-cells.json` follows the same digest. Every published arm that names
 `absolute` is unchanged; a run that states nothing now reads the union.
+
+## 16. The novel-origin per-candidate credit (iteration 504)
+
+§13.7 named the case-wide gate's remaining blind spot: a corrupting service emits novel request shapes on its
+own outgoing failing interfaces while the callee that rejects them is counted as a second subject, so the
+`either` boundary gate (which requires exactly one subject) refuses and the case-wide bar cannot pay the truth
+alone. The channel carries the missing statement per CANDIDATE, and iteration 504 reads it there.
+
+### 16.1 The predicate
+
+`novelOriginSubjects(rows)` names a candidate X when both statements are measured about it in the case's
+credited failed-edge rows:
+
+1. **it is a subject the channel reached** — at least one credited rise entered X (`inbound rise > 0`, any shape),
+   which excludes the external traffic source that nobody calls;
+2. **at least half of its OWN outgoing credited rise is novel-shaped** — `2 * novel >= rise` over X's outgoing
+   rows, excluding self loops.
+
+The second statement separates a request-corrupting origin (a service that replaced methods or paths and thus
+emits shapes its interfaces had never carried) from a victim callee that rejects requests shaped the way it
+always received them (`novel = 0`).
+
+Measured over the 1 422-case FSE'26 corpus: the predicate names **166 candidates in 166 cases, and all 166 are
+the labelled root cause** (127 `HTTPRequestReplaceMethod`, 39 `HTTPRequestReplacePath`); no other case names a
+candidate. Of those 166 cases, **30 were misses under the shipped 1 266 configuration**, all
+`HTTPRequestReplaceMethod`, every one with the truth at direction-slope 1.0 and inside 0.77 of the lead.
+
+### 16.2 What the engine does with it
+
+`buildFaultGraph` records the set as `FaultPropagationGraph.novelOriginSubjects` (absent when empty, the same
+measurement-vs-absence discipline as the boundary counts). In `analyze`, a run with `failedEdgeWeight !== 0`
+installs the direction scores restricted to those candidates — the weight is the run's own, so the ablation at
+zero disables the path with the term. The latency containment pass then receives the same set as
+`protectedCallers`: a caller carrying the case's novel-shape origin is never demoted below its callee, and a
+qualified pair the guard blocks is recorded as the decision `novel-origin` (last in the sweep, so earlier
+refusals keep their names and the count is exactly the prevented inversions). On the 39-case mini set the
+original narrow predicate named, the containment pass alone moved two answers off the origin; with
+`protectedCallers` the set reads **39/39** Top@1 against **37/39** without the guard.
+
+### 16.3 Full-corpus arms (1 422 cases, profile `d13793d135e3900e`, gate `either`, mirror licence)
+
+| arm | Top@1 | Top@3 | Top@5 | gained / lost |
+| --- | ---: | ---: | ---: | ---: |
+| shipped before iteration 504 | 1 266 (89.03 %) | 1 336 | 1 358 | — |
+| **novel-origin per-candidate credit** | **1 296 (91.14 %)** | **1 349** | **1 365** | **30 / 0** |
+
+All 30 gains are `HTTPRequestReplaceMethod`; no other fault family changes and no case regresses. The three
+remaining misses of that family are `ts1-ts-travel2-service-request-replace-method-s99vbn` (rank 4, truth
+slope 0), `ts4-ts-seat-service-request-replace-method-9wfmmb` (rank 5, truth has no failed-edge row) and
+`ts5-ts-basic-service-request-replace-method-pk598b` (rank 4, truth slope 0.5, no novel outgoing rise).
+
+RCAEval carries no novel-shape channel (`directional-evidence.ts` reads status ERROR counts only), so the set is
+empty on every golden-half cell and the nine cells stay **666/735 (90.61 %)** unchanged.
+
+The decision vocabulary grows to eleven words; `CONTAINMENT_DECISIONS`, the exhaustive `Record` proof, the
+benchmark census tables and the report printers all carry `novel-origin` (a count column on every row dump).

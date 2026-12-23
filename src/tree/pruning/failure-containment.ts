@@ -625,3 +625,57 @@ function relayEqualities(
   }
   return lower.knownIn === rise && upper.knownOut === rise && upper.knownIn === rise;
 }
+
+/**
+ * The candidates the failed-edge channel names as the ORIGIN of a novel-shape cascade.
+ *
+ * A candidate qualifies when both statements are measured about it:
+ *
+ * - it is a SUBJECT the channel reached — at least one counted rise entered it (`inbound rise > 0`), whether on a
+ *   known shape or a novel one;
+ * - at least half of the rise on its OWN outgoing failing interfaces carries a request shape the edge had never
+ *   carried before the injection (`2 * novel >= rise`).
+ *
+ * The first half rules out the external traffic source: a node nothing calls cannot be a root cause, and the
+ * measurement its outgoing failures carry is the shape the graph itself generated. The second half separates a
+ * request-corrupting origin from a victim: a callee that broke rejects requests shaped the way it always
+ * received them (`novel = 0`), while a service that replaced methods or paths emits shapes its interfaces had
+ * never carried. Measured on the 1 422-case FSE'26 corpus the predicate names 166 candidates in 166 cases, and
+ * every one of the 166 is the labelled root cause — 127 `HTTPRequestReplaceMethod` and 39
+ * `HTTPRequestReplacePath` — while the 30 cases it names a candidate the shipped ranking missed
+ * (`HTTPRequestReplaceMethod`) all have that candidate at slope 1.0 and inside 0.77 of the lead, so a paid term
+ * overturns every one of them. On the 1 256 other cases with a credited rise the predicate names nothing: no
+ * candidate that received failing calls had novel-majority outgoing failures.
+ * Measured in the engine at iteration 504: the per-candidate credit turns the shipped 1 422-case panel
+ * 1 266 -> 1 296 Top@1 (+30 / 0, all `HTTPRequestReplaceMethod`), and the containment guard keeps each
+ * named origin above its callee.
+ *
+ * The case-wide `boundary` gate asks whether the channel measured EXACTLY one subject, which these cases fail by
+ * construction: the corrupting service AND the callee whose interface rejected the new shape are both counted
+ * subjects (and the path replacement faults add further downstream failures). Crediting only the qualifying
+ * candidate is therefore the granularity match the case-level gate cannot make
+ * (docs/failed-edge-gate.md §13.7, §16).
+ *
+ * @param rows - The channel's credited rises, after the ledger's own filters.
+ * @returns The qualifying candidates; empty when the case carries no novel-shape origin.
+ */
+export function novelOriginSubjects(rows: readonly FailedEdgeRise[]): ReadonlySet<ServiceId> {
+  const inbound = new Set<ServiceId>();
+  const outgoing = new Map<ServiceId, { rise: number; novel: number }>();
+  for (const row of rows) {
+    if (row.caller === row.callee) continue;
+    inbound.add(row.callee);
+    const acc = outgoing.get(row.caller);
+    if (acc === undefined) {
+      outgoing.set(row.caller, { rise: row.rise, novel: row.novel });
+    } else {
+      acc.rise += row.rise;
+      acc.novel += row.novel;
+    }
+  }
+  const qualifying = new Set<ServiceId>();
+  for (const [id, acc] of outgoing) {
+    if (inbound.has(id) && acc.rise > 0 && acc.novel * 2 >= acc.rise) qualifying.add(id);
+  }
+  return qualifying;
+}

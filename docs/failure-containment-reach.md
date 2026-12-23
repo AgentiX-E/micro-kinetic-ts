@@ -366,3 +366,19 @@ produces; `fse26-report.test.ts` pins the conditional token (absent at default, 
 deviations); `failure-containment.test.ts` adds the malformed-key case — a self-loop, a non-adjacent pair
 and a malformed key cannot invert anything, because a key that does not name two distinct ranked candidates
 is not a pair.
+
+## 9. Novel-origin recognition and containment protection (iteration 504)
+
+The reach pass reaches the novel-shape origin; the direction term had no per-candidate credit for it and the
+latency containment pass could demote it below its own callee. Iteration 504 adds both halves:
+`novelOriginSubjects` (called subject with `>= half` of its outgoing credited rise novel-shaped; 166/166
+labelled truth on the 1 422-case corpus) is paid the direction weight on its own, and is passed to the
+containment sweep as `protectedCallers`, whose qualified refusals are named `novel-origin`.
+
+| arm | Top@1 | Top@3 | Top@5 | gained / lost |
+| --- | ---: | ---: | ---: | ---: |
+| iteration 503 shipped default | 1 266 (89.03 %) | 1 336 | 1 358 | — |
+| **iteration 504 (novel-origin credit + protection)** | **1 296 (91.14 %)** | **1 349** | **1 365** | **30 / 0** |
+
+All gains are `HTTPRequestReplaceMethod`; the golden half is unaffected because its directional evidence has no
+novel channel. Details in `docs/failed-edge-gate.md` §16 and `docs/containment-order.md` §23.

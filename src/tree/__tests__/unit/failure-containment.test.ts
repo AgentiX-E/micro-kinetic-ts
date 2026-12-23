@@ -32,6 +32,7 @@ import {
   DEFAULT_FAILURE_CONTAINMENT,
   failureFlows,
   isFailureAttribution,
+  novelOriginSubjects,
   TreePruner,
   unexplainedFailures,
 } from '../../index.js';
@@ -714,5 +715,152 @@ describe('the failure-flow order in the engine', () => {
       'b',
       'a',
     ]);
+  });
+});
+
+describe('novelOriginSubjects — the per-candidate credit for a novel-shape origin', () => {
+  it('names a called subject whose outgoing failures are mostly novel shapes', () => {
+    // `a` received a credited rise from `source` and its own outgoing failures are novel-shaped: the corrupting
+    // subject. `source` is called by nobody, so it is not a candidate even though it has outgoing rows.
+    const rows = [
+      { caller: 'source', callee: 'a', rise: 100, novel: 100 },
+      { caller: 'a', callee: 'b', rise: 100, novel: 100 },
+    ];
+    expect([...novelOriginSubjects(rows)]).toEqual(['a']);
+  });
+
+  it('accepts a subject whose own caller is not a graph source — the predicate needs only an inbound rise', () => {
+    // The narrow source-fed reading refused this case; the shipped reading asks only whether the channel reached
+    // the candidate, and `mid` was reached on a known-shape edge before emitting novel-shaped failures.
+    const rows = [
+      { caller: 'source', callee: 'a', rise: 10, novel: 0 },
+      { caller: 'a', callee: 'mid', rise: 10, novel: 0 },
+      { caller: 'mid', callee: 'b', rise: 100, novel: 100 },
+    ];
+    expect([...novelOriginSubjects(rows)]).toEqual(['mid']);
+  });
+
+  it('refuses an uncalled traffic source with only outgoing rows', () => {
+    const rows = [{ caller: 'source', callee: 'a', rise: 100, novel: 100 }];
+    expect(novelOriginSubjects(rows).size).toBe(0);
+  });
+
+  it('requires at least half the outgoing rise to be novel — the exact boundary is inclusive', () => {
+    const at = [
+      { caller: 'source', callee: 'a', rise: 10, novel: 0 },
+      { caller: 'a', callee: 'b', rise: 100, novel: 50 },
+    ];
+    const below = [
+      { caller: 'source', callee: 'a', rise: 10, novel: 0 },
+      { caller: 'a', callee: 'b', rise: 100, novel: 49 },
+    ];
+    expect(novelOriginSubjects(at).has('a')).toBe(true);
+    expect(novelOriginSubjects(below).has('a')).toBe(false);
+  });
+
+  it('sums novelty across the candidate’s outgoing rows before comparing', () => {
+    const rows = [
+      { caller: 'source', callee: 'a', rise: 10, novel: 0 },
+      { caller: 'a', callee: 'b', rise: 1, novel: 0 },
+      { caller: 'a', callee: 'c', rise: 400, novel: 400 },
+    ];
+    expect([...novelOriginSubjects(rows)]).toEqual(['a']);
+  });
+
+  it('ignores a self row on both sides of the statement', () => {
+    // The self row gives its caller no inbound credit and its own outgoing accumulation is excluded, so a
+    // candidate whose only novelty is a self edge does not qualify.
+    const rows = [
+      { caller: 'a', callee: 'a', rise: 100, novel: 100 },
+      { caller: 'a', callee: 'b', rise: 100, novel: 0 },
+    ];
+    expect(novelOriginSubjects(rows).size).toBe(0);
+  });
+
+  it('is empty when the channel carried no rows', () => {
+    expect(novelOriginSubjects([]).size).toBe(0);
+  });
+});
+
+describe('the novel-shape per-candidate credit through the engine', () => {
+  // `s` is the traffic source (in-degree 0), `a` is its source-fed subject, `b` rejects the new request shape
+  // (`a -> b` novel), and `z` is the baseline leader — a decoy whose own channel is loud enough to win before the
+  // term speaks. The case-wide `either` gate refuses it (two credited subjects, no duration channel), which is the
+  // exact state the published ranking was stuck in, so only a per-candidate payment can promote `a`.
+  function harness(failedEdgeWeight?: number) {
+    const callGraph = graphOf(
+      ['s', 'a', 'b', 'z'],
+      [
+        ['s', 'a'],
+        ['a', 'b'],
+        ['s', 'z'],
+      ],
+    );
+    const pre = [10, 10, 10, 10, 10];
+    const metrics = new Map<string, readonly TimeSeries[]>([
+      ['s', [series('cpu', [...pre, 10, 10, 10, 10, 10])]],
+      ['a', [series('cpu', [...pre, 30, 30, 30, 30, 30])]],
+      ['b', [series('cpu', [...pre, 12, 12, 12, 12, 12])]],
+      ['z', [series('cpu', [...pre, 32, 32, 32, 32, 32])]],
+    ]);
+    const pruner = new TreePruner(failedEdgeWeight === undefined ? {} : { failedEdgeWeight });
+    const graph = pruner.buildFaultGraph(callGraph, metrics, {
+      injectTimeMs: 300_000,
+      failedTraceEdges: [
+        { caller: 's', callee: 'a', failed: 100, baseline: 0, novel: 100 },
+        { caller: 'a', callee: 'b', failed: 200, baseline: 0, novel: 200 },
+      ],
+    });
+    return { pruner, graph, results: pruner.analyze(graph, 4) };
+  }
+
+  it('carries the qualifying subject on the graph as a measurement', () => {
+    const { graph } = harness();
+    expect([...(graph.novelOriginSubjects ?? [])]).toEqual(['a']);
+  });
+
+  it('pays only the qualifying subject and puts it first', () => {
+    const { results } = harness();
+    expect(results[0]!.serviceId).toBe('a');
+    const a = results.find((r) => r.serviceId === 'a')!;
+    const z = results.find((r) => r.serviceId === 'z')!;
+    // The term's own normalised slope is preserved: `a` received 100 failures against the case maximum 200, so
+    // the payment is 3 × 0.5. The licensed bonus is intact and the unlicensed callee receives nothing.
+    expect(a.terms?.find((t) => t.name === 'failedEdge')?.contribution).toBeCloseTo(1.5, 12);
+    expect(z.terms?.find((t) => t.name === 'failedEdge')?.contribution ?? 0).toBe(0);
+  });
+
+  it('keeps the baseline order at the ablation weight zero', () => {
+    const { results, graph } = harness(0);
+    expect([...(graph.novelOriginSubjects ?? [])]).toEqual(['a']);
+    expect(results[0]!.serviceId).toBe('z');
+  });
+
+  it('refuses the bonus when the outgoing failing calls carry no novel shape', () => {
+    const callGraph = graphOf(
+      ['s', 'a', 'b', 'z'],
+      [
+        ['s', 'a'],
+        ['a', 'b'],
+        ['s', 'z'],
+      ],
+    );
+    const pre = [10, 10, 10, 10, 10];
+    const metrics = new Map<string, readonly TimeSeries[]>([
+      ['s', [series('cpu', [...pre, 10, 10, 10, 10, 10])]],
+      ['a', [series('cpu', [...pre, 30, 30, 30, 30, 30])]],
+      ['b', [series('cpu', [...pre, 12, 12, 12, 12, 12])]],
+      ['z', [series('cpu', [...pre, 32, 32, 32, 32, 32])]],
+    ]);
+    const pruner = new TreePruner();
+    const graph = pruner.buildFaultGraph(callGraph, metrics, {
+      injectTimeMs: 300_000,
+      failedTraceEdges: [
+        { caller: 's', callee: 'a', failed: 100, baseline: 0, novel: 0 },
+        { caller: 'a', callee: 'b', failed: 200, baseline: 0, novel: 0 },
+      ],
+    });
+    expect(graph.novelOriginSubjects).toBeUndefined();
+    expect(pruner.analyze(graph, 4)[0]!.serviceId).toBe('z');
   });
 });

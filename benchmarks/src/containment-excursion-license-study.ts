@@ -133,6 +133,7 @@ function emptyCensus(): Record<ContainmentDecision, number> {
     'excursion-licensed': 0,
     'prior-absent': 0,
     'prior-below': 0,
+    'novel-origin': 0,
   };
 }
 

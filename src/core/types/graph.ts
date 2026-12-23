@@ -721,6 +721,18 @@ export interface FaultPropagationGraph {
     readonly subjects: number;
     readonly fromSource: boolean;
   };
+  /**
+   * The candidates the failed-edge channel names as the origin of a novel-shape cascade — the per-candidate
+   * credit the case-wide gate cannot express (`pruning/failure-containment.ts::novelOriginSubjects`).
+   *
+   * A property of the CASE, measured beside {@link failedEdgeBoundary} and read only by the run that pays the
+   * direction term. A candidate here is paid the term's weight while every other candidate is not, because the
+   * evidence names that one service: it received failing calls and its own outgoing failing interfaces carry
+   * request shapes the baseline never saw. It cannot promote a candidate the channel did not measure.
+   * ABSENT when the channel measured no qualifying subject, which is the same absence discipline the boundary
+   * field follows rather than an empty set.
+   */
+  readonly novelOriginSubjects?: ReadonlySet<ServiceId>;
 }
 
 /** A pruned edge record — documents why an edge was removed. */

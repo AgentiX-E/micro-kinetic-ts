@@ -1921,3 +1921,14 @@ error — but the zeros are a property of the arm the census is taken over, and 
 - **Not that every published containment number was wrong.** The numbers are what the engine answered. What was
   wrong is the sentence describing the configuration they were answered in — and on this corpus that sentence is
   worth five cases.
+
+### 23. The novel-origin guard (iteration 504)
+
+A caller can be the measured origin of a novel-shape failure cascade: it received failing calls and its own
+outgoing failing interfaces carry request shapes the baseline never saw (`novelOriginSubjects`). Demoting that
+caller below its callee trades a causal interface signal for a latency magnitude reading. `ContainmentOrderInput`
+therefore accepts `protectedCallers`; the sweep checks it **last**, after the record, measurements, screen and
+prior, so a pair that would have been refused anyway keeps its own reason and `novel-origin` counts exactly the
+qualified inversions the guard prevented. The engine passes the case's novel-origin set whenever
+`failedEdgeWeight !== 0`, so the ablation at zero withholds the guard with the term. Measured on the 39 cases the
+predicate names: 37/39 Top@1 with the unguarded pass (two heads demoted), **39/39** with the guard.

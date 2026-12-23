@@ -238,6 +238,7 @@ export {
   failureFlows,
   isFailureAttribution,
   isFailureContainmentScope,
+  novelOriginSubjects,
   unexplainedFailures,
 } from './pruning/failure-containment.js';
 export type {
