@@ -237,7 +237,7 @@ export function ownerViolations(
 const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
   readonly parser: string;
   readonly key: string;
-  readonly value: string;
+  readonly value: string | number;
   readonly identifiers: readonly string[];
 }> = [
   {
@@ -251,6 +251,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
     key: 'latCreditShape',
     value: 'convex',
     identifiers: ['DEFAULT_FSE26_LAT_CREDIT_SHAPE'],
+  },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'latBaselineShrinkMs',
+    value: 3,
+    identifiers: ['DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS'],
   },
 ];
 
@@ -373,9 +379,13 @@ describe('the shipped default has one owner', () => {
             entry.parser === parser.name &&
             entry.key === violation.key &&
             entry.identifiers.includes(violation.value) &&
-            new RegExp(`export const ${violation.value}: \\w+ = '${entry.value}'`).test(
-              readFileSync(parser.source, 'utf8'),
-            ),
+            new RegExp(
+              `export const ${violation.value}: \\w+ = ${
+                typeof entry.value === 'number'
+                  ? `${entry.value}(?:\\.\\d+)?\\b`
+                  : `'${entry.value}'`
+              }`,
+            ).test(readFileSync(parser.source, 'utf8')),
         );
         if (declared !== undefined) continue;
         found.push(`${parser.name}: ${violation.key} — ${violation.why}`);

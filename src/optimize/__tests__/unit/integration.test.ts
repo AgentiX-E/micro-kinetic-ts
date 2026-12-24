@@ -297,6 +297,9 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'labelPriorJurisdiction',
       'labelPriorMarginGate',
       'labelPriorWeight',
+      // Iteration 509: the baseline-shrink pseudocount. Held for the same reason as the shape below: a
+      // calibration of the FSE26 runner's edge ratios, while the golden RCAEval search reads the engine default 0.
+      'latBaselineShrinkMs',
       // Iteration 508: the latency credit's SHAPE. Held for the jurisdiction's reason one level down — it is
       // a curve over the same share rather than a coefficient, so a search has nothing to interpolate.
       'latCreditShape',

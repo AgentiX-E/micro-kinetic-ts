@@ -2587,12 +2587,16 @@ export interface InboundLatency {
 function aggregateInboundLatency(
   edges: ReadonlyArray<FaultEdgeLatency>,
   accept: (edge: FaultEdgeLatency) => boolean,
+  baselineShrinkMs = 0,
 ): Map<ServiceId, InboundLatency> {
   const byCallee = new Map<ServiceId, InboundLatency>();
   for (const row of edges) {
     if (!accept(row)) continue;
     const previous = byCallee.get(row.callee);
-    const rise = row.postMeanMs / row.preMeanMs;
+    const rise =
+      baselineShrinkMs > 0
+        ? (row.postMeanMs + baselineShrinkMs) / (row.preMeanMs + baselineShrinkMs)
+        : row.postMeanMs / row.preMeanMs;
     byCallee.set(row.callee, {
       rise: previous === undefined ? rise : Math.max(previous.rise, rise),
       count: (previous?.count ?? 0) + 1,
@@ -2814,6 +2818,18 @@ export function isLatencyCreditShape(value: string): value is LatencyCreditShape
 export const DEFAULT_LATENCY_CREDIT_SHAPE: LatencyCreditShape = 'linear';
 
 /**
+ * The engine's shipped baseline-shrink pseudocount, in milliseconds: `0` (off).
+ *
+ * When positive, an admitted edge's credited rise is additive-smoothed toward 1 by
+ * `(post + s) / (pre + s)` — a baseline of a few milliseconds makes any small absolute delay look like a
+ * tens-of-times ratio, so the CREDIT discounts it while the FLOOR mask still reads the raw rise (an edge
+ * admitted at the calibrated floor is not silently dropped by the shrink). `0` leaves every published cell's
+ * arithmetic untouched and is the engine default (golden RCAEval anchor); the FSE'26 runner declares its own
+ * value. See `docs/latency-baseline-shrink.md`.
+ */
+export const DEFAULT_LAT_BASELINE_SHRINK_MS = 0;
+
+/**
  * Exponent a `'convex'` credit shape raises the normalised latency share to.
  *
  * The term credits a callee by `v = log1p(rise - 1) / max`, a share in `[0, 1]` with the
@@ -2872,13 +2888,21 @@ export function computeEdgeLatencyScores(
   nodeIds: ReadonlySet<ServiceId>,
   minRise = 1,
   shape: LatencyCreditShape = DEFAULT_LATENCY_CREDIT_SHAPE,
+  baselineShrinkMs = DEFAULT_LAT_BASELINE_SHRINK_MS,
 ): Map<ServiceId, number> {
   const scores = new Map<ServiceId, number>();
   if (edges === undefined || edges.length === 0) return scores;
 
+  const accept = (edge: FaultEdgeLatency): boolean => admitsLatencyEdge(edge, nodeIds);
+  // The FLOOR mask always reads the RAW rise: the shrink discounts the credit of a small-baseline edge and
+  // must never be able to drop an edge the calibrated floor admitted. `rawRise` is absent at shrink 0, so
+  // the shipped path does no second aggregation.
+  const rawRise = baselineShrinkMs > 0 ? aggregateInboundLatency(edges, accept) : undefined;
   const rise = new Map<ServiceId, number>();
-  for (const [callee, { rise: value }] of aggregateInboundLatency(edges, (edge) =>
-    admitsLatencyEdge(edge, nodeIds),
+  for (const [callee, { rise: value }] of aggregateInboundLatency(
+    edges,
+    accept,
+    baselineShrinkMs,
   )) {
     rise.set(callee, value);
   }
@@ -2899,7 +2923,8 @@ export function computeEdgeLatencyScores(
     // A rise at or below 1 is never dropped — such a callee is present with magnitude
     // 0, exactly as the shipped shape has it, which is what makes `minRise = 1`
     // identical to the shipped term.
-    if (value > 1 && value < minRise) continue;
+    const gateValue = rawRise?.get(callee)?.rise ?? value;
+    if (gateValue > 1 && gateValue < minRise) continue;
     const magnitude = Math.log1p(Math.max(0, value - 1));
     compressed.set(callee, magnitude);
     if (magnitude > max) max = magnitude;

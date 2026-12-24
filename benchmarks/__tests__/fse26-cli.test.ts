@@ -487,6 +487,14 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args(['--lat-credit-shape', 'linear']).latCreditShape).toBe('linear');
     expect(parseFSE26Args(['--lat-credit-shape', 'convex']).latCreditShape).toBe('convex');
     expect(parseFSE26Args(['--lat-credit-shape', 'nonsense']).latCreditShape).toBe('convex');
+
+    // Iteration 509: the latency credit's baseline-shrink pseudocount (ms), shipped at 3 on this runner
+    // (the engine default stays 0). A negative, blank or non-finite value falls back to the shipped 3.
+    expect(parseFSE26Args([]).latBaselineShrinkMs).toBe(3);
+    expect(parseFSE26Args(['--lat-baseline-shrink', '0']).latBaselineShrinkMs).toBe(0);
+    expect(parseFSE26Args(['--lat-baseline-shrink', '7.5']).latBaselineShrinkMs).toBe(7.5);
+    expect(parseFSE26Args(['--lat-baseline-shrink', '-2']).latBaselineShrinkMs).toBe(3);
+    expect(parseFSE26Args(['--lat-baseline-shrink', 'nonsense']).latBaselineShrinkMs).toBe(3);
   });
 
   it('parses the pool penalty, defaulting to the SHIPPED (inert) constant', () => {

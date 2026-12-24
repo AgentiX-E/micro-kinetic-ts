@@ -165,6 +165,7 @@ import {
   DEFAULT_FAILED_EDGE_MUTUAL_RULE,
   DEFAULT_FAILED_EDGE_OVERRIDE_RULE,
   DEFAULT_LATENCY_CREDIT_SHAPE,
+  DEFAULT_LAT_BASELINE_SHRINK_MS,
   DEFAULT_LOG_NORMALISATION,
   computeDeepestExceptions,
   computeDispersionResiduals,
@@ -1000,6 +1001,12 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * `'linear'` because the golden RCAEval anchor reads it). See `docs/latency-credit-shape.md`.
    */
   readonly latCreditShape?: LatencyCreditShape;
+  /**
+   * Baseline-shrink pseudocount in milliseconds for the latency credit: `0` (the engine default) is off,
+   * leaving the published arithmetic untouched; a positive value credits `(post + s) / (pre + s)` while the
+   * floor mask still reads the raw rise. See `docs/latency-baseline-shrink.md`.
+   */
+  readonly latBaselineShrinkMs?: number;
   /** The per-edge latency records the term above is computed from. */
   readonly edgeLatency?: readonly FaultEdgeLatency[];
   /**
@@ -2873,6 +2880,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   latMinRise: DEFAULT_LAT_MIN_RISE,
   latFloorJurisdiction: DEFAULT_LATENCY_FLOOR_JURISDICTION,
   latCreditShape: DEFAULT_LATENCY_CREDIT_SHAPE,
+  latBaselineShrinkMs: DEFAULT_LAT_BASELINE_SHRINK_MS,
   tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -3316,6 +3324,7 @@ export class TreePruner {
       latencyNodeIds,
       latencyFloor,
       this.options.latCreditShape ?? DEFAULT_LATENCY_CREDIT_SHAPE,
+      this.options.latBaselineShrinkMs ?? DEFAULT_LAT_BASELINE_SHRINK_MS,
     );
     // The RAW per-callee rise behind that term — the observable, not a shape over it. Derived once
     // here so the gate that decides the failed-edge term and the diagnostic artifact that reports

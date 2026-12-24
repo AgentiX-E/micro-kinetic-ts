@@ -84,6 +84,7 @@ describe('buildFse26EngineOptions', () => {
       // The FSE'26 runner declares its measured jurisdiction; the engine default is `every-case`.
       latFloorJurisdiction: 'unadjudicated',
       latCreditShape: 'convex',
+      latBaselineShrinkMs: 3,
       // The Deng-Yu tau propagation weight, shipped off at 0: forwarded like every weight so the arm
       // that turns it on reaches the engine rather than the record alone.
       tauWeight: 0,

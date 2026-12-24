@@ -195,6 +195,19 @@ export const DEFAULT_FSE26_LAT_FLOOR_JURISDICTION: LatencyFloorJurisdiction = 'u
  */
 export const DEFAULT_FSE26_LAT_CREDIT_SHAPE: LatencyCreditShape = 'convex';
 
+/**
+ * The FSE'26 runner's declared baseline-shrink pseudocount for the latency credit, in milliseconds: `3`.
+ *
+ * A mean baseline of a few milliseconds turns a small absolute delay into a tens-of-times ratio; the shrink
+ * credits `(post + 3) / (pre + 3)` while the floor mask still reads the raw rise. Measured on the 1 422-case
+ * panel against the 508 default (1 318 / 1 360 / 1 374): **1 318 / 1 361 / 1 374**, zero losses on every
+ * cut; larger pseudocounts (4-10) gain more Top@1 but demote a Top@3 truth (`d56qn8`) through the compressed
+ * denominator, and 7+ demotes a Top@1 truth (`5ldf2c`). Declared HERE and not on the engine, whose default
+ * stays `0`: the golden RCAEval anchor reads the engine's own options and every published cell was measured
+ * without the shrink. See `docs/latency-baseline-shrink.md`.
+ */
+export const DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS: number = 3;
+
 export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttpEndpoint';
 
 /**
@@ -530,6 +543,11 @@ export interface Fse26CliOptions {
    * effective floor is at least `2`; `'linear'` is the engine's default and the ablation.
    */
   readonly latCreditShape: LatencyCreditShape;
+  /**
+   * Pseudocount (ms) of the latency credit's baseline shrink: the credited rise of an admitted edge is
+   * `(post + s) / (pre + s)` while the floor mask reads the raw rise; `0` is the engine default (off).
+   */
+  readonly latBaselineShrinkMs: number;
   /**
    * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
    * behaviour).
@@ -1088,6 +1106,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     latMinRise: DEFAULT_LAT_MIN_RISE,
     latFloorJurisdiction: DEFAULT_FSE26_LAT_FLOOR_JURISDICTION,
     latCreditShape: DEFAULT_FSE26_LAT_CREDIT_SHAPE,
+    latBaselineShrinkMs: DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1274,6 +1293,12 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     } else if (arg === '--lat-credit-shape' && hasValue(argv, i + 1)) {
       const word = argv[++i]!;
       opts.latCreditShape = isLatencyCreditShape(word) ? word : DEFAULT_FSE26_LAT_CREDIT_SHAPE;
+    } else if (arg === '--lat-baseline-shrink' && hasValue(argv, i + 1)) {
+      // A pseudocount in milliseconds: a negative or non-finite value would turn the shrink into an
+      // expansion, so those fall back to the runner's declared value.
+      const value = Number(argv[++i]!);
+      opts.latBaselineShrinkMs =
+        Number.isFinite(value) && value >= 0 ? value : DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS;
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

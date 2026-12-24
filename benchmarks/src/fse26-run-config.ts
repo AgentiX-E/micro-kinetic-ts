@@ -160,6 +160,7 @@ export function buildFse26RunConfig(
     latMinRise: opts.latMinRise,
     latFloorJurisdiction: opts.latFloorJurisdiction,
     latCreditShape: opts.latCreditShape,
+    latBaselineShrinkMs: opts.latBaselineShrinkMs,
     tauWeight: opts.tauWeight,
     poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
     stabilityWeight: opts.stabilityWeight,

@@ -53,6 +53,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'the golden RCAEval runner does not forward this option and reads the engine default, which is the ' +
     'linear credit shape every published cell was measured under; the FSE26 runner declares its own convex ' +
     'shape, so a golden line that printed it would name an arm that half cannot turn',
+  latBaselineShrinkMs:
+    'the golden RCAEval runner does not forward this option and reads the engine default, which is 0 (off): ' +
+    'the shrink is a calibration of the FSE26 runner small-baseline latency ratios, and every golden cell was ' +
+    'measured without it',
 };
 
 /**

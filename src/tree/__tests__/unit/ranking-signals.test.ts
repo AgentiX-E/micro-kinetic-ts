@@ -27,6 +27,7 @@ import {
   computeTopoSourceScores,
   computeTraceActivityScores,
   DEFAULT_HTTP_DOMINANCE_THRESHOLD,
+  DEFAULT_LAT_BASELINE_SHRINK_MS,
   DEFAULT_LATENCY_CREDIT_SHAPE,
   EMPTY_SELF_TIME_CENSUS,
   gatedRiseContribution,
@@ -2804,6 +2805,56 @@ describe('computeEdgeLatencyScores — the convex credit shape', () => {
   it('returns an empty map for an unmeasured case under either shape', () => {
     expect(computeEdgeLatencyScores([], ids, 2, 'convex').size).toBe(0);
     expect(computeEdgeLatencyScores(undefined, ids, 2, 'convex').size).toBe(0);
+  });
+});
+
+describe('computeEdgeLatencyScores — the baseline shrink', () => {
+  const ids = new Set(['a', 'small', 'large', 'flat']);
+  const lat = (caller: string, callee: string, pre: number, post: number): FaultEdgeLatency => ({
+    caller,
+    callee,
+    preMeanMs: pre,
+    postMeanMs: post,
+  });
+  // Two callees with the SAME raw rise (10x): one 1.5 ms baseline, one 100 ms baseline. With a 3 ms
+  // pseudocount the small-baseline edge is credited (15+3)/(1.5+3) = 4x and the large one
+  // (1000+3)/(100+3) = 9.74x, so the large-baseline candidate becomes the champion.
+  const edges = () => [lat('a', 'small', 1.5, 15), lat('a', 'large', 100, 1000)];
+
+  it('ships OFF at 0 and is the identity when off', () => {
+    expect(DEFAULT_LAT_BASELINE_SHRINK_MS).toBe(0);
+    expect([...computeEdgeLatencyScores(edges(), ids, 1, 'linear', 0)]).toEqual([
+      ...computeEdgeLatencyScores(edges(), ids, 1, 'linear'),
+    ]);
+  });
+
+  it('discounts the small-baseline ratio and keeps the champion at 1', () => {
+    const raw = computeEdgeLatencyScores(edges(), ids, 1);
+    const shrunk = computeEdgeLatencyScores(edges(), ids, 1, 'linear', 3);
+
+    // Both raw rises are 10x, so without the shrink both sit at the champion share.
+    expect(raw.get('small')).toBe(1);
+    expect(raw.get('large')).toBe(1);
+    const largeMag = Math.log1p((1000 + 3) / (100 + 3) - 1);
+    const smallMag = Math.log1p((15 + 3) / (1.5 + 3) - 1);
+    expect(shrunk.get('large')).toBe(1);
+    expect(shrunk.get('small')).toBeCloseTo(smallMag / largeMag, 12);
+    expect(shrunk.get('small')!).toBeLessThan(1);
+  });
+
+  it('reads the FLOOR from the raw rise, so the shrink cannot drop an admitted edge', () => {
+    // Raw rise 20 on a 1 ms baseline: the shrunk rise is only 5.75, below a 10.3 floor. Admitted
+    // because the floor judged the raw rise; the credit itself is the shrunk one.
+    const shrunk = computeEdgeLatencyScores([lat('a', 'small', 1, 20)], ids, 10.3, 'linear', 3);
+    expect(shrunk.get('small')).toBe(1);
+    // And a raw rise BELOW the floor is still masked: the shrink never widens the population.
+    const masked = computeEdgeLatencyScores([lat('a', 'small', 1, 5)], ids, 10.3, 'linear', 3);
+    expect(masked.size).toBe(0);
+  });
+
+  it('returns an empty map for absent or empty input under a shrink', () => {
+    expect(computeEdgeLatencyScores(undefined, ids, 1, 'linear', 3).size).toBe(0);
+    expect(computeEdgeLatencyScores([], ids, 1, 'linear', 3).size).toBe(0);
   });
 });
 

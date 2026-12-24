@@ -70,6 +70,9 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   latCreditShape:
     'the SHAPE of the latency credit (linear | convex): a discrete curve over the same share, not a magnitude, ' +
     'so the search holds it at the shipped reading — the same reason latFloorJurisdiction is held',
+  latBaselineShrinkMs:
+    'the latency credit baseline-shrink pseudocount: a calibration of the FSE26 runner edge ratios, held at ' +
+    'the shipped reading while the optimizer searches the weights on the golden RCAEval half, which reads 0',
   poolMetricPenaltyWeight: 'the pool penalty, solved outside this search space',
   prismPooling:
     'which of PRISM\u2019s two combination functions its signal uses; the search tunes the PRISM WEIGHT only, and the pooling is a per-context CHOICE rather than a weight',

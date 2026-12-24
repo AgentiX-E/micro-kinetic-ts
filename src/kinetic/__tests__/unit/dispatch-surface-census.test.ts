@@ -422,6 +422,8 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     '--lat-floor-jurisdiction',
     // Iteration 508: the credit SHAPE, packed for the same ceiling reason on the FSE'26 half.
     '--lat-credit-shape',
+    // Iteration 509: the baseline-shrink pseudocount, packed for the same ceiling reason.
+    '--lat-baseline-shrink',
     // Iteration 138: a GUARD rather than a weight, and it travels in the packed block for the same reason —
     // the golden half has no input of its own to spend (25/25 used).
     '--suppress-zero-baseline-latency',
@@ -805,6 +807,14 @@ const KNOBS: Readonly<
     // was measured under.
     flag: '--lat-credit-shape',
     owner: 'latency-credit-shape.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
+  },
+  latBaselineShrinkMs: {
+    // Iteration 509: the latency credit's baseline-shrink pseudocount in ms. Dispatched on the FSE'26 half
+    // only — the golden RCAEval runner reads the engine default 0 (off).
+    flag: '--lat-baseline-shrink',
+    owner: 'latency-baseline-shrink.md',
     fse26: 'ranking_knobs',
     rcaeval: null,
   },
@@ -1304,6 +1314,9 @@ const KNOBS: Readonly<
  */
 const NON_DERIVABLE_OPTIONS: readonly string[] = [
   'anomalyNormalizeNodeThreshold',
+  // Iteration 509: the flag names the pseudocount's unit (`--lat-baseline-shrink`), the field carries it
+  // (`latBaselineShrinkMs`), so the camel case of one does not reach the other.
+  'latBaselineShrinkMs',
   // Iteration 308, and a FIFTH mechanism: an abbreviation of the axis rather than of the flag. The flag names
   // the question (`--edge-explained`) and the field names the quantity that answers it (`topoEdgeRise`), so no
   // camel-casing of one reaches the other. Recorded rather than renamed for the reason every other entry is —

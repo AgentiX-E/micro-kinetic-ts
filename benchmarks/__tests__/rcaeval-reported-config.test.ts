@@ -530,6 +530,9 @@ describe('the RCAEval configuration line carries the configuration that produced
       // golden cells' edgeLatency is an empty array on every case, so the option is not forwarded.
       // Iteration 508: the credit shape is a convex curve over the lag chain's share; the golden
       // runner reads the engine default (linear), which is what every published cell was measured under.
+      // Iteration 509: the baseline-shrink pseudocount is a calibration of the FSE'26 runner's small-baseline
+      // ratios; the golden runner reads the engine default 0 (off), which is what every published cell used.
+      'latBaselineShrinkMs',
       'latCreditShape',
       'latFloorJurisdiction',
       'metricFleetBaseline',

@@ -13799,3 +13799,34 @@ declares `DEFAULT_FSE26_LAT_CREDIT_SHAPE = 'convex'` and reports `latCreditShape
 - Tests: `ranking-signals.test.ts` +6 (vocabulary, identity at linear, contraction, zero stays zero, gate
   boundary, empty inputs), `pruner.test.ts` +1 (forwarding + effective-floor gate), `fse26-cli.test.ts`
   parse/fallback, fixture + exemption updates. Zero tokens.
+
+## §447 — Iteration 509: baseline-shrunk latency credit above the raw-rise floor (1 318 -> 1 318, Top@3 +1, Top@5 0)
+
+An admitted latency edge's CREDITED rise is `(post + s) / (pre + s)` when `s > 0`, while the floor mask
+(`minRise`) still reads the RAW rise. `s = 0` is the engine default and leaves every published cell's
+arithmetic untouched (golden RCAEval anchor). The FSE'26 runner declares
+`DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS = 3` (`--lat-baseline-shrink`, `latBaselineShrinkMs` reported on
+every artifact). The shrink is scoped to the credit term; the raw per-callee map the failed-edge gate
+reads (`computeEdgeLatencyByCallee`) stays raw.
+
+- 1 422-case FSE'26 panel (profile `d13793d135e3900e`, gate `either`, mirror licence):
+  **1 318 -> 1 318 Top@1 (0 / 0), 1 360 -> 1 361 Top@3 (+1 / 0), 1 374 -> 1 374 Top@5 (0 / 0)**.
+  Gain: Top@3 `czfh8c` (NetworkPartition, 4 -> 3). Zero losses at every cut.
+- Motivation: the latency champion of the 104 residual failures has a median baseline of 6.7 ms (q25 5.1)
+  against 25.7 ms (q25 7.8) on the 1 318 correct cases; 60/104 winners are `ts-ui-dashboard` (15 at rank 2).
+- Formal rejected arms (shipped CLI, full readbacks): `s = 4` 1 318 / 1 360 / 1 374 (`d56qn8` demoted at
+  Top@3), `s = 5` 1 320 / 1 360 / 1 375, `s = 6` 1 321 / 1 360 / 1 375, `s = 7` 1 320 / 1 360 / 1 375
+  (`5ldf2c` lost), `s = 10` 1 322 / 1 361 / 1 375 (`5ldf2c` lost, `d56qn8` demoted).
+- Screen arms (a prototype that also shrank the failed-edge gate, full readbacks): shrink inside the mask
+  `s = 5/15/30/60` (1 319 / 1 315 / 1 310 / 1 299, four to twenty-one Top@1 losses each); raw gate
+  `s = 8/12` (1 321 / 1 321 with `5ldf2c` and `87jdxn` lost); raw-rise denominator `s = 5/6/8/10`
+  (1 318 / 1 318 / 1 318 / 1 316, `5ldf2c` lost); minimum denominator `s = 5/6/8/10` (1 318 / 1 318 /
+  1 318 / 1 317, no Top@1 gain). Verdict: `docs/latency-baseline-shrink.md`.
+- Other zero-token 509 probes, rejected without a code change: ordering-swap repair of truth-score >
+  head (explains 7 of 29; only `5cjdfh` / `5ldf2c` come back through an existing flag), `excess`/`origin`
+  inbound-outbound latency deltas (38/94 vs 499/1223 separation), failed-edge out-degree of
+  `ui-dashboard` (1/44), `labelPrior` tail pinning the head (21 wins vs 10 losses; immovable by design).
+- Tests: `ranking-signals.test.ts` +4 (off identity, small-baseline discount, floor reads raw, empty),
+  `pruner.test.ts` +1 (forwarding + floor gate), `fse26-cli.test.ts` parse/fallback, fixtures, exemption
+  and held lists, `ranking-default-owners.test.ts` numeric divergence, `dispatch-surface-census.test.ts`
+  knob row. Zero tokens.

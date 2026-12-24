@@ -172,6 +172,11 @@ export interface FSE26RunConfig {
    */
   readonly latCreditShape: LatencyCreditShape;
   /**
+   * Baseline-shrink pseudocount (ms) of the latency credit. Printed unconditionally on the same rule as
+   * `latCreditShape`: the shipped reading is 3 and 0 is the engine default the golden half reads.
+   */
+  readonly latBaselineShrinkMs: number;
+  /**
    * Weight of the Deng-Yu tau propagation-support term. Ships at 0, so this field is printed
    * unconditionally: an omitted-when-default rule would render the shipped run and a dispatched
    * tau arm byte-identically on the one artifact that has to tell them apart.
@@ -585,6 +590,7 @@ export const REPORTED_CONFIG_FIELDS = [
   'latMinRise',
   'latFloorJurisdiction',
   'latCreditShape',
+  'latBaselineShrinkMs',
   'tauWeight',
   'poolMetricPenaltyWeight',
   'stabilityWeight',
@@ -716,7 +722,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // Unconditional, on the same rule as `labelPriorJurisdiction`: the shipped reading is a
   // jurisdiction, so an artifact that omitted it could not tell the shipped run from the
   // `every-case` ablation that applies the calibrated floor to every case.
-  line += ` latFloorJurisdiction=${config.latFloorJurisdiction} latCreditShape=${config.latCreditShape}`;
+  line += ` latFloorJurisdiction=${config.latFloorJurisdiction} latCreditShape=${config.latCreditShape} latBaselineShrinkMs=${config.latBaselineShrinkMs}`;
   // Unconditional, on the same rule as `latWeight` above: the shipped value is 0 and a candidate may
   // move it, so an omitted-when-default field would render a dispatched tau arm byte-identically to the
   // shipped run on the artifact that is supposed to attribute the difference.

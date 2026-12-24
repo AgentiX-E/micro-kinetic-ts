@@ -89,6 +89,8 @@ export interface Fse26SignalOptions {
   readonly latFloorJurisdiction: LatencyFloorJurisdiction;
   /** Shape of the normalised latency credit — `convex` (shipped) or `linear` (the ablation). */
   readonly latCreditShape: LatencyCreditShape;
+  /** Baseline-shrink pseudocount (ms) of the latency credit; 0 is the engine default and off. */
+  readonly latBaselineShrinkMs: number;
   /**
    * Weight of the Deng-Yu tau propagation-support term, at the engine's shipped 0. Required for the
    * reason every weight here is: a silently dropped forwarding would run the shipped configuration
@@ -331,6 +333,7 @@ export function buildFse26EngineOptions(
       latMinRise: opts.latMinRise,
       latFloorJurisdiction: opts.latFloorJurisdiction,
       latCreditShape: opts.latCreditShape,
+      latBaselineShrinkMs: opts.latBaselineShrinkMs,
       tauWeight: opts.tauWeight,
       poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
       stabilityWeight: opts.stabilityWeight,

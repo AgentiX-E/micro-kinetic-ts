@@ -2528,6 +2528,44 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     expect(build('convex', 1).get(OTHER)).toBeCloseTo(share, 12);
   });
 
+  it('forwards the baseline shrink to the term, discounting the small-baseline callee', () => {
+    // Same two callees as the shape test: rises 100x and 5x on 1 ms baselines. With a 3 ms
+    // pseudocount the champion is credited (103/4) - 1 = 24.75 and the partial candidate
+    // (8/4) - 1 = 1, so its share is log1p(1)/log1p(24.75) instead of log1p(4)/log1p(99).
+    const OTHER = 'ts-payment-service';
+    const callGraph = makeCallGraph(
+      [CALLER, CALLEE, OTHER],
+      [
+        [CALLER, CALLEE],
+        [CALLER, OTHER],
+      ],
+    );
+    const metrics = makeMetrics({
+      [CALLER]: [1, 1, 1, 1, 4, 4, 4, 4],
+      [CALLEE]: [1, 1, 1, 1, 3, 3, 3, 3],
+      [OTHER]: [1, 1, 1, 1, 3, 3, 3, 3],
+    });
+    const latency = [
+      { caller: CALLER, callee: CALLEE, preMeanMs: 1, postMeanMs: 100 },
+      { caller: CALLER, callee: OTHER, preMeanMs: 1, postMeanMs: 5 },
+    ];
+    const build = (latBaselineShrinkMs: number) =>
+      new TreePruner({
+        latBaselineShrinkMs,
+        latCreditShape: 'linear',
+        latMinRise: 1,
+        latFloorJurisdiction: 'every-case',
+      }).buildFaultGraph(callGraph, metrics, { edgeLatency: latency }).edgeLatencyScores!;
+
+    const off = build(0);
+    const shrunk = build(3);
+
+    expect(off.get(OTHER)).toBeCloseTo(Math.log1p(4) / Math.log1p(99), 12);
+    expect(shrunk.get(OTHER)).toBeCloseTo(Math.log1p(1) / Math.log1p(24.75), 12);
+    expect(shrunk.get(OTHER)!).toBeLessThan(off.get(OTHER)!);
+    expect(shrunk.get(CALLEE)).toBe(1);
+  });
+
   it('masks the callee once the floor is above its rise, so the term is inert', () => {
     // The fixture's edge rises 10 -> 400, i.e. 40x. A floor of 100 removes that
     // callee from the signal entirely, so the term contributes nothing even at weight
