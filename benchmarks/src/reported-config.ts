@@ -46,9 +46,9 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'no traceEdgeLatency channel, so the golden runner does not forward the weight and it stays at the ' +
     'engine default of 0 on every cell',
   latFloorJurisdiction:
-    'the latency floor jurisdiction only acts on a case whose per-edge latency records carry a rise above ' +
-    '1: the golden RCAEval view carries edgeLatency as an empty array on every cell, so the term is inert ' +
-    'there and the golden runner does not forward the option',
+    'the golden RCAEval runner does not forward this option and reads the engine default, which is the ' +
+    'calibrated floor (every-case): the golden traces carry durations, so an engine default of unadjudicated ' +
+    'moved four golden cells (-2 / -3 / -2 / +4, 666 -> 663) on the 505 commit',
 };
 
 /**

@@ -8,8 +8,13 @@ jurisdiction replaces the floor on exactly those cases with a relative bar at ha
 
 - 1 422-case FSE'26 panel: **1 296 (91.14 %) → 1 309 (92.05 %)**, Top@3 1 349 → 1 356, Top@5 1 365 →
   1 374, **13 gained / 0 lost**, **0 fault types down**.
-- Golden half (RCAEval): structurally untouched — the shipped golden view carries `edgeLatency` as an
-  empty array on every cell, so the term computes an empty map before the floor is read.
+- Golden half (RCAEval): the 505 attempt set the ENGINE default to `unadjudicated`, and the golden anchor
+  moved four cells (RE2:OnlineBoutique 84→82, RE2:TrainTicket 76→73, RE3:OnlineBoutique 26→24,
+  RE3:TrainTicket 22→26; total 666→663). The premise "golden carries `edgeLatency` as an empty array on every
+  cell" is FALSE for the full golden corpus: its traces carry durations, so the loader builds `edgeLatency`.
+  The fix: the engine default is `every-case` (calibrated floor, the pre-505 behaviour, which keeps the nine
+  cells at 666/735), and the FSE'26 runner declares `unadjudicated` as its own measured configuration
+  (`DEFAULT_FSE26_LAT_FLOOR_JURISDICTION`).
 
 ## 1. Mechanism
 
@@ -52,35 +57,35 @@ weaker rise received partial credit that overturned the truth.
 The trade-off was screened on the 201 unarbitrated cases in isolation (the screen fits its own label
 history, so only comparisons inside the screen are used; its internal baseline reads 120/201):
 
-| candidate on the 201-case screen | Top@1 | gains / losses | verdict |
-| --- | --- | --- | --- |
-| argmax-only (credit only the champion rise) | 131 | 13 / 2 | loses when a near-champion carries a truth |
-| argmax-only only where the champion is below the floor | 131 | 12 / 1 | same loss on a non-champion truth |
-| slope **cubed** in the widened jurisdiction | 133 | 13 / 0 | **excluded**: a pointwise reshaping — the family `fse26-latency-shape-verdict.md` §Result 1 excludes by proof |
-| relative half-excess bar (shipped) | **133** | **13 / 0** | shipped |
+| candidate on the 201-case screen                       | Top@1   | gains / losses | verdict                                                                                                       |
+| ------------------------------------------------------ | ------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
+| argmax-only (credit only the champion rise)            | 131     | 13 / 2         | loses when a near-champion carries a truth                                                                    |
+| argmax-only only where the champion is below the floor | 131     | 12 / 1         | same loss on a non-champion truth                                                                             |
+| slope **cubed** in the widened jurisdiction            | 133     | 13 / 0         | **excluded**: a pointwise reshaping — the family `fse26-latency-shape-verdict.md` §Result 1 excludes by proof |
+| relative half-excess bar (shipped)                     | **133** | **13 / 0**     | shipped                                                                                                       |
 
 The cubic screen confirms a convex weighting could also avoid the two losses, and it is recorded as an
 excluded arm rather than a temptation: the shape axis is closed by proof, not by a failed measurement.
 
 ## 3. Measurement on the full panel
 
-| configuration | Top@1 | gains / losses |
-| --- | --- | --- |
-| shipped before iteration 505 | 1 296 (91.14 %) | — |
-| floor = 1 on every no-failed-edge case | 1 307 (91.91 %) | +13 / −2 |
-| **jurisdiction `unadjudicated` (shipped)** | **1 309 (92.05 %)** | **+13 / −0** |
+| configuration                              | Top@1               | gains / losses |
+| ------------------------------------------ | ------------------- | -------------- |
+| shipped before iteration 505               | 1 296 (91.14 %)     | —              |
+| floor = 1 on every no-failed-edge case     | 1 307 (91.91 %)     | +13 / −2       |
+| **jurisdiction `unadjudicated` (shipped)** | **1 309 (92.05 %)** | **+13 / −0**   |
 
 Top@3 1 349 → 1 356; Top@5 1 365 → 1 374. Gains by fault type:
 
-| fault type | before | after | delta |
-| --- | ---: | ---: | ---: |
-| HTTPRequestDelay | 74 | 78 | +4 |
-| HTTPResponseDelay | 73 | 77 | +4 |
-| NetworkCorrupt | 37 | 39 | +2 |
-| HTTPResponseAbort | 40 | 41 | +1 |
-| NetworkBandwidth | 30 | 31 | +1 |
-| NetworkLoss | 37 | 38 | +1 |
-| all other 19 types | — | — | 0 |
+| fault type         | before | after | delta |
+| ------------------ | -----: | ----: | ----: |
+| HTTPRequestDelay   |     74 |    78 |    +4 |
+| HTTPResponseDelay  |     73 |    77 |    +4 |
+| NetworkCorrupt     |     37 |    39 |    +2 |
+| HTTPResponseAbort  |     40 |    41 |    +1 |
+| NetworkBandwidth   |     30 |    31 |    +1 |
+| NetworkLoss        |     37 |    38 |    +1 |
+| all other 19 types |      — |     — |     0 |
 
 Gained cases: 11 `ts-ui-dashboard` delays/aborts/corrupts plus
 `ts4-ts-preserve-service-bandwidth-f9jq67` and `ts5-ts-contacts-service-loss-bdtvgn`.
@@ -90,7 +95,7 @@ Gained cases: 11 `ts-ui-dashboard` delays/aborts/corrupts plus
 - **Zero regressed fault types**: measured above; the two losses of the unconditional-floor candidate
   disappear because a case whose champion clears the floor (or that carries failed edges) never leaves
   the calibrated regime.
-- **Golden half**: the RCAEval golden runner's shipped view has `edgeLatency = []` on every cell
+- **Golden half**: the golden runner does not forward the option and reads the engine default (`every-case`), paid for by the 505 CI readback (666 -> 663)
   (`run-rcaeval.ts` cache view), so `computeEdgeLatencyScores` returns before reading the floor. The
   option is exempted from the golden config record (`benchmarks/src/reported-config.ts`).
 - **Config surface**: `latFloorJurisdiction` is printed unconditionally on the FSE'26 `Config:` line

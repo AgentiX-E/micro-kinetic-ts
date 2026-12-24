@@ -12381,11 +12381,11 @@ rather than the band.
 (`containmentExcursions=absent` → `measured(corpus)`, enforced by the wrapper) with dumps that now differ: control
 `8cc645a7b6…` (the published anchored RE1 hash) against band `39e539ef5f…`.
 
-| cell                 |   n | control | band |  Δ | both | gave | cost | neither |
-| -------------------- | --: | ------: | ---: | -: | ---: | ---: | ---: | ------: |
-| `RE1:OnlineBoutique` | 125 |     113 |  110 | −3 |  109 |    1 |    4 |      11 |
-| `RE1:SockShop`       | 125 |     119 |  118 | −1 |  118 |    0 |    1 |       4 |
-| `RE1:TrainTicket`    | 125 |     113 |  110 | −3 |  107 |    3 |    6 |       9 |
+| cell                 |   n | control |    band |      Δ | both | gave | cost | neither |
+| -------------------- | --: | ------: | ------: | -----: | ---: | ---: | ---: | ------: |
+| `RE1:OnlineBoutique` | 125 |     113 |     110 |     −3 |  109 |    1 |    4 |      11 |
+| `RE1:SockShop`       | 125 |     119 |     118 |     −1 |  118 |    0 |    1 |       4 |
+| `RE1:TrainTicket`    | 125 |     113 |     110 |     −3 |  107 |    3 |    6 |       9 |
 | **total**            | 375 | **345** | **338** | **−7** |  334 |    4 |   11 |      24 |
 
 `AC@1 92.00 → 90.13`, `AC@2 97.07 → 97.33`, `AC@3` and `AC@5` **identical to the digit**, `Avg@5 −0.32pp`. The
@@ -12408,7 +12408,7 @@ right only in the downstream-fault direction — the direction FSE'26's faults a
 
 The losses concentrate where the mechanism predicts: **8 of 11 demotions are `disk`** (scored against latency on RE1,
 which carries no disk metric), 2 `cpu`, 1 `mem`; the gains are all `loss` on TrainTicket (+3). The delta is a paired
-count over a fixed corpus, so −7 carries no sampling error; the *direction* is only as strong as a sign test over the
+count over a fixed corpus, so −7 carries no sampling error; the _direction_ is only as strong as a sign test over the
 15 head-crossing cases, `P(X ≤ 4 | n = 15, p = ½) = 1 941/32 768 = 0.0592` — suggestive, not significant at 0.05, and
 that is the claim made.
 
@@ -12468,10 +12468,10 @@ prints the scored table with the restricted reading disclosed beneath it. Pooled
 **`90.6 % (666/735)`**, which is the published panel's number to the digit; nine cells' `AC@k` move with their
 denominators.
 
-| reading                        | pooled AC@1 | pooled Avg@5 | denominator        |
-| ------------------------------ | ----------: | -----------: | ------------------ |
-| restricted (726 ranked rows)   |      91.7 % |       96.7 % | 726 ranked rows    |
-| **scored (the benchmark's)**   |  **90.6 %** |   **95.5 %** | all 735 cases      |
+| reading                      | pooled AC@1 | pooled Avg@5 | denominator     |
+| ---------------------------- | ----------: | -----------: | --------------- |
+| restricted (726 ranked rows) |      91.7 % |       96.7 % | 726 ranked rows |
+| **scored (the benchmark's)** |  **90.6 %** |   **95.5 %** | all 735 cases   |
 
 **What the corrected table then makes visible, and it is the reason this was worth an iteration.** With the standard
 denominator the field's own decomposition holds exactly: `AC@1 90.6 % = Retrieval@5 98.4 % (723/735) × Rerank@1 92.1 %
@@ -12557,8 +12557,8 @@ arm is expected to work at all.
 `rcaeval-re1-scale`, commit `5c7b6d6`, answered all of it, and the answer is a **negative result with a mechanism
 inside it** rather than a null one.
 
-| cell               |   n | no band | band | absolute | Δ vs band |
-| ------------------ | --: | ------: | ---: | -------: | --------: |
+| cell                 |   n | no band | band | absolute | Δ vs band |
+| -------------------- | --: | ------: | ---: | -------: | --------: |
 | `RE1:OnlineBoutique` | 125 |     113 |  110 |  **113** |        +3 |
 | `RE1:SockShop`       | 125 |     119 |  118 |  **119** |        +1 |
 | `RE1:TrainTicket`    | 125 |     113 |  110 |  **107** |        −3 |
@@ -12650,15 +12650,14 @@ experiment.
 ### 406.3 What this does not settle
 
 Nothing about the fault **domain** — the eight `disk` cases are eight cases, and this corpus carries no node
-attribute with which to test a co-location hypothesis; a positive reading is evidence about the *reading*, not
+attribute with which to test a co-location hypothesis; a positive reading is evidence about the _reading_, not
 about where the pods sat. Nothing about FSE'26, where the screen is unreachable and the shipped pass is `+15 / −0`
 — a filter can only remove gains there, which is why the screen ships `off` and is reachable from one dispatch-only
 job (`rcaeval-re1-source`, four arms).
 
 ## §407 — The source screen's census: an arm that leaves no trace is not a measurement
 
-Iteration 461 dispatched the screen as a four-arm A/B (§406) and read the screen arm at **exactly** the control's
-338. Two findings wear that one number: a screen that refused nothing because every callee had a reading of its own,
+Iteration 461 dispatched the screen as a four-arm A/B (§406) and read the screen arm at **exactly** the control's 338. Two findings wear that one number: a screen that refused nothing because every callee had a reading of its own,
 and a screen that refused nothing because the corpus could not price any callee's own channels. The published
 artifacts could not separate them, because `applyContainmentOrder` returns the order and throws the verdicts away.
 
@@ -12718,12 +12717,12 @@ success — silence.
 Reading of the arm pre-registered in §406/§407, dispatched 2026-12-14 on `3be755f0` (run `49185226808`). The four
 arms carried both the arm numbers and the pair census, the census over the list the pass was HANDED (§407.1).
 
-| arm | examined | inversions | quiet-callee inversions | RE1 AC@1 |
-| --- | ---: | ---: | ---: | ---: |
-| `noband` | 0 | — | — | 345 (92.0 %) |
-| `band` | 432 | 85 | 1 | 338 (90.1 %) |
-| `screen` | 432 | 84 | 0 | 338 (90.1 %) |
-| `absolute` | 427 | 58 | 0 | 339 (90.4 %) |
+| arm        | examined | inversions | quiet-callee inversions |     RE1 AC@1 |
+| ---------- | -------: | ---------: | ----------------------: | -----------: |
+| `noband`   |        0 |          — |                       — | 345 (92.0 %) |
+| `band`     |      432 |         85 |                       1 | 338 (90.1 %) |
+| `screen`   |      432 |         84 |                       0 | 338 (90.1 %) |
+| `absolute` |      427 |         58 |                       0 | 339 (90.4 %) |
 
 **F1 fired.** The pre-registration's threshold was ≤ 3 `carrier-callee` pairs across the four arms; the arms recorded
 **1**, at `re1ob_productcatalogservice_disk_1` (`checkoutservice → emailservice`, callee excursion 10.68 against the
@@ -12780,10 +12779,10 @@ Three consequences, each of which closes or narrows an axis rather than opening 
 with. `finalScore` is the sum of its own breakdown on **735 of 735 cases**, so the arithmetic half is exact; the
 relational passes are not, and the module reports them as a denominator rather than absorbing them.
 
-| arm | total | rate |
-| --- | ---: | ---: |
-| published | 666/735 | 90.61 % |
-| replay control (`tail`, gate 0) | 664/735 | 90.34 % |
+| arm                                     |                     total |                                rate |
+| --------------------------------------- | ------------------------: | ----------------------------------: |
+| published                               |                   666/735 |                             90.61 % |
+| replay control (`tail`, gate 0)         |                   664/735 |                             90.34 % |
 | `everywhere`, gate 0.5 / 0.1 / 0.05 / 0 | 664 / 677 / 681 / **689** | 90.34 / 92.11 / 92.65 / **93.74 %** |
 
 The 23-case difference is the price of the invariance the shipped jurisdiction buys: under `tail` the published
@@ -12818,11 +12817,11 @@ node per case is refused by the TRANSFORM whatever the operator did.
 
 Three fields replace it, and one is measured outside the engine:
 
-| field | producer | what it settles |
-| --- | --- | --- |
-| `truthAnomalyAfter` | the operator's output map, via `PassInputDeduction` | `zeroed` vs `floored` vs `partial` — a measurement, not an inference |
-| `truthShare` | the operator's own gate input | a charge the gate refused from a charge it made |
-| `truthExplainer` | the fold's argmax, newly reported by `deductExplainedAnomalies` | **which** callee, and its own level rise |
+| field               | producer                                                        | what it settles                                                      |
+| ------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `truthAnomalyAfter` | the operator's output map, via `PassInputDeduction`             | `zeroed` vs `floored` vs `partial` — a measurement, not an inference |
+| `truthShare`        | the operator's own gate input                                   | a charge the gate refused from a charge it made                      |
+| `truthExplainer`    | the fold's argmax, newly reported by `deductExplainedAnomalies` | **which** callee, and its own level rise                             |
 
 The six absent truths with a positive pre-deduction anomaly are `re2ob_checkoutservice_delay_1/2/3`
 (1.85 / 1.87 / 1.84, rises 21.04 / 22.50 / 22.97), `re2ss_orders_delay_1` (0.73), `re1ss_orders_loss_4` (1.14) and
@@ -12857,11 +12856,11 @@ can see — no `arXiv:` id, no repository URL, no DOI in the retrieved text. A r
 opinion, which is the defect that inventory exists to prevent, so they are recorded here with what was read and
 what was not.
 
-| reference | what it is | population it states | headline | why it is not in §2e |
-| --- | --- | --- | --- | --- |
-| **Prior Guided Graph Fusion** (IEEE, 2026, document 11745412) | deterministic merge of a prior graph (topology + trace co-occurrence + historical anomalies) with an online telemetry graph | **375 fault-injection cases across OnlineBoutique, SockShop and TrainTicket** — RE1's population, exactly | **74.67 % combined Top@1**, stated as +34.4 pp over BARO's default | no token in the retrieved abstract; the IEEE document number is not one of the grammar's shapes |
-| **RunbookFX** (ICFP 2026, PACMPL vol. 10, article 277) | type- and effect-safe LLM synthesis of executable diagnosis and mitigation runbooks, with a Coq-checked core | RCAEval (population not stated in the abstract) and ITBench | **64 % Top@1 on RCAEval**, stated as above the best LLM baseline's 53 %; 38 % mitigation success on ITBench | DOI not printed in the retrieved text |
-| **OpsHarness** (CUHK + ByteDance, 2026-08) | a self-evolving harness that turns a general agent into an RCA specialist | RCAEval, OpenRCA and a production dataset (773 340 points, 88 confirmed anomalies) | generic agents 36.1 % Top@1 (best configuration 51.2 %); a specialised agent tuned on OpenRCA **collapses to 5.1 % on RCAEval** | no artefact identifier found |
+| reference                                                     | what it is                                                                                                                  | population it states                                                                                      | headline                                                                                                                        | why it is not in §2e                                                                            |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Prior Guided Graph Fusion** (IEEE, 2026, document 11745412) | deterministic merge of a prior graph (topology + trace co-occurrence + historical anomalies) with an online telemetry graph | **375 fault-injection cases across OnlineBoutique, SockShop and TrainTicket** — RE1's population, exactly | **74.67 % combined Top@1**, stated as +34.4 pp over BARO's default                                                              | no token in the retrieved abstract; the IEEE document number is not one of the grammar's shapes |
+| **RunbookFX** (ICFP 2026, PACMPL vol. 10, article 277)        | type- and effect-safe LLM synthesis of executable diagnosis and mitigation runbooks, with a Coq-checked core                | RCAEval (population not stated in the abstract) and ITBench                                               | **64 % Top@1 on RCAEval**, stated as above the best LLM baseline's 53 %; 38 % mitigation success on ITBench                     | DOI not printed in the retrieved text                                                           |
+| **OpsHarness** (CUHK + ByteDance, 2026-08)                    | a self-evolving harness that turns a general agent into an RCA specialist                                                   | RCAEval, OpenRCA and a production dataset (773 340 points, 88 confirmed anomalies)                        | generic agents 36.1 % Top@1 (best configuration 51.2 %); a specialised agent tuned on OpenRCA **collapses to 5.1 % on RCAEval** | no artefact identifier found                                                                    |
 
 **The one that matters is the first, and it matters because it is the only external number on OUR population.**
 74.67 % on 375 cases is 280 correct; this engine's RE1 reads **345/375 = 92.00 %** on the same three systems and the
@@ -12876,7 +12875,7 @@ Two cautions, both recorded rather than smoothed:
   cannot say where the gap sits.
 - **`OpsHarness`'s 5.1 % is the most useful negative result in the table**: a specialised agent tuned on one
   benchmark collapsing on another is the failure mode this project's own `LLM-on` config has to be measured
-  against, and it is the reason the agentic layer here is a *switch* (`docs/agentic-*.md`) rather than a
+  against, and it is the reason the agentic layer here is a _switch_ (`docs/agentic-*.md`) rather than a
   replacement for the deterministic engine.
 
 **What would move any of these into §2e:** resolving an artefact token for it — a repository, an `arXiv` id, a
@@ -12901,7 +12900,7 @@ opposite of the population §4 of the ledger claimed.
 
 **The refusal rule, written before the artifact existed, fires.** Four of six rose more, so §4's mechanism — "the
 callee's z-score is inflated by the caller's own delay and the operator mistakes the symptom for the source" — is
-refused on its own terms: the first half is confirmed at a *larger* effect than the z-scores show, and the second
+refused on its own terms: the first half is confirmed at a _larger_ effect than the z-scores show, and the second
 half is false, because at a ratio the caller is still the smaller mover. No arm is dispatched. `TopoPrecedence:
 'rise'` has no `delay` population to buy, its own bar (the three `delay` cases back, no cell down) can never be met
 by a rule that agrees with those charges, and the two `loss` cases are worth +0.27 pp — below the corpus's standard
@@ -12932,11 +12931,11 @@ populations and §4 has to be re-read rather than closed.
 The naming paid for itself in one free dispatch. `docs/pool-absence-ledger.md` §9–§10 are the reading; this entry is
 the axis verdict, and it **reopens** the class §413 closed rather than confirming the closure.
 
-| prediction | verdict | the artifact |
-| --- | --- | --- |
+| prediction                                                  | verdict   | the artifact                                                       |
+| ----------------------------------------------------------- | --------- | ------------------------------------------------------------------ |
 | Q1 — at least one `delay` case reads two different channels | **holds** | all four: truth on **`latency-50`**, explainer on **`latency-90`** |
-| Q2 — the two `loss` cases read the same channel | **holds** | both `latency-90` |
-| Q3 — `same ≤ 2` on the corpus | **holds** | 2, both RE1:SockShop |
+| Q2 — the two `loss` cases read the same channel             | **holds** | both `latency-90`                                                  |
+| Q3 — `same ≤ 2` on the corpus                               | **holds** | 2, both RE1:SockShop                                               |
 
 **Two populations, two verdicts, and they are opposite.** On `latency-90` — the same statistic on both sides — the
 `loss` pair reads `56.24` and `92.56` against `26.01` and `17.57`, so the operator deleted a node that moved 2.2×
@@ -12958,7 +12957,7 @@ least one shared channel. If R1 and R2 hold, the arm the class has been waiting 
 both report — with a population of four `delay` cases plus whatever R2 finds, and the bar every arm here clears.
 
 **Two defects this entry records about its own instruments**, because both were real: the first was a maximum
-compared to a maximum without either argmax being named (§413's fix), and the second is that *naming* the argmax
+compared to a maximum without either argmax being named (§413's fix), and the second is that _naming_ the argmax
 turned a refutation into an undecided comparison on four cases — the check was one field away from being wrong in
 the direction that would have closed an axis prematurely.
 
@@ -12969,18 +12968,18 @@ half-wrong, and it does so with a table no single number per service could produ
 `6adff10`) reads the nine cells at **666/735** for the third time — inertness is now measured three times — and
 `split` = **6 of 6**: every zeroed truth has a sign that differs between the channels both sides report.
 
-| case | truth `latency-50` | explainer `latency-50` | truth `latency-90` | explainer `latency-90` |
-| --- | ---: | ---: | ---: | ---: |
-| `re2ob_checkoutservice_delay_1/2/3` | 21.04 / 22.50 / 22.97 | 1.67 | 19.41 / 20.10 / 19.64 | **47.83** |
-| `re2ss_orders_delay_1` | 4.61 | 1.65 | 1.43 | **47.42** |
-| `re1ss_orders_loss_4` | 26.07 | 1.03 | **56.24** | 26.01 |
-| `re1ss_orders_loss_5` | 23.90 | 1.07 | **92.56** | 17.57 |
+| case                                |    truth `latency-50` | explainer `latency-50` |    truth `latency-90` | explainer `latency-90` |
+| ----------------------------------- | --------------------: | ---------------------: | --------------------: | ---------------------: |
+| `re2ob_checkoutservice_delay_1/2/3` | 21.04 / 22.50 / 22.97 |                   1.67 | 19.41 / 20.10 / 19.64 |              **47.83** |
+| `re2ss_orders_delay_1`              |                  4.61 |                   1.65 |                  1.43 |              **47.42** |
+| `re1ss_orders_loss_4`               |                 26.07 |                   1.03 |             **56.24** |                  26.01 |
+| `re1ss_orders_loss_5`               |                 23.90 |                   1.07 |             **92.56** |                  17.57 |
 
 **The median column is the finding.** On all six the truth's median latency rose 4.6×–26× while its named
 explainer's median rose **1.03×–1.67×** — the callee's body did not move. What moved was its p90, and because each
 node's anomaly is a MAXIMUM over its channels, the two sides of `min(a_v, e_v)` land on different order statistics:
 the operator compares one service's tail with another's body. That is upstream of the operator, upstream of the
-gate, scope and closure axes this register has closed five times, and it is the first *composition-level* defect
+gate, scope and closure axes this register has closed five times, and it is the first _composition-level_ defect
 this class has produced.
 
 Three defects are now separable, and the register records all three rather than the one that happens to be loudest:
@@ -13003,19 +13002,19 @@ injected, and how far the truth's own level moved — and the reading splits bot
 Instrument `benchmarks/src/fault-family.ts` (15 tests, 100 % on every coverage dimension), printed as the fifth
 block of the loss census; read on dispatch `49207810012`'s artifact, `666/735`.
 
-| family | acc | family | acc |
-| --- | ---: | --- | ---: |
-| `cpu` | 99.2 % | `loss` | **70.8 %** |
-| `disk` | 99.2 % | `f1` | 84.6 % |
-| `mem` | 99.2 % | `f2` | 84.6 % |
-| `delay` | 90.0 % | `f3` | 80.8 % |
-| `socket` | 97.8 % | `f4` | **63.2 %** |
+| family   |    acc | family |        acc |
+| -------- | -----: | ------ | ---------: |
+| `cpu`    | 99.2 % | `loss` | **70.8 %** |
+| `disk`   | 99.2 % | `f1`   |     84.6 % |
+| `mem`    | 99.2 % | `f2`   |     84.6 % |
+| `delay`  | 90.0 % | `f3`   |     80.8 % |
+| `socket` | 97.8 % | `f4`   | **63.2 %** |
 
 **Three findings, none of which the aggregate could state.** (1) `loss` is the defect: 85/120 against 119/120 for
 each resource family, and its 35 misses are half the corpus's 69. (2) `f4` has **no strong band at all** — not one
 of its 19 cases moved the truth's level by 2× — so its 63.2 % is read inside a band where the corpus supplies no
 loud signal, and calling it an engine defect would name the wrong owner. (3) The bands are monotone where they can
-be: ≥ 2× reads 94.6 %, 1.3–2× reads **61.0 %**, < 1.3× reads 71.0 % — the middle band is the *ambiguous*
+be: ≥ 2× reads 94.6 %, 1.3–2× reads **61.0 %**, < 1.3× reads 71.0 % — the middle band is the _ambiguous_
 population, enough movement to beat noise and not enough to beat a neighbour.
 
 **The 34/34 split is the entry's real content.** Of the 69 misses, **34 sit in cases where the truth's level rose
@@ -13037,7 +13036,7 @@ pair.
 **Pre-registered, not dispatched:** `anomaly_knobs=ceil=20` — the ratio ceiling the repository has had since
 `docs/fse26-metric-competition-verdict.md` and has never measured. T1 ≥ 2 of the 3 near-zero-baseline cases
 convert; T2 no cell loses more than 2 cases (the strong band carries 20 correct cases at 100–573×, which a ceiling
-is *for*); T3 RE3 bit-identical. **Refusal rule:** if T2 fails, the ceiling is refused at every value rather than
+is _for_); T3 RE3 bit-identical. **Refusal rule:** if T2 fails, the ceiling is refused at every value rather than
 re-tuned, that verdict closes the axis, and the next arm moves to mechanism (c) — the only remaining population of
 19 cases with no owner.
 
@@ -13045,12 +13044,12 @@ re-tuned, that verdict closes the axis, and the next arm moves to mechanism (c) 
 
 Arm `49220988313`, `anomaly_knobs=ceil=20`, nine cells, on the corpus that read 666/735.
 
-| suite | baseline | `ceil=20` | delta |
-| --- | ---: | ---: | ---: |
-| RE1 | 345/375 | 342/375 | −3 |
-| RE2 | 249/270 | 248/270 | −1 |
-| RE3 | 72/90 | 72/90 | 0 |
-| corpus | 666/735 | 662/735 | −4 |
+| suite  | baseline | `ceil=20` | delta |
+| ------ | -------: | --------: | ----: |
+| RE1    |  345/375 |   342/375 |    −3 |
+| RE2    |  249/270 |   248/270 |    −1 |
+| RE3    |    72/90 |     72/90 |     0 |
+| corpus |  666/735 |   662/735 |    −4 |
 
 **T1 failed at zero of three.** `re2ob_productcatalogservice_loss_1` ranked 3 before and 3 after;
 `…_loss_3` moved 5 → 4; `re2ob_currencyservice_loss_2` stayed at 2. **T2 failed at RE1** with three cases lost — the
@@ -13119,7 +13118,7 @@ rule was written down; the held-out suite refuses it, so it stays recorded and u
 
 **Open, and stated as a question rather than an arm:** what separates the nine right from the six wrong inside
 `<0.01`, where the base separation no longer discriminates (all six sit at 0.0074–0.0082). The observable still in
-hand is the *sign and size of the prior's swing against the promoted candidate's distance from the head*, which the
+hand is the _sign and size of the prior's swing against the promoted candidate's distance from the head_, which the
 dump carries and no arm has yet keyed on.
 
 **The engine's readback (arm `49235546561`, nine cells): 666 → 686/735 = 93.33 % (+20), and the per-cell bar
@@ -13127,8 +13126,8 @@ holds.** RE1 345 → 355, RE2 249 → 255, RE3 72 → 76; every one of the nine 
 TT +3, RE2:TT +6, RE3:SS +1, TT +3, three level) and every fault family is up or level — **`loss` 85 → 96 (+11)**,
 `delay` +2, `f3` +2, five families +1, three level. The replay had predicted 356 / 254 / 79 against the engine's
 355 / 255 / 76: the first two differ by a case, and **RE3 by four, because a relational pass can take back a
-conversion the arithmetic predicts.** That is the methodological residue this entry records as a rule — *a band
-table is an upper bound on an arm's gain wherever the passes are active, and a lower bound nowhere* — and it is why
+conversion the arithmetic predicts.** That is the methodological residue this entry records as a rule — _a band
+table is an upper bound on an arm's gain wherever the passes are active, and a lower bound nowhere_ — and it is why
 the per-cell bar had to be measured at the engine rather than read off §410's total. The arm remains a
 **capability**, not a default, for the reason §410 gives — that on a benchmark the prior's head is the corpus's label
 distribution speaking — and **not** for the cross-corpus cost this entry first named. That sentence had both halves
@@ -13187,7 +13186,6 @@ split is the law read off the engine: RE1 +2 (sharp breaks withheld), RE2 −5 (
 margin, so the gate can only withhold wins), RE3 −1. Recorded in the ledger as `everywhere-gated`: a reading, not a
 capability.
 
-
 ## §420 — OpenRCA ICLR'25 gets a working evaluator; OpenRCA 2.0 was already measured; EventADL's nine-cell baseline is withdrawn
 
 `docs/openrca-protocol.md` is the owner. Two record errors are corrected here rather than left standing.
@@ -13224,7 +13222,6 @@ whole decision surface moved to the measured module.
 **Not closed.** No OpenRCA ICLR'25 number is claimed: the prediction producer (sibling workflow repair + runner
 emitting `(row_id, prediction)`) is the next step, and EventADL has no adapted time-series implementation here.
 
-
 ## §421 — OpenRCA ICLR'25 prediction producer landed; sibling workflows repaired; no engine score claimed yet
 
 The converter `scripts/openrca_convert.py` and the TypeScript producer
@@ -13244,7 +13241,6 @@ date filter now includes 2020_05_29 and 2020_05_30.
 **Not closed.** The six telemetry slices (~68 GB) are not cached and no shard artifact has been
 scored, so the engine's first OpenRCA ICLR'25 number remains unmeasured. The official archive
 baseline stays the only scored reference (strict 38/335 = 11.34%, partial 63.73/335 = 19.02%).
-
 
 ## §422 — OpenRCA ICLR'25 acquired from a pinned mirror, scored at strict 15/335; one real-data entity defect fixed
 
@@ -13266,7 +13262,6 @@ at query start or falls back to the midpoint.
 **Not closed.** The engine is below the official archive baseline (strict 11.34%, partial 19.02%)
 and far below Claude Opus 4.6's reported 34.9%; onset, component ranking and reason classification
 are the next measured targets. Existing nine-cell and RCAEval readings are unchanged.
-
 
 ## §423 — OpenRCA ICLR'25 deterministic engine reaches strict 44/335 (13.13%) via sustained change-point onset, adaptive profiles and Market replica collapse
 
@@ -13293,7 +13288,6 @@ category experiments all regressed or failed to generalise; LLM-agent system car
 (Opus 4.6 34.9%, Sonnet 4.6 27.9%). The next target is a gated, parameterised reason classifier and
 a graph-contribution ablation on the same 335 queries.
 
-
 ## §424 — OpenRCA ICLR'25 semantic metric-family reason inference lifts strict to 58/335 (17.31%), partial to 106.46/335 (31.78%)
 
 `benchmarks/src/openrca-reason.ts` replaces engine-category reasoning with label-free metric-family
@@ -13319,7 +13313,6 @@ graph-contribution ablation remain next.
 Post-commit: final master 40c15301 (CodeQL dotted-prefix warning fixed via `isSystemFamily`, predictions
 byte-identical, 0 open alerts/PRs); CI and Release green; OpenRCA evaluation artifact confirms strict
 58/335 = 17.31% and partial 106.46/335 = 31.78%.
-
 
 ## §425 — OpenRCA ICLR'25 ambient-family filtering lifts strict to 68/335 (20.30%), partial to 118.21/335 (35.29%)
 
@@ -13370,7 +13363,6 @@ headroom is Bank fallback-graph rows (43), Telecom component attribution (2/23),
 versus packet loss and `db close` separation. The gated LLM reason head and graph-contribution
 ablation remain next.
 
-
 ## §427 — OpenRCA ICLR'25 gated LLM head lifts strict to 76/335 (22.69%), partial to 124.48/335 (37.16%)
 
 `benchmarks/src/openrca-llm.ts` implements an opt-in `--llm-head off|reason|full` arm with verified
@@ -13396,11 +13388,12 @@ loop switch remain next.
 `detectOpenRcaTelecomSignal` in `benchmarks/src/openrca-reason.ts` detects four deterministic
 semantic footprints on Telecom telemetry: `On_Off_State == 0` on `db_*` (`db close`), two or more
 `ICMP_ping < 0.5` samples on `os_*` (`network delay`), a sustained `Login_Per_Sec` storm (3 samples
->= 1.8x median or 2 samples >= 2.5x median, rate >= 2) on `db_*` (`db connection limit`), and a flat
-`container_cpu_used` plateau on `docker_*` (post-5/4 median >= 30, jump >= 25, CV-suppressed,
-`CPU fault`). Priority is db close > network delay > db connection limit > CPU fault > null.
-`selectOpenRcaFailures` uses the signal on the first slot only and replaces time for non-CPU
-reasons while CPU fault keeps global onset.
+
+> = 1.8x median or 2 samples >= 2.5x median, rate >= 2) on `db_*` (`db connection limit`), and a flat
+> `container_cpu_used` plateau on `docker_*` (post-5/4 median >= 30, jump >= 25, CV-suppressed,
+> `CPU fault`). Priority is db close > network delay > db connection limit > CPU fault > null.
+> `selectOpenRcaFailures` uses the signal on the first slot only and replaces time for non-CPU
+> reasons while CPU fault keeps global onset.
 
 Measured through the shipped TypeScript producer on 335 queries: **strict 90/335 = 26.87%, partial
 139.67/335 = 41.69%**, up from 75/22.39% and 124.15/37.06% (+15 strict, +15.52 partial). Time hits
@@ -13540,7 +13533,6 @@ RCABench DiagGuard arXiv:2608.21310 (Sonnet ThinkDepth.ai 90.0% @ $4.64/1465 kto
 dominant; Edge F1 ceiling 0.67 model-invariant), slurm-rca-bench trend 11→27→35%. No score change:
 141/335 strict (42.09%), 192.01 partial. No package added.
 
-
 ## §433 — Iteration 483: residual time is an information limit; iteration-482 CI fence regression repaired
 
 The 116/225 time slots were audited to see whether any safe rule remains. Matched deltas are all
@@ -13622,11 +13614,11 @@ row owned by `tau-scoring-term.md`. Three paired workflow dispatches on commit `
 corpus manifest (`b7fca80e…`), one fault-free profile (`d13793d135e3900e`) and byte-identical configs
 except `tauWeight`:
 
-| tauWeight | Top@1 | Top@3 | Top@5 | net Top@1 |
-| --- | --- | --- | --- | --- |
-| 0 | **83.83%** (1 192/1 422) | 88.61% (1 260) | 90.15% (1 282) | — |
-| 0.02 | 83.76% (1 191) | 88.54% (1 259) | 90.08% (1 281) | −1 (+1 / −2) |
-| 0.05 | 83.68% (1 190) | 88.40% (1 257) | 89.94% (1 279) | −2 (+4 / −6) |
+| tauWeight | Top@1                    | Top@3          | Top@5          | net Top@1    |
+| --------- | ------------------------ | -------------- | -------------- | ------------ |
+| 0         | **83.83%** (1 192/1 422) | 88.61% (1 260) | 90.15% (1 282) | —            |
+| 0.02      | 83.76% (1 191)           | 88.54% (1 259) | 90.08% (1 281) | −1 (+1 / −2) |
+| 0.05      | 83.68% (1 190)           | 88.40% (1 257) | 89.94% (1 279) | −2 (+4 / −6) |
 
 Both pre-registered candidate weights **regress every headline metric and two/four fault types**, the
 opposite sign of the 500-case local subset (+2 / +10). The full panel is the certifying evidence:
@@ -13748,3 +13740,20 @@ the old unconditional mask as an ablation. The verdict document is `docs/latency
   held keys, census knob and shared input. `pnpm verify`: 481 files / 11 306 tests green; coverage
   99.57 / 98.55 / 99.49 / 99.70, `latency-floor-jurisdiction.ts` 100 % on all four dimensions, `ranking-signals.ts`
   100 % on all four dimensions; contract digest `0332ad33…` (host-boundary scan 81 files). Zero tokens.
+
+## §444 — Iteration 506: client I/O-error endpoint direction (`logicHttpEndpoint` log mode)
+
+`httpEndpointHost` / `computeLogEndpointScores` in `src/tree/pruning/ranking-signals.ts` read the endpoint a
+client-side `I/O error on <VERB> request for "http://<host>/..."` line names, credit that HOST (not the
+emitter), max-normalise the stream on its own, and add it at `LOG_ENDPOINT_SHARE = 0.5` beside `logicHttp`.
+Shipped as an explicit opt-in log mode (`--log-mode logicHttpEndpoint` / `--log-signal-mode
+logicHttpEndpoint`); the default stays `logicHttp`. FSE'26 1 422-case panel: 1 309 -> **1 314 (92.41 %)**
+Top@1, **+7 / −2**, Top@3 1 356 -> 1 359, Top@5 1 374 -> 1 373; the two losses (`HTTPResponseDelay` one case,
+`HTTPResponseReplaceCode` one case) are why the default is not switched. Verdict: `docs/log-endpoint-direction.md`.
+
+**Correction to §443 (505 CI readback).** The 505 claim that the golden view carries `edgeLatency` as an
+empty array was false for the full RCAEval corpus (its traces carry durations): the nine-cell anchor moved
+666 -> 663 (RE2:OnlineBoutique -2, RE2:TrainTicket -3, RE3:OnlineBoutique -2, RE3:TrainTicket +4). The engine
+default of `latFloorJurisdiction` is therefore `'every-case'` (calibrated floor, golden back to 666) and the
+FSE'26 runner declares `'unadjudicated'` itself (`DEFAULT_FSE26_LAT_FLOOR_JURISDICTION`), keeping the 1 309
+panel reading.

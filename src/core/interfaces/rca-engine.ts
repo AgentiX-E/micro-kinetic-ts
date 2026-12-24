@@ -75,6 +75,12 @@ export interface FaultLogEntry {
   /** Severity level (e.g. 'INFO', 'WARN', 'ERROR', 'FATAL'). */
   readonly level: string;
   /**
+   * The raw log message text, when the adapter carries one. Absent means "the adapter does not
+   * forward text" — a measurement gap, never a message that named nothing. Only the endpoint
+   * attribution reads it (`httpEndpointHost`); no existing filter depends on it.
+   */
+  readonly message?: string;
+  /**
    * Whether the log message carries a stack-trace signature (a code-level
    * fault marker: `at ...(file:line)`, `Caused by:`, an exception class name,
    * or a `Traceback`/`stack trace` header). When true, the log signal treats

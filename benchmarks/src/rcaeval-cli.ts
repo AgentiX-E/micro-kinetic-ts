@@ -20,8 +20,8 @@
  *
  * They do not share a vocabulary, and the log mode is where the divergence bites:
  *
- *     run-fse26.ts    --log-mode <count|novelty|logicHttp|logicHttpJoint|logicHttpDominant|all>
- *     run-rcaeval.ts  --log-signal-mode <count|novelty|logicHttp|logicHttpJoint|logicHttpDominant|all>
+ *     run-fse26.ts    --log-mode <count|novelty|logicHttp|logicHttpJoint|logicHttpDominant|logicHttpEndpoint|all>
+ *     run-rcaeval.ts  --log-signal-mode <count|novelty|logicHttp|logicHttpJoint|logicHttpDominant|logicHttpEndpoint|all>
  *
  * `run-rcaeval.ts --log-mode novelty` is a request this runner cannot honour, and the run it
  * produced was indistinguishable from one asked for `--log-signal-mode count`. It now throws and

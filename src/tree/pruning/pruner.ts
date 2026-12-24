@@ -647,9 +647,16 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * - `all`: the max-normalised count of EVERY ERROR/FATAL line (no
    *   logic-exception gate). Targets fault classes whose SOURCE floods a
    *   propagated HTTP error (e.g. FSE'26 HTTPResponseReplaceCode).
+   * - `logicHttpEndpoint`: `logicHttp` plus a DIRECTION share from client-side
+   *   `I/O error on <VERB> request for "http://<host>/..."` lines, credited to
+   *   the named endpoint host and added at `LOG_ENDPOINT_SHARE` beside the
+   *   `logicHttp` score. Measured 1 309 -> 1 314 Top@1 (+7 / -2) as an opt-in
+   *   arm; the default stays `logicHttp` because the two displaced cases are a
+   *   regression — see docs/log-endpoint-direction.md.
    *
-   * `novelty`, `logicHttp`, `logicHttpJoint`, `logicHttpDominant` and `all` are
-   * opt-in until benchmarked; `count` is the shipped default.
+   * `novelty`, `logicHttp`, `logicHttpJoint`, `logicHttpDominant`,
+   * `logicHttpEndpoint` and `all` are opt-in until benchmarked; `logicHttp` is
+   * the default of the FSE'26 runner and `count` of the engine.
    */
   readonly logSignalMode: LogSignalMode;
   /**
@@ -959,17 +966,21 @@ export interface TreePrunerOptions extends RCAEngineOptions {
   /**
    * Where the calibrated floor above applies.
    *
-   * Default: {@link DEFAULT_LATENCY_FLOOR_JURISDICTION} (`'unadjudicated'`), which is
-   * the measured gain with zero regressions (`docs/latency-floor-jurisdiction.md`):
-   * on a case with NO failed trace edges whose strongest eligible latency rise is
-   * BELOW `latMinRise`, the floor masks the whole channel and the case carries no
-   * failed-edge arbitration — there the floor is replaced by a relative bar at half
-   * the champion's excess rise (`1 + 0.5 × (champion − 1)`). The champion is always
-   * admitted; rises below half its excess stay masked. A case with any failed edge,
-   * or with a rise at or above the calibrated floor, is untouched.
+   * Default: {@link DEFAULT_LATENCY_FLOOR_JURISDICTION} (`'every-case'`), the
+   * calibrated floor every pre-505 measurement used. The FSE'26 runner declares
+   * `'unadjudicated'` explicitly: on a case with NO failed trace edges whose
+   * strongest eligible latency rise is BELOW `latMinRise`, the floor masks the whole
+   * channel and the case carries no failed-edge arbitration — there the floor is
+   * replaced by a relative bar at half the champion's excess rise
+   * (`1 + 0.5 × (champion − 1)`). The champion is always admitted; rises below half
+   * its excess stay masked. A case with any failed edge, or with a rise at or above
+   * the calibrated floor, is untouched.
    *
    * `'every-case'` applies the calibrated floor everywhere, exactly as before this
-   * jurisdiction existed — the ablation of the rule.
+   * jurisdiction existed — the ablation of the rule and the engine default, because
+   * the golden RCAEval anchor is scored through a runner that does not forward the
+   * option and its traces carry durations (edgeLatency is not empty): a changed
+   * engine default moved four golden cells by -2/-3/-2/+4 (666 -> 663).
    */
   readonly latFloorJurisdiction?: LatencyFloorJurisdiction;
   /** The per-edge latency records the term above is computed from. */

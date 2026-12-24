@@ -224,6 +224,30 @@ export function ownerViolations(
   return out;
 }
 
+/**
+ * Parser defaults that are DELIBERATELY not the engine default, with the reason.
+ *
+ * The single-owner rule protects a parser from repeating an engine constant; it must not force a benchmark
+ * runner to erase a configuration it measured. The FSE'26 runner declares `latFloorJurisdiction =
+ * 'unadjudicated'` (the 505 reading, 1 296 -> 1 309) while the ENGINE default stays `'every-case'`: the
+ * golden RCAEval runner does not forward this option and its traces carry durations, so an engine default
+ * of `unadjudicated` moved four golden cells (666 -> 663). The divergence is therefore stated here, with
+ * the exact value, and both halves of the check still run against it.
+ */
+const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
+  readonly parser: string;
+  readonly key: string;
+  readonly value: string;
+  readonly identifiers: readonly string[];
+}> = [
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'latFloorJurisdiction',
+    value: 'unadjudicated',
+    identifiers: ['DEFAULT_FSE26_LAT_FLOOR_JURISDICTION'],
+  },
+];
+
 const PARSERS = [
   {
     name: 'benchmarks/src/rcaeval-cli.ts',
@@ -301,10 +325,19 @@ describe('the shipped default has one owner', () => {
     // population is the intersection the tables and the parsed options define between them — no list.
     const { values, owners } = engineOwnership();
     let shared = 0;
+    let diverged = 0;
     for (const parser of PARSERS) {
       const opts = parser.options();
       for (const [key, shipped] of Object.entries(values)) {
         if (!Object.prototype.hasOwnProperty.call(opts, key)) continue;
+        const declared = DECLARED_PARSER_DIVERGENCES.find(
+          (entry) => entry.parser === parser.name && entry.key === key,
+        );
+        if (declared !== undefined) {
+          expect(opts[key], `${parser.name} declares \`${key}\``).toStrictEqual(declared.value);
+          diverged++;
+          continue;
+        }
         shared++;
         expect(
           opts[key],
@@ -312,6 +345,9 @@ describe('the shipped default has one owner', () => {
         ).toStrictEqual(shipped);
       }
     }
+    expect(diverged, 'every declared divergence is still declared by its parser').toBe(
+      DECLARED_PARSER_DIVERGENCES.length,
+    );
     // A census over an empty population passes for the wrong reason, so the population is asserted.
     expect(shared).toBeGreaterThanOrEqual(20);
   });
@@ -326,6 +362,16 @@ describe('the shipped default has one owner', () => {
       );
       expect(literal, `${parser.name} has no option object to read`).toBeDefined();
       for (const violation of ownerViolations(values, TREE, declarations(literal!))) {
+        const declared = DECLARED_PARSER_DIVERGENCES.find(
+          (entry) =>
+            entry.parser === parser.name &&
+            entry.key === violation.key &&
+            entry.identifiers.includes(violation.value) &&
+            readFileSync(parser.source, 'utf8').includes(
+              `export const ${violation.value}: LatencyFloorJurisdiction = '${entry.value}'`,
+            ),
+        );
+        if (declared !== undefined) continue;
         found.push(`${parser.name}: ${violation.key} — ${violation.why}`);
       }
     }

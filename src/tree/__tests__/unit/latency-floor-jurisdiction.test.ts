@@ -22,8 +22,10 @@ describe('latency floor jurisdiction vocabulary', () => {
     expect(isLatencyFloorJurisdiction('__proto__')).toBe(false);
   });
 
-  it('ships the unadjudicated jurisdiction and the half-excess share', () => {
-    expect(DEFAULT_LATENCY_FLOOR_JURISDICTION).toBe('unadjudicated');
+  it('keeps the engine default at every-case and exports the half-excess share', () => {
+    // The engine default preserves the calibrated floor (the golden anchor's traces carry durations and
+    // its runner does not forward this option); the FSE'26 runner declares `unadjudicated` itself.
+    expect(DEFAULT_LATENCY_FLOOR_JURISDICTION).toBe('every-case');
     expect(Object.keys(LATENCY_FLOOR_JURISDICTIONS).sort()).toEqual([
       'every-case',
       'unadjudicated',

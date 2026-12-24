@@ -57,14 +57,17 @@ export function isLatencyFloorJurisdiction(value: string): value is LatencyFloor
 }
 
 /**
- * The shipped jurisdiction: the floor is lowered only where the case has no failed
- * trace edges and no rise reaches the calibrated floor.
+ * The ENGINE default jurisdiction: the calibrated floor applies to every case.
  *
- * Measured on FSE'26 through the default path at the shipped weight: the
- * unarbitrated cases gain their latency direction without a single case regressing
- * (see `docs/latency-floor-jurisdiction.md`).
+ * The FSE'26 runner declares `'unadjudicated'` as its measured configuration
+ * (see `DEFAULT_FSE26_LAT_FLOOR_JURISDICTION` in `fse26-cli.ts`); the engine
+ * default stays `'every-case'` because the golden nine-cell anchor is scored
+ * through a runner that does not forward this option and its edgeLatency is
+ * NOT empty (the traces carry durations), so a changed engine default moved
+ * four cells by -2/-3/-2/+4. The engine default is therefore the calibrated
+ * floor that every pre-505 measurement used.
  */
-export const DEFAULT_LATENCY_FLOOR_JURISDICTION: LatencyFloorJurisdiction = 'unadjudicated';
+export const DEFAULT_LATENCY_FLOOR_JURISDICTION: LatencyFloorJurisdiction = 'every-case';
 
 /**
  * Share of the champion's excess rise a callee must hold to stay admitted when the

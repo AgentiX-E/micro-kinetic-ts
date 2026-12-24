@@ -57,6 +57,7 @@ const ALL_MODES: readonly LogSignalMode[] = [
   'logicHttp',
   'logicHttpJoint',
   'logicHttpDominant',
+  'logicHttpEndpoint',
   'all',
 ];
 

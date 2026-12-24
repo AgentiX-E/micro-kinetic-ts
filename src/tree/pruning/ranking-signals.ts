@@ -112,9 +112,23 @@ import {
  *   lines while the logic-exception discriminator scores it 0). It is opt-in:
  *   for resource/network faults the symptom floods, so `all` misfires and must
  *   be ablated against `count` before it can ship.
+ * - `logicHttpEndpoint`: `logicHttp` plus a DIRECTION credit from URL-addressed client I/O errors.
+ *   Every client-side line of the form `I/O error on <VERB> request for "http(s)://<host>/..."` names the
+ *   endpoint the caller could not reach; the count is credited to that HOST when the host is a node in the
+ *   graph, max-normalised on its own, and added at {@link LOG_ENDPOINT_SHARE} beside the `logicHttp` score.
+ *   Only `logicHttp` admits those lines today (as self-caused logic exceptions when the text carries a
+ *   nested exception), and it credits the emitter — on `HTTPRequestAbort`/`NetworkPartition` the emitter is
+ *   the SOURCE while the line names the VICTIM endpoint, so the direction is reversed. See
+ *   `docs/log-endpoint-direction.md`.
  */
 export type LogSignalMode =
-  'count' | 'novelty' | 'logicHttp' | 'logicHttpJoint' | 'logicHttpDominant' | 'all';
+  | 'count'
+  | 'novelty'
+  | 'logicHttp'
+  | 'logicHttpJoint'
+  | 'logicHttpDominant'
+  | 'logicHttpEndpoint'
+  | 'all';
 
 /**
  * Every log-signal mode, as a `Record` over the union.
@@ -137,6 +151,7 @@ export const LOG_SIGNAL_MODES: Readonly<Record<LogSignalMode, true>> = {
   logicHttp: true,
   logicHttpJoint: true,
   logicHttpDominant: true,
+  logicHttpEndpoint: true,
   all: true,
 };
 
@@ -217,6 +232,64 @@ export const DEFAULT_LOG_NORMALISATION: LogNormalisation = 'max';
  * loudest service emitted a handful of lines do not.
  */
 export const LOG_SATURATION_COUNT = 25;
+
+/**
+ * The share of the max-normalised endpoint-attribution map that the `logicHttpEndpoint` mode adds beside the
+ * `logicHttp` score. Measured at 0.5 on the 1 422-case FSE'26 panel: the direction stream alone moves the raw
+ * order +49 / -2 at this share, while at 1.0 the same stream breaks 28 cases — a half share is the point
+ * where the endpoint claim can reorder a pair without outvoting the emitter's own signature.
+ */
+export const LOG_ENDPOINT_SHARE = 0.5;
+
+/** One client-side I/O error line naming the absolute HTTP endpoint it failed to reach. */
+const HTTP_ENDPOINT_IO_ERROR =
+  /I\/O error on (?:GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS) request for "?https?:\/\/([A-Za-z0-9_.-]+)/;
+
+/**
+ * The host a client-side I/O-error line names, or `null` when the message is not one.
+ *
+ * Pure and exported so the attribution rule has ONE owner: the scorer below and a census that reads the same
+ * lines cannot disagree about which host a line points at.
+ *
+ * @param message - The raw log message, when the entry carries one.
+ * @returns The host component of the named URL, or `null`.
+ */
+export function httpEndpointHost(message: string | undefined): string | null {
+  if (message === undefined) return null;
+  const match = HTTP_ENDPOINT_IO_ERROR.exec(message);
+  return match?.[1] ?? null;
+}
+
+/**
+ * The endpoint-attribution stream: post-injection ERROR/FATAL lines that name an in-graph HTTP host, counted
+ * for the HOST and max-normalised on their own.
+ *
+ * @param logs - Raw log rows.
+ * @param nodeIds - Services in the call graph; a host outside it has no candidate to credit.
+ * @param injectTimeMs - Injection boundary (0 = unknown, no time filter).
+ * @returns Per-host share in [0, 1]; empty when no line names an in-graph endpoint.
+ */
+export function computeLogEndpointScores(
+  logs: readonly FaultLogEntry[] | undefined,
+  nodeIds: ReadonlySet<ServiceId>,
+  injectTimeMs: number,
+): Map<ServiceId, number> {
+  const scores = new Map<ServiceId, number>();
+  if (!logs || logs.length === 0 || nodeIds.size === 0) return scores;
+  const counts = new Map<ServiceId, number>();
+  for (const log of logs) {
+    if (log.level !== 'ERROR' && log.level !== 'FATAL') continue;
+    if (injectTimeMs > 0 && log.timestamp < injectTimeMs) continue;
+    const host = httpEndpointHost(log.message);
+    if (host === null || !nodeIds.has(host)) continue;
+    counts.set(host, (counts.get(host) ?? 0) + 1);
+  }
+  if (counts.size === 0) return scores;
+  let max = 0;
+  for (const count of counts.values()) if (count > max) max = count;
+  for (const [host, count] of counts) scores.set(host, count / max);
+  return scores;
+}
 
 /**
  * The call-graph context the `logicHttpJoint` mode needs to disambiguate a
@@ -450,7 +523,12 @@ export function logLineAdmittedByMode(mode: LogSignalMode, log: FaultLogEntry): 
   if (mode === 'all') return true;
   if (log.isLogicException === true) return true;
   if (log.isHttpException === true) {
-    return mode === 'logicHttp' || mode === 'logicHttpJoint' || mode === 'logicHttpDominant';
+    return (
+      mode === 'logicHttp' ||
+      mode === 'logicHttpJoint' ||
+      mode === 'logicHttpDominant' ||
+      mode === 'logicHttpEndpoint'
+    );
   }
   return false;
 }
@@ -464,6 +542,45 @@ export function computeLogScores(
   httpDominanceThreshold: number = DEFAULT_HTTP_DOMINANCE_THRESHOLD,
   normalisation: LogNormalisation = DEFAULT_LOG_NORMALISATION,
   saturationCount: number = LOG_SATURATION_COUNT,
+): Map<ServiceId, number> {
+  if (mode !== 'logicHttpEndpoint') {
+    return computeEmittedLogScores(
+      logs,
+      nodeIds,
+      injectTimeMs,
+      mode,
+      joint,
+      httpDominanceThreshold,
+      normalisation,
+      saturationCount,
+    );
+  }
+  const scores = computeEmittedLogScores(
+    logs,
+    nodeIds,
+    injectTimeMs,
+    'logicHttp',
+    joint,
+    httpDominanceThreshold,
+    normalisation,
+    saturationCount,
+  );
+  const endpoints = computeLogEndpointScores(logs, nodeIds, injectTimeMs);
+  for (const [host, share] of endpoints) {
+    scores.set(host, (scores.get(host) ?? 0) + LOG_ENDPOINT_SHARE * share);
+  }
+  return scores;
+}
+
+function computeEmittedLogScores(
+  logs: readonly FaultLogEntry[] | undefined,
+  nodeIds: ReadonlySet<ServiceId>,
+  injectTimeMs: number,
+  mode: LogSignalMode,
+  joint: HttpSourceJointContext | undefined,
+  httpDominanceThreshold: number,
+  normalisation: LogNormalisation,
+  saturationCount: number,
 ): Map<ServiceId, number> {
   if (mode === 'novelty') return computeLogNoveltyScores(logs, nodeIds, injectTimeMs);
 

@@ -2522,7 +2522,12 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     const thin = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 20 }]; // 2x
     const off = scores(new TreePruner({ latWeight: 0 })).byService;
 
-    const admitted = scores(new TreePruner({ latWeight: 1 }), { edgeLatency: thin });
+    const admitted = scores(
+      new TreePruner({ latWeight: 1, latFloorJurisdiction: 'unadjudicated' }),
+      {
+        edgeLatency: thin,
+      },
+    );
 
     expect(admitted.graph.edgeLatencyScores?.get(CALLEE)).toBe(1);
     expect(admitted.byService.get(CALLEE)! - off.get(CALLEE)!).toBeCloseTo(1, 10);
@@ -2558,7 +2563,7 @@ describe('TreePruner — per-edge latency-rise signal', () => {
       { caller: CALLER1, callee: WEAK, preMeanMs: 10, postMeanMs: 14 }, // 1.4x < 1.5
       { caller: CALLER1, callee: WEAKER, preMeanMs: 10, postMeanMs: 11 }, // 1.1x < 1.5
     ];
-    const pruner = new TreePruner({ latWeight: 1 });
+    const pruner = new TreePruner({ latWeight: 1, latFloorJurisdiction: 'unadjudicated' });
     const graph = pruner.buildFaultGraph(callGraph, metrics, { edgeLatency: rises });
 
     expect(graph.edgeLatencyScores?.get(CALLEE)).toBe(1);
@@ -2571,7 +2576,7 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     // applies unchanged, so the same 2x rise it would mask is still masked.
     const thin = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 20 }]; // 2x
     const failedTraceEdges = [{ caller: CALLER, callee: CALLEE, failed: 3, baseline: 0 }];
-    const pruner = new TreePruner({ latWeight: 1 });
+    const pruner = new TreePruner({ latWeight: 1, latFloorJurisdiction: 'unadjudicated' });
     const [callGraph, metrics] = makeCase();
     const graph = pruner.buildFaultGraph(callGraph, metrics, {
       edgeLatency: thin,
@@ -2586,12 +2591,14 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     // with a 40x champion (above 10.3) the calibrated floor applies as always, so
     // both jurisdictions produce the same graph score.
     const thick = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 400 }];
-    const shipped = scores(new TreePruner(), { edgeLatency: thick }).graph;
+    const unadjudicated = scores(new TreePruner({ latFloorJurisdiction: 'unadjudicated' }), {
+      edgeLatency: thick,
+    }).graph;
     const everyCase = scores(new TreePruner({ latFloorJurisdiction: 'every-case' }), {
       edgeLatency: thick,
     }).graph;
 
-    expect(shipped.edgeLatencyScores?.get(CALLEE)).toBe(1);
+    expect(unadjudicated.edgeLatencyScores?.get(CALLEE)).toBe(1);
     expect(everyCase.edgeLatencyScores?.get(CALLEE)).toBe(1);
   });
 

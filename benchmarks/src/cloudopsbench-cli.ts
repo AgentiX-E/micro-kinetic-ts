@@ -220,7 +220,7 @@ export function parseCloudOpsArgs(args: readonly string[]): CloudOpsArgs {
       // token and that is recorded as a defect at its own call site; this one does not repeat it.
       if (!isLogSignalMode(value)) {
         throw new Error(
-          `--log-signal-mode is count, novelty, logicHttp, logicHttpJoint, logicHttpDominant or all, got "${value}"`,
+          `--log-signal-mode is count, novelty, logicHttp, logicHttpJoint, logicHttpDominant, logicHttpEndpoint or all, got "${value}"`,
         );
       }
       logSignalMode = value;

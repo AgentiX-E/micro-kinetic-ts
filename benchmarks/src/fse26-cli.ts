@@ -84,7 +84,6 @@ import {
   DEFAULT_LABEL_PRIOR_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
-  DEFAULT_LATENCY_FLOOR_JURISDICTION,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_LOG_NORMALISATION,
   DEFAULT_LOG_WEIGHT,
@@ -175,6 +174,16 @@ import {
  * clears the published SOTA best of 37.0%, so this is the configuration that
  * gets reported.
  */
+/**
+ * The FSE'26 runner's declared jurisdiction for the latency floor: `'unadjudicated'`,
+ * the measured arm (1 296 -> 1 309 Top@1, +13 / 0). Declared HERE rather than taken
+ * from the engine default because the engine default must stay `'every-case'`: the
+ * golden RCAEval nine-cell anchor is scored through a runner that does not forward
+ * the option and whose traces carry durations, so a changed engine default moved
+ * four golden cells (-2 / -3 / -2 / +4).
+ */
+export const DEFAULT_FSE26_LAT_FLOOR_JURISDICTION: LatencyFloorJurisdiction = 'unadjudicated';
+
 export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttp';
 
 /**
@@ -497,10 +506,11 @@ export interface Fse26CliOptions {
    * Where that floor applies once a case has no failed trace edges and no rise
    * clears it.
    *
-   * `'unadjudicated'` (shipped) replaces the calibrated floor with a relative bar at
-   * half the champion's excess rise on such cases; `'every-case'` is the ablation
-   * that applies the calibrated floor everywhere. Default
-   * {@link DEFAULT_LATENCY_FLOOR_JURISDICTION}.
+   * `'unadjudicated'` (this runner's declared configuration, see
+   * {@link DEFAULT_FSE26_LAT_FLOOR_JURISDICTION}) replaces the calibrated floor with a
+   * relative bar at half the champion's excess rise on such cases; `'every-case'` is
+   * the ablation that applies the calibrated floor everywhere and the engine's
+   * default (the golden anchor never reaches this option).
    */
   readonly latFloorJurisdiction: LatencyFloorJurisdiction;
   /**
@@ -1059,7 +1069,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     failedEdgeMinRecords: DEFAULT_FAILED_EDGE_MIN_RECORDS,
     latWeight: DEFAULT_LAT_WEIGHT,
     latMinRise: DEFAULT_LAT_MIN_RISE,
-    latFloorJurisdiction: DEFAULT_LATENCY_FLOOR_JURISDICTION,
+    latFloorJurisdiction: DEFAULT_FSE26_LAT_FLOOR_JURISDICTION,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1242,7 +1252,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       const word = argv[++i]!;
       opts.latFloorJurisdiction = isLatencyFloorJurisdiction(word)
         ? word
-        : DEFAULT_LATENCY_FLOOR_JURISDICTION;
+        : DEFAULT_FSE26_LAT_FLOOR_JURISDICTION;
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

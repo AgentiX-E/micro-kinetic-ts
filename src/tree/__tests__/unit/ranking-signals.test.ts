@@ -30,6 +30,7 @@ import {
   gatedRiseContribution,
   isLogNormalisation,
   isLogSignalMode,
+  LOG_ENDPOINT_SHARE,
   LOG_NORMALISATIONS,
   LOG_SATURATION_COUNT,
   LOG_SIGNAL_MODES,
@@ -614,6 +615,92 @@ describe('computeLogScores — logicHttpDominant mode', () => {
 
   it('exposes the default threshold as a named constant for ablation', () => {
     expect(DEFAULT_HTTP_DOMINANCE_THRESHOLD).toBe(0.5);
+  });
+});
+
+describe('computeLogScores — logicHttpEndpoint mode (URL I/O-error direction)', () => {
+  const nodes = new Set<ServiceId>(['a', 'b', 'c']);
+  const ioError = (
+    service: string,
+    host: string,
+    timestamp = 0,
+    level = 'ERROR',
+  ): FaultLogEntry => ({
+    service,
+    level,
+    timestamp,
+    message: `I/O error on POST request for "http://${host}:8081/api/x": Connection reset; nested exception is java.net.SocketException: Connection reset`,
+  });
+
+  it('credits the named endpoint host rather than the emitter', () => {
+    const scores = computeLogScores([ioError('a', 'b')], nodes, 0, 'logicHttpEndpoint');
+    expect(scores.get('b')).toBeCloseTo(LOG_ENDPOINT_SHARE, 10);
+    expect(scores.get('a') ?? 0).toBe(0);
+  });
+
+  it('keeps the logicHttp evidence and adds the endpoint share beside it', () => {
+    const logs: FaultLogEntry[] = [
+      makeLog('c', 'ERROR', 0, true, 'NullPointerException', false),
+      ioError('a', 'b'),
+    ];
+    const scores = computeLogScores(logs, nodes, 0, 'logicHttpEndpoint');
+    expect(scores.get('c')).toBe(1);
+    expect(scores.get('b')).toBeCloseTo(LOG_ENDPOINT_SHARE, 10);
+    expect(scores.get('a') ?? 0).toBe(0);
+  });
+
+  it('max-normalises the endpoint stream on its own', () => {
+    const logs: FaultLogEntry[] = [
+      ioError('a', 'b'),
+      ioError('a', 'b'),
+      ioError('c', 'b'),
+      ioError('a', 'c'),
+    ];
+    const scores = computeLogScores(logs, nodes, 0, 'logicHttpEndpoint');
+    // b receives three lines and c one; the host stream normalises to b = 1, c = 1/3.
+    expect(scores.get('b')).toBeCloseTo(LOG_ENDPOINT_SHARE, 10);
+    expect(scores.get('c')).toBeCloseTo(LOG_ENDPOINT_SHARE / 3, 10);
+  });
+
+  it('filters pre-injection lines, unknown hosts, and non-error levels', () => {
+    const logs: FaultLogEntry[] = [
+      ioError('a', 'b', 50),
+      ioError('a', 'ghost', 300),
+      ioError('a', 'c', 300, 'INFO'),
+    ];
+    const scores = computeLogScores(logs, nodes, 200, 'logicHttpEndpoint');
+    expect(scores.get('b')).toBeUndefined();
+    expect(scores.get('ghost')).toBeUndefined();
+    expect(scores.get('c')).toBeUndefined();
+  });
+
+  it('ignores log lines without a parseable http URL', () => {
+    const logs: FaultLogEntry[] = [
+      {
+        service: 'a',
+        level: 'ERROR',
+        timestamp: 0,
+        message: 'I/O error on POST request for "not-a-url"',
+      },
+      { service: 'a', level: 'ERROR', timestamp: 0, isLogicException: true },
+    ];
+    const scores = computeLogScores(logs, nodes, 0, 'logicHttpEndpoint');
+    // The logic-exception line still counts as `logicHttp`; the unparseable URL credits no host.
+    expect(scores.get('a')).toBe(1);
+    expect(scores.get('b') ?? 0).toBe(0);
+  });
+
+  it('is distinct from logicHttp on the same endpoint-only input', () => {
+    const logs = [ioError('a', 'b')];
+    expect(computeLogScores(logs, nodes, 0, 'logicHttp').size).toBe(0);
+    expect(computeLogScores(logs, nodes, 0, 'logicHttpEndpoint').get('b')).toBeCloseTo(
+      LOG_ENDPOINT_SHARE,
+      10,
+    );
+  });
+
+  it('exports the share as a named constant for ablation', () => {
+    expect(LOG_ENDPOINT_SHARE).toBe(0.5);
   });
 });
 
@@ -2914,6 +3001,7 @@ describe('the log-signal vocabulary has one owner, and it is the union', () => {
       'count',
       'logicHttp',
       'logicHttpDominant',
+      'logicHttpEndpoint',
       'logicHttpJoint',
       'novelty',
     ]);
