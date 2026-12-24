@@ -29,6 +29,7 @@ import type {
   FaultFreeProfile,
   FaultFreeSelection,
   LabelPriorJurisdiction,
+  LatencyFloorJurisdiction,
   LogNormalisation,
   LogSignalMode,
   OnsetShape,
@@ -83,6 +84,8 @@ export interface Fse26SignalOptions {
   readonly latWeight: number;
   /** Rise a service must clear before the latency term credits it (1 = shipped). */
   readonly latMinRise: number;
+  /** Where that calibrated floor applies — `unadjudicated` (shipped) or `every-case` (the ablation). */
+  readonly latFloorJurisdiction: LatencyFloorJurisdiction;
   /**
    * Weight of the Deng-Yu tau propagation-support term, at the engine's shipped 0. Required for the
    * reason every weight here is: a silently dropped forwarding would run the shipped configuration
@@ -323,6 +326,7 @@ export function buildFse26EngineOptions(
       failedEdgeMinRecords: opts.failedEdgeMinRecords,
       latWeight: opts.latWeight,
       latMinRise: opts.latMinRise,
+      latFloorJurisdiction: opts.latFloorJurisdiction,
       tauWeight: opts.tauWeight,
       poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
       stabilityWeight: opts.stabilityWeight,

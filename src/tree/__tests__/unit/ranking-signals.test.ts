@@ -33,6 +33,7 @@ import {
   LOG_NORMALISATIONS,
   LOG_SATURATION_COUNT,
   LOG_SIGNAL_MODES,
+  maxInboundLatencyRise,
   mergeSelfTimeCensus,
   metricFamily,
   POOL_METRIC_PREFIX,
@@ -2535,6 +2536,47 @@ describe('computeEdgeLatencyScores — the rise floor', () => {
     const scores = computeEdgeLatencyScores(three(), ids, 101);
 
     expect(scores.size).toBe(0);
+  });
+});
+
+describe('maxInboundLatencyRise', () => {
+  const lat = (caller: string, callee: string, pre: number, post: number): FaultEdgeLatency => ({
+    caller,
+    callee,
+    preMeanMs: pre,
+    postMeanMs: post,
+  });
+  const nodes = new Set(['a', 'b', 'c', 'target']);
+
+  it('returns 0 when there are no edges', () => {
+    expect(maxInboundLatencyRise(undefined, nodes)).toBe(0);
+    expect(maxInboundLatencyRise([], nodes)).toBe(0);
+  });
+
+  it('returns the largest rise over admitted edges', () => {
+    expect(
+      maxInboundLatencyRise(
+        [lat('a', 'target', 10, 20), lat('b', 'target', 10, 500), lat('c', 'c', 10, 100)],
+        nodes,
+      ),
+    ).toBe(50);
+  });
+
+  it('ignores edges the term will not read: outside nodes, self-calls, bad baselines', () => {
+    const edges: FaultEdgeLatency[] = [
+      lat('outside', 'target', 10, 900), // caller outside the graph
+      lat('a', 'outside', 10, 800), // callee outside the graph
+      lat('a', 'a', 10, 700), // self-call
+      lat('a', 'target', 0, 600), // non-positive baseline
+      lat('a', 'target', Number.NaN, 500), // non-finite baseline
+      lat('a', 'target', 10, Number.POSITIVE_INFINITY), // non-finite post
+      lat('b', 'target', 10, 20), // the only admitted edge: 2x
+    ];
+    expect(maxInboundLatencyRise(edges, nodes)).toBe(2);
+  });
+
+  it('returns 0 when no edge is admitted', () => {
+    expect(maxInboundLatencyRise([lat('a', 'a', 10, 100)], nodes)).toBe(0);
   });
 });
 

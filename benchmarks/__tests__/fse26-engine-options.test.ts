@@ -16,6 +16,7 @@ import {
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
+  DEFAULT_LATENCY_FLOOR_JURISDICTION,
 } from '../../src/tree/index.js';
 
 import {
@@ -81,6 +82,7 @@ describe('buildFse26EngineOptions', () => {
       failedEdgeMinRecords: 1,
       latWeight: DEFAULT_LAT_WEIGHT,
       latMinRise: DEFAULT_LAT_MIN_RISE,
+      latFloorJurisdiction: DEFAULT_LATENCY_FLOOR_JURISDICTION,
       // The Deng-Yu tau propagation weight, shipped off at 0: forwarded like every weight so the arm
       // that turns it on reaches the engine rather than the record alone.
       tauWeight: 0,

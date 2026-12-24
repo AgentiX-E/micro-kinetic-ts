@@ -526,6 +526,9 @@ describe('the RCAEval configuration line carries the configuration that produced
       // Iteration 313: the REACH of the failure-flow order, unreadable on this half for the same missing
       // column — with no per-call failure rows there is no ledger, and the traversal has nothing to traverse.
       'failureContainmentScope',
+      // Iteration 505: the latency floor jurisdiction only acts where per-edge latency rises exist; the
+      // golden cells' edgeLatency is an empty array on every case, so the option is not forwarded.
+      'latFloorJurisdiction',
       'metricFleetBaseline',
       'podStateWeight',
       // Iteration 496: the tau propagation weight is wired on the FSE26 runner only; the golden cells carry

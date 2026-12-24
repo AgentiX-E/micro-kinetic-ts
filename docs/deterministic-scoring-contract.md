@@ -67,15 +67,15 @@ code. Files and violations are ordered with the repository-wide `compareCasePath
 
 ## 4. Measured result (Node 22.20.0)
 
-`pnpm verify` = format:check, lint, typecheck, test (479 files / **11 252 tests**) and `check:contract`,
-all green. Coverage: **statements 99.57 % / branches 98.56 % / functions 99.50 % / lines 99.71 %**,
+`pnpm verify` = format:check, lint, typecheck, test (481 files / **11 306 tests**) and `check:contract`,
+all green. Coverage: **statements 99.57 % / branches 98.55 % / functions 99.49 % / lines 99.70 %**,
 every dimension ≥ 95 %.
 
 `pnpm check:contract` on the shipped fixture:
 
 ```
 scoring-contract: ok
-digest: 62e5fc09599bd832b8f28a55d458735cea56ae29251a84e1815c30f84d6d9b41 (byte-identical=true)
+digest: 0332ad33260f763053856e7cb4d74c1f6b429b8ec7a8f1877725fbf699e60d5d (byte-identical=true)
 probes: 3/3
 boundary: 14/14
   probe.acceptanceRate: actual=1 >= 1 -> pass
@@ -86,12 +86,12 @@ boundary: 14/14
   boundary.acceptanceRate: actual=1 >= 1 -> pass
   guard.nonFiniteRows: actual=0 <= 0 -> pass
   hostBoundary.violations: actual=0 <= 0 -> pass
-  hostBoundary.scannedFiles: actual=80 >= 1 -> pass
+  hostBoundary.scannedFiles: actual=81 >= 1 -> pass
   determinism.byteIdentity: actual=1 == 1 -> pass
 ```
 
 Two independent CLI processes writing `--evidence` produced **byte-identical** 8 025-byte files
-(SHA-256 `8720cec0c274cc61ba8de56db2ce2356384d3f4b39bd586ca46f469708b1ed97`). The evidence document
+(SHA-256 `6664fd5e1dc99fbe7733516f042071bff0cf49f62ddb75de3a0d4ee15bb31063`). The evidence document
 (`scoring-evidence/v1`) carries the observations, boundary matrix, host-boundary report, determinism
 digest and the 10 threshold rows; a failure writes the evidence too, so a red gate leaves a replayable
 record. The report contains no absolute paths.
@@ -105,5 +105,5 @@ their own builds on the same contract.
 
 The contract adds **no** engine scoring behaviour and changes **no** benchmark ranking: it tightens
 fail-closed input boundaries, replaces one env read with configuration, and pins what the deterministic
-path already returns. The FSE'26 panel reading (Top@1 84.90 %, 1 207/1 422) is unchanged; no LLM or
+path already returns. The contract gate itself changes no ranking: the current FSE'26 panel reads Top@1 92.05 % (1 309/1 422); no LLM or
 embedding call is made by any part of the gate (0 tokens).

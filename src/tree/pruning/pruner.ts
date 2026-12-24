@@ -136,6 +136,11 @@ import {
   pinHeadFirst,
   topTwoGap,
 } from './label-prior.js';
+import type { LatencyFloorJurisdiction } from './latency-floor-jurisdiction.js';
+import {
+  DEFAULT_LATENCY_FLOOR_JURISDICTION,
+  resolveLatencyFloor,
+} from './latency-floor-jurisdiction.js';
 import {
   DEFAULT_DUAL_FAMILY_GATE,
   DEFAULT_DUAL_FAMILY_GATE_MODE,
@@ -175,6 +180,7 @@ import {
   computeTopoSourceScores,
   computeTraceActivityScores,
   gatedRiseContribution,
+  maxInboundLatencyRise,
   maxInboundRise,
 } from './ranking-signals.js';
 import { computeTauPropagationScores } from './tau-propagation.js';
@@ -950,6 +956,22 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * that shipped before this option existed.
    */
   readonly latMinRise?: number;
+  /**
+   * Where the calibrated floor above applies.
+   *
+   * Default: {@link DEFAULT_LATENCY_FLOOR_JURISDICTION} (`'unadjudicated'`), which is
+   * the measured gain with zero regressions (`docs/latency-floor-jurisdiction.md`):
+   * on a case with NO failed trace edges whose strongest eligible latency rise is
+   * BELOW `latMinRise`, the floor masks the whole channel and the case carries no
+   * failed-edge arbitration — there the floor is replaced by a relative bar at half
+   * the champion's excess rise (`1 + 0.5 × (champion − 1)`). The champion is always
+   * admitted; rises below half its excess stay masked. A case with any failed edge,
+   * or with a rise at or above the calibrated floor, is untouched.
+   *
+   * `'every-case'` applies the calibrated floor everywhere, exactly as before this
+   * jurisdiction existed — the ablation of the rule.
+   */
+  readonly latFloorJurisdiction?: LatencyFloorJurisdiction;
   /** The per-edge latency records the term above is computed from. */
   readonly edgeLatency?: readonly FaultEdgeLatency[];
   /**
@@ -2821,6 +2843,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   failedEdgeOverrideRule: DEFAULT_FAILED_EDGE_OVERRIDE_RULE,
   latWeight: DEFAULT_LAT_WEIGHT,
   latMinRise: DEFAULT_LAT_MIN_RISE,
+  latFloorJurisdiction: DEFAULT_LATENCY_FLOOR_JURISDICTION,
   tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -3250,10 +3273,19 @@ export class TreePruner {
     // It credits the callee of an edge whose mean span duration rose, which is
     // the same direction — and it is defined on the cases where no call failed
     // at all, which the failed-edge counts cannot see.
+    const latencyNodeIds = new Set(callGraph.nodes.keys());
+    const latencyChampionRise = maxInboundLatencyRise(options?.edgeLatency, latencyNodeIds);
+    const latencyFloor = resolveLatencyFloor({
+      jurisdiction: this.options.latFloorJurisdiction ?? DEFAULT_LATENCY_FLOOR_JURISDICTION,
+      calibrated: this.options.latMinRise ?? DEFAULT_LAT_MIN_RISE,
+      hasFailedEdges:
+        options?.failedTraceEdges !== undefined && options.failedTraceEdges.length > 0,
+      championRise: latencyChampionRise,
+    });
     const edgeLatencyScores = computeEdgeLatencyScores(
       options?.edgeLatency,
-      new Set(callGraph.nodes.keys()),
-      this.options.latMinRise,
+      latencyNodeIds,
+      latencyFloor,
     );
     // The RAW per-callee rise behind that term — the observable, not a shape over it. Derived once
     // here so the gate that decides the failed-edge term and the diagnostic artifact that reports

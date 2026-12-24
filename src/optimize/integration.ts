@@ -63,6 +63,10 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the propagation time constant τ the term reads, shipped at the TreeRCAEngine value 1000 ms: it scales no term while tauWeight is 0 and is a physical constant of the attenuation curve rather than a fusion coefficient, so a search over weights would move it only by accident — a dispatch axis like the other shape parameters above',
   latMinRise:
     'the latency term\u2019s rise floor; measured as a PAIR with latWeight, so never searched alone',
+  latFloorJurisdiction:
+    'WHERE that floor applies (every-case | unadjudicated): a discrete jurisdiction over cases the calibrated ' +
+    'floor cannot arbitrate rather than a magnitude, so the search holds it at the shipped reading — the same ' +
+    'reason labelPriorJurisdiction is held',
   poolMetricPenaltyWeight: 'the pool penalty, solved outside this search space',
   prismPooling:
     'which of PRISM\u2019s two combination functions its signal uses; the search tunes the PRISM WEIGHT only, and the pooling is a per-context CHOICE rather than a weight',

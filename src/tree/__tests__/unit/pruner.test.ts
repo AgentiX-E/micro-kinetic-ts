@@ -2470,19 +2470,20 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     expect(shipped.get(CALLER)!).toBeCloseTo(ablation.get(CALLER)!, 12);
   });
 
-  it('applies the SHIPPED floor by default, so thin rises are not credited', () => {
+  it('applies the SHIPPED floor to every case under the every-case jurisdiction', () => {
     // The shipped configuration is the PAIR, and the floor is the half a reader is
     // least likely to expect: a default of 1 would credit a 2x rise just as the
-    // previous release did, while the weight's default is now 18x larger. A fixture
-    // whose rise is below the shipped floor must therefore score as if the term were
-    // off, and one above it must still be credited.
+    // previous release did, while the weight's default is now 18x larger. Under the
+    // every-case jurisdiction a fixture whose rise is below the shipped floor must
+    // score as if the term were off, and one above it must still be credited.
     expect(DEFAULT_LAT_MIN_RISE).toBeGreaterThan(1);
     const thin = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 20 }]; // 2x
     const thick = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 400 }]; // 40x
+    const everyCase = { latFloorJurisdiction: 'every-case' as const };
 
-    const off = scores(new TreePruner({ latWeight: 0 })).byService;
-    const thinShipped = scores(new TreePruner(), { edgeLatency: thin }).byService;
-    const thickShipped = scores(new TreePruner(), { edgeLatency: thick }).byService;
+    const off = scores(new TreePruner({ latWeight: 0, ...everyCase })).byService;
+    const thinShipped = scores(new TreePruner(everyCase), { edgeLatency: thin }).byService;
+    const thickShipped = scores(new TreePruner(everyCase), { edgeLatency: thick }).byService;
 
     expect(thinShipped.get(CALLEE)!).toBeCloseTo(off.get(CALLEE)!, 12);
     expect(thickShipped.get(CALLEE)! - off.get(CALLEE)!).toBeCloseTo(DEFAULT_LAT_WEIGHT, 12);
@@ -2493,15 +2494,105 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     // callee from the signal entirely, so the term contributes nothing even at weight
     // 1 — which is the whole point of a floor: it is a precision knob on WHICH
     // evidence counts, independent of how much the surviving evidence counts for.
-    const masked = scores(new TreePruner({ latWeight: 1, latMinRise: 100 }), {
-      edgeLatency,
-    }).byService;
+    // Pinned to `every-case`: under the shipped jurisdiction a floor ABOVE the case's
+    // champion lowers to a relative bar and admits the champion, so the absolute
+    // masking property this test is about is the `every-case` arm's.
+    const everyCase = {
+      latWeight: 1,
+      latMinRise: 100,
+      latFloorJurisdiction: 'every-case' as const,
+    };
+    const masked = scores(new TreePruner(everyCase), { edgeLatency }).byService;
     const noTerm = scores(new TreePruner({ latWeight: 0 }), { edgeLatency }).byService;
 
     expect(masked.get(CALLEE)!).toBeCloseTo(noTerm.get(CALLEE)!, 12);
     // And the graph itself carries no score for the callee, rather than a zeroed row.
-    const { graph } = scores(new TreePruner({ latMinRise: 100 }), { edgeLatency });
+    const { graph } = scores(
+      new TreePruner({ latMinRise: 100, latFloorJurisdiction: 'every-case' }),
+      { edgeLatency },
+    );
     expect(graph.edgeLatencyScores?.size ?? 0).toBe(0);
+  });
+
+  it('admits a sub-floor rise when the case has no failed edges and no rise clears the floor', () => {
+    // The shipped jurisdiction (`unadjudicated`): a 2x rise is below the calibrated
+    // floor, so the floor would silence the whole channel on a case that carries no
+    // failed-edge arbitration. The relative bar is half the champion's excess
+    // (1 + 0.5 × 1 = 1.5), which admits the champion at its full slope.
+    const thin = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 20 }]; // 2x
+    const off = scores(new TreePruner({ latWeight: 0 })).byService;
+
+    const admitted = scores(new TreePruner({ latWeight: 1 }), { edgeLatency: thin });
+
+    expect(admitted.graph.edgeLatencyScores?.get(CALLEE)).toBe(1);
+    expect(admitted.byService.get(CALLEE)! - off.get(CALLEE)!).toBeCloseTo(1, 10);
+  });
+
+  it('keeps a weak rival masked below half the champion excess under the jurisdiction', () => {
+    // Three candidates: the champion rises 2x, a weak rival 1.4x and a weaker 1.1x.
+    // Champion excess is 1, half is 0.5, so the relative bar is 1.5: only the
+    // champion survives, and the weak rival stays absent from the score map rather
+    // than present with a zero.
+    const CALLER1 = 'ts-travel-service';
+    const WEAK = 'ts-seat-service';
+    const WEAKER = 'ts-consign-service';
+    const [callGraph, metrics] = ((): [ServiceCallGraph, MetricMap] => [
+      makeCallGraph(
+        [CALLER, CALLER1, CALLEE, WEAK, WEAKER],
+        [
+          [CALLER, CALLEE],
+          [CALLER1, WEAK],
+          [CALLER1, WEAKER],
+        ],
+      ),
+      makeMetrics({
+        [CALLER]: [1, 1, 1, 1, 4, 4, 4, 4],
+        [CALLER1]: [1, 1, 1, 1, 4, 4, 4, 4],
+        [CALLEE]: [1, 1, 1, 1, 3, 3, 3, 3],
+        [WEAK]: [1, 1, 1, 1, 3, 3, 3, 3],
+        [WEAKER]: [1, 1, 1, 1, 3, 3, 3, 3],
+      }),
+    ])();
+    const rises = [
+      { caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 20 }, // 2x
+      { caller: CALLER1, callee: WEAK, preMeanMs: 10, postMeanMs: 14 }, // 1.4x < 1.5
+      { caller: CALLER1, callee: WEAKER, preMeanMs: 10, postMeanMs: 11 }, // 1.1x < 1.5
+    ];
+    const pruner = new TreePruner({ latWeight: 1 });
+    const graph = pruner.buildFaultGraph(callGraph, metrics, { edgeLatency: rises });
+
+    expect(graph.edgeLatencyScores?.get(CALLEE)).toBe(1);
+    expect(graph.edgeLatencyScores?.has(WEAK)).toBe(false);
+    expect(graph.edgeLatencyScores?.has(WEAKER)).toBe(false);
+  });
+
+  it('restores the calibrated floor when the case carries failed trace edges', () => {
+    // A failed edge is the direction channel's arbitration: the calibrated floor
+    // applies unchanged, so the same 2x rise it would mask is still masked.
+    const thin = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 20 }]; // 2x
+    const failedTraceEdges = [{ caller: CALLER, callee: CALLEE, failed: 3, baseline: 0 }];
+    const pruner = new TreePruner({ latWeight: 1 });
+    const [callGraph, metrics] = makeCase();
+    const graph = pruner.buildFaultGraph(callGraph, metrics, {
+      edgeLatency: thin,
+      failedTraceEdges,
+    });
+
+    expect(graph.edgeLatencyScores?.size ?? 0).toBe(0);
+  });
+
+  it('leaves a rise above the calibrated floor untouched by the jurisdiction', () => {
+    // The jurisdiction only lowers the floor on cases the calibration cannot see:
+    // with a 40x champion (above 10.3) the calibrated floor applies as always, so
+    // both jurisdictions produce the same graph score.
+    const thick = [{ caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 400 }];
+    const shipped = scores(new TreePruner(), { edgeLatency: thick }).graph;
+    const everyCase = scores(new TreePruner({ latFloorJurisdiction: 'every-case' }), {
+      edgeLatency: thick,
+    }).graph;
+
+    expect(shipped.edgeLatencyScores?.get(CALLEE)).toBe(1);
+    expect(everyCase.edgeLatencyScores?.get(CALLEE)).toBe(1);
   });
 
   it('is independent of the failed-edge weight it mirrors', () => {

@@ -2581,6 +2581,44 @@ export function maxInboundRise(
  *   the map rather than present with a 0, so the term is 0 for it without
  *   fabricating a measurement that was never taken.
  */
+function admitsLatencyEdge(edge: FaultEdgeLatency, nodeIds: ReadonlySet<ServiceId>): boolean {
+  // The RANKING term's population: both endpoints rankable, no self-call, a finite positive
+  // baseline. The raw observable below keeps the diagnostic's wider population — see
+  // `computeEdgeLatencyByCallee` for why the two are not the same set and must not be merged.
+  if (!nodeIds.has(edge.caller) || !nodeIds.has(edge.callee)) return false;
+  if (edge.caller === edge.callee) return false;
+  if (!Number.isFinite(edge.preMeanMs) || !Number.isFinite(edge.postMeanMs)) return false;
+  // A non-positive baseline would divide to Infinity. The converter already
+  // excludes it; the guard is here so a hand-built case cannot poison the
+  // case maximum and thereby rescale every other candidate.
+  return edge.preMeanMs > 0;
+}
+
+/**
+ * The largest inbound latency rise among eligible edges — the champion rise the
+ * latency term normalises against, or `0` when no edge is eligible.
+ *
+ * Shares {@link admitsLatencyEdge} with {@link computeEdgeLatencyScores} so the
+ * champion a jurisdiction decision reads is the champion the term will see.
+ *
+ * @param edges - Per-edge latency records, or `undefined` when not recorded.
+ * @param nodeIds - The in-graph services.
+ * @returns The maximum `postMeanMs / preMeanMs` over admitted edges, `0` when none.
+ */
+export function maxInboundLatencyRise(
+  edges: ReadonlyArray<FaultEdgeLatency> | undefined,
+  nodeIds: ReadonlySet<ServiceId>,
+): number {
+  if (edges === undefined || edges.length === 0) return 0;
+  let max = 0;
+  for (const edge of edges) {
+    if (!admitsLatencyEdge(edge, nodeIds)) continue;
+    const rise = edge.postMeanMs / edge.preMeanMs;
+    if (rise > max) max = rise;
+  }
+  return max;
+}
+
 export function computeEdgeLatencyScores(
   edges: ReadonlyArray<FaultEdgeLatency> | undefined,
   nodeIds: ReadonlySet<ServiceId>,
@@ -2589,19 +2627,10 @@ export function computeEdgeLatencyScores(
   const scores = new Map<ServiceId, number>();
   if (edges === undefined || edges.length === 0) return scores;
 
-  // The RANKING term's population: both endpoints rankable, no self-call, a finite positive
-  // baseline. The raw observable below keeps the diagnostic's wider population — see
-  // `computeEdgeLatencyByCallee` for why the two are not the same set and must not be merged.
   const rise = new Map<ServiceId, number>();
-  for (const [callee, { rise: value }] of aggregateInboundLatency(edges, (edge) => {
-    if (!nodeIds.has(edge.caller) || !nodeIds.has(edge.callee)) return false;
-    if (edge.caller === edge.callee) return false;
-    if (!Number.isFinite(edge.preMeanMs) || !Number.isFinite(edge.postMeanMs)) return false;
-    // A non-positive baseline would divide to Infinity. The converter already
-    // excludes it; the guard is here so a hand-built case cannot poison the
-    // case maximum and thereby rescale every other candidate.
-    return edge.preMeanMs > 0;
-  })) {
+  for (const [callee, { rise: value }] of aggregateInboundLatency(edges, (edge) =>
+    admitsLatencyEdge(edge, nodeIds),
+  )) {
     rise.set(callee, value);
   }
   if (rise.size === 0) return scores;

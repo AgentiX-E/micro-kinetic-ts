@@ -41,6 +41,7 @@ import type {
   FailureContainmentScope,
   FaultFreeSelection,
   LabelPriorJurisdiction,
+  LatencyFloorJurisdiction,
   LogNormalisation,
   LogSignalMode,
   PoolAdmission,
@@ -83,6 +84,7 @@ import {
   DEFAULT_LABEL_PRIOR_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
+  DEFAULT_LATENCY_FLOOR_JURISDICTION,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_LOG_NORMALISATION,
   DEFAULT_LOG_WEIGHT,
@@ -126,6 +128,7 @@ import {
   isFailureContainmentScope,
   isFaultFreeSelection,
   isLabelPriorJurisdiction,
+  isLatencyFloorJurisdiction,
   isLogNormalisation,
   isLogSignalMode,
   isOnsetShape,
@@ -490,6 +493,16 @@ export interface Fse26CliOptions {
    * 0.03) is a 6-case regression. `1` restores the credited-everything shape.
    */
   readonly latMinRise: number;
+  /**
+   * Where that floor applies once a case has no failed trace edges and no rise
+   * clears it.
+   *
+   * `'unadjudicated'` (shipped) replaces the calibrated floor with a relative bar at
+   * half the champion's excess rise on such cases; `'every-case'` is the ablation
+   * that applies the calibrated floor everywhere. Default
+   * {@link DEFAULT_LATENCY_FLOOR_JURISDICTION}.
+   */
+  readonly latFloorJurisdiction: LatencyFloorJurisdiction;
   /**
    * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
    * behaviour).
@@ -1046,6 +1059,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     failedEdgeMinRecords: DEFAULT_FAILED_EDGE_MIN_RECORDS,
     latWeight: DEFAULT_LAT_WEIGHT,
     latMinRise: DEFAULT_LAT_MIN_RISE,
+    latFloorJurisdiction: DEFAULT_LATENCY_FLOOR_JURISDICTION,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1224,6 +1238,11 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       // non-finite one would drop every measurement through the mask.
       const rise = Number(argv[++i]!);
       opts.latMinRise = Number.isFinite(rise) && rise >= 1 ? rise : DEFAULT_LAT_MIN_RISE;
+    } else if (arg === '--lat-floor-jurisdiction' && hasValue(argv, i + 1)) {
+      const word = argv[++i]!;
+      opts.latFloorJurisdiction = isLatencyFloorJurisdiction(word)
+        ? word
+        : DEFAULT_LATENCY_FLOOR_JURISDICTION;
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

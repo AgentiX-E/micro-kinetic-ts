@@ -417,6 +417,9 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // Iteration 496: the tau propagation weight. Packed here because the workflow declares its 25 inputs
     // already, and it is the arm that makes the tau term measurable on the full corpus.
     '--tau-weight',
+    // Iteration 505: the latency floor's jurisdiction. Packed for the same ceiling reason; the FSE'26 half
+    // is the one that carries per-edge latency records, so the golden half leaves it null.
+    '--lat-floor-jurisdiction',
     // Iteration 138: a GUARD rather than a weight, and it travels in the packed block for the same reason —
     // the golden half has no input of its own to spend (25/25 used).
     '--suppress-zero-baseline-latency',
@@ -784,6 +787,15 @@ const KNOBS: Readonly<
     owner: 'fse26-latency-term-verdict.md',
     fse26: 'lat_min_rise',
     rcaeval: 'lat_min_rise',
+  },
+  latFloorJurisdiction: {
+    // Iteration 505: where the calibrated latency floor applies. Dispatched on the FSE'26 half only —
+    // the golden RCAEval view carries edgeLatency as an empty array on every cell, so the term is inert
+    // there (exempted in `reported-config.ts`).
+    flag: '--lat-floor-jurisdiction',
+    owner: 'latency-floor-jurisdiction.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
   },
   licenseByExcursion: {
     // Iteration 384: the excursion LICENCE on the containment pass — a silent-interface pair may be inverted

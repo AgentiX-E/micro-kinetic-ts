@@ -465,6 +465,19 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args([]).latMinRise).toBe(DEFAULT_LAT_MIN_RISE);
     expect(parseFSE26Args([]).latMinRise).toBeGreaterThan(1);
     expect(parseFSE26Args(['--lat-min-rise', '1']).latMinRise).toBe(1);
+
+    // Iteration 505: the floor's JURISDICTION, shipped at unadjudicated; a malformed word falls back to
+    // the shipped jurisdiction rather than inventing a configuration.
+    expect(parseFSE26Args([]).latFloorJurisdiction).toBe('unadjudicated');
+    expect(parseFSE26Args(['--lat-floor-jurisdiction', 'every-case']).latFloorJurisdiction).toBe(
+      'every-case',
+    );
+    expect(parseFSE26Args(['--lat-floor-jurisdiction', 'unadjudicated']).latFloorJurisdiction).toBe(
+      'unadjudicated',
+    );
+    expect(parseFSE26Args(['--lat-floor-jurisdiction', 'nonsense']).latFloorJurisdiction).toBe(
+      'unadjudicated',
+    );
     expect(parseFSE26Args(['--lat-min-rise', '10.3']).latMinRise).toBe(10.3);
   });
 

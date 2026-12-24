@@ -297,6 +297,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'labelPriorJurisdiction',
       'labelPriorMarginGate',
       'labelPriorWeight',
+      'latFloorJurisdiction',
       'latMinRise',
       'latWeight',
       // Iteration 384: the excursion LICENCE, held on the containment order's structural rule — it decides

@@ -13720,3 +13720,31 @@ the set on `FaultPropagationGraph.novelOriginSubjects`, pays the direction term 
 - Tests: predicate semantics (called requirement, half boundary, summing, self rows, empty), engine credit and
   ablation wire, containment guard (protected/not, earlier refusal preserved, window outside record), vocabulary
   tables. `pnpm verify`: 480 files / 11 289 tests green; coverage 99.57 / 98.56 / 99.49 / 99.70. Zero tokens.
+
+## §443 — Iteration 505: latency-floor jurisdiction — the floor governs only cases it can arbitrate (1 296 -> 1 309, +13 / 0)
+
+`resolveLatencyFloor` (`src/tree/pruning/latency-floor-jurisdiction.ts`) replaces the calibrated floor
+(`latMinRise = 10.3`) with a relative bar at half the champion's excess rise on exactly the cases the floor
+was never solved for: **no failed trace edges and no admitted inbound rise at or above the calibrated
+floor**. Every other case keeps the calibrated floor unchanged; `latFloorJurisdiction: 'every-case'` keeps
+the old unconditional mask as an ablation. The verdict document is `docs/latency-floor-jurisdiction.md`.
+
+- 1 422-case FSE'26 panel (profile `d13793d135e3900e`, gate `either`, mirror licence): **1 296 (91.14 %) ->
+  1 309 (92.05 %)**, Top@3 1 349 -> 1 356, Top@5 1 365 -> 1 374, **13 gained / 0 lost**, **0 fault types
+  down**. Gains by fault type: `HTTPRequestDelay` 4, `HTTPResponseDelay` 4, `NetworkCorrupt` 2,
+  `HTTPResponseAbort` 1, `NetworkBandwidth` 1, `NetworkLoss` 1.
+- 201-case no-failed-edge subset (the population the jurisdiction touches, re-run under the formal
+  implementation): 120/201 (59.70 %) -> **133/201 (66.17 %)**, +13 / 0, identical to the variant readout.
+- Golden half (RCAEval): structurally untouched — the golden view carries `edgeLatency` as an empty array on
+  every cell, so the term computes an empty map before the floor is read; the runner registers the option
+  under `UNREPORTED_BY_ENGINE_RUNNERS` and the nine cells remain 666/735 (90.61 %).
+- Surface: CLI `--lat-floor-jurisdiction <every-case|unadjudicated>` (default `unadjudicated`), forwarded
+  through engine options and run config, printed unconditionally in `formatFSE26ConfigLine`, listed under
+  `HELD_AT_ENGINE_DEFAULT`, and registered in the dispatch-surface census against
+  `latency-floor-jurisdiction.md`.
+- Tests: jurisdiction vocabulary/default/floor resolution, `maxInboundLatencyRise` across admitted and
+  rejected edges, pruner behaviour under both jurisdictions and with failed edges, CLI parse and fallback,
+  engine-options forward, report line and missing-field list, RCAEval unreported-config list, integration
+  held keys, census knob and shared input. `pnpm verify`: 481 files / 11 306 tests green; coverage
+  99.57 / 98.55 / 99.49 / 99.70, `latency-floor-jurisdiction.ts` 100 % on all four dimensions, `ranking-signals.ts`
+  100 % on all four dimensions; contract digest `0332ad33…` (host-boundary scan 81 files). Zero tokens.

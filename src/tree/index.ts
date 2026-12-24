@@ -384,6 +384,7 @@ export {
   // rule the scorer does: "retained but not admitted" is a mechanism, and a census spelling its own version of
   // the admission test would be free to disagree with the map it is trying to explain.
   logLineAdmittedByMode,
+  maxInboundLatencyRise,
   maxInboundRise,
   mergeSelfTimeCensus,
   metricFamily,
@@ -466,6 +467,17 @@ export {
   topTwoGap,
 } from './pruning/label-prior.js';
 export type { LabelPriorJurisdiction } from './pruning/label-prior.js';
+
+// The per-edge latency floor's JURISDICTION — where the calibrated mask (`latMinRise`) applies, and the
+// relative bar that stands in where a case carries neither failed edges nor a rise that clears it.
+export {
+  DEFAULT_LATENCY_FLOOR_JURISDICTION,
+  LATENCY_FLOOR_JURISDICTIONS,
+  LAT_RELATIVE_FLOOR_SHARE,
+  isLatencyFloorJurisdiction,
+  resolveLatencyFloor,
+} from './pruning/latency-floor-jurisdiction.js';
+export type { LatencyFloorJurisdiction } from './pruning/latency-floor-jurisdiction.js';
 
 // RCA
 export { rankDelta } from './rca/tau-ablation.js';

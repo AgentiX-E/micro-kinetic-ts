@@ -45,6 +45,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'the Deng-Yu tau propagation-support weight is wired on the FSE26 runner only: the RCAEval cells carry ' +
     'no traceEdgeLatency channel, so the golden runner does not forward the weight and it stays at the ' +
     'engine default of 0 on every cell',
+  latFloorJurisdiction:
+    'the latency floor jurisdiction only acts on a case whose per-edge latency records carry a rise above ' +
+    '1: the golden RCAEval view carries edgeLatency as an empty array on every cell, so the term is inert ' +
+    'there and the golden runner does not forward the option',
 };
 
 /**

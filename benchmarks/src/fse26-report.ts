@@ -34,6 +34,7 @@ import type {
   FailureContainmentScope,
   FaultFreeSelection,
   LabelPriorJurisdiction,
+  LatencyFloorJurisdiction,
   OnsetShape,
   PoolAdmission,
   PrismPooling,
@@ -156,6 +157,13 @@ export interface FSE26RunConfig {
    * unlike the weight above, whose shipped value is not zero.
    */
   readonly latMinRise: number;
+  /**
+   * Where that floor applies once a case has no failed trace edges and no rise clears
+   * it. Printed unconditionally like `labelPriorJurisdiction`: the shipped reading is a
+   * jurisdiction (`unadjudicated`), and an artifact that omitted it could not tell the
+   * shipped run from the `every-case` ablation.
+   */
+  readonly latFloorJurisdiction: LatencyFloorJurisdiction;
   /**
    * Weight of the Deng-Yu tau propagation-support term. Ships at 0, so this field is printed
    * unconditionally: an omitted-when-default rule would render the shipped run and a dispatched
@@ -568,6 +576,7 @@ export const REPORTED_CONFIG_FIELDS = [
   'failedEdgeMinRecords',
   'latWeight',
   'latMinRise',
+  'latFloorJurisdiction',
   'tauWeight',
   'poolMetricPenaltyWeight',
   'stabilityWeight',
@@ -696,6 +705,10 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   if (config.latMinRise !== 1) {
     line += ` latMinRise=${config.latMinRise}`;
   }
+  // Unconditional, on the same rule as `labelPriorJurisdiction`: the shipped reading is a
+  // jurisdiction, so an artifact that omitted it could not tell the shipped run from the
+  // `every-case` ablation that applies the calibrated floor to every case.
+  line += ` latFloorJurisdiction=${config.latFloorJurisdiction}`;
   // Unconditional, on the same rule as `latWeight` above: the shipped value is 0 and a candidate may
   // move it, so an omitted-when-default field would render a dispatched tau arm byte-identically to the
   // shipped run on the artifact that is supposed to attribute the difference.
