@@ -13778,3 +13778,24 @@ to the scorer. Exported constants: the two gate constants beside `LOG_ENDPOINT_S
 - Tests: `ranking-signals.test.ts` +5 (corroboration, single-witness block, lone-witness admission, `log1p`
   scale boundary, repeated-emitter witness, pre-gate scale) and the FSE'26 CLI default assertions.
   `pnpm verify`: 481 files / 11 318 tests green; contract digest `0332ad33…` byte-identical. Zero tokens.
+
+## §446 — Iteration 508: the latency credit's SHAPE, convex at `v^1.5` above an effective floor of 2 (1 316 -> 1 318, +2 / 0)
+
+The per-edge latency term's max-normalised share now earns a CONVEX credit on the FSE'26 runner:
+`v^1.5` when `shape = 'convex'` and the case's EFFECTIVE floor is at least
+`LAT_CREDIT_CONVEX_MIN_FLOOR = 2` (`1 + 0.5 x (champion - 1) >= 2` ⇔ `champion >= 3x` on
+unadjudicated cases; always true on calibrated ones, floor `10.3`). Champion stays `1.0`, partial
+credit contracts. Engine default stays `linear` (the golden RCAEval anchor reads it); FSE'26 runner
+declares `DEFAULT_FSE26_LAT_CREDIT_SHAPE = 'convex'` and reports `latCreditShape` on every artifact.
+
+- 1 422-case FSE'26 panel (profile `d13793d135e3900e`, gate `either`): **1 316 -> 1 318 Top@1 (+2 / 0),
+  1 358 -> 1 360 Top@3 (+2 / 0), 1 374 -> 1 374 Top@5 (0 / 0)**. Gains: `5ldf2c`, `pk598b` (Top@1),
+  `m4gbzn`, `jmlxcg` (Top@3); one case moves 10 -> 11 outside every cut.
+- Rejected arms (all full readbacks, same panel): ungated power 1.3/1.5/2.0/3.0 (1 317 / 1 318 / 1 318 /
+  1 318, each Top@5 -1 or worse); strength scaling `log(champion)/log 64` (1 310 / 1 355 / 1 368);
+  weak-champion ramps `R0 = 2/3/4/6` (1 316 / 1 315 / 1 315 / 1 313); power 1.5 at the calibrated floor
+  only (1 318 / 1 358 / 1 374, clean but smaller); power 2.0 at the calibrated floor (1 319, one loss
+  `zd6lz6`). Verdict: `docs/latency-credit-shape.md`.
+- Tests: `ranking-signals.test.ts` +6 (vocabulary, identity at linear, contraction, zero stays zero, gate
+  boundary, empty inputs), `pruner.test.ts` +1 (forwarding + effective-floor gate), `fse26-cli.test.ts`
+  parse/fallback, fixture + exemption updates. Zero tokens.

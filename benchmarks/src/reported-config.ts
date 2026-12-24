@@ -49,6 +49,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'the golden RCAEval runner does not forward this option and reads the engine default, which is the ' +
     'calibrated floor (every-case): the golden traces carry durations, so an engine default of unadjudicated ' +
     'moved four golden cells (-2 / -3 / -2 / +4, 666 -> 663) on the 505 commit',
+  latCreditShape:
+    'the golden RCAEval runner does not forward this option and reads the engine default, which is the ' +
+    'linear credit shape every published cell was measured under; the FSE26 runner declares its own convex ' +
+    'shape, so a golden line that printed it would name an arm that half cannot turn',
 };
 
 /**

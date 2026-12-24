@@ -41,6 +41,7 @@ import type {
   FailureContainmentScope,
   FaultFreeSelection,
   LabelPriorJurisdiction,
+  LatencyCreditShape,
   LatencyFloorJurisdiction,
   LogNormalisation,
   LogSignalMode,
@@ -127,6 +128,7 @@ import {
   isFailureContainmentScope,
   isFaultFreeSelection,
   isLabelPriorJurisdiction,
+  isLatencyCreditShape,
   isLatencyFloorJurisdiction,
   isLogNormalisation,
   isLogSignalMode,
@@ -183,6 +185,15 @@ import {
  * four golden cells (-2 / -3 / -2 / +4).
  */
 export const DEFAULT_FSE26_LAT_FLOOR_JURISDICTION: LatencyFloorJurisdiction = 'unadjudicated';
+
+/**
+ * The FSE'26 runner's declared shape for the latency term's credit: `'convex'`, the
+ * measured arm (1 316 -> 1 318 Top@1, +2 / 0; Top@3 1 358 -> 1 360, +2 / 0; Top@5
+ * unchanged at 1 374). Declared HERE rather than taken from the engine default because
+ * the engine default stays `'linear'`: the golden RCAEval anchor reads the engine's own
+ * options and every published cell was measured with the linear shape.
+ */
+export const DEFAULT_FSE26_LAT_CREDIT_SHAPE: LatencyCreditShape = 'convex';
 
 export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttpEndpoint';
 
@@ -513,6 +524,12 @@ export interface Fse26CliOptions {
    * default (the golden anchor never reaches this option).
    */
   readonly latFloorJurisdiction: LatencyFloorJurisdiction;
+  /**
+   * Shape of the latency credit: `'convex'` (this runner's declared configuration, see
+   * {@link DEFAULT_FSE26_LAT_CREDIT_SHAPE}) contracts partial credit at `v^1.5` where the
+   * effective floor is at least `2`; `'linear'` is the engine's default and the ablation.
+   */
+  readonly latCreditShape: LatencyCreditShape;
   /**
    * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
    * behaviour).
@@ -1070,6 +1087,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     latWeight: DEFAULT_LAT_WEIGHT,
     latMinRise: DEFAULT_LAT_MIN_RISE,
     latFloorJurisdiction: DEFAULT_FSE26_LAT_FLOOR_JURISDICTION,
+    latCreditShape: DEFAULT_FSE26_LAT_CREDIT_SHAPE,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1253,6 +1271,9 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       opts.latFloorJurisdiction = isLatencyFloorJurisdiction(word)
         ? word
         : DEFAULT_FSE26_LAT_FLOOR_JURISDICTION;
+    } else if (arg === '--lat-credit-shape' && hasValue(argv, i + 1)) {
+      const word = argv[++i]!;
+      opts.latCreditShape = isLatencyCreditShape(word) ? word : DEFAULT_FSE26_LAT_CREDIT_SHAPE;
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

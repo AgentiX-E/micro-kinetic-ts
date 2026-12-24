@@ -30,6 +30,7 @@ import {
   isPrismPooling,
   isSelfTimeScope,
   isStabilityScope,
+  LAT_CREDIT_CONVEX_EXPONENT,
   LOG_SATURATION_COUNT,
   ONSET_SHAPES,
   POOL_METRIC_PREFIX,
@@ -2487,6 +2488,44 @@ describe('TreePruner — per-edge latency-rise signal', () => {
 
     expect(thinShipped.get(CALLEE)!).toBeCloseTo(off.get(CALLEE)!, 12);
     expect(thickShipped.get(CALLEE)! - off.get(CALLEE)!).toBeCloseTo(DEFAULT_LAT_WEIGHT, 12);
+  });
+
+  it('forwards the credit shape to the term, gated by the effective floor', () => {
+    // Two callees under one caller: the champion's share is 1, the partial candidate's is
+    // `log1p(4)/log1p(99)`. Convex contracts the partial under a floor of 2 (the gate), and
+    // stays the identity at a floor of 1 where the gate refuses.
+    const OTHER = 'ts-payment-service';
+    const callGraph = makeCallGraph(
+      [CALLER, CALLEE, OTHER],
+      [
+        [CALLER, CALLEE],
+        [CALLER, OTHER],
+      ],
+    );
+    const metrics = makeMetrics({
+      [CALLER]: [1, 1, 1, 1, 4, 4, 4, 4],
+      [CALLEE]: [1, 1, 1, 1, 3, 3, 3, 3],
+      [OTHER]: [1, 1, 1, 1, 3, 3, 3, 3],
+    });
+    const latency = [
+      { caller: CALLER, callee: CALLEE, preMeanMs: 1, postMeanMs: 100 },
+      { caller: CALLER, callee: OTHER, preMeanMs: 1, postMeanMs: 5 },
+    ];
+    const build = (shape: 'linear' | 'convex', latMinRise: number) =>
+      new TreePruner({
+        latCreditShape: shape,
+        latMinRise,
+        latFloorJurisdiction: 'every-case',
+      }).buildFaultGraph(callGraph, metrics, { edgeLatency: latency }).edgeLatencyScores!;
+    const share = Math.log1p(4) / Math.log1p(99);
+
+    expect(build('linear', 2).get(OTHER)).toBeCloseTo(share, 12);
+    expect(build('convex', 2).get(OTHER)).toBeCloseTo(
+      Math.pow(share, LAT_CREDIT_CONVEX_EXPONENT),
+      12,
+    );
+    expect(build('convex', 2).get(CALLEE)).toBe(1);
+    expect(build('convex', 1).get(OTHER)).toBeCloseTo(share, 12);
   });
 
   it('masks the callee once the floor is above its rise, so the term is inert', () => {

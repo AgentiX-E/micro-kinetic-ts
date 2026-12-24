@@ -246,6 +246,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
     value: 'unadjudicated',
     identifiers: ['DEFAULT_FSE26_LAT_FLOOR_JURISDICTION'],
   },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'latCreditShape',
+    value: 'convex',
+    identifiers: ['DEFAULT_FSE26_LAT_CREDIT_SHAPE'],
+  },
 ];
 
 const PARSERS = [
@@ -367,8 +373,8 @@ describe('the shipped default has one owner', () => {
             entry.parser === parser.name &&
             entry.key === violation.key &&
             entry.identifiers.includes(violation.value) &&
-            readFileSync(parser.source, 'utf8').includes(
-              `export const ${violation.value}: LatencyFloorJurisdiction = '${entry.value}'`,
+            new RegExp(`export const ${violation.value}: \\w+ = '${entry.value}'`).test(
+              readFileSync(parser.source, 'utf8'),
             ),
         );
         if (declared !== undefined) continue;

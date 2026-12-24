@@ -297,6 +297,9 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'labelPriorJurisdiction',
       'labelPriorMarginGate',
       'labelPriorWeight',
+      // Iteration 508: the latency credit's SHAPE. Held for the jurisdiction's reason one level down — it is
+      // a curve over the same share rather than a coefficient, so a search has nothing to interpolate.
+      'latCreditShape',
       'latFloorJurisdiction',
       'latMinRise',
       'latWeight',

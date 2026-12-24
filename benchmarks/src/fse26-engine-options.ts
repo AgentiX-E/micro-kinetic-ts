@@ -29,6 +29,7 @@ import type {
   FaultFreeProfile,
   FaultFreeSelection,
   LabelPriorJurisdiction,
+  LatencyCreditShape,
   LatencyFloorJurisdiction,
   LogNormalisation,
   LogSignalMode,
@@ -86,6 +87,8 @@ export interface Fse26SignalOptions {
   readonly latMinRise: number;
   /** Where that calibrated floor applies — `unadjudicated` (shipped) or `every-case` (the ablation). */
   readonly latFloorJurisdiction: LatencyFloorJurisdiction;
+  /** Shape of the normalised latency credit — `convex` (shipped) or `linear` (the ablation). */
+  readonly latCreditShape: LatencyCreditShape;
   /**
    * Weight of the Deng-Yu tau propagation-support term, at the engine's shipped 0. Required for the
    * reason every weight here is: a silently dropped forwarding would run the shipped configuration
@@ -327,6 +330,7 @@ export function buildFse26EngineOptions(
       latWeight: opts.latWeight,
       latMinRise: opts.latMinRise,
       latFloorJurisdiction: opts.latFloorJurisdiction,
+      latCreditShape: opts.latCreditShape,
       tauWeight: opts.tauWeight,
       poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
       stabilityWeight: opts.stabilityWeight,

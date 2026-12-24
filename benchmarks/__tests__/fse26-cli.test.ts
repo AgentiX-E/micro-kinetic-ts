@@ -480,6 +480,13 @@ describe('parseFSE26Args — other flags', () => {
       'unadjudicated',
     );
     expect(parseFSE26Args(['--lat-min-rise', '10.3']).latMinRise).toBe(10.3);
+
+    // Iteration 508: the credit SHAPE, shipped at convex on this runner (the engine default stays
+    // linear); a malformed word falls back to the runner's declared shape.
+    expect(parseFSE26Args([]).latCreditShape).toBe('convex');
+    expect(parseFSE26Args(['--lat-credit-shape', 'linear']).latCreditShape).toBe('linear');
+    expect(parseFSE26Args(['--lat-credit-shape', 'convex']).latCreditShape).toBe('convex');
+    expect(parseFSE26Args(['--lat-credit-shape', 'nonsense']).latCreditShape).toBe('convex');
   });
 
   it('parses the pool penalty, defaulting to the SHIPPED (inert) constant', () => {

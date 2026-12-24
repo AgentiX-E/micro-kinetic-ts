@@ -154,6 +154,7 @@ import type {
   FailedEdgeMode,
   FailedEdgeMutualRule,
   FailedEdgeOverrideRule,
+  LatencyCreditShape,
   LogNormalisation,
   LogSignalMode,
 } from './ranking-signals.js';
@@ -163,6 +164,7 @@ import {
   DEFAULT_FAILED_EDGE_MODE,
   DEFAULT_FAILED_EDGE_MUTUAL_RULE,
   DEFAULT_FAILED_EDGE_OVERRIDE_RULE,
+  DEFAULT_LATENCY_CREDIT_SHAPE,
   DEFAULT_LOG_NORMALISATION,
   computeDeepestExceptions,
   computeDispersionResiduals,
@@ -986,6 +988,18 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * engine default moved four golden cells by -2/-3/-2/+4 (666 -> 663).
    */
   readonly latFloorJurisdiction?: LatencyFloorJurisdiction;
+  /**
+   * Shape of the credit the normalised latency share earns: `'linear'` (the engine default,
+   * `v`) or `'convex'` (`v^1.5`, applied only where the EFFECTIVE floor is at least `2`).
+   *
+   * The convex shape contracts partial latency credit so a candidate at a fraction of the
+   * case champion's log-rise no longer claims a proportional share of the term, while the
+   * champion keeps `1.0`. Measured on the 1 422-case FSE'26 panel: `1 316 -> 1 318` Top@1
+   * (`+2 / 0`), Top@3 `1 358 -> 1 360` (`+2 / 0`), Top@5 unchanged (`1 374`), and promoted
+   * to the FSE'26 runner default ({@link DEFAULT_LATENCY_CREDIT_SHAPE} here stays
+   * `'linear'` because the golden RCAEval anchor reads it). See `docs/latency-credit-shape.md`.
+   */
+  readonly latCreditShape?: LatencyCreditShape;
   /** The per-edge latency records the term above is computed from. */
   readonly edgeLatency?: readonly FaultEdgeLatency[];
   /**
@@ -2858,6 +2872,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   latWeight: DEFAULT_LAT_WEIGHT,
   latMinRise: DEFAULT_LAT_MIN_RISE,
   latFloorJurisdiction: DEFAULT_LATENCY_FLOOR_JURISDICTION,
+  latCreditShape: DEFAULT_LATENCY_CREDIT_SHAPE,
   tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -3300,6 +3315,7 @@ export class TreePruner {
       options?.edgeLatency,
       latencyNodeIds,
       latencyFloor,
+      this.options.latCreditShape ?? DEFAULT_LATENCY_CREDIT_SHAPE,
     );
     // The RAW per-callee rise behind that term — the observable, not a shape over it. Derived once
     // here so the gate that decides the failed-edge term and the diagnostic artifact that reports

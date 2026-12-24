@@ -82,6 +82,7 @@ function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
     latWeight: 0,
     latMinRise: 1,
     latFloorJurisdiction: 'unadjudicated',
+    latCreditShape: 'convex',
     tauWeight: 0,
     poolMetricPenaltyWeight: 0,
     stabilityWeight: 0,
@@ -218,6 +219,7 @@ describe('FSE26 report — attribution', () => {
       'latWeight',
       'latMinRise',
       'latFloorJurisdiction',
+      'latCreditShape',
       'tauWeight',
       'poolMetricPenaltyWeight',
       'stabilityWeight',
@@ -319,7 +321,7 @@ describe('FSE26 report — the two renderings agree', () => {
         // every metric against the pre-injection segment byte-identically — the exact confusion the line is for.
         'baselineAnchor=whole-file ' +
         'transientGuardTest=hump ' +
-        'latWeight=0 latFloorJurisdiction=unadjudicated tauWeight=0 poolMetricPenaltyWeight=0 stabilityWeight=0 ' +
+        'latWeight=0 latFloorJurisdiction=unadjudicated latCreditShape=convex tauWeight=0 poolMetricPenaltyWeight=0 stabilityWeight=0 ' +
         // The profile's identity, and whether the containment pass could read it. Both are on the line
         // because the pass reads the profile too, and a run without one was byte-identical to the
         // shipped run while reading 15 cases lower.

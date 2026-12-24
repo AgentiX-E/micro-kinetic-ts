@@ -528,6 +528,9 @@ describe('the RCAEval configuration line carries the configuration that produced
       'failureContainmentScope',
       // Iteration 505: the latency floor jurisdiction only acts where per-edge latency rises exist; the
       // golden cells' edgeLatency is an empty array on every case, so the option is not forwarded.
+      // Iteration 508: the credit shape is a convex curve over the lag chain's share; the golden
+      // runner reads the engine default (linear), which is what every published cell was measured under.
+      'latCreditShape',
       'latFloorJurisdiction',
       'metricFleetBaseline',
       'podStateWeight',

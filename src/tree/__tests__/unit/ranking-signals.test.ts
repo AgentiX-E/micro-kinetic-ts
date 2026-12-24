@@ -27,10 +27,15 @@ import {
   computeTopoSourceScores,
   computeTraceActivityScores,
   DEFAULT_HTTP_DOMINANCE_THRESHOLD,
+  DEFAULT_LATENCY_CREDIT_SHAPE,
   EMPTY_SELF_TIME_CENSUS,
   gatedRiseContribution,
+  isLatencyCreditShape,
   isLogNormalisation,
   isLogSignalMode,
+  LAT_CREDIT_CONVEX_EXPONENT,
+  LAT_CREDIT_CONVEX_MIN_FLOOR,
+  LATENCY_CREDIT_SHAPES,
   LOG_ENDPOINT_MIN_EMITTERS,
   LOG_ENDPOINT_SHARE,
   LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP,
@@ -2736,6 +2741,69 @@ describe('computeEdgeLatencyScores — the rise floor', () => {
     const scores = computeEdgeLatencyScores(three(), ids, 101);
 
     expect(scores.size).toBe(0);
+  });
+});
+
+describe('computeEdgeLatencyScores — the convex credit shape', () => {
+  const ids = new Set(['a', 'big', 'small', 'flat']);
+  const lat = (caller: string, callee: string, pre: number, post: number): FaultEdgeLatency => ({
+    caller,
+    callee,
+    preMeanMs: pre,
+    postMeanMs: post,
+  });
+  // rise 100 is the champion (log1p 99), rise 5 is a partial candidate (log1p 4).
+  const edges = () => [lat('a', 'big', 1, 100), lat('a', 'small', 1, 5), lat('a', 'flat', 1, 0.5)];
+  const shareOfSmall = Math.log1p(4) / Math.log1p(99);
+
+  it('ships linear, and names the shape vocabulary exhaustively', () => {
+    expect(DEFAULT_LATENCY_CREDIT_SHAPE).toBe('linear');
+    expect(Object.keys(LATENCY_CREDIT_SHAPES).sort()).toEqual(['convex', 'linear']);
+    expect(isLatencyCreditShape('linear')).toBe(true);
+    expect(isLatencyCreditShape('convex')).toBe(true);
+    expect(isLatencyCreditShape('quadratic')).toBe(false);
+    expect(isLatencyCreditShape('toString')).toBe(false);
+  });
+
+  it('is the identity at every floor when the shape is linear', () => {
+    for (const floor of [1, 2, 10]) {
+      expect([...computeEdgeLatencyScores(edges(), ids, floor, 'linear')]).toEqual([
+        ...computeEdgeLatencyScores(edges(), ids, floor),
+      ]);
+    }
+  });
+
+  it('keeps the champion at 1 and contracts partial credit to the power', () => {
+    const scores = computeEdgeLatencyScores(edges(), ids, 2, 'convex');
+
+    expect(scores.get('big')).toBe(1);
+    expect(scores.get('small')).toBeCloseTo(Math.pow(shareOfSmall, LAT_CREDIT_CONVEX_EXPONENT), 12);
+    // The contraction is real: the partial share is strictly below its linear reading.
+    expect(scores.get('small')!).toBeLessThan(shareOfSmall);
+  });
+
+  it('keeps a flat callee at zero rather than manufacturing evidence', () => {
+    const scores = computeEdgeLatencyScores(edges(), ids, 2, 'convex');
+
+    expect(scores.get('flat')).toBe(0);
+  });
+
+  it('acts at exactly the gate floor and stays linear one tick below it', () => {
+    const atGate = computeEdgeLatencyScores(edges(), ids, LAT_CREDIT_CONVEX_MIN_FLOOR, 'convex');
+    const below = computeEdgeLatencyScores(
+      edges(),
+      ids,
+      LAT_CREDIT_CONVEX_MIN_FLOOR - 0.001,
+      'convex',
+    );
+
+    expect(atGate.get('small')).toBeCloseTo(Math.pow(shareOfSmall, LAT_CREDIT_CONVEX_EXPONENT), 12);
+    expect(below.get('small')).toBeCloseTo(shareOfSmall, 12);
+  });
+
+  it('returns an empty map for an unmeasured case under either shape', () => {
+    expect(computeEdgeLatencyScores([], ids, 2, 'convex').size).toBe(0);
+    expect(computeEdgeLatencyScores(undefined, ids, 2, 'convex').size).toBe(0);
   });
 });
 

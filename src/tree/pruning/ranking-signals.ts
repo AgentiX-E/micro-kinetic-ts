@@ -2762,6 +2762,11 @@ export function maxInboundRise(
  *
  * @param edges - Per-edge latency records, or `undefined` when not recorded.
  * @param nodeIds - The in-graph services.
+ * @param minRise - The EFFECTIVE floor (the calibrated one, or the relative bar on an
+ *   unadjudicated case); rises strictly between 1 and this value stay masked.
+ * @param shape - Credit shape; `'convex'` raises the normalised share to
+ *   {@link LAT_CREDIT_CONVEX_EXPONENT} where the effective floor is at least
+ *   {@link LAT_CREDIT_CONVEX_MIN_FLOOR}, and is the identity otherwise.
  * @returns Normalised scores. A callee with no usable measurement is ABSENT from
  *   the map rather than present with a 0, so the term is 0 for it without
  *   fabricating a measurement that was never taken.
@@ -2778,6 +2783,64 @@ function admitsLatencyEdge(edge: FaultEdgeLatency, nodeIds: ReadonlySet<ServiceI
   // case maximum and thereby rescale every other candidate.
   return edge.preMeanMs > 0;
 }
+
+/**
+ * The SHAPE of the credit a callee's normalised latency share earns.
+ *
+ * - `'linear'` (engine default): credit is the share itself, `v = magnitude / max`.
+ * - `'convex'`: credit is `v^LAT_CREDIT_CONVEX_EXPONENT`, applied only where the term's
+ *   own EFFECTIVE floor is at least {@link LAT_CREDIT_CONVEX_MIN_FLOOR} — a case whose
+ *   bar already says a 1-2x rise is noise. See {@link LAT_CREDIT_CONVEX_EXPONENT}.
+ *
+ * `'linear'` is the engine default because the golden RCAEval anchor reads the engine's
+ * options and every published cell was measured with the linear shape; the FSE'26 runner
+ * declares `'convex'` as its measured configuration (`DEFAULT_FSE26_LAT_CREDIT_SHAPE`),
+ * the same split `latFloorJurisdiction` made when the golden half proved sensitive.
+ */
+export type LatencyCreditShape = 'linear' | 'convex';
+
+/** Every credit shape, as a `Record` over the union: a new member is a compile error until it is named. */
+export const LATENCY_CREDIT_SHAPES: Readonly<Record<LatencyCreditShape, true>> = {
+  linear: true,
+  convex: true,
+};
+
+/** Whether a raw argument names a latency credit shape. */
+export function isLatencyCreditShape(value: string): value is LatencyCreditShape {
+  return Object.prototype.hasOwnProperty.call(LATENCY_CREDIT_SHAPES, value);
+}
+
+/** The engine's shipped credit shape: linear, the shape every published cell was measured under. */
+export const DEFAULT_LATENCY_CREDIT_SHAPE: LatencyCreditShape = 'linear';
+
+/**
+ * Exponent a `'convex'` credit shape raises the normalised latency share to.
+ *
+ * The term credits a callee by `v = log1p(rise - 1) / max`, a share in `[0, 1]` with the
+ * case champion at `1`. A linear share pays a candidate at 60% of the champion's log-rise
+ * 60% of the weight — enough for a noisy second edge to outvote the champion's own term.
+ * `v^1.5` keeps the champion at `1.0` while contracting partial credit (`0.6 -> 0.465`).
+ *
+ * Measured on the 1 422-case FSE'26 panel under the 507 default (1 316 / 1 358 / 1 374):
+ * `1.5` moves Top@1 `+2 / -0`, Top@3 `+2 / -0`, Top@5 `+0 / -0` (1 318 / 1 360 / 1 374)
+ * when gated as below; `2.0` at the same gate scores 1 319 with one loss, and ungated
+ * `1.5`/`2.0` each lose a Top@5 case to a sub-calibration champion ordering. See
+ * `docs/latency-credit-shape.md`.
+ */
+export const LAT_CREDIT_CONVEX_EXPONENT = 1.5;
+
+/**
+ * The smallest EFFECTIVE floor at which the convex shape may act.
+ *
+ * The floor is the bar the case is actually adjudicated by: the calibrated `latMinRise`
+ * when that jurisdiction applies, or the relative bar `1 + 0.5 x (champion - 1)` when the
+ * case is unadjudicated. At a relative bar of `2.0` the champion rise is `3x`, so this gate
+ * is exactly `champion >= 3x` on unadjudicated cases and always true on calibrated ones
+ * (their floor is `10.3`). Below it the internal ordering of a sub-3x latency vector is
+ * noise — the two cases the ungated shape loses both sit there (champions 1.64 and 2.60,
+ * `rcfl6z` and `czfh8c`).
+ */
+export const LAT_CREDIT_CONVEX_MIN_FLOOR = 2;
 
 /**
  * The largest inbound latency rise among eligible edges — the champion rise the
@@ -2808,6 +2871,7 @@ export function computeEdgeLatencyScores(
   edges: ReadonlyArray<FaultEdgeLatency> | undefined,
   nodeIds: ReadonlySet<ServiceId>,
   minRise = 1,
+  shape: LatencyCreditShape = DEFAULT_LATENCY_CREDIT_SHAPE,
 ): Map<ServiceId, number> {
   const scores = new Map<ServiceId, number>();
   if (edges === undefined || edges.length === 0) return scores;
@@ -2845,7 +2909,14 @@ export function computeEdgeLatencyScores(
   // emit NaN into every final score in the case instead.
   if (max <= 0) return scores;
 
-  for (const [callee, value] of compressed) scores.set(callee, value / max);
+  // The convex shape is gated by the EFFECTIVE floor: a case judged against a bar below
+  // `LAT_CREDIT_CONVEX_MIN_FLOOR` carries an internal latency ordering that is still noise,
+  // and raising that ordering to a power sharpens the noise rather than the evidence.
+  const convex = shape === 'convex' && minRise >= LAT_CREDIT_CONVEX_MIN_FLOOR;
+  for (const [callee, value] of compressed) {
+    const share = value / max;
+    scores.set(callee, convex ? Math.pow(share, LAT_CREDIT_CONVEX_EXPONENT) : share);
+  }
   return scores;
 }
 

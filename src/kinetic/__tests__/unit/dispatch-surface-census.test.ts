@@ -420,6 +420,8 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // Iteration 505: the latency floor's jurisdiction. Packed for the same ceiling reason; the FSE'26 half
     // is the one that carries per-edge latency records, so the golden half leaves it null.
     '--lat-floor-jurisdiction',
+    // Iteration 508: the credit SHAPE, packed for the same ceiling reason on the FSE'26 half.
+    '--lat-credit-shape',
     // Iteration 138: a GUARD rather than a weight, and it travels in the packed block for the same reason —
     // the golden half has no input of its own to spend (25/25 used).
     '--suppress-zero-baseline-latency',
@@ -794,6 +796,15 @@ const KNOBS: Readonly<
     // there (exempted in `reported-config.ts`).
     flag: '--lat-floor-jurisdiction',
     owner: 'latency-floor-jurisdiction.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
+  },
+  latCreditShape: {
+    // Iteration 508: the shape of the latency credit (linear | convex). Dispatched on the FSE'26 half
+    // only — the golden RCAEval runner reads the engine default (linear), the shape every published cell
+    // was measured under.
+    flag: '--lat-credit-shape',
+    owner: 'latency-credit-shape.md',
     fse26: 'ranking_knobs',
     rcaeval: null,
   },
