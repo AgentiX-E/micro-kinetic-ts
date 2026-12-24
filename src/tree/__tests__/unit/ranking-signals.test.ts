@@ -16,6 +16,7 @@ import {
   computeFleetSelfTimeResiduals,
   computeHttpEmitterDominance,
   computeHttpVictimSet,
+  computeLogEndpointScores,
   computeLogNoveltyScores,
   computeLogScores,
   computePoolMetricScores,
@@ -30,7 +31,9 @@ import {
   gatedRiseContribution,
   isLogNormalisation,
   isLogSignalMode,
+  LOG_ENDPOINT_MIN_EMITTERS,
   LOG_ENDPOINT_SHARE,
+  LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP,
   LOG_NORMALISATIONS,
   LOG_SATURATION_COUNT,
   LOG_SIGNAL_MODES,
@@ -618,8 +621,8 @@ describe('computeLogScores — logicHttpDominant mode', () => {
   });
 });
 
-describe('computeLogScores — logicHttpEndpoint mode (URL I/O-error direction)', () => {
-  const nodes = new Set<ServiceId>(['a', 'b', 'c']);
+describe('computeLogScores — logicHttpEndpoint mode (gated URL I/O-error direction)', () => {
+  const nodes = new Set<ServiceId>(['a', 'b', 'c', 'd']);
   const ioError = (
     service: string,
     host: string,
@@ -631,17 +634,95 @@ describe('computeLogScores — logicHttpEndpoint mode (URL I/O-error direction)'
     timestamp,
     message: `I/O error on POST request for "http://${host}:8081/api/x": Connection reset; nested exception is java.net.SocketException: Connection reset`,
   });
+  const joint = (anomaly: Record<string, number>) => ({
+    edges: [] as CallEdge[],
+    anomalyScores: new Map(Object.entries(anomaly)) as Map<ServiceId, number>,
+  });
 
-  it('credits the named endpoint host rather than the emitter', () => {
-    const scores = computeLogScores([ioError('a', 'b')], nodes, 0, 'logicHttpEndpoint');
+  it('credits a corroborated endpoint host rather than its emitters', () => {
+    const scores = computeLogScores(
+      [ioError('a', 'b'), ioError('c', 'b')],
+      nodes,
+      0,
+      'logicHttpEndpoint',
+    );
     expect(scores.get('b')).toBeCloseTo(LOG_ENDPOINT_SHARE, 10);
     expect(scores.get('a') ?? 0).toBe(0);
+    expect(scores.get('c') ?? 0).toBe(0);
+  });
+
+  it('blocks a single-witness claim whose host is not clearly more anomalous', () => {
+    // The 506 losses: the truth is the sole emitter and the named host is only ~0.05-0.17
+    // more anomalous, below the single-witness gap.
+    const logs: FaultLogEntry[] = [
+      makeLog('a', 'ERROR', 0, true, 'NullPointerException', false),
+      ioError('a', 'b'),
+    ];
+    const scores = computeLogScores(
+      logs,
+      nodes,
+      0,
+      'logicHttpEndpoint',
+      joint({ a: 0.64, b: 0.69 }),
+    );
+    expect(scores.get('a')).toBe(1);
+    expect(scores.get('b') ?? 0).toBe(0);
+  });
+
+  it('credits a single-witness claim when the host dominates the emitter by the gap', () => {
+    const scores = computeLogScores(
+      [ioError('a', 'b')],
+      nodes,
+      0,
+      'logicHttpEndpoint',
+      joint({ a: 0.28, b: 0.69 }),
+    );
+    expect(scores.get('b')).toBeCloseTo(LOG_ENDPOINT_SHARE, 10);
+  });
+
+  it('measures the single-witness gap on the log1p anomaly scale the term uses', () => {
+    // raw 0.65 -> log1p 0.501, host 1.0 -> log1p 0.693: gap 0.192 < 0.25 -> blocked, although
+    // the raw gap 0.35 is larger than the constant.
+    const blocked = computeLogScores(
+      [ioError('a', 'b')],
+      nodes,
+      0,
+      'logicHttpEndpoint',
+      joint({ a: 0.65, b: 1.0 }),
+    );
+    expect(blocked.get('b') ?? 0).toBe(0);
+    // raw 0.5 -> log1p 0.405, host 1.0 -> log1p 0.693: gap 0.288 >= 0.25 -> credited.
+    const admitted = computeLogScores(
+      [ioError('a', 'b')],
+      nodes,
+      0,
+      'logicHttpEndpoint',
+      joint({ a: 0.5, b: 1.0 }),
+    );
+    expect(admitted.get('b')).toBeCloseTo(LOG_ENDPOINT_SHARE, 10);
+  });
+
+  it('does not credit a single-witness claim without anomaly context', () => {
+    const scores = computeLogScores([ioError('a', 'b')], nodes, 0, 'logicHttpEndpoint');
+    expect(scores.get('b') ?? 0).toBe(0);
+  });
+
+  it('counts repeated lines from one emitter as one witness', () => {
+    const scores = computeLogScores(
+      [ioError('a', 'b'), ioError('a', 'b'), ioError('a', 'b')],
+      nodes,
+      0,
+      'logicHttpEndpoint',
+      joint({ a: 0.6, b: 0.6 }),
+    );
+    expect(scores.get('b') ?? 0).toBe(0);
   });
 
   it('keeps the logicHttp evidence and adds the endpoint share beside it', () => {
     const logs: FaultLogEntry[] = [
       makeLog('c', 'ERROR', 0, true, 'NullPointerException', false),
       ioError('a', 'b'),
+      ioError('d', 'b'),
     ];
     const scores = computeLogScores(logs, nodes, 0, 'logicHttpEndpoint');
     expect(scores.get('c')).toBe(1);
@@ -649,29 +730,44 @@ describe('computeLogScores — logicHttpEndpoint mode (URL I/O-error direction)'
     expect(scores.get('a') ?? 0).toBe(0);
   });
 
-  it('max-normalises the endpoint stream on its own', () => {
-    const logs: FaultLogEntry[] = [
+  it('max-normalises the endpoint stream before the gate, not after it', () => {
+    // b is the loudest host (four lines, sole emitter) and is withdrawn; c is corroborated with two
+    // lines. If the scale came after the gate, c would be promoted to 1.0; it must stay 1/2.
+    const logs = [
       ioError('a', 'b'),
       ioError('a', 'b'),
-      ioError('c', 'b'),
+      ioError('a', 'b'),
+      ioError('a', 'b'),
       ioError('a', 'c'),
+      ioError('d', 'c'),
     ];
-    const scores = computeLogScores(logs, nodes, 0, 'logicHttpEndpoint');
-    // b receives three lines and c one; the host stream normalises to b = 1, c = 1/3.
-    expect(scores.get('b')).toBeCloseTo(LOG_ENDPOINT_SHARE, 10);
-    expect(scores.get('c')).toBeCloseTo(LOG_ENDPOINT_SHARE / 3, 10);
+    const scores = computeLogScores(
+      logs,
+      nodes,
+      0,
+      'logicHttpEndpoint',
+      joint({ a: 0.6, b: 0.6, c: 0.6, d: 0.6 }),
+    );
+    expect(scores.get('b') ?? 0).toBe(0);
+    expect(scores.get('c')).toBeCloseTo(LOG_ENDPOINT_SHARE / 2, 10);
   });
 
   it('filters pre-injection lines, unknown hosts, and non-error levels', () => {
     const logs: FaultLogEntry[] = [
       ioError('a', 'b', 50),
       ioError('a', 'ghost', 300),
-      ioError('a', 'c', 300, 'INFO'),
+      ioError('a', 'd', 300, 'INFO'),
     ];
-    const scores = computeLogScores(logs, nodes, 200, 'logicHttpEndpoint');
+    const scores = computeLogScores(
+      logs,
+      nodes,
+      200,
+      'logicHttpEndpoint',
+      joint({ a: 0.1, b: 0.9, d: 0.9 }),
+    );
     expect(scores.get('b')).toBeUndefined();
     expect(scores.get('ghost')).toBeUndefined();
-    expect(scores.get('c')).toBeUndefined();
+    expect(scores.get('d')).toBeUndefined();
   });
 
   it('ignores log lines without a parseable http URL', () => {
@@ -692,15 +788,32 @@ describe('computeLogScores — logicHttpEndpoint mode (URL I/O-error direction)'
 
   it('is distinct from logicHttp on the same endpoint-only input', () => {
     const logs = [ioError('a', 'b')];
+    const ctx = joint({ a: 0.2, b: 0.6 });
     expect(computeLogScores(logs, nodes, 0, 'logicHttp').size).toBe(0);
-    expect(computeLogScores(logs, nodes, 0, 'logicHttpEndpoint').get('b')).toBeCloseTo(
+    expect(computeLogScores(logs, nodes, 0, 'logicHttpEndpoint', ctx).get('b')).toBeCloseTo(
       LOG_ENDPOINT_SHARE,
       10,
     );
   });
 
-  it('exports the share as a named constant for ablation', () => {
+  it('exposes the gate constants and applies the same gate through the standalone scorer', () => {
     expect(LOG_ENDPOINT_SHARE).toBe(0.5);
+    expect(LOG_ENDPOINT_MIN_EMITTERS).toBe(2);
+    expect(LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP).toBe(0.25);
+    // Structured log entry: a single witness is blocked unless the host dominates by the gap.
+    const log = { ...ioError('a', 'b'), level: 'ERROR' as const };
+    const plain = computeLogEndpointScores([log], nodes, 0);
+    expect(plain.size).toBe(0);
+    const dominated = computeLogEndpointScores(
+      [log],
+      nodes,
+      0,
+      new Map<ServiceId, number>([
+        ['a', 0.28],
+        ['b', 0.69],
+      ]),
+    );
+    expect(dominated.get('b')).toBeCloseTo(1, 10);
   });
 });
 

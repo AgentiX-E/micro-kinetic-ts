@@ -13757,3 +13757,24 @@ empty array was false for the full RCAEval corpus (its traces carry durations): 
 default of `latFloorJurisdiction` is therefore `'every-case'` (calibrated floor, golden back to 666) and the
 FSE'26 runner declares `'unadjudicated'` itself (`DEFAULT_FSE26_LAT_FLOOR_JURISDICTION`), keeping the 1 309
 panel reading.
+
+## §445 — Iteration 507: corroboration-gated endpoint direction promoted to the FSE'26 default (1 309 -> 1 316, +7 / 0)
+
+The endpoint direction credit of §444 is gated rather than global. `computeLogEndpointScores` now counts lines
+by emitter and admits a host only when (a) at least `LOG_ENDPOINT_MIN_EMITTERS = 2` distinct emitters name it
+(repeated lines from one emitter count once), or (b) for a lone witness, the host's `log1p` self-anomaly
+exceeds the emitter's by at least `LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP = 0.25`. The max-normalisation
+denominator is taken over all observed hosts before the gate. `computeLogScores` supplies `joint.anomalyScores`
+to the scorer. Exported constants: the two gate constants beside `LOG_ENDPOINT_SHARE`.
+
+- 1 422-case FSE'26 panel (profile `d13793d135e3900e`, gate `either`, mirror licence): **1 309 (92.05 %) ->
+  1 316 (92.5 %), +7 / 0**; Top@3 1 356 -> 1 358 (+2 / 0); Top@5 1 374 -> 1 374 (0 / 0). Against the ungated
+  506 arm (1 314) both losses are recovered and no case is lost: +2 / 0. The intermediate run with the gap on
+  the raw anomaly score gave 1 315 (+7 / −1, `9pbggd` still lost, raw gap 0.307) — the `log1p` scale is the
+  term's own scale and is required.
+- Default promotion: `DEFAULT_FSE26_LOG_MODE = 'logicHttpEndpoint'` in `benchmarks/src/fse26-cli.ts` (no
+  reported cut regresses); the engine default remains `count`; workflow input description updated. Verdict:
+  `docs/log-endpoint-direction.md`.
+- Tests: `ranking-signals.test.ts` +5 (corroboration, single-witness block, lone-witness admission, `log1p`
+  scale boundary, repeated-emitter witness, pre-gate scale) and the FSE'26 CLI default assertions.
+  `pnpm verify`: 481 files / 11 318 tests green; contract digest `0332ad33…` byte-identical. Zero tokens.

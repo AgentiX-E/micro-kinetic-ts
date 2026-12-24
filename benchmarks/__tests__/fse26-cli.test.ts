@@ -113,8 +113,8 @@ describe('parseFSE26Args — log mode', () => {
   });
 
   it('defaults to the measured best mode with no arguments', () => {
-    expect(DEFAULT_FSE26_LOG_MODE).toBe('logicHttp');
-    expect(parseFSE26Args([]).logMode).toBe('logicHttp');
+    expect(DEFAULT_FSE26_LOG_MODE).toBe('logicHttpEndpoint');
+    expect(parseFSE26Args([]).logMode).toBe('logicHttpEndpoint');
   });
 
   it('takes the last occurrence when the flag is repeated', () => {

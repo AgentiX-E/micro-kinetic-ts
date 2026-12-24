@@ -647,16 +647,19 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * - `all`: the max-normalised count of EVERY ERROR/FATAL line (no
    *   logic-exception gate). Targets fault classes whose SOURCE floods a
    *   propagated HTTP error (e.g. FSE'26 HTTPResponseReplaceCode).
-   * - `logicHttpEndpoint`: `logicHttp` plus a DIRECTION share from client-side
-   *   `I/O error on <VERB> request for "http://<host>/..."` lines, credited to
-   *   the named endpoint host and added at `LOG_ENDPOINT_SHARE` beside the
-   *   `logicHttp` score. Measured 1 309 -> 1 314 Top@1 (+7 / -2) as an opt-in
-   *   arm; the default stays `logicHttp` because the two displaced cases are a
-   *   regression — see docs/log-endpoint-direction.md.
+   * - `logicHttpEndpoint`: `logicHttp` plus a GATED DIRECTION share from
+   *   client-side `I/O error on <VERB> request for "http://<host>:<port>/..."`
+   *   lines, credited to the named endpoint host at `LOG_ENDPOINT_SHARE` beside
+   *   the `logicHttp` score. A host earns the credit only when at least two
+   *   distinct emitters corroborate it, or a lone witness's host dominates the
+   *   emitter's `log1p` anomaly by `LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP`.
+   *   Measured **1 309 -> 1 316 Top@1 (+7 / 0)** on the 1 422-case FSE'26
+   *   panel (Top@3 1 356 -> 1 358, Top@5 1 374 -> 1 374) and promoted to the
+   *   FSE'26 runner default — see docs/log-endpoint-direction.md.
    *
-   * `novelty`, `logicHttp`, `logicHttpJoint`, `logicHttpDominant`,
-   * `logicHttpEndpoint` and `all` are opt-in until benchmarked; `logicHttp` is
-   * the default of the FSE'26 runner and `count` of the engine.
+   * `novelty`, `logicHttp`, `logicHttpJoint`, `logicHttpDominant` and `all` are
+   * opt-in; the FSE'26 runner defaults to `logicHttpEndpoint` and the engine
+   * defaults to `count`.
    */
   readonly logSignalMode: LogSignalMode;
   /**

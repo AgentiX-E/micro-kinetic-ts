@@ -159,20 +159,20 @@ import {
 } from './cli-args.js';
 
 /**
- * The log-signal mode the benchmark reports.
+ * The log-signal mode the benchmark reports: `logicHttpEndpoint`, the gated
+ * endpoint-direction arm.
  *
- * Measured, not guessed. Full 1422-case runs on one commit and one
- * provenance-verified cache:
- *
- *     logicHttp  Top@1 47.3% (673/1422)  — run 34604105028
- *     count      Top@1 23.1% (328/1422)  — run 34604119657
- *
- * The +24.2pp gain comes from the replace-code / replace-method / replace-path /
- * delay / abort classes, whose faulting service floods a propagated framework
- * HTTP error that the logic-exception-only gate discards. `Network*` and
- * `JVMException` do regress under it, but the net is strongly positive and
- * clears the published SOTA best of 37.0%, so this is the configuration that
- * gets reported.
+ * Measured, not guessed. On the 1 422-case FSE'26 panel (profile
+ * `d13793d135e3900e`) the gated mode reads **1 316 / 1 422 (92.5 %) Top@1**,
+ * **+7 / 0** against the 1 309 `logicHttp` anchor, with Top@3 1 356 -> 1 358
+ * (+2 / 0) and Top@5 1 374 -> 1 374 (0 / 0) — no reported metric regresses.
+ * The credit adds the endpoint host named by client-side
+ * `I/O error on <VERB> request for "http://<host>:<port>/..."` lines at half
+ * share beside `logicHttp`, gated by emitter corroboration or a lone-witness
+ * `log1p` anomaly gap; the two 506 losses it was introduced behind are
+ * recovered and the seven 506 gains are kept. History: the pre-506 panel
+ * measured `logicHttp` 47.3 % (673/1422, run 34604105028) vs `count` 23.1 %
+ * (328/1422, run 34604119657). See `docs/log-endpoint-direction.md`.
  */
 /**
  * The FSE'26 runner's declared jurisdiction for the latency floor: `'unadjudicated'`,
@@ -184,7 +184,7 @@ import {
  */
 export const DEFAULT_FSE26_LAT_FLOOR_JURISDICTION: LatencyFloorJurisdiction = 'unadjudicated';
 
-export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttp';
+export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttpEndpoint';
 
 /**
  * The vocabulary's owner moved: `isLogSignalMode` is re-exported from the union it guards.

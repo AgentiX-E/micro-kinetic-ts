@@ -20,7 +20,7 @@ on:
         required: false
         default: ''
       log_mode:
-        description: 'Log-signal scoring mode (empty = the runner default, which is logicHttp, the best-measured mode; count = logic-exception, logicHttp = logic + framework HTTP, logicHttpJoint = logic + topology-gated framework HTTP, logicHttpDominant = logic + concentration-gated framework HTTP, all = every error). The value is named because this is the input whose drift once cost 24.2pp, and "the best-measured mode" is a phrase no guard can check against the runner''s own constant'
+        description: 'Log-signal scoring mode (empty = the runner default, which is logicHttpEndpoint, the gated endpoint-direction arm measured at 1 316/1 422 and +7/0 over logicHttp; count = logic-exception, logicHttp = logic + framework HTTP, logicHttpJoint = logic + topology-gated framework HTTP, logicHttpDominant = logic + concentration-gated framework HTTP, logicHttpEndpoint = logicHttp + gated endpoint-host direction credit, all = every error). The value is named because this is the input whose drift once cost 24.2pp, and "the best-measured mode" is a phrase no guard can check against the runner''s own constant'
         required: false
         default: ''
       diagnose:

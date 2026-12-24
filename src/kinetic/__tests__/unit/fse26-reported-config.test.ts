@@ -170,6 +170,7 @@ const MEASURED_MODES: Record<string, { topAt1: number; hits: number; cases: numb
   {
     count: { topAt1: 0.231, hits: 328, cases: 1422, run: '34604119657' },
     logicHttp: { topAt1: 0.473, hits: 673, cases: 1422, run: '34604105028' },
+    logicHttpEndpoint: { topAt1: 0.9255, hits: 1316, cases: 1422, run: 'local-507' },
   };
 
 /**

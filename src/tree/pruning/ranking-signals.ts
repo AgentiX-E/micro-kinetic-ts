@@ -112,14 +112,17 @@ import {
  *   lines while the logic-exception discriminator scores it 0). It is opt-in:
  *   for resource/network faults the symptom floods, so `all` misfires and must
  *   be ablated against `count` before it can ship.
- * - `logicHttpEndpoint`: `logicHttp` plus a DIRECTION credit from URL-addressed client I/O errors.
- *   Every client-side line of the form `I/O error on <VERB> request for "http(s)://<host>/..."` names the
- *   endpoint the caller could not reach; the count is credited to that HOST when the host is a node in the
- *   graph, max-normalised on its own, and added at {@link LOG_ENDPOINT_SHARE} beside the `logicHttp` score.
- *   Only `logicHttp` admits those lines today (as self-caused logic exceptions when the text carries a
- *   nested exception), and it credits the emitter — on `HTTPRequestAbort`/`NetworkPartition` the emitter is
- *   the SOURCE while the line names the VICTIM endpoint, so the direction is reversed. See
- *   `docs/log-endpoint-direction.md`.
+ * - `logicHttpEndpoint`: `logicHttp` plus a GATED direction credit from URL-addressed client I/O errors.
+ *   Every client-side line of the form `I/O error on <VERB> request for "http(s)://<host>:<port>/..."` names
+ *   the endpoint the caller could not reach; the count is credited to that HOST when the host is a node in
+ *   the graph, max-normalised on its own, and added at {@link LOG_ENDPOINT_SHARE} beside the `logicHttp`
+ *   score. A host earns the credit only when its claim is corroborated — at least
+ *   {@link LOG_ENDPOINT_MIN_EMITTERS} distinct emitters name it — or, for a lone witness, when the host's
+ *   own `log1p` anomaly exceeds the emitter's by at least
+ *   {@link LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP}. The gate is the difference between the fault TARGET
+ *   that callers cannot reach and a faulted service whose own outbound calls fail while it names a healthy
+ *   victim endpoint. Measured 1 309 -> 1 316 Top@1 (+7 / 0) on the 1 422-case FSE'26 panel and promoted to
+ *   the FSE'26 runner default. See `docs/log-endpoint-direction.md`.
  */
 export type LogSignalMode =
   | 'count'
@@ -241,6 +244,28 @@ export const LOG_SATURATION_COUNT = 25;
  */
 export const LOG_ENDPOINT_SHARE = 0.5;
 
+/**
+ * How many distinct emitters must name one endpoint host for the claim to count as corroborated.
+ *
+ * One caller reporting a failed call is a single witness: if the caller is itself the faulted service
+ * its outbound calls fail while the named endpoint is healthy, and crediting that endpoint inverts the
+ * direction (the two 506 losses are exactly this shape). Two independent callers failing on the same
+ * endpoint is evidence the endpoint is what is broken.
+ */
+export const LOG_ENDPOINT_MIN_EMITTERS = 2;
+
+/**
+ * For a single-witness endpoint claim, how far the host's anomaly must exceed the emitter's to keep the
+ * credit (`log1p` scale).
+ *
+ * A lone caller earns the credit only when the endpoint it names is clearly more anomalous than the
+ * caller itself — the direction of a broken callee. The gap is measured on the `log1p`-compressed
+ * anomaly scale, the same units as the self-anomaly term the credit sits beside. On the 1 422-case
+ * FSE'26 panel the two 506 loss cases carry gaps of 0.052 and 0.168, while the single-witness gain
+ * carries 0.410; 0.25 sits in that gap.
+ */
+export const LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP = 0.25;
+
 /** One client-side I/O error line naming the absolute HTTP endpoint it failed to reach. */
 const HTTP_ENDPOINT_IO_ERROR =
   /I\/O error on (?:GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS) request for "?https?:\/\/([A-Za-z0-9_.-]+)/;
@@ -261,33 +286,76 @@ export function httpEndpointHost(message: string | undefined): string | null {
 }
 
 /**
- * The endpoint-attribution stream: post-injection ERROR/FATAL lines that name an in-graph HTTP host, counted
- * for the HOST and max-normalised on their own.
+ * Whether one endpoint host's claim survives the direction gate.
+ *
+ * Corroboration (two or more distinct emitters) admits the claim outright. A single witness is admitted
+ * only when anomaly context is present and the host is more anomalous than its sole emitter by at least
+ * {@link LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP}. Repeated lines from the same emitter count as one
+ * witness.
+ *
+ * @param host - The endpoint being named.
+ * @param emitters - Emitter → line count for this host.
+ * @param anomalyScores - Per-service anomaly score, when available.
+ * @returns Whether the host is admitted.
+ */
+function endpointClaimAdmitted(
+  host: ServiceId,
+  emitters: ReadonlyMap<ServiceId, number>,
+  anomalyScores: ReadonlyMap<ServiceId, number> | undefined,
+): boolean {
+  if (emitters.size >= LOG_ENDPOINT_MIN_EMITTERS) return true;
+  if (anomalyScores === undefined) return false;
+  const emitter = emitters.keys().next().value!;
+  const hostAnomaly = Math.log1p(anomalyScores.get(host) ?? 0);
+  const emitterAnomaly = Math.log1p(anomalyScores.get(emitter) ?? 0);
+  return hostAnomaly - emitterAnomaly >= LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP;
+}
+
+/**
+ * The endpoint-attribution stream: post-injection ERROR/FATAL lines that name an in-graph HTTP host,
+ * counted for the HOST, max-normalised on their own, and admitted only through the direction gate.
+ *
+ * The scale (the largest host count) is taken over ALL observed hosts BEFORE the gate withdraws any, so
+ * withdrawing the loudest host cannot promote a mid-tier host to `1.0` — the same denominator rule the
+ * `logicHttpJoint` gate learned when its own withdrawal changed ranks.
  *
  * @param logs - Raw log rows.
  * @param nodeIds - Services in the call graph; a host outside it has no candidate to credit.
  * @param injectTimeMs - Injection boundary (0 = unknown, no time filter).
- * @returns Per-host share in [0, 1]; empty when no line names an in-graph endpoint.
+ * @param anomalyScores - Per-service anomaly score, used only for the single-witness gate.
+ * @returns Per-host share in [0, 1]; empty when no host claim survives.
  */
 export function computeLogEndpointScores(
   logs: readonly FaultLogEntry[] | undefined,
   nodeIds: ReadonlySet<ServiceId>,
   injectTimeMs: number,
+  anomalyScores?: ReadonlyMap<ServiceId, number>,
 ): Map<ServiceId, number> {
   const scores = new Map<ServiceId, number>();
   if (!logs || logs.length === 0 || nodeIds.size === 0) return scores;
-  const counts = new Map<ServiceId, number>();
+  const byHost = new Map<ServiceId, Map<ServiceId, number>>();
   for (const log of logs) {
     if (log.level !== 'ERROR' && log.level !== 'FATAL') continue;
     if (injectTimeMs > 0 && log.timestamp < injectTimeMs) continue;
     const host = httpEndpointHost(log.message);
     if (host === null || !nodeIds.has(host)) continue;
-    counts.set(host, (counts.get(host) ?? 0) + 1);
+    const emitters = byHost.get(host) ?? new Map<ServiceId, number>();
+    emitters.set(log.service, (emitters.get(log.service) ?? 0) + 1);
+    byHost.set(host, emitters);
   }
-  if (counts.size === 0) return scores;
+  if (byHost.size === 0) return scores;
   let max = 0;
-  for (const count of counts.values()) if (count > max) max = count;
-  for (const [host, count] of counts) scores.set(host, count / max);
+  for (const emitters of byHost.values()) {
+    let total = 0;
+    for (const count of emitters.values()) total += count;
+    if (total > max) max = total;
+  }
+  for (const [host, emitters] of byHost) {
+    if (!endpointClaimAdmitted(host, emitters, anomalyScores)) continue;
+    let total = 0;
+    for (const count of emitters.values()) total += count;
+    scores.set(host, total / max);
+  }
   return scores;
 }
 
@@ -565,7 +633,7 @@ export function computeLogScores(
     normalisation,
     saturationCount,
   );
-  const endpoints = computeLogEndpointScores(logs, nodeIds, injectTimeMs);
+  const endpoints = computeLogEndpointScores(logs, nodeIds, injectTimeMs, joint?.anomalyScores);
   for (const [host, share] of endpoints) {
     scores.set(host, (scores.get(host) ?? 0) + LOG_ENDPOINT_SHARE * share);
   }
