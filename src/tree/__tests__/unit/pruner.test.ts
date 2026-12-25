@@ -12,6 +12,7 @@ import {
   classifyTermZero,
   DEFAULT_DUAL_FAMILY_GATE,
   DEFAULT_DUAL_FAMILY_GATE_MODE,
+  DEFAULT_FANOUT_LATENCY_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
   DEFAULT_ONSET_SHAPE,
@@ -2429,6 +2430,90 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     expect(graph.edgeLatencyScores?.has(CALLER)).toBe(false);
   });
 
+  it('adds the entry fan-out excess as its own term at the option weight', () => {
+    // gw -> entry -> leaf: gw is the call-graph source, so `entry` is the only node the term may
+    // credit. Its inbound increment is 100 ms; its outbound edge to `leaf` carries 30 ms of it, so
+    // `entry` keeps 70 ms and is the case maximum, 1. The weight 1 arm raises `entry` by exactly 1
+    // and leaves the leaf's own score unchanged — the term is a new axis, not a re-weighting.
+    const GW = 'ts-ui-dashboard';
+    const ENTRY = 'ts-route-service';
+    const LEAF = 'ts-travel-service';
+    const graph = makeCallGraph(
+      [GW, ENTRY, LEAF],
+      [
+        [GW, ENTRY],
+        [ENTRY, LEAF],
+      ],
+    );
+    const metrics = makeMetrics({
+      [GW]: [1, 1, 1, 1, 4, 4, 4, 4],
+      [ENTRY]: [1, 1, 1, 1, 5, 5, 5, 5],
+      [LEAF]: [1, 1, 1, 1, 3, 3, 3, 3],
+    });
+    const latency = [
+      { caller: GW, callee: ENTRY, preMeanMs: 10, postMeanMs: 110 },
+      { caller: ENTRY, callee: LEAF, preMeanMs: 10, postMeanMs: 40 },
+    ];
+    const run = (fanoutLatencyWeight: number) => {
+      const pruner = new TreePruner({ fanoutLatencyWeight });
+      const built = pruner.buildFaultGraph(graph, metrics, { edgeLatency: latency });
+      return {
+        built,
+        byService: new Map(pruner.analyze(built).map((r) => [r.serviceId, r.finalScore!])),
+      };
+    };
+
+    const off = run(0);
+    const on = run(1);
+
+    expect(off.built.fanoutLatencyScores).toBeUndefined();
+    expect(on.built.fanoutLatencyScores?.get(ENTRY)).toBe(1);
+    expect(on.built.fanoutLatencyScores?.has(LEAF)).toBe(false);
+    expect(on.byService.get(ENTRY)! - off.byService.get(ENTRY)!).toBeCloseTo(1, 10);
+    expect(on.byService.get(LEAF)!).toBeCloseTo(off.byService.get(LEAF)!, 12);
+  });
+
+  it('stays silent on a case that carries failed edges, where the failure names the callee', () => {
+    // The gate: a failed edge is direct evidence about the callee, and the entry's increment is its
+    // propagated symptom. The same fixture that credits the entry without failed edges builds no
+    // fan-out map once the case carries one.
+    const GW = 'ts-ui-dashboard';
+    const ENTRY = 'ts-route-service';
+    const LEAF = 'ts-travel-service';
+    const graph = makeCallGraph(
+      [GW, ENTRY, LEAF],
+      [
+        [GW, ENTRY],
+        [ENTRY, LEAF],
+      ],
+    );
+    const metrics = makeMetrics({
+      [GW]: [1, 1, 1, 1, 4, 4, 4, 4],
+      [ENTRY]: [1, 1, 1, 1, 5, 5, 5, 5],
+      [LEAF]: [1, 1, 1, 1, 3, 3, 3, 3],
+    });
+    const latency = [
+      { caller: GW, callee: ENTRY, preMeanMs: 10, postMeanMs: 110 },
+      { caller: ENTRY, callee: LEAF, preMeanMs: 10, postMeanMs: 40 },
+    ];
+    const pruner = new TreePruner({ fanoutLatencyWeight: 1 });
+    const open = pruner.buildFaultGraph(graph, metrics, { edgeLatency: latency });
+    const gated = pruner.buildFaultGraph(graph, metrics, {
+      edgeLatency: latency,
+      failedTraceEdges: [{ caller: ENTRY, callee: LEAF, failed: 3, baseline: 0 }],
+    });
+
+    expect(open.fanoutLatencyScores?.get(ENTRY)).toBe(1);
+    expect(gated.fanoutLatencyScores).toBeUndefined();
+  });
+
+  it('ships the fan-out term switched off in the engine default', () => {
+    expect(DEFAULT_FANOUT_LATENCY_WEIGHT).toBe(0);
+    const { graph } = scores(new TreePruner(), { edgeLatency });
+
+    expect(graph.fanoutLatencyScores).toBeUndefined();
+  });
+
   it('is neutral at weight 0: carrying the field changes no score', () => {
     // Weight 0 is the ABLATION (673 of 1422 on FSE'26), and it is the configuration
     // the converter shipped the field under before the signal was trusted: at weight
@@ -3309,6 +3394,7 @@ describe('the score breakdown — the total IS its terms', () => {
       'prism',
       'failedEdge',
       'lat',
+      'fanout',
       'pool',
       'stability',
       'faultFree',

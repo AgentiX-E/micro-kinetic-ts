@@ -258,6 +258,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
     value: 3,
     identifiers: ['DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS'],
   },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'fanoutLatencyWeight',
+    value: 0.3,
+    identifiers: ['DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT'],
+  },
 ];
 
 const PARSERS = [

@@ -73,6 +73,10 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   latBaselineShrinkMs:
     'the latency credit baseline-shrink pseudocount: a calibration of the FSE26 runner edge ratios, held at ' +
     'the shipped reading while the optimizer searches the weights on the golden RCAEval half, which reads 0',
+  fanoutLatencyWeight:
+    'the entry fan-out-excess latency weight: a calibration of the FSE26 runner edge increments, held at the ' +
+    'shipped reading while the optimizer searches the weights on the golden RCAEval half, whose loader emits ' +
+    'no traceEdgeLatency rows',
   poolMetricPenaltyWeight: 'the pool penalty, solved outside this search space',
   prismPooling:
     'which of PRISM\u2019s two combination functions its signal uses; the search tunes the PRISM WEIGHT only, and the pooling is a per-context CHOICE rather than a weight',

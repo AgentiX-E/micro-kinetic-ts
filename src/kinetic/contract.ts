@@ -379,6 +379,11 @@ const SCORE_TERMS: readonly ScoreTermDescription[] = [
   { name: 'failedEdge', meaning: 'Failed-edge direction term, admitted only past its gate' },
   { name: 'lat', meaning: 'Per-edge inbound latency-rise term' },
   {
+    name: 'fanout',
+    meaning:
+      'Entry fan-out excess: the part of an entry inbound latency increment its outbound edges do not explain',
+  },
+  {
     name: 'tau',
     meaning:
       'τ propagation support: own anomaly times caller anomaly attenuated by exp(-latency/τ)',

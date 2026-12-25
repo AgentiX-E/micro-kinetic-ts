@@ -57,6 +57,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'the golden RCAEval runner does not forward this option and reads the engine default, which is 0 (off): ' +
     'the shrink is a calibration of the FSE26 runner small-baseline latency ratios, and every golden cell was ' +
     'measured without it',
+  fanoutLatencyWeight:
+    'the golden RCAEval runner does not forward this option and reads the engine default, which is 0 (off): ' +
+    'the fan-out term reads traceEdgeLatency, which the golden loader emits as an empty array, so it is inert ' +
+    'on every golden cell',
 };
 
 /**

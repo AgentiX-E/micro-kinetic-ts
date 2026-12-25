@@ -13,6 +13,7 @@ import {
   computeDispersionResiduals,
   computeEdgeLatencyScores,
   computeFailedEdgeScores,
+  computeFanoutExcessScores,
   computeFleetSelfTimeResiduals,
   computeHttpEmitterDominance,
   computeHttpVictimSet,
@@ -3440,5 +3441,130 @@ describe('the log signal’s SCALE — `max`, `saturating` and `share`', () => {
     for (const value of ['', 'MAX', 'saturate', 'linear', 'Share', 'toString', '__proto__']) {
       expect(isLogNormalisation(value), JSON.stringify(value)).toBe(false);
     }
+  });
+});
+
+describe('computeFanoutExcessScores', () => {
+  const lat = (caller: string, callee: string, pre: number, post: number): FaultEdgeLatency => ({
+    caller,
+    callee,
+    preMeanMs: pre,
+    postMeanMs: post,
+  });
+
+  it('credits an entry with the part of its inbound increment its children do not explain', () => {
+    // a -> e -> {c1, c2, c3}: the entry's inbound edge gains 120 ms; the children's outbound
+    // increments are 10, 30 and 100 ms. The median (30) is what a mixture carries, so the
+    // entry keeps 120 - 30 = 90 ms of its own and lands at the case maximum, 1.
+    const edges = [
+      lat('a', 'e', 10, 130),
+      lat('e', 'c1', 10, 20),
+      lat('e', 'c2', 10, 40),
+      lat('e', 'c3', 10, 110),
+    ];
+    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+
+    expect(scores.get('e')).toBe(1);
+    // The children are not entries: their callers all have an inbound edge of their own.
+    expect(scores.has('c1')).toBe(false);
+    expect(scores.has('c2')).toBe(false);
+    expect(scores.has('c3')).toBe(false);
+  });
+
+  it('uses the MEDIAN outbound increment, not the maximum', () => {
+    // The children gain 10, 20 and 100 ms against an inbound gain of 50 ms. The maximum
+    // equals the inbound increment, so a max estimator would explain the entry completely;
+    // the median is 20, and the entry keeps the 30 ms its typical call does not carry.
+    const edges = [
+      lat('a', 'e', 10, 60),
+      lat('e', 'c1', 10, 20),
+      lat('e', 'c2', 10, 30),
+      lat('e', 'c3', 10, 110),
+    ];
+    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+
+    expect(scores.get('e')).toBe(1);
+  });
+
+  it('floors each outbound increment at zero before taking the median', () => {
+    // A faster child (-20 ms) must not cancel a slower one in the median of two.
+    const entries = computeFanoutExcessScores(
+      [lat('a', 'e', 10, 110), lat('e', 'c1', 10, 30), lat('e', 'c2', 30, 10)],
+      new Set(['a', 'e', 'c1', 'c2']),
+    );
+    // deltas are [20, 0] -> median 10; excess 100 - 10 = 90 > 0 -> present.
+    expect(entries.get('e')).toBe(1);
+  });
+
+  it('treats a node without outbound edges as explaining nothing', () => {
+    const scores = computeFanoutExcessScores([lat('a', 'leaf', 10, 110)], new Set(['a', 'leaf']));
+
+    expect(scores.get('leaf')).toBe(1);
+  });
+
+  it('excludes a node whose callers are not sources', () => {
+    // a -> mid -> b: only `mid` has an inbound edge from a source; `b`'s caller is `mid`,
+    // which itself has an inbound edge, so `b` is downstream and carries no entry evidence.
+    const scores = computeFanoutExcessScores(
+      [lat('a', 'mid', 10, 110), lat('mid', 'b', 10, 10)],
+      new Set(['a', 'mid', 'b']),
+    );
+
+    expect(scores.get('mid')).toBe(1);
+    expect(scores.has('b')).toBe(false);
+  });
+
+  it('returns an empty map when every increment is explained', () => {
+    // Inbound +100, outbound median 200 -> nothing left over.
+    const scores = computeFanoutExcessScores(
+      [lat('a', 'e', 10, 110), lat('e', 'c1', 10, 210), lat('e', 'c2', 10, 210)],
+      new Set(['a', 'e', 'c1', 'c2']),
+    );
+
+    expect(scores.size).toBe(0);
+  });
+
+  it('normalises by the case maximum across credited nodes', () => {
+    const scores = computeFanoutExcessScores(
+      [
+        lat('a', 'big', 10, 210),
+        lat('b', 'small', 10, 60),
+        lat('big', 'x', 10, 10),
+        lat('small', 'y', 10, 10),
+      ],
+      new Set(['a', 'b', 'big', 'small', 'x', 'y']),
+    );
+
+    expect(scores.get('big')).toBe(1);
+    expect(scores.get('small')).toBeCloseTo(50 / 200, 12);
+  });
+
+  it('credits nothing when the entry got faster across the injection', () => {
+    // post < pre: the delta is negative and the floor at zero must swallow it rather than
+    // letting a negative increment subtract from a sibling's excess.
+    const scores = computeFanoutExcessScores(
+      [lat('a', 'e', 100, 40), lat('e', 'c1', 100, 120)],
+      new Set(['a', 'e', 'c1']),
+    );
+
+    expect(scores.size).toBe(0);
+  });
+
+  it('returns an empty map for missing edges and ignores inadmissible ones', () => {
+    const nodes = new Set(['a', 'b']);
+
+    expect(computeFanoutExcessScores(undefined, nodes).size).toBe(0);
+    expect(computeFanoutExcessScores([], nodes).size).toBe(0);
+    // self-call, unknown endpoint, non-positive baseline, non-finite value
+    const scores = computeFanoutExcessScores(
+      [
+        lat('a', 'a', 1, 1000),
+        lat('a', 'outside', 1, 1000),
+        lat('b', 'a', 0, 1000),
+        lat('b', 'a', Number.NaN, 1000),
+      ],
+      nodes,
+    );
+    expect(scores.size).toBe(0);
   });
 });

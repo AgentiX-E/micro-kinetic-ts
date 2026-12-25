@@ -13857,3 +13857,34 @@ they were calibrated against. Each was re-read on the full 1 422-case panel agai
   `2612.24182`; HierarchicalRCA `2612.30905`; Beyond Fault Localization / DiagGuard `2608.21310`). None
   reports the 1 422-case panel, so none changes the comparable ranking.
 - Zero model calls, zero embedding calls. No engine change; tests unchanged at 481 files / 11 330.
+
+## §449 — Iteration 511: the entry fan-out-excess latency term ships at 0.3 on the FSE'26 runner (engine default 0)
+
+The residual class §448 characterised — entry-root cases, 60 of 104 misses, 0 log credit, 57 with no failed edge —
+is addressed by a new `fanout` term: an entry's inbound latency INCREMENT minus the median outbound child
+increment, shared by the case maximum, credited to entry services only (inbound from a call-graph source) and
+silent on cases that carry failed edges. Verdict: `docs/fanout-latency-excess.md`.
+
+- Weight sweep on the full 1 422-case panel (profile `d13793d135e3900e`) against the 510 default
+  **1 318 / 1 361 / 1 374**: 0.05 → 1 319/1 362/1 375; 0.08 → 1 320/1 363/1 378 (zero-loss); 0.10 → 1 321/1 365/1 378;
+  0.20 → 1 324/1 366/1 381; **0.30 → 1 328 / 1 370 / 1 387** (+10 / +9 / +13; Top@1 +12 / −2, Top@3 +10 / −1,
+  Top@5 +13 / −0); 0.40 → 1 329/1 375/1 393; 0.50 → 1 329/1 382/1 393; 0.80 → 1 340/1 383/1 393; 1.00 plateau.
+- Selection is by the **same-population subset** as well as the full panel: on the 500-case Follow-the-Trace
+  list (510 default 466/480/485) the arms read 0.30 → **468/482/489** (+2/+2/+4), 0.40 → 466/483/491,
+  0.50 → 464/485/490, 0.80 → 463/485/490. The full-panel curve keeps rising to 0.80 while the subset's Top@1
+  peaks at 0.30 and falls from 0.50 on, so 0.30 is the only weight that improves Top@1 on BOTH populations.
+- Of the +12 Top@1 gains at 0.30, 12/12 carry `ts-ui-dashboard` as an accepted root (median prior rank 2);
+  fault-type net: NetworkPartition +5, HTTPRequestDelay +4, HTTPResponseDelay +1, NetworkLoss +1,
+  NetworkBandwidth +1/−2. The two Top@1 losses (`cs99dm`, `mgb7rl`) and one Top@3 loss (`zg68ql`) are logged.
+- Refuted: the ungated build (omits the failed-edge scope) reads 1 314 / 1 384 / 1 392 at 0.8 — the gate is
+  load-bearing (`mysql-loss` family; 475 Top@3 differences against the gated prototype). The zero-loss point
+  0.08 is recorded as the conservative fallback.
+- Wiring: `computeFanoutExcessScores` in `ranking-signals.ts`; `fanout` term in the score breakdown and
+  `contract.ts`; `TreePrunerOptions.fanoutLatencyWeight` (default 0); FSE'26 `--fanout-latency-weight`
+  (`DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT = 0.3`), workflow knob `fanout_latency_weight` packed into
+  `ranking_knobs`; RCAEval exemption (golden loader emits no `traceEdgeLatency`).
+- Tests: `ranking-signals.test.ts` +9 (`computeFanoutExcessScores`: entry credit, median vs max, zero floor,
+  leaf, non-entry exclusion, all-explained, normalisation, inadmissible edges, negative increment),
+  `pruner.test.ts` +3 (term at weight, engine default off, failed-edge gate), CLI parse/fallback,
+  engine-options forwarding, report field, exemption and held lists, default-owners numeric divergence,
+  census knob row. Zero tokens.

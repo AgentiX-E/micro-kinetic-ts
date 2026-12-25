@@ -424,6 +424,8 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     '--lat-credit-shape',
     // Iteration 509: the baseline-shrink pseudocount, packed for the same ceiling reason.
     '--lat-baseline-shrink',
+    // Iteration 511: the entry fan-out-excess latency weight, packed for the same ceiling reason.
+    '--fanout-latency-weight',
     // Iteration 138: a GUARD rather than a weight, and it travels in the packed block for the same reason —
     // the golden half has no input of its own to spend (25/25 used).
     '--suppress-zero-baseline-latency',
@@ -815,6 +817,14 @@ const KNOBS: Readonly<
     // only — the golden RCAEval runner reads the engine default 0 (off).
     flag: '--lat-baseline-shrink',
     owner: 'latency-baseline-shrink.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
+  },
+  fanoutLatencyWeight: {
+    // Iteration 511: the entry fan-out-excess latency weight. Dispatched on the FSE'26 half only — the
+    // golden RCAEval loader emits no traceEdgeLatency rows, so the golden runner reads the engine default 0.
+    flag: '--fanout-latency-weight',
+    owner: 'fanout-latency-excess.md',
     fse26: 'ranking_knobs',
     rcaeval: null,
   },

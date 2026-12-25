@@ -393,6 +393,13 @@ export interface FaultPropagationGraph {
    */
   readonly edgeLatencyScores?: ReadonlyMap<ServiceId, number>;
   /**
+   * Per-entry fan-out-excess share (0-1): the part of an entry service's inbound latency
+   * increment that its outbound edges do not account for, normalised by the case maximum.
+   * Optional and absent unless `fanoutLatencyWeight` is non-zero. See
+   * {@link computeFanoutExcessScores} and `docs/fanout-latency-excess.md`.
+   */
+  readonly fanoutLatencyScores?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-callee inbound latency rise, **RAW** — the largest `postMeanMs / preMeanMs` over the
    * edges `caller → v`, plus how many edges contributed.
    *

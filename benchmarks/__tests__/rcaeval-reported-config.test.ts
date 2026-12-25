@@ -526,6 +526,9 @@ describe('the RCAEval configuration line carries the configuration that produced
       // Iteration 313: the REACH of the failure-flow order, unreadable on this half for the same missing
       // column — with no per-call failure rows there is no ledger, and the traversal has nothing to traverse.
       'failureContainmentScope',
+      // Iteration 511: the entry fan-out-excess weight reads traceEdgeLatency, which the golden loader emits
+      // as an empty array, so the golden runner does not forward it and reads the engine default 0 (off).
+      'fanoutLatencyWeight',
       // Iteration 505: the latency floor jurisdiction only acts where per-edge latency rises exist; the
       // golden cells' edgeLatency is an empty array on every case, so the option is not forwarded.
       // Iteration 508: the credit shape is a convex curve over the lag chain's share; the golden

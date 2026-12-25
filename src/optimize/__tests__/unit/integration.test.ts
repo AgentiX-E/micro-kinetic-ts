@@ -283,6 +283,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // are three populations of candidate pairs, not three magnitudes, so there is nothing for a search to
       // interpolate and a coefficient would report an average of three orderings.
       'failureContainmentScope',
+      'fanoutLatencyWeight',
       'faultFreeProfile',
       'faultFreeSelection',
       'faultFreeWeight',

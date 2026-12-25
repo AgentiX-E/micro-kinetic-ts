@@ -74,6 +74,7 @@ export const DECLARED_TERMS = [
   'prism',
   'failedEdge',
   'lat',
+  'fanout',
   'pool',
   'stability',
   'faultFree',

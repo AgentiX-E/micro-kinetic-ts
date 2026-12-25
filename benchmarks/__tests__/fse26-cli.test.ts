@@ -34,6 +34,7 @@ import {
 import {
   DEFAULT_CONTAINMENT_DEPTH,
   DEFAULT_FINGERPRINT_TOP_K,
+  DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
   DEFAULT_FSE26_LOG_MODE,
   isLogSignalMode,
   parseFSE26Args,
@@ -495,6 +496,16 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args(['--lat-baseline-shrink', '7.5']).latBaselineShrinkMs).toBe(7.5);
     expect(parseFSE26Args(['--lat-baseline-shrink', '-2']).latBaselineShrinkMs).toBe(3);
     expect(parseFSE26Args(['--lat-baseline-shrink', 'nonsense']).latBaselineShrinkMs).toBe(3);
+  });
+
+  it('parses the entry fan-out-excess weight, falling back to the declared constant', () => {
+    expect(parseFSE26Args([]).fanoutLatencyWeight).toBe(DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT);
+    expect(parseFSE26Args(['--fanout-latency-weight', '0']).fanoutLatencyWeight).toBe(0);
+    expect(parseFSE26Args(['--fanout-latency-weight', '0.2']).fanoutLatencyWeight).toBe(0.2);
+    // A malformed value falls back to the runner's declared weight, not to the engine ablation.
+    expect(parseFSE26Args(['--fanout-latency-weight', 'nonsense']).fanoutLatencyWeight).toBe(
+      DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
+    );
   });
 
   it('parses the pool penalty, defaulting to the SHIPPED (inert) constant', () => {

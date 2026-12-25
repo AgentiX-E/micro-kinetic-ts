@@ -174,6 +174,7 @@ import {
   computeEdgeLatencyScores,
   computeEmissionScores,
   computeFailedEdgeLedger,
+  computeFanoutExcessScores,
   computeFleetSelfTimeResiduals,
   computeLogScores,
   computePoolMetricScores,
@@ -1007,6 +1008,18 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * floor mask still reads the raw rise. See `docs/latency-baseline-shrink.md`.
    */
   readonly latBaselineShrinkMs?: number;
+  /**
+   * Weight of the entry fan-out-excess latency term:
+   *
+   *   finalScore(v) += fanoutLatencyWeight × fanoutExcessShare(v)
+   *
+   * The term credits an ENTRY service with the part of its inbound latency increment its outbound edges do
+   * not account for (`max inbound delta − median outbound delta`, share of the case maximum). It exists for
+   * the residual class iteration 510 isolated: entries answer 67.9 % of labelled roots against 96.4 % for
+   * every other service, because a ratio scale structurally discounts a large baseline. `0` is the engine
+   * default (off); the FSE'26 runner declares its measured value. See `docs/fanout-latency-excess.md`.
+   */
+  readonly fanoutLatencyWeight?: number;
   /** The per-edge latency records the term above is computed from. */
   readonly edgeLatency?: readonly FaultEdgeLatency[];
   /**
@@ -1576,6 +1589,14 @@ export const DEFAULT_LAT_MIN_RISE = 10.3;
  * what the reconstruction predicted.
  */
 export const DEFAULT_LAT_WEIGHT = 0.561495;
+
+/**
+ * The engine's shipped weight of the entry fan-out-excess term: `0` (off).
+ *
+ * Ablation control and engine default: every published cell was measured without the term, so the engine
+ * leaves it at zero and the FSE'26 runner declares its measured value. See `docs/fanout-latency-excess.md`.
+ */
+export const DEFAULT_FANOUT_LATENCY_WEIGHT = 0;
 
 /**
  * The shipped weight of the Deng-Yu tau propagation-support term: 0, so the tau term the scoring engine
@@ -2881,6 +2902,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   latFloorJurisdiction: DEFAULT_LATENCY_FLOOR_JURISDICTION,
   latCreditShape: DEFAULT_LATENCY_CREDIT_SHAPE,
   latBaselineShrinkMs: DEFAULT_LAT_BASELINE_SHRINK_MS,
+  fanoutLatencyWeight: DEFAULT_FANOUT_LATENCY_WEIGHT,
   tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -3326,6 +3348,18 @@ export class TreePruner {
       this.options.latCreditShape ?? DEFAULT_LATENCY_CREDIT_SHAPE,
       this.options.latBaselineShrinkMs ?? DEFAULT_LAT_BASELINE_SHRINK_MS,
     );
+    // The entry fan-out-excess term: the increment of an entry's inbound edge that its children's
+    // increments do not explain. Built only at a non-zero weight, the rule every armed-only term keeps,
+    // and SILENT on a case that carries failed edges: there the failure itself already names the callee
+    // that broke, and the entry's increment is the propagated symptom of it. Measured on the 1 422-case
+    // panel: without the gate the term fires on the mysql-loss family and reads 1 314 / 1 384 / 1 392 at
+    // weight 0.8; with it the same weight reads 1 340 / 1 383 / 1 393 and the shipped 0.3 reads
+    // 1 328 / 1 370 / 1 387.
+    const fanoutLatencyScores =
+      (this.options.fanoutLatencyWeight ?? DEFAULT_FANOUT_LATENCY_WEIGHT) !== 0 &&
+      (options?.failedTraceEdges === undefined || options.failedTraceEdges.length === 0)
+        ? computeFanoutExcessScores(options?.edgeLatency, latencyNodeIds)
+        : undefined;
     // The RAW per-callee rise behind that term — the observable, not a shape over it. Derived once
     // here so the gate that decides the failed-edge term and the diagnostic artifact that reports
     // it read the SAME numbers; two derivations of one statistic is how a measurement comes to be
@@ -3520,6 +3554,7 @@ export class TreePruner {
       failedEdgeScores,
       failedEdgeEvidence: failedEdgeLedger.evidence,
       edgeLatencyScores,
+      fanoutLatencyScores,
       edgeLatencyByCallee,
       edgeLatencyRises,
       poolMetricScores,
@@ -3674,6 +3709,7 @@ export class TreePruner {
       new Set(graph.deepestExceptions?.keys() ?? []),
       flowLeads,
       graph.edgeLatencyScores,
+      graph.fanoutLatencyScores,
       graph.poolMetricScores,
       graph.stabilityScores,
       graph.faultFreeScores,
@@ -3799,6 +3835,7 @@ export class TreePruner {
           new Set(graph.deepestExceptions?.keys() ?? []),
           flowLeads,
           graph.edgeLatencyScores,
+          graph.fanoutLatencyScores,
           graph.poolMetricScores,
           graph.stabilityScores,
           graph.faultFreeScores,
@@ -4303,6 +4340,7 @@ function performTreeRCA(
   logicExceptionServices?: ReadonlySet<ServiceId>,
   flowLeads?: ReadonlySet<ServiceId>,
   edgeLatencyScores?: ReadonlyMap<ServiceId, number>,
+  fanoutLatencyScores?: ReadonlyMap<ServiceId, number>,
   poolMetricScores?: ReadonlyMap<ServiceId, number>,
   stabilityScores?: ReadonlyMap<ServiceId, number>,
   faultFreeScores?: ReadonlyMap<ServiceId, number>,
@@ -4640,6 +4678,9 @@ function performTreeRCA(
   // carried no per-edge measurements, so a case without the field scores exactly
   // as it did before this term existed.
   const latWeight = options.latWeight;
+  // The entry fan-out-excess weight. Its map is built only when this is non-zero, so a case the term
+  // cannot see (no latency records, no entry) and an arm with the term off both contribute exactly 0.
+  const fanoutLatencyWeight = options.fanoutLatencyWeight ?? DEFAULT_FANOUT_LATENCY_WEIGHT;
   // The τ propagation-support weight: the scoring-path form of the Deng-Yu source-plus-propagation
   // shape, shipped off until a paired A/B moves a published cell.
   const tauWeight = options.tauWeight;
@@ -4758,6 +4799,7 @@ function performTreeRCA(
       const prismEntry = prismScores?.get(id);
       const failedEdgeEntry = failedEdgeScores?.get(id);
       const latEntry = edgeLatencyScores?.get(id);
+      const fanoutLatencyEntry = fanoutLatencyScores?.get(id);
       const tauEntry = tauScores?.get(id);
       const poolEntry = poolMetricScores?.get(id);
       const stabilityEntry = stabilityScores?.get(id);
@@ -4851,6 +4893,10 @@ function performTreeRCA(
         buildTerm('lat', latWeight, latEntry ?? 0, {
           presence: presenceOf(edgeLatencyScores, id),
           source: 'edgeLatencyScores',
+        }),
+        buildTerm('fanout', fanoutLatencyWeight, fanoutLatencyEntry ?? 0, {
+          presence: presenceOf(fanoutLatencyScores, id),
+          source: 'fanoutLatencyScores',
         }),
         buildTerm('pool', -poolPenaltyWeight, poolEntry ?? 0, {
           presence: presenceOf(poolMetricScores, id),

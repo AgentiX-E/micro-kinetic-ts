@@ -208,6 +208,17 @@ export const DEFAULT_FSE26_LAT_CREDIT_SHAPE: LatencyCreditShape = 'convex';
  */
 export const DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS: number = 3;
 
+/**
+ * The FSE'26 runner's declared weight of the ENTRY fan-out-excess latency term: `0.3`.
+ *
+ * The term credits an entry service with the part of its inbound latency increment its outbound edges
+ * do not account for (`max inbound delta - median outbound delta`, normalised to the case maximum).
+ * Measured on the 1 422-case panel against the 510 default (1 318 / 1 361 / 1 374): **1 328 / 1 370 /
+ * 1 387** Top@1/Top@3/Top@5 (+10/+9/+13); on the 500-case Follow-the-Trace subset it is the top arm at
+ * 468 / 482 / 489, while larger weights trade that subset's Top@1 down. See `docs/fanout-latency-excess.md`.
+ */
+export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 0.3;
+
 export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttpEndpoint';
 
 /**
@@ -548,6 +559,10 @@ export interface Fse26CliOptions {
    * `(post + s) / (pre + s)` while the floor mask reads the raw rise; `0` is the engine default (off).
    */
   readonly latBaselineShrinkMs: number;
+  /**
+   * Weight of the entry fan-out-excess latency term; `0` is the engine default (off).
+   */
+  readonly fanoutLatencyWeight: number;
   /**
    * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
    * behaviour).
@@ -1107,6 +1122,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     latFloorJurisdiction: DEFAULT_FSE26_LAT_FLOOR_JURISDICTION,
     latCreditShape: DEFAULT_FSE26_LAT_CREDIT_SHAPE,
     latBaselineShrinkMs: DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS,
+    fanoutLatencyWeight: DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1299,6 +1315,10 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       const value = Number(argv[++i]!);
       opts.latBaselineShrinkMs =
         Number.isFinite(value) && value >= 0 ? value : DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS;
+    } else if (arg === '--fanout-latency-weight' && hasValue(argv, i + 1)) {
+      // Through `parseWeight`, like every weight: a malformed value falls back to the runner's
+      // declared weight rather than inventing a negative or NaN contribution.
+      opts.fanoutLatencyWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT);
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

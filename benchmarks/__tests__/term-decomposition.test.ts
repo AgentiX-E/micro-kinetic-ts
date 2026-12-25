@@ -124,10 +124,10 @@ describe('the constants the pre-registration fixes', () => {
     const built = [...source.matchAll(/buildTerm\(\s*'([^']+)'/g)].map((match) => match[1]);
     expect(built).toEqual([...DECLARED_TERMS]);
     expect(BONFERRONI_ALPHA).toBeCloseTo(0.05 / DECLARED_TERMS.length, 12);
-    // Twenty-one since iteration 495 enrolled the tau propagation term. The assertion is written as a literal rather than as
+    // Twenty-two since iteration 511 enrolled the entry fan-out-excess term. The assertion is written as a literal rather than as
     // `DECLARED_TERMS.length` on purpose: the count is what the Bonferroni level divides by, so a term added to the
     // list without a reader noticing that the bar moved is exactly the defect this line makes impossible.
-    expect(DECLARED_TERMS).toHaveLength(21);
+    expect(DECLARED_TERMS).toHaveLength(22);
     expect(MIN_FAMILY_CASES).toBe(20);
   });
 });
@@ -464,7 +464,7 @@ describe('the report', () => {
     // family-wise budget that left every sibling's level untouched would not be a Bonferroni correction at all, so
     // this literal is the one assertion that can tell "a term was added" from "a term was added and the level
     // followed it".
-    expect(text).toContain('alpha = 0.002381 over 21 terms, n >= 20');
+    expect(text).toContain('alpha = 0.002273 over 22 terms, n >= 20');
     expect(text).toContain('Kill (n=24, in=12, out=12)');
     const row = lines.find((line) => line.trimStart().startsWith('log '));
     expect(row).toBeDefined();

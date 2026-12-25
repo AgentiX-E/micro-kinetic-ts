@@ -2946,6 +2946,96 @@ export function computeEdgeLatencyScores(
 }
 
 /**
+ * The share of an entry service's inbound latency INCREMENT that its own fan-out does not account for.
+ *
+ * ## The defect this measures
+ *
+ * A caller's response time contains its callees'. When a fault lives downstream the entry's inbound mean
+ * rises too, and on the ratio scale the latency term credits the callee whose BASELINE is small — so an
+ * entry sitting on a 200 ms baseline can lose to a 4 ms leaf that rose tenfold while it rose only 1.5x.
+ * On the FSE'26 panel that is the residual class iteration 510 isolated: 60 of 104 misses name the entry
+ * (`ts-ui-dashboard`) as a root, 57 of them carry no failed edge, and the latency-ratio champion is the
+ * entry in only 3 of them. The ratio is the wrong statistic there; the INCREMENT is the matched one.
+ *
+ * ## The statistic
+ *
+ * ```
+ *   Δ_in(v)  = max over admitted inbound edges (post - pre)
+ *   Δ_out(v) = robust median over admitted outbound edges of max(0, post - pre)
+ *   e(v)     = max(0, Δ_in(v) - Δ_out(v))
+ *   share(v) = e(v) / max_w e(w)      ∈ [0, 1]
+ * ```
+ *
+ * The median rather than the maximum is deliberate: an entry's inbound mean is a mixture over endpoints,
+ * so one slow child cannot move it by its own full increment. Crediting the median's complement is the
+ * part of the increment no typical call carries. A node with no outbound edge explains nothing and keeps
+ * the whole increment (`Δ_out = 0`) — that is a leaf whose own inbound call is the only place the delay
+ * can originate.
+ *
+ * Only ENTRY nodes participate: at least one inbound edge whose caller has no admitted inbound edge in
+ * this case (a call-graph source). Every other node's increment is carried by a caller that is itself
+ * inside the graph, which the propagation terms already rank; the term is silent on them so it cannot
+ * double-pay a chain.
+ *
+ * @param edges - Per-edge latency records, or `undefined` when not recorded.
+ * @param nodeIds - The in-graph services.
+ * @returns Normalised shares; a node with nothing left over is ABSENT rather than zero.
+ */
+export function computeFanoutExcessScores(
+  edges: ReadonlyArray<FaultEdgeLatency> | undefined,
+  nodeIds: ReadonlySet<ServiceId>,
+): Map<ServiceId, number> {
+  const scores = new Map<ServiceId, number>();
+  if (edges === undefined || edges.length === 0) return scores;
+
+  // One pass: admitted edges grouped by callee (inbound) and by caller (outbound). Keeping the two
+  // groupings is what lets the entry test read the call graph without a second traversal.
+  const inbound = new Map<ServiceId, FaultEdgeLatency[]>();
+  const outbound = new Map<ServiceId, FaultEdgeLatency[]>();
+  for (const edge of edges) {
+    if (!admitsLatencyEdge(edge, nodeIds)) continue;
+    const ins = inbound.get(edge.callee);
+    if (ins === undefined) inbound.set(edge.callee, [edge]);
+    else ins.push(edge);
+    const outs = outbound.get(edge.caller);
+    if (outs === undefined) outbound.set(edge.caller, [edge]);
+    else outs.push(edge);
+  }
+  if (inbound.size === 0) return scores;
+
+  // A source is a rankable service with no admitted inbound edge: the dashed line from outside the graph.
+  const sources = new Set<ServiceId>();
+  for (const id of nodeIds) if (!inbound.has(id)) sources.add(id);
+
+  let max = 0;
+  const raw = new Map<ServiceId, number>();
+  for (const [callee, ins] of inbound) {
+    if (!ins.some((edge) => sources.has(edge.caller))) continue;
+    let deltaIn = 0;
+    for (const edge of ins) {
+      const delta = edge.postMeanMs - edge.preMeanMs;
+      if (delta > deltaIn) deltaIn = delta;
+    }
+    const outs = outbound.get(callee) ?? [];
+    const outDeltas = outs.map((edge) => Math.max(0, edge.postMeanMs - edge.preMeanMs));
+    let deltaOut = 0;
+    if (outDeltas.length > 0) {
+      outDeltas.sort((a, b) => a - b);
+      const mid = outDeltas.length >> 1;
+      deltaOut =
+        outDeltas.length % 2 === 1 ? outDeltas[mid]! : (outDeltas[mid - 1]! + outDeltas[mid]!) / 2;
+    }
+    const excess = deltaIn - deltaOut;
+    if (excess <= 0) continue;
+    raw.set(callee, excess);
+    if (excess > max) max = excess;
+  }
+  if (max <= 0) return scores;
+  for (const [callee, value] of raw) scores.set(callee, value / max);
+  return scores;
+}
+
+/**
  * The smallest `Δλ` — errors per REQUEST — a case must carry before {@link computeEmissionScores} is
  * admitted at all.
  *
