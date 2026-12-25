@@ -13,6 +13,7 @@ import {
   DEFAULT_DUAL_FAMILY_GATE,
   DEFAULT_DUAL_FAMILY_GATE_MODE,
   DEFAULT_FANOUT_LATENCY_WEIGHT,
+  DEFAULT_INGRESS_ABORT_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
   DEFAULT_ONSET_SHAPE,
@@ -2394,6 +2395,69 @@ describe('TreePruner — failed-edge-direction signal', () => {
   });
 });
 
+describe('TreePruner — ingress-abort evidence', () => {
+  // gw -> entry -> leaf, with the entry the sole callee of the call-graph source. The caller's
+  // `http.response.error_rate` rises while every server stays quiet and the entry's own
+  // `http.server.request.duration` is flat — the registered conjunction in one fixture.
+  const CALLER = 'ts-ui-dashboard';
+  const ENTRY = 'ts-route-service';
+  const LEAF = 'ts-travel-service';
+  const callGraph = makeCallGraph(
+    [CALLER, ENTRY, LEAF],
+    [
+      [CALLER, ENTRY],
+      [ENTRY, LEAF],
+    ],
+  );
+  const injectTimeMs = 240_000;
+  const metrics: MetricMap = new Map([
+    [CALLER, [makeTimeSeries('http.response.error_rate', [0, 0, 0, 0, 5, 5, 5, 5])]],
+    [
+      ENTRY,
+      [
+        makeTimeSeries('http.response.error_rate', [0, 0, 0, 0, 0, 0, 0, 0]),
+        makeTimeSeries('http.server.request.duration', [10, 10, 10, 10, 10, 10, 10, 10]),
+        makeTimeSeries('cpu_usage', [1, 1, 1, 1, 3, 3, 3, 3]),
+      ],
+    ],
+    [
+      LEAF,
+      [
+        makeTimeSeries('http.response.error_rate', [0, 0, 0, 0, 0, 0, 0, 0]),
+        makeTimeSeries('cpu_usage', [1, 1, 1, 1, 2, 2, 2, 2]),
+      ],
+    ],
+  ]);
+
+  const run = (ingressAbortWeight: number) => {
+    const pruner = new TreePruner({ ingressAbortWeight });
+    const built = pruner.buildFaultGraph(callGraph, metrics, { injectTimeMs });
+    return {
+      built,
+      byService: new Map(pruner.analyze(built).map((r) => [r.serviceId, r.finalScore!])),
+    };
+  };
+
+  it('credits the unique entry as an additive term at the option weight', () => {
+    const off = run(0);
+    const on = run(1);
+
+    expect(off.built.ingressAbortScores).toBeUndefined();
+    expect(on.built.ingressAbortScores?.get(ENTRY)).toBe(1);
+    expect(on.built.ingressAbortScores?.has(CALLER)).toBe(false);
+    expect(on.byService.get(ENTRY)! - off.byService.get(ENTRY)!).toBeCloseTo(1, 10);
+    expect(on.byService.get(LEAF)!).toBeCloseTo(off.byService.get(LEAF)!, 12);
+  });
+
+  it('ships the ingress-abort term switched off in the engine default', () => {
+    expect(DEFAULT_INGRESS_ABORT_WEIGHT).toBe(0);
+    const pruner = new TreePruner();
+    const built = pruner.buildFaultGraph(callGraph, metrics, { injectTimeMs });
+
+    expect(built.ingressAbortScores).toBeUndefined();
+  });
+});
+
 describe('TreePruner — per-edge latency-rise signal', () => {
   // The same two roles the failed-edge signal has to tell apart, but the
   // evidence is a DURATION rather than a failure count: the caller waited longer
@@ -3424,6 +3488,7 @@ describe('the score breakdown — the total IS its terms', () => {
       'failedEdge',
       'lat',
       'fanout',
+      'ingressAbort',
       'pool',
       'stability',
       'faultFree',

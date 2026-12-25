@@ -287,6 +287,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'faultFreeProfile',
       'faultFreeSelection',
       'faultFreeWeight',
+      'ingressAbortWeight',
       // Iteration 367: the label prior's price and its margin, held rather than searched. The price is held
       // because the term's input is a per-CASE history — a weight is only meaningful against the profile it
       // prices, and this search space carries no profile at all. The gate is held for the reason every gate above

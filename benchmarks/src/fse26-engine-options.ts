@@ -93,6 +93,8 @@ export interface Fse26SignalOptions {
   readonly latBaselineShrinkMs: number;
   /** Weight of the entry fan-out-excess latency term; `0` is the engine default and the ablation. */
   readonly fanoutLatencyWeight: number;
+  /** Weight of the ingress-abort evidence term; `0` is the engine default and the ablation. */
+  readonly ingressAbortWeight: number;
   /**
    * Weight of the Deng-Yu tau propagation-support term, at the engine's shipped 0. Required for the
    * reason every weight here is: a silently dropped forwarding would run the shipped configuration
@@ -337,6 +339,7 @@ export function buildFse26EngineOptions(
       latCreditShape: opts.latCreditShape,
       latBaselineShrinkMs: opts.latBaselineShrinkMs,
       fanoutLatencyWeight: opts.fanoutLatencyWeight,
+      ingressAbortWeight: opts.ingressAbortWeight,
       tauWeight: opts.tauWeight,
       poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
       stabilityWeight: opts.stabilityWeight,

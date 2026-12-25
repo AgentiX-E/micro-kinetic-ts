@@ -400,6 +400,12 @@ export interface FaultPropagationGraph {
    */
   readonly fanoutLatencyScores?: ReadonlyMap<ServiceId, number>;
   /**
+   * Per-entry ingress-abort claim (0 or 1): the source's own error rate rose while no server reported errors
+   * and the entry's server duration stayed flat or fell. Optional and absent unless `ingressAbortWeight` is
+   * non-zero. See {@link computeIngressAbortScores} and `docs/ingress-abort-evidence.md`.
+   */
+  readonly ingressAbortScores?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-callee inbound latency rise, **RAW** — the largest `postMeanMs / preMeanMs` over the
    * edges `caller → v`, plus how many edges contributed.
    *

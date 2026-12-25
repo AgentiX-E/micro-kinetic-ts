@@ -222,6 +222,16 @@ export const DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS: number = 3;
  */
 export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 1.0;
 
+/**
+ * The FSE'26 runner's declared weight of the ingress-abort evidence term: `1.0`.
+ *
+ * Credits the sole downstream entry of an external caller when the caller's own
+ * `http.response.error_rate` rises by at least 0.5 points, no server reports errors, and the entry's
+ * `http.server.request.duration` mean does not rise above 1.1x. The engine default stays `0`; the
+ * golden RCAEval loader carries no `http.response.error_rate` spelling. See `docs/ingress-abort-evidence.md`.
+ */
+export const DEFAULT_FSE26_INGRESS_ABORT_WEIGHT: number = 1.0;
+
 export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttpEndpoint';
 
 /**
@@ -566,6 +576,10 @@ export interface Fse26CliOptions {
    * Weight of the entry fan-out-excess latency term; `0` is the engine default (off).
    */
   readonly fanoutLatencyWeight: number;
+  /**
+   * Weight of the ingress-abort evidence term; `0` is the engine default (off).
+   */
+  readonly ingressAbortWeight: number;
   /**
    * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
    * behaviour).
@@ -1126,6 +1140,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     latCreditShape: DEFAULT_FSE26_LAT_CREDIT_SHAPE,
     latBaselineShrinkMs: DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS,
     fanoutLatencyWeight: DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
+    ingressAbortWeight: DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1322,6 +1337,8 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       // Through `parseWeight`, like every weight: a malformed value falls back to the runner's
       // declared weight rather than inventing a negative or NaN contribution.
       opts.fanoutLatencyWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT);
+    } else if (arg === '--ingress-abort-weight' && hasValue(argv, i + 1)) {
+      opts.ingressAbortWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_INGRESS_ABORT_WEIGHT);
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

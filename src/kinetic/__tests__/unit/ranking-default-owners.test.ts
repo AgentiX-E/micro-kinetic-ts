@@ -264,6 +264,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
     value: 1.0,
     identifiers: ['DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT'],
   },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'ingressAbortWeight',
+    value: 1.0,
+    identifiers: ['DEFAULT_FSE26_INGRESS_ABORT_WEIGHT'],
+  },
 ];
 
 const PARSERS = [

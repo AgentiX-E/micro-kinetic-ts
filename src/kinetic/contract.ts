@@ -384,6 +384,11 @@ const SCORE_TERMS: readonly ScoreTermDescription[] = [
       'Entry fan-out excess: the part of an entry inbound latency increment its outbound edges do not explain',
   },
   {
+    name: 'ingressAbort',
+    meaning:
+      'Ingress-abort evidence: external caller errors with no server errors and a flat entry duration',
+  },
+  {
     name: 'tau',
     meaning:
       'τ propagation support: own anomaly times caller anomaly attenuated by exp(-latency/τ)',

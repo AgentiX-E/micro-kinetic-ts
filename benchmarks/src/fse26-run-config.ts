@@ -162,6 +162,7 @@ export function buildFse26RunConfig(
     latCreditShape: opts.latCreditShape,
     latBaselineShrinkMs: opts.latBaselineShrinkMs,
     fanoutLatencyWeight: opts.fanoutLatencyWeight,
+    ingressAbortWeight: opts.ingressAbortWeight,
     tauWeight: opts.tauWeight,
     poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
     stabilityWeight: opts.stabilityWeight,

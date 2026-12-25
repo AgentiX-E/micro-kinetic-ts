@@ -86,6 +86,7 @@ describe('buildFse26EngineOptions', () => {
       latCreditShape: 'convex',
       latBaselineShrinkMs: 3,
       fanoutLatencyWeight: 1.0,
+      ingressAbortWeight: 1.0,
       // The Deng-Yu tau propagation weight, shipped off at 0: forwarded like every weight so the arm
       // that turns it on reaches the engine rather than the record alone.
       tauWeight: 0,

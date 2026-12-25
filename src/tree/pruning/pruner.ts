@@ -176,6 +176,7 @@ import {
   computeFailedEdgeLedger,
   computeFanoutExcessScores,
   computeFleetSelfTimeResiduals,
+  computeIngressAbortScores,
   computeLogScores,
   computePoolMetricScores,
   computeRiseScores,
@@ -1020,6 +1021,17 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * default (off); the FSE'26 runner declares its measured value. See `docs/fanout-latency-excess.md`.
    */
   readonly fanoutLatencyWeight?: number;
+  /**
+   * Weight of the ingress-abort evidence term:
+   *
+   *   finalScore(v) += ingressAbortWeight × ingressAbortClaim(v)
+   *
+   * The term credits the sole downstream entry of a call-graph source when the source's own
+   * `http.response.error_rate` rises, no server reports errors, and the entry's server duration stays flat
+   * or falls: requests are being aborted at the entry. `0` is the engine default (off); the FSE'26 runner
+   * declares its measured value. See `docs/ingress-abort-evidence.md`.
+   */
+  readonly ingressAbortWeight?: number;
   /** The per-edge latency records the term above is computed from. */
   readonly edgeLatency?: readonly FaultEdgeLatency[];
   /**
@@ -1597,6 +1609,15 @@ export const DEFAULT_LAT_WEIGHT = 0.561495;
  * leaves it at zero and the FSE'26 runner declares its measured value. See `docs/fanout-latency-excess.md`.
  */
 export const DEFAULT_FANOUT_LATENCY_WEIGHT = 0;
+
+/**
+ * The engine's shipped weight of the ingress-abort evidence term: `0` (off).
+ *
+ * The term reads the external caller's error-rate channel and the entry's server-duration channel, both
+ * calibrated on the FSE'26 panel; the golden RCAEval anchor carries neither spelling, so the engine leaves
+ * it at zero and the FSE'26 runner declares its own measured value. See `docs/ingress-abort-evidence.md`.
+ */
+export const DEFAULT_INGRESS_ABORT_WEIGHT = 0;
 
 /**
  * The shipped weight of the Deng-Yu tau propagation-support term: 0, so the tau term the scoring engine
@@ -2903,6 +2924,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   latCreditShape: DEFAULT_LATENCY_CREDIT_SHAPE,
   latBaselineShrinkMs: DEFAULT_LAT_BASELINE_SHRINK_MS,
   fanoutLatencyWeight: DEFAULT_FANOUT_LATENCY_WEIGHT,
+  ingressAbortWeight: DEFAULT_INGRESS_ABORT_WEIGHT,
   tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -3361,6 +3383,13 @@ export class TreePruner {
       (options?.failedTraceEdges === undefined || options.failedTraceEdges.length === 0)
         ? computeFanoutExcessScores(options?.edgeLatency, latencyNodeIds)
         : undefined;
+    // The ingress-abort evidence: a source's own error-rate rise credits its sole downstream entry when no
+    // server reports errors and the entry's server duration did not rise. Built only at a non-zero weight,
+    // the rule every armed-only term keeps.
+    const ingressAbortScores =
+      (this.options.ingressAbortWeight ?? DEFAULT_INGRESS_ABORT_WEIGHT) !== 0
+        ? computeIngressAbortScores(metrics, callGraph.edges, latencyNodeIds, injectTimeMs)
+        : undefined;
     // The RAW per-callee rise behind that term — the observable, not a shape over it. Derived once
     // here so the gate that decides the failed-edge term and the diagnostic artifact that reports
     // it read the SAME numbers; two derivations of one statistic is how a measurement comes to be
@@ -3556,6 +3585,7 @@ export class TreePruner {
       failedEdgeEvidence: failedEdgeLedger.evidence,
       edgeLatencyScores,
       fanoutLatencyScores,
+      ingressAbortScores,
       edgeLatencyByCallee,
       edgeLatencyRises,
       poolMetricScores,
@@ -3711,6 +3741,7 @@ export class TreePruner {
       flowLeads,
       graph.edgeLatencyScores,
       graph.fanoutLatencyScores,
+      graph.ingressAbortScores,
       graph.poolMetricScores,
       graph.stabilityScores,
       graph.faultFreeScores,
@@ -3837,6 +3868,7 @@ export class TreePruner {
           flowLeads,
           graph.edgeLatencyScores,
           graph.fanoutLatencyScores,
+          graph.ingressAbortScores,
           graph.poolMetricScores,
           graph.stabilityScores,
           graph.faultFreeScores,
@@ -4342,6 +4374,7 @@ function performTreeRCA(
   flowLeads?: ReadonlySet<ServiceId>,
   edgeLatencyScores?: ReadonlyMap<ServiceId, number>,
   fanoutLatencyScores?: ReadonlyMap<ServiceId, number>,
+  ingressAbortScores?: ReadonlyMap<ServiceId, number>,
   poolMetricScores?: ReadonlyMap<ServiceId, number>,
   stabilityScores?: ReadonlyMap<ServiceId, number>,
   faultFreeScores?: ReadonlyMap<ServiceId, number>,
@@ -4682,6 +4715,9 @@ function performTreeRCA(
   // The entry fan-out-excess weight. Its map is built only when this is non-zero, so a case the term
   // cannot see (no latency records, no entry) and an arm with the term off both contribute exactly 0.
   const fanoutLatencyWeight = options.fanoutLatencyWeight ?? DEFAULT_FANOUT_LATENCY_WEIGHT;
+  // The ingress-abort evidence weight. Its map is built only when non-zero, so a term-off arm and a
+  // case the gate never fires on both contribute exactly 0.
+  const ingressAbortWeight = options.ingressAbortWeight ?? DEFAULT_INGRESS_ABORT_WEIGHT;
   // The τ propagation-support weight: the scoring-path form of the Deng-Yu source-plus-propagation
   // shape, shipped off until a paired A/B moves a published cell.
   const tauWeight = options.tauWeight;
@@ -4801,6 +4837,7 @@ function performTreeRCA(
       const failedEdgeEntry = failedEdgeScores?.get(id);
       const latEntry = edgeLatencyScores?.get(id);
       const fanoutLatencyEntry = fanoutLatencyScores?.get(id);
+      const ingressAbortEntry = ingressAbortScores?.get(id);
       const tauEntry = tauScores?.get(id);
       const poolEntry = poolMetricScores?.get(id);
       const stabilityEntry = stabilityScores?.get(id);
@@ -4898,6 +4935,10 @@ function performTreeRCA(
         buildTerm('fanout', fanoutLatencyWeight, fanoutLatencyEntry ?? 0, {
           presence: presenceOf(fanoutLatencyScores, id),
           source: 'fanoutLatencyScores',
+        }),
+        buildTerm('ingressAbort', ingressAbortWeight, ingressAbortEntry ?? 0, {
+          presence: presenceOf(ingressAbortScores, id),
+          source: 'ingressAbortScores',
         }),
         buildTerm('pool', -poolPenaltyWeight, poolEntry ?? 0, {
           presence: presenceOf(poolMetricScores, id),

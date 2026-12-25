@@ -200,3 +200,11 @@ control that reproduced the 512 ship exactly (1 355 / 1 383 / 1 393; 473 / 486 /
 
 The 67 residual cases after 512 are catalogued in `docs-repository:ITERATION_513_AUDIT.md` §2. The
 term is unchanged.
+
+## 8. Later state (iteration 514)
+
+A new additive term, `ingressAbort` (`docs/ingress-abort-evidence.md`), credits an entry whose external caller
+raises `http.response.error_rate` while every server stays quiet and the entry's duration stays flat. It
+ships at FSE'26 weight 1.0 (engine default 0) and moves the full panel from the 512 ship to **1 363 / 1 391 /
+1 401** Top@1 / Top@3 / Top@5 (95.85 / 97.82 / 98.52 %) with 0 losses on any cut; the 500-case subset stays
+473 / 486 / 491. Residuals fall 67 → 59 (dashboard-rooted 20 → 12).

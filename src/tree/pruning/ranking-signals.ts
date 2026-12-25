@@ -3057,6 +3057,175 @@ export function computeFanoutExcessScores(
 }
 
 /**
+ * The percentage-point rise in an external caller's `http.response.error_rate` that admits the ingress-abort
+ * evidence. Half a point is one extra failed request in two hundred: a real abort signature, not a rounding
+ * artefact of a series that sits at zero.
+ */
+export const INGRESS_ABORT_ERROR_RISE = 0.5;
+
+/**
+ * The highest post-injection `http.response.error_rate` (percent) any non-source service may carry on an
+ * ingress-abort case. A server that reports errors is naming its own failure; the abort signature exists
+ * precisely when failures are visible at the caller and at no server.
+ */
+export const INGRESS_ABORT_PEER_ERROR_CEILING = 1.0;
+
+/**
+ * The highest post/pre mean ratio of the entry's `http.server.request.duration` that still reads as an
+ * abort. A request aborted at the entry terminates early, so its duration stays flat or falls; a request
+ * that hangs or waits raises the ratio and is not this fault class.
+ */
+export const INGRESS_ABORT_DURATION_RATIO_CEILING = 1.1;
+
+/** The standard server-side request-duration channel the abort test reads. */
+const SERVER_REQUEST_DURATION_METRIC = 'http.server.request.duration';
+
+/** Whether a metric label names an HTTP error-rate series (the caller-side failure observable). */
+function isErrorRateMetric(label: string): boolean {
+  return label.toLowerCase().includes('error_rate');
+}
+
+/** Whether a metric label is the standard server-side request-duration series. */
+function isServerRequestDurationMetric(label: string): boolean {
+  return label.trim().toLowerCase() === SERVER_REQUEST_DURATION_METRIC;
+}
+
+/**
+ * Mean of a series' finite samples strictly before the injection and at or after it.
+ *
+ * The window split is the same `t < injectTimeMs` boundary the emission and corpus gates use. A side with
+ * no finite sample is an ABSENCE rather than zero, so the caller gets `undefined` and the gate refuses.
+ */
+function meanBeforeAfter(
+  series: TimeSeries,
+  injectTimeMs: number,
+): { pre: number; post: number } | undefined {
+  const n = Math.min(series.timestamps.length, series.values.length);
+  let preSum = 0;
+  let preCount = 0;
+  let postSum = 0;
+  let postCount = 0;
+  for (let i = 0; i < n; i++) {
+    const value = series.values[i]!;
+    if (!Number.isFinite(value)) continue;
+    if (series.timestamps[i]! < injectTimeMs) {
+      preSum += value;
+      preCount++;
+    } else {
+      postSum += value;
+      postCount++;
+    }
+  }
+  if (preCount === 0 || postCount === 0) return undefined;
+  return { pre: preSum / preCount, post: postSum / postCount };
+}
+
+/**
+ * Ingress-abort evidence: a source's client-side error rise credits its sole downstream entry when no
+ * server reports errors and the entry's own request duration did not rise.
+ *
+ * ## The defect this measures
+ *
+ * An HTTP abort injected at an entry terminates requests before they complete. The entry's server duration
+ * falls or stays flat, its own error rate stays at zero, and downstream edge latencies become noisy without
+ * any of them being the origin. On the FSE'26 panel this leaves 13 abort residuals after iteration 512:
+ * the caller sees the failures, no service reports an error, and the latency term credits a leaf whose
+ * edge ratio is noise. The one observable that does move is the external caller's own
+ * `http.response.error_rate` (8 of the 13 residuals carry a 0.63-47.8 point rise).
+ *
+ * ## The conjunction
+ *
+ * For every call-graph source `s` (no admitted inbound edge) with a UNIQUE outbound callee `c`:
+ *
+ * 1. `s`'s `http.response.error_rate` post mean exceeds its pre mean by at least
+ *    {@link INGRESS_ABORT_ERROR_RISE};
+ * 2. no other service's post-injection error-rate mean exceeds
+ *    {@link INGRESS_ABORT_PEER_ERROR_CEILING}; and
+ * 3. `c`'s `http.server.request.duration` post/pre mean ratio is at most
+ *    {@link INGRESS_ABORT_DURATION_RATIO_CEILING}.
+ *
+ * Then `c` receives a unit claim (1.0), and every other service is absent from the map. The unit is the
+ * same additive shape the trace vote uses: the evidence is categorical (abort / not abort), and the
+ * magnitude is the term weight, not a per-case continuous share that would need normalising across cases.
+ *
+ * ## Why the peer gate is load-bearing
+ *
+ * A downstream failure also raises the caller's error rate (the 500 propagates back). It is separated here
+ * by the server-side error rate: in the abort signature every peer is quiet, while in a propagated failure
+ * at least the failing server reports it. The duration gate separates an abort from a stalled entry: an
+ * aborted request ends early, while a slow or hung one raises its server duration.
+ *
+ * @param metrics - Raw per-service metric series.
+ * @param edges - Call-graph edges (`from` caller, `to` callee).
+ * @param nodeIds - The rankable services.
+ * @param injectTimeMs - The injection instant in Unix milliseconds; `<= 0` gives no reading.
+ * @returns Unit claims keyed by the source's unique callee; empty when the gate does not fire.
+ */
+export function computeIngressAbortScores(
+  metrics: MetricMap,
+  edges: readonly CallEdge[],
+  nodeIds: ReadonlySet<ServiceId>,
+  injectTimeMs: number,
+): Map<ServiceId, number> {
+  const scores = new Map<ServiceId, number>();
+  if (injectTimeMs <= 0 || metrics.size === 0 || edges.length === 0) return scores;
+
+  const inbound = new Set<ServiceId>();
+  const outbound = new Map<ServiceId, Set<ServiceId>>();
+  for (const edge of edges) {
+    if (edge.from === edge.to) continue;
+    if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) continue;
+    inbound.add(edge.to);
+    let callees = outbound.get(edge.from);
+    if (callees === undefined) {
+      callees = new Set();
+      outbound.set(edge.from, callees);
+    }
+    callees.add(edge.to);
+  }
+
+  for (const source of nodeIds) {
+    if (inbound.has(source)) continue;
+    const callees = outbound.get(source);
+    if (callees === undefined || callees.size !== 1) continue;
+    const callee = callees.values().next().value as ServiceId;
+
+    const errorSeries = metrics.get(source)?.find((series) => isErrorRateMetric(series.label));
+    if (errorSeries === undefined) continue;
+    const sourceError = meanBeforeAfter(errorSeries, injectTimeMs);
+    if (sourceError === undefined) continue;
+    if (sourceError.post - sourceError.pre < INGRESS_ABORT_ERROR_RISE) continue;
+
+    // A server that reports errors is naming its own fault; the abort signature requires every peer quiet.
+    // The peer reading must exist — an absent error channel is unmeasured, not a measured zero.
+    let peerError = 0;
+    let peerMeasured = false;
+    for (const [serviceId, seriesList] of metrics) {
+      if (serviceId === source) continue;
+      for (const series of seriesList) {
+        if (!isErrorRateMetric(series.label)) continue;
+        const means = meanBeforeAfter(series, injectTimeMs);
+        if (means === undefined) continue;
+        peerMeasured = true;
+        if (means.post > peerError) peerError = means.post;
+      }
+    }
+    if (!peerMeasured || peerError > INGRESS_ABORT_PEER_ERROR_CEILING) continue;
+
+    const durationSeries = metrics
+      .get(callee)
+      ?.find((series) => isServerRequestDurationMetric(series.label));
+    if (durationSeries === undefined) continue;
+    const duration = meanBeforeAfter(durationSeries, injectTimeMs);
+    if (duration === undefined || !(duration.pre > 0)) continue;
+    if (duration.post / duration.pre > INGRESS_ABORT_DURATION_RATIO_CEILING) continue;
+
+    scores.set(callee, 1);
+  }
+  return scores;
+}
+
+/**
  * The smallest `Δλ` — errors per REQUEST — a case must carry before {@link computeEmissionScores} is
  * admitted at all.
  *

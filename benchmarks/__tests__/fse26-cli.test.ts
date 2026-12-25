@@ -35,6 +35,7 @@ import {
   DEFAULT_CONTAINMENT_DEPTH,
   DEFAULT_FINGERPRINT_TOP_K,
   DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
+  DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
   DEFAULT_FSE26_LOG_MODE,
   isLogSignalMode,
   parseFSE26Args,
@@ -505,6 +506,15 @@ describe('parseFSE26Args — other flags', () => {
     // A malformed value falls back to the runner's declared weight, not to the engine ablation.
     expect(parseFSE26Args(['--fanout-latency-weight', 'nonsense']).fanoutLatencyWeight).toBe(
       DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
+    );
+  });
+
+  it('parses the ingress-abort weight, falling back to the declared constant', () => {
+    expect(parseFSE26Args([]).ingressAbortWeight).toBe(DEFAULT_FSE26_INGRESS_ABORT_WEIGHT);
+    expect(parseFSE26Args(['--ingress-abort-weight', '0']).ingressAbortWeight).toBe(0);
+    expect(parseFSE26Args(['--ingress-abort-weight', '2']).ingressAbortWeight).toBe(2);
+    expect(parseFSE26Args(['--ingress-abort-weight', 'nonsense']).ingressAbortWeight).toBe(
+      DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
     );
   });
 

@@ -17,6 +17,7 @@ import {
   computeFleetSelfTimeResiduals,
   computeHttpEmitterDominance,
   computeHttpVictimSet,
+  computeIngressAbortScores,
   computeLogEndpointScores,
   computeLogNoveltyScores,
   computeLogScores,
@@ -33,6 +34,9 @@ import {
   EMPTY_SELF_TIME_CENSUS,
   FANOUT_CHILD_DOMINANCE_RATIO,
   gatedRiseContribution,
+  INGRESS_ABORT_DURATION_RATIO_CEILING,
+  INGRESS_ABORT_ERROR_RISE,
+  INGRESS_ABORT_PEER_ERROR_CEILING,
   isLatencyCreditShape,
   isLogNormalisation,
   isLogSignalMode,
@@ -3631,5 +3635,250 @@ describe('computeFanoutExcessScores', () => {
       nodes,
     );
     expect(scores.size).toBe(0);
+  });
+});
+
+describe('computeIngressAbortScores', () => {
+  const INJECT = 1_000;
+
+  /** A series with the given pre-injection and post-injection samples. */
+  const series = (label: string, pre: readonly number[], post: readonly number[]): TimeSeries => {
+    const values = [...pre, ...post];
+    return {
+      label,
+      timestamps: values.map((_, i) => (i < pre.length ? 200 : 1_200)),
+      values: Float64Array.from(values),
+      unit: '',
+    };
+  };
+
+  const mapOf = (entries: Record<string, readonly TimeSeries[]>): MetricMap =>
+    new Map(Object.entries(entries));
+
+  const nodes = new Set(['caller', 'entry', 'leaf']);
+  const edges = [makeEdge('caller', 'entry'), makeEdge('entry', 'leaf')];
+
+  /** The quiet, flat baseline: caller errors rise, every server quiet, entry duration flat. */
+  const baseline = (): MetricMap =>
+    mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0]),
+        series('http.server.request.duration', [10, 10], [10.5, 10.5]),
+      ],
+    });
+
+  it('credits the sole entry of a quiet, flat caller-error case', () => {
+    const scores = computeIngressAbortScores(baseline(), edges, nodes, INJECT);
+
+    expect(scores.size).toBe(1);
+    expect(scores.get('entry')).toBe(1);
+  });
+
+  it('admits the exact thresholds and fails just beyond each of them', () => {
+    // rise == 0.5, peer ceiling == 1.0, duration ratio == 1.1: all three bounds are inclusive.
+    const atBounds = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [0.5, 0.5])],
+      entry: [
+        series('http.response.error_rate', [1, 1], [1, 1]),
+        series('http.server.request.duration', [10, 10], [11, 11]),
+      ],
+    });
+    expect(computeIngressAbortScores(atBounds, edges, nodes, INJECT).get('entry')).toBe(1);
+
+    const belowRise = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [0.4, 0.4])],
+      entry: [series('http.server.request.duration', [10, 10], [10, 10])],
+    });
+    expect(computeIngressAbortScores(belowRise, edges, nodes, INJECT).size).toBe(0);
+
+    const peerAbove = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [1, 1], [1.01, 1.01]),
+        series('http.server.request.duration', [10, 10], [10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(peerAbove, edges, nodes, INJECT).size).toBe(0);
+
+    const slowEntry = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0]),
+        series('http.server.request.duration', [10, 10], [11.01, 11.01]),
+      ],
+    });
+    expect(computeIngressAbortScores(slowEntry, edges, nodes, INJECT).size).toBe(0);
+  });
+
+  it('holds the constants at the pre-registered values', () => {
+    expect(INGRESS_ABORT_ERROR_RISE).toBe(0.5);
+    expect(INGRESS_ABORT_PEER_ERROR_CEILING).toBe(1.0);
+    expect(INGRESS_ABORT_DURATION_RATIO_CEILING).toBe(1.1);
+  });
+
+  it('refuses a source that fans out to more than one callee', () => {
+    const fanOut = [
+      makeEdge('caller', 'entry'),
+      makeEdge('caller', 'other'),
+      makeEdge('entry', 'leaf'),
+    ];
+    const evaluation = new Set(['caller', 'entry', 'other', 'leaf']);
+
+    expect(computeIngressAbortScores(baseline(), fanOut, evaluation, INJECT).size).toBe(0);
+  });
+
+  it('accepts a source that calls the same callee over multiple edge types', () => {
+    // Two edges, one callee: the UNIQUE callee constraint is about the set, not the edge count.
+    const duplicateEdges: CallEdge[] = [
+      { ...makeEdge('caller', 'entry'), type: 'REST' },
+      { ...makeEdge('caller', 'entry'), type: 'gRPC' },
+      makeEdge('entry', 'leaf'),
+    ];
+
+    expect(computeIngressAbortScores(baseline(), duplicateEdges, nodes, INJECT).get('entry')).toBe(
+      1,
+    );
+  });
+
+  it('does not treat a service with admitted inbound edges as a source', () => {
+    // `upstream` has no outbound edge so it is a source that calls nothing; `caller` is now called.
+    const withParent = [makeEdge('upstream', 'caller'), ...edges];
+    const evaluation = new Set(['upstream', 'caller', 'entry', 'leaf']);
+
+    expect(computeIngressAbortScores(baseline(), withParent, evaluation, INJECT).size).toBe(0);
+  });
+
+  it('requires a measured error channel at a peer rather than assuming a zero', () => {
+    // No peer carries an error-rate series at all: the gate is unmeasured, not satisfied.
+    const onlyDurationPeers = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [series('http.server.request.duration', [10, 10], [10, 10])],
+    });
+    expect(computeIngressAbortScores(onlyDurationPeers, edges, nodes, INJECT).size).toBe(0);
+
+    // A peer series with no post sample is an absence, not a measured quiet zero.
+    const emptyPostPeer = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [0, 0], []),
+        series('http.server.request.duration', [10, 10], [10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(emptyPostPeer, edges, nodes, INJECT).size).toBe(0);
+
+    // A peer whose only sample value is non-finite contributes nothing either.
+    const nonFinitePeer = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        {
+          ...series('http.response.error_rate', [0, 0], [0, 0]),
+          values: Float64Array.from([Number.NaN, Number.NaN, Number.NaN, Number.NaN]),
+        },
+        series('http.server.request.duration', [10, 10], [10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(nonFinitePeer, edges, nodes, INJECT).size).toBe(0);
+  });
+
+  it('requires a positive pre-injection duration on the callee', () => {
+    const zeroBaseline = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0]),
+        series('http.server.request.duration', [0, 0], [0, 0]),
+      ],
+    });
+    expect(computeIngressAbortScores(zeroBaseline, edges, nodes, INJECT).size).toBe(0);
+
+    const missingEntry = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      leaf: [series('http.response.error_rate', [0, 0], [0, 0])],
+    });
+    expect(computeIngressAbortScores(missingEntry, edges, nodes, INJECT).size).toBe(0);
+
+    const noDuration = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [series('http.response.error_rate', [0, 0], [0, 0])],
+    });
+    expect(computeIngressAbortScores(noDuration, edges, nodes, INJECT).size).toBe(0);
+  });
+
+  it('only reads exact server-duration labels and any case-insensitive error-rate label', () => {
+    const upperCase = mapOf({
+      caller: [series('HTTP.Response.Error_Rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0]),
+        series('  HTTP.Server.Request.Duration  ', [10, 10], [10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(upperCase, edges, nodes, INJECT).get('entry')).toBe(1);
+
+    // A p99 sibling is not the mean request duration channel the abort test reads.
+    const p99Only = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0]),
+        series('http.server.request.duration.p99', [10, 10], [10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(p99Only, edges, nodes, INJECT).size).toBe(0);
+  });
+
+  it('ignores self edges and endpoints outside the rankable set', () => {
+    const noisy = [
+      makeEdge('caller', 'caller'),
+      makeEdge('caller', 'outside'),
+      makeEdge('outside', 'entry'),
+      makeEdge('caller', 'entry'),
+      makeEdge('entry', 'leaf'),
+    ];
+
+    expect(computeIngressAbortScores(baseline(), noisy, nodes, INJECT).get('entry')).toBe(1);
+
+    // An edge whose target is outside the graph is dropped before sourcing, not used as a callee.
+    const onlyOutside = [makeEdge('caller', 'outside'), makeEdge('entry', 'leaf')];
+    expect(
+      computeIngressAbortScores(baseline(), onlyOutside, new Set(['caller', 'entry']), INJECT).size,
+    ).toBe(0);
+  });
+
+  it('treats a rankable service with no metrics or edges as a silent source', () => {
+    const evaluation = new Set(['caller', 'entry', 'leaf', 'silent']);
+    const scores = computeIngressAbortScores(baseline(), edges, evaluation, INJECT);
+
+    expect(scores.size).toBe(1);
+    expect(scores.get('entry')).toBe(1);
+  });
+
+  it('lets a second rising source veto both claims through the peer-quiet gate', () => {
+    // The peer-quiet ceiling is over EVERY other service, other sources included: two callers aborting
+    // at once is outside the registered conjunction and stays unclaimed rather than guessing.
+    const evaluation = new Set(['caller', 'entry', 'leaf', 'second']);
+    const twoAborts = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [5, 5])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0]),
+        series('http.server.request.duration', [10, 10], [10, 10]),
+      ],
+      second: [
+        series('http.response.error_rate', [0, 0], [5, 5]),
+        series('http.server.request.duration', [10, 10], [10, 10]),
+      ],
+    });
+    const twoSources = [
+      makeEdge('caller', 'entry'),
+      makeEdge('entry', 'leaf'),
+      makeEdge('second', 'leaf'),
+    ];
+
+    expect(computeIngressAbortScores(twoAborts, twoSources, evaluation, INJECT).size).toBe(0);
+  });
+
+  it('returns an empty map without an injectable window, metrics, or edges', () => {
+    expect(computeIngressAbortScores(baseline(), edges, nodes, 0).size).toBe(0);
+    expect(computeIngressAbortScores(baseline(), edges, nodes, -1).size).toBe(0);
+    expect(computeIngressAbortScores(new Map(), edges, nodes, INJECT).size).toBe(0);
+    expect(computeIngressAbortScores(baseline(), [], nodes, INJECT).size).toBe(0);
   });
 });

@@ -13945,3 +13945,32 @@ of them the dashboard entry) has no node-level movement to read: 12/13 show no
 `http.response.error_rate` rise, and the entry's inbound edge latency change has median +1.31 ms
 over all 104 abort cases. Records: `docs-repository:ITERATION_513_AUDIT.md`,
 `docs-repository:PREREGISTRATION_513.md`.
+
+## §452 — Iteration 514: the ingress-abort evidence term ships at FSE'26 weight 1.0 (+8 Top@1, 0 losses)
+
+Correction to §451's closing sentence: "12/13 show no `http.response.error_rate` rise" read the **service**
+error channel. The **external caller's** (`loadgenerator`) `http.response.error_rate` rises by 0.63–47.8
+percentage points in 8 of the 13 abort residuals, while every non-source server stays at 0 and the entry's
+`http.server.request.duration` mean ratio stays at or below 1.09. The new additive term `ingressAbort`
+reads that conjunction (`computeIngressAbortScores` in `ranking-signals.ts`): a call-graph source with a
+unique outbound callee `c` whose error rate rises ≥ 0.5 pp, with every other service's post error rate
+≤ 1.0 % (at least one peer measured), and `c`'s server-duration post/pre ratio ≤ 1.1, sets
+`ingressAbortScore(c) = 1.0` — a categorical unit claim, all other services absent.
+
+- Pre-registered in `docs-repository:PREREGISTRATION_514.md`; screening over 1 422 cases: gate fires on **42** cases —
+  **10** wrong (all with `ts-ui-dashboard` accepted: 8 abort residuals, 1 NetworkPartition `hssb5r`,
+  1 abort `vl9sqj` at the 0.5 threshold) and **32** correct resource cases whose top-1 margin is ≥ 2.41.
+  Threshold sensitivity: 0.5 → 42 hits / 10 wrong; 0.75 → 34 / 9; 1.0 → 31 / 9.
+- Full-panel readback through the shipped CLI (`/root/rcabench/an514`, control weight 0 reproduces the
+  512 ship per case exactly): **1 355 / 1 383 / 1 393 → 1 363 / 1 391 / 1 401** Top@1 / Top@3 / Top@5
+  (+8 / +8 / +8, **0 losses** at every cut; 95.85 / 97.82 / 98.52 %). 500-case Follow-the-Trace subset:
+  473 / 486 / 491 unchanged (+0 / −0, 94.60 %). Both rules of the pre-registered decision hold.
+- The 10 truth-rank movements are exactly the 10 wrong screened cases: 8 reach rank 1; two ResponseAbort
+  cases (`kv4mqz`, `zd59tz`) reach rank 2. Fault-family net: HTTPRequestAbort +6, HTTPResponseAbort +1,
+  NetworkPartition +1. Residuals 67 → **59**; dashboard-rooted 20 → **12**; abort family 13 → 6.
+- Wiring: `INGRESS_ABORT_ERROR_RISE = 0.5`, `INGRESS_ABORT_PEER_ERROR_CEILING = 1.0`,
+  `INGRESS_ABORT_DURATION_RATIO_CEILING = 1.1`; `TreePrunerOptions.ingressAbortWeight` (engine default 0,
+  map built only when non-zero); FSE'26 `--ingress-abort-weight` (`DEFAULT_FSE26_INGRESS_ABORT_WEIGHT =
+  1.0`), workflow knob `ingress_abort_weight`; `ingressAbort` term in the score breakdown and contract;
+  RCAEval exemption; held at engine default in the optimizer; `DECLARED_TERMS` 22 → 23 and Bonferroni
+  α = 0.002174. Verdict: `docs/ingress-abort-evidence.md`. Zero tokens.

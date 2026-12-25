@@ -75,6 +75,7 @@ export const DECLARED_TERMS = [
   'failedEdge',
   'lat',
   'fanout',
+  'ingressAbort',
   'pool',
   'stability',
   'faultFree',

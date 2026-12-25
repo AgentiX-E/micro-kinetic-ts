@@ -61,6 +61,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'the golden RCAEval runner does not forward this option and reads the engine default, which is 0 (off): ' +
     'the fan-out term reads traceEdgeLatency, which the golden loader emits as an empty array, so it is inert ' +
     'on every golden cell',
+  ingressAbortWeight:
+    'the golden RCAEval runner does not forward this option and reads the engine default, which is 0 (off): ' +
+    'the ingress-abort term reads the external caller error-rate and server-duration spellings calibrated on ' +
+    'the FSE26 panel, so it is inert on the golden RCAEval cells',
 };
 
 /**
