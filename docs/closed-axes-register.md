@@ -13918,3 +13918,30 @@ locates the shock below the entry. The term now drops an entry when `max outboun
 - Tests: `ranking-signals.test.ts` +4 (dominance drop, bound admissible at exactly 8, renormalisation over
   survivors, zero-floor before the test), `pruner.test.ts` +1 (child-dominated entry builds no shares),
   fixture updates for the new default. Zero tokens.
+
+## §451 — Iteration 513: residual census of the 512 ship, and two rejected fan-out gate refinements
+
+The 512 ship leaves 67 Top@1 residuals (`ag513` terms dump, 1 422 cases). Primary decider by
+`top1 − truth` weighted-term lead: `lat` 26, `selfAnomalyLog1p` 11, `log` 11, `dualFamily` 7,
+`fanout` 7, `labelPrior` 3, `failedEdge` 2. Rank 2 holds 23 of the 67. By family: HTTPRequestAbort
+10/60, NetworkBandwidth 10/41, JVMReturn 9/21, NetworkPartition 8/97, JVMException 7/43,
+NetworkCorrupt 6/46, HTTPResponseAbort 3/44; seven families are at 100 %.
+
+Two refinements of the fan-out term were pre-registered and read back on the full panel in the
+isolated copy `/root/rcabench/wt513` (control reproduces **1 355 / 1 383 / 1 393**, 500-subset
+473 / 486 / 491, exactly):
+
+- **Taper toward the dominance bound** (`e'(v) = e(v) × max(0, 1 − ratio/K)^P`): P1K8 and P2K8 are
+  no-ops (1 355/1 383/1 393); K6 → 1 354/1 382/1 392; K4 → 1 348/1 377/1 388 and 1 347/1 377/1 388;
+  P2K2 → 1 337/1 369/1 380. **Rejected, axis closed.**
+- **Child-side anomaly gate** (drop the entry when its largest outbound child is at least as
+  anomalous as the entry, using the engine's rank-normalised `anomalyScores`): ca1 1 330/1 361/1 375,
+  ca2 1 334/1 363/1 376, ca3 1 341/1 370/1 381, ca4 1 345/1 372/1 383, ca5 1 335/1 364/1 377;
+  500-subsets 465–470. **Rejected, axis closed.**
+
+Both directions are strict losses or no-ops; the 512 point (weight 1.0, ratio bound 8, no anomaly
+gate) is locally optimal against both, and no code change ships. The abort family (13 residuals, 12
+of them the dashboard entry) has no node-level movement to read: 12/13 show no
+`http.response.error_rate` rise, and the entry's inbound edge latency change has median +1.31 ms
+over all 104 abort cases. Records: `docs-repository:ITERATION_513_AUDIT.md`,
+`docs-repository:PREREGISTRATION_513.md`.

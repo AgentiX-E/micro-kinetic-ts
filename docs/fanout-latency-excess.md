@@ -185,3 +185,18 @@ pnpm exec tsx benchmarks/src/run-fse26.ts \
 The shipped 512 readback is `/root/rcabench/an512/formal.json`; the 512 arms (`g10r8`, `g08r8`, `g065r8`,
 `g10r6`, `g10r12`, `g10r0`) and the 511 sweep arms (`e05`–`e100`) are in the same directory. Zero model calls in
 all arms.
+
+## 7. Rejected refinements (iteration 513)
+
+Two further gates on the entry credit were pre-registered and read back on the full panel with a
+control that reproduced the 512 ship exactly (1 355 / 1 383 / 1 393; 473 / 486 / 491):
+
+- **Taper toward the bound**: scaling the excess by `max(0, 1 − ratio/K)^P` is a no-op at K = 8 and a
+  strict loss at every point below it (K = 6 → −1 Top@1, K = 4 → −7/−8, K = 2 → −18), on both
+  populations.
+- **Child-side anomaly gate**: dropping the entry when its largest outbound child is at least as
+  anomalous (rank-normalised anomaly, five variants with and without a ratio condition) loses 10 to
+  25 Top@1 cases.
+
+The 67 residual cases after 512 are catalogued in `docs-repository:ITERATION_513_AUDIT.md` §2. The
+term is unchanged.
