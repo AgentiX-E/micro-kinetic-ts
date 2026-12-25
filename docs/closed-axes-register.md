@@ -13830,3 +13830,30 @@ reads (`computeEdgeLatencyByCallee`) stays raw.
   `pruner.test.ts` +1 (forwarding + floor gate), `fse26-cli.test.ts` parse/fallback, fixtures, exemption
   and held lists, `ranking-default-owners.test.ts` numeric divergence, `dispatch-surface-census.test.ts`
   knob row. Zero tokens.
+
+## §448 — Iteration 510: the floor, the record floor and the relative share re-measured after 508/509 (all refused, no code change)
+
+All three knobs were solved before the 508 convex credit and the 509 baseline shrink changed the arithmetic
+they were calibrated against. Each was re-read on the full 1 422-case panel against the 509 default
+(1 318 / 1 361 / 1 374, profile `d13793d135e3900e`). Verdict: `docs/latency-floor-recalibration.md`.
+
+- `latMinRise` (`10.3`, shipped) at `5 / 6 / 7 / 8 / 12 / 15`: 1 315 / 1 316 / 1 317 / 1 317 / 1 318 /
+  1 318 Top@1, every floor loses at least one Top@1 case (`475jm4`, `7nldtm`, `hb2fkr`, `cs99dm`, `zd6lz6`);
+  the floors that gain (`rlz7sk`) pay more than they add. Closed at 10.3.
+- `failedEdgeMinRecords` (`1`, shipped) at `2 / 3`: Top@1 **1 235 (0 / -83)**, Top@3 1 323, Top@5 1 353 / 1 354:
+  the record floor deletes the single contributing edge the dashboard replace-method families rely on, losing
+  83 cases and gaining none.
+- `LAT_RELATIVE_FLOOR_SHARE` (`0.5`, shipped) at `0.2 / 0.3 / 0.4`: Top@1 unchanged 1 318 (0 / 0) at every
+  point, Top@3 1 362 (+2 / -1 `czfh8c`), Top@5 1 375 / 1 375 / 1 376 with losses — the relaxation only
+  reshuffles the tail. The constant stays 0.5 and remains unexposed by design.
+- Residual class characterised (the lever behind every case that moved in these arms): 60 of the 104 misses
+  (57.7 %) have `ts-ui-dashboard` as the labelled root, against 13.2 % of the corpus — 127 / 187 (67.9 %)
+  for the entry service versus 1 191 / 1 235 (96.4 %) for every other service. On the 60: the `log` channel
+  credits `ts-ui-dashboard` in 0 of 1 422 cases (slope exactly 0 everywhere; `ts-travel-service` 365),
+  `failedEdges` is 0 in 57, the latency ratio champion is `ts-ui-dashboard` on 3 and it is second on 11, and
+  its self-anomaly sits at median rank 33 of 50. Outbound latency statistics predict the entry label at only
+  1.5-5.1 % Top@1 standalone. Left open as the next axis; no global mask touches it.
+- Web sweep: three December 2026 agentic records added to the docs-repo landscape (Harness Matters
+  `2612.24182`; HierarchicalRCA `2612.30905`; Beyond Fault Localization / DiagGuard `2608.21310`). None
+  reports the 1 422-case panel, so none changes the comparable ranking.
+- Zero model calls, zero embedding calls. No engine change; tests unchanged at 481 files / 11 330.
