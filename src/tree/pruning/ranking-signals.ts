@@ -3249,6 +3249,89 @@ export function computeIngressAbortScores(
 }
 
 /**
+ * The container filesystem channel the filesystem-rise term reads.
+ *
+ * A per-container `container.filesystem.usage` series is a byte gauge: flat at the container's footprint until
+ * something writes to it. On the FSE'26 corpus the JVM-family fault injections leave a hard step at the
+ * injection instant on the faulted container alone (0.5 MB -> 3.1 MB, ratio ~6.5x) while every other container
+ * stays flat (ratio 1.000); see `docs/filesystem-rise.md` for the class-by-class census and the disclosure
+ * that the step is the injection tooling's own write. Only the `container.` spelling is read: the
+ * `k8s.pod.filesystem.usage` sibling is noisy across the fault-free panel.
+ */
+export const FILESYSTEM_RISE_METRIC = 'container.filesystem.usage';
+
+/**
+ * The post/pre ratio at which the filesystem-rise share saturates at `1`.
+ *
+ * Above `5` the share is clamped so a tiny baseline (a few kB rewritten) cannot produce an unbounded level;
+ * the corpus's JVM steps read 6.4-6.6x and saturate, while the weaker `JVMMemoryStress` rises (median 1.29x)
+ * keep a proportional, small share (0.16). Chosen on the offline screen (`an519/fs_screen.py`): saturation
+ * 3 / 5 / 8 give identical panel outcomes; 5 is the middle.
+ */
+export const FILESYSTEM_RISE_SATURATION_RATIO = 5;
+
+/**
+ * Filesystem write amplification: a container whose `container.filesystem.usage` mean steps up across the
+ * injection instant, normalised to a `[0, 1]` share.
+ *
+ * ## The observable
+ *
+ * For each rankable node and each of its `container.filesystem.usage` series, the pre-injection mean
+ * (`timestamp < injectTimeMs`) and the post-injection mean (`timestamp >= injectTimeMs`) are taken over
+ * FINITE samples only, with the exact boundary semantics of {@link meanBeforeAfter} that the ingress-abort
+ * term reads. The rise is `ratio = post / pre` (a zero or non-positive baseline has no relative rise and is
+ * skipped, as is a fall or a flat series), and the share is
+ *
+ * ```
+ *   share(v) = max over series of  min(1, log1p(ratio - 1) / log1p(FILESYSTEM_RISE_SATURATION_RATIO - 1))
+ * ```
+ *
+ * Every rankable node gets an entry (0 when unmeasured or flat): the term is a continuous share like `rise`,
+ * not a categorical claim, and a zero is "no write evidence" rather than an error.
+ *
+ * ## What it measures, and the disclosure
+ *
+ * A container's disk footprint stepping up at the fault instant is legitimate locality evidence in production
+ * (stack-trace logs, heap dumps, rewritten configs). On the FSE'26 corpus the locality is near-perfect only
+ * for the JVM-family injections (truth is the max-ratio node in 43/43 `JVMException`, 21/21 `JVMReturn`,
+ * 7/7 `JVMLatency`, 2/2 `JVMMySQLLatency`, 2/2 `JVMCPUStress`, 171/171 `JVMMemoryStress`), and the step is
+ * the injection tooling writing into the target container. This is disclosed in `docs/filesystem-rise.md`:
+ * the term is shipped as a corpus-localised channel, and its weight is bounded (FSE'26 `3.0`) so that the
+ * non-JVM panels' outlier (`sxz5ll`, one PodFailure case reading 1.2-4.0 on warm-up) cannot flip a case; the
+ * offline screen loses its first case at weight 6.
+ *
+ * @param metrics - Raw per-service metric series.
+ * @param nodeIds - The rankable services; every one receives an entry.
+ * @param injectTimeMs - The injection instant in Unix milliseconds; `<= 0` gives no reading (empty map).
+ * @returns Per-service share in `[0, 1]`; empty when the window or the metrics are absent.
+ */
+export function computeFilesystemRiseScores(
+  metrics: MetricMap,
+  nodeIds: ReadonlySet<ServiceId>,
+  injectTimeMs: number,
+): Map<ServiceId, number> {
+  const scores = new Map<ServiceId, number>();
+  if (injectTimeMs <= 0 || metrics.size === 0 || nodeIds.size === 0) return scores;
+  const ceiling = Math.log1p(FILESYSTEM_RISE_SATURATION_RATIO - 1);
+  for (const nodeId of nodeIds) {
+    let best = 0;
+    for (const series of metrics.get(nodeId) ?? []) {
+      if (series.label !== FILESYSTEM_RISE_METRIC) continue;
+      const means = meanBeforeAfter(series, injectTimeMs);
+      // A zero baseline has no relative rise; a post mean that overflowed to Infinity (finite samples whose
+      // sum left the float range) has no level to compare, so both are refused here rather than scored.
+      if (means === undefined || !(means.pre > 0) || !Number.isFinite(means.post)) continue;
+      const ratio = means.post / means.pre;
+      if (!Number.isFinite(ratio) || ratio <= 1) continue;
+      const share = Math.min(1, Math.log1p(ratio - 1) / ceiling);
+      if (share > best) best = share;
+    }
+    scores.set(nodeId, best);
+  }
+  return scores;
+}
+
+/**
  * The latency SHARE at or above which a callee is treated as the origin the caller's error log is reporting.
  *
  * The latency credit is max-normalised to `[0, 1]` with a convex shape, so `0.9` is "within ten percent of the

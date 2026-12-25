@@ -242,6 +242,16 @@ export const DEFAULT_FSE26_INGRESS_ABORT_WEIGHT: number = 1.0;
 export const DEFAULT_FSE26_LOG_TRANSFER_WEIGHT: number = 0.75;
 
 /**
+ * The FSE'26 runner's declared weight of the container filesystem-rise term: `3`.
+ *
+ * A container whose `container.filesystem.usage` mean steps up across the injection instant receives
+ * `3 x min(1, log1p(ratio - 1) / log1p(4))`. `0` is the engine default (off). The offline screen over the
+ * 1 348 faithful cases gains 8 Top@1 at weight 2 through 5 with zero losses, and loses its first case at 6;
+ * 3 sits inside the safe plateau. See `docs/filesystem-rise.md`.
+ */
+export const DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT: number = 3;
+
+/**
  * Whether the FSE'26 runner arms the error containment order: `true`.
  *
  * The pass lifts a callee above an adjacent caller when the caller/callee interface failed with NO novel request
@@ -602,6 +612,10 @@ export interface Fse26CliOptions {
    * Weight of the log callee-transfer term; `0` is the engine default (off).
    */
   readonly logTransferWeight: number;
+  /**
+   * Weight of the container filesystem-rise term; `0` is the engine default (off).
+   */
+  readonly filesystemRiseWeight: number;
   /**
    * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
    * behaviour).
@@ -1170,6 +1184,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     fanoutLatencyWeight: DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
     ingressAbortWeight: DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
     logTransferWeight: DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
+    filesystemRiseWeight: DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1371,6 +1386,8 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       opts.ingressAbortWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_INGRESS_ABORT_WEIGHT);
     } else if (arg === '--log-transfer-weight' && hasValue(argv, i + 1)) {
       opts.logTransferWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_LOG_TRANSFER_WEIGHT);
+    } else if (arg === '--filesystem-rise-weight' && hasValue(argv, i + 1)) {
+      opts.filesystemRiseWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT);
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

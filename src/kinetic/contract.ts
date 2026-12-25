@@ -394,6 +394,11 @@ const SCORE_TERMS: readonly ScoreTermDescription[] = [
       'Ingress-abort evidence: external caller errors with no server errors and a flat entry duration',
   },
   {
+    name: 'filesystemRise',
+    meaning:
+      'Container filesystem write amplification: post/pre mean step of container.filesystem.usage across the injection instant',
+  },
+  {
     name: 'tau',
     meaning:
       'τ propagation support: own anomaly times caller anomaly attenuated by exp(-latency/τ)',

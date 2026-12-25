@@ -57,7 +57,11 @@ import {
   DEFAULT_VICTIM_WEIGHT,
 } from '../../src/tree/index.js';
 import type { Fse26CliOptions } from '../src/fse26-cli.js';
-import { DEFAULT_FSE26_LOG_TRANSFER_WEIGHT, parseFSE26Args } from '../src/fse26-cli.js';
+import {
+  DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT,
+  DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
+  parseFSE26Args,
+} from '../src/fse26-cli.js';
 import { NON_ENGINE_OPTION_KEYS, buildFse26EngineOptions } from '../src/fse26-engine-options.js';
 
 const BASE = parseFSE26Args([]);
@@ -88,6 +92,7 @@ describe('buildFse26EngineOptions', () => {
       fanoutLatencyWeight: 1.0,
       ingressAbortWeight: 1.0,
       logTransferWeight: DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
+      filesystemRiseWeight: DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT,
       // The Deng-Yu tau propagation weight, shipped off at 0: forwarded like every weight so the arm
       // that turns it on reaches the engine rather than the record alone.
       tauWeight: 0,

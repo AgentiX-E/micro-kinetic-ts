@@ -13,6 +13,7 @@ import {
   DEFAULT_DUAL_FAMILY_GATE,
   DEFAULT_DUAL_FAMILY_GATE_MODE,
   DEFAULT_FANOUT_LATENCY_WEIGHT,
+  DEFAULT_FILESYSTEM_RISE_WEIGHT,
   DEFAULT_INGRESS_ABORT_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
@@ -2459,6 +2460,89 @@ describe('TreePruner — ingress-abort evidence', () => {
   });
 });
 
+describe('TreePruner — container filesystem-rise term', () => {
+  // The corpus signature in miniature: the FAULTED container's `container.filesystem.usage` steps from
+  // 0.5 MB to 3.1 MB at the injection instant while its neighbours stay flat; the other signals are equal.
+  const ROOT = 'ts-dashboard';
+  const FAULTED = 'ts-travel-service';
+  const QUIET = 'ts-order-service';
+  const graph = makeCallGraph(
+    [ROOT, FAULTED, QUIET],
+    [
+      [ROOT, FAULTED],
+      [ROOT, QUIET],
+    ],
+  );
+  const injectTimeMs = 240_000;
+  const usage = (values: number[]): TimeSeries => ({
+    label: 'container.filesystem.usage',
+    timestamps: values.map((_, i) => i * 60000),
+    values: Float64Array.from(values),
+    unit: 'bytes',
+  });
+  const metrics: MetricMap = new Map([
+    [ROOT, [makeTimeSeries('cpu_usage', [1, 1, 1, 1, 1, 1, 1, 1])]],
+    [
+      FAULTED,
+      [
+        makeTimeSeries('cpu_usage', [1, 1, 1, 1, 3, 3, 3, 3]),
+        usage([0.5, 0.5, 0.5, 0.5, 3.1, 3.1, 3.1, 3.1]),
+      ],
+    ],
+    [
+      QUIET,
+      [
+        makeTimeSeries('cpu_usage', [1, 1, 1, 1, 3, 3, 3, 3]),
+        usage([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]),
+      ],
+    ],
+  ]);
+
+  const run = (filesystemRiseWeight: number) => {
+    const pruner = new TreePruner({ filesystemRiseWeight });
+    const built = pruner.buildFaultGraph(graph, metrics, { injectTimeMs });
+    const results = pruner.analyze(built);
+    return {
+      built,
+      byService: new Map(results.map((r) => [r.serviceId, r.finalScore!])),
+      terms: new Map(results.map((r) => [r.serviceId, r.terms!])),
+    };
+  };
+
+  it('adds the saturated share at the option weight and leaves flat containers untouched', () => {
+    const off = run(0);
+    const on = run(3);
+
+    expect(off.built.filesystemRiseScores).toBeUndefined();
+    expect(on.built.filesystemRiseScores?.get(FAULTED)).toBe(1);
+    expect(on.built.filesystemRiseScores?.get(QUIET)).toBe(0);
+    expect(on.built.filesystemRiseScores?.get(ROOT)).toBe(0);
+    expect(on.byService.get(FAULTED)! - off.byService.get(FAULTED)!).toBeCloseTo(3, 10);
+    expect(on.byService.get(QUIET)!).toBeCloseTo(off.byService.get(QUIET)!, 12);
+
+    const share = (serviceId: string) =>
+      on.terms.get(serviceId)!.find((t) => t.name === 'filesystemRise')!.contribution;
+    expect(share(FAULTED)).toBeCloseTo(3, 10);
+    expect(share(QUIET)).toBe(0);
+  });
+
+  it('lifts the faulted container from rank 2 to rank 1 at the shipped FSE26 weight', () => {
+    // Without the term the QUIET container wins on a tie-break; the faulted container's 3-point share
+    // makes the ranking unambiguous.
+    const on = run(3);
+    const results = new TreePruner({ filesystemRiseWeight: 3 }).analyze(on.built);
+    expect(results[0]?.serviceId).toBe(FAULTED);
+  });
+
+  it('ships the filesystem-rise term switched off in the engine default', () => {
+    expect(DEFAULT_FILESYSTEM_RISE_WEIGHT).toBe(0);
+    const pruner = new TreePruner();
+    const built = pruner.buildFaultGraph(graph, metrics, { injectTimeMs });
+
+    expect(built.filesystemRiseScores).toBeUndefined();
+  });
+});
+
 describe('TreePruner — log callee-transfer term', () => {
   // The direction the error lines do not spell out: the CALLER emits the error line, but the path's
   // latency evidence sits on its callee's inbound edge, so the credit moves from reporter to callee.
@@ -3615,6 +3699,7 @@ describe('the score breakdown — the total IS its terms', () => {
       'lat',
       'fanout',
       'ingressAbort',
+      'filesystemRise',
       'pool',
       'stability',
       'faultFree',

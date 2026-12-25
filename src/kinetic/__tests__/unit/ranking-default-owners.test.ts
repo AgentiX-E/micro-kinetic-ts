@@ -278,6 +278,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
   },
   {
     parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'filesystemRiseWeight',
+    value: 3.0,
+    identifiers: ['DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT'],
+  },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
     key: 'errorContainment',
     value: true,
     identifiers: ['DEFAULT_FSE26_ERROR_CONTAINMENT'],

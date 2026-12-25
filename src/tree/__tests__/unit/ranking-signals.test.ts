@@ -14,6 +14,7 @@ import {
   computeEdgeLatencyScores,
   computeFailedEdgeScores,
   computeFanoutExcessScores,
+  computeFilesystemRiseScores,
   computeFleetSelfTimeResiduals,
   computeHttpEmitterDominance,
   computeHttpVictimSet,
@@ -34,6 +35,8 @@ import {
   DEFAULT_LATENCY_CREDIT_SHAPE,
   EMPTY_SELF_TIME_CENSUS,
   FANOUT_CHILD_DOMINANCE_RATIO,
+  FILESYSTEM_RISE_METRIC,
+  FILESYSTEM_RISE_SATURATION_RATIO,
   gatedRiseContribution,
   INGRESS_ABORT_DURATION_RATIO_CEILING,
   INGRESS_ABORT_ERROR_RISE,
@@ -3975,6 +3978,154 @@ describe('computeIngressAbortScores', () => {
     expect(computeIngressAbortScores(baseline(), edges, nodes, -1).size).toBe(0);
     expect(computeIngressAbortScores(new Map(), edges, nodes, INJECT).size).toBe(0);
     expect(computeIngressAbortScores(baseline(), [], nodes, INJECT).size).toBe(0);
+  });
+});
+
+describe('computeFilesystemRiseScores', () => {
+  const INJECT = 1_000;
+
+  /** A `container.filesystem.usage` series with the given pre- and post-injection samples. */
+  const usage = (
+    pre: readonly number[],
+    post: readonly number[],
+    label = 'container.filesystem.usage',
+  ): TimeSeries => {
+    const values = [...pre, ...post];
+    return {
+      label,
+      timestamps: values.map((_, i) => (i < pre.length ? 200 : 1_200)),
+      values: Float64Array.from(values),
+      unit: 'bytes',
+    };
+  };
+
+  const mapOf = (entries: Record<string, readonly TimeSeries[]>): MetricMap =>
+    new Map(Object.entries(entries));
+
+  const nodes = new Set(['faulted', 'quiet', 'further']);
+
+  it('exports the metric label and the saturation ratio it normalises by', () => {
+    expect(FILESYSTEM_RISE_METRIC).toBe('container.filesystem.usage');
+    expect(FILESYSTEM_RISE_SATURATION_RATIO).toBe(5);
+  });
+
+  it('scores a step at the injection instant on the faulted container alone', () => {
+    // The corpus signature: 0.5 MB flat across the pre window, 3.1 MB flat after the injection instant.
+    const scores = computeFilesystemRiseScores(
+      mapOf({
+        faulted: [usage([0.5, 0.5, 0.5, 0.5], [3.1, 3.1, 3.1, 3.1])],
+        quiet: [usage([0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5])],
+      }),
+      nodes,
+      INJECT,
+    );
+
+    expect(scores.get('faulted')).toBe(1);
+    expect(scores.get('quiet')).toBe(0);
+    expect(scores.get('further')).toBe(0);
+  });
+
+  it('normalises by log1p of the rise below the saturation ratio and clamps at the ratio', () => {
+    const atSat = computeFilesystemRiseScores(
+      mapOf({ faulted: [usage([1, 1], [5, 5])] }),
+      nodes,
+      INJECT,
+    );
+    expect(atSat.get('faulted')).toBe(1);
+
+    const beyondSat = computeFilesystemRiseScores(
+      mapOf({ faulted: [usage([1, 1], [50, 50])] }),
+      nodes,
+      INJECT,
+    );
+    expect(beyondSat.get('faulted')).toBe(1);
+
+    const atCeiling = computeFilesystemRiseScores(
+      mapOf({ faulted: [usage([1, 1], [1.5, 1.5])] }),
+      nodes,
+      INJECT,
+    );
+    expect(atCeiling.get('faulted')).toBeCloseTo(Math.log1p(0.5) / Math.log1p(4), 12);
+  });
+
+  it('credits nothing for a fall, a flat series, or a zero baseline', () => {
+    const scores = computeFilesystemRiseScores(
+      mapOf({
+        faulted: [usage([2, 2], [1, 1])],
+        quiet: [usage([1, 1], [1, 1])],
+        further: [usage([0, 0], [3, 3])],
+      }),
+      nodes,
+      INJECT,
+    );
+    expect(scores.get('faulted')).toBe(0);
+    expect(scores.get('quiet')).toBe(0);
+    expect(scores.get('further')).toBe(0);
+  });
+
+  it('takes a sample at the injection instant as post-injection', () => {
+    const boundary: TimeSeries = {
+      label: 'container.filesystem.usage',
+      timestamps: [500, 1_000, 1_500],
+      values: Float64Array.from([1, 3, 3]),
+      unit: 'bytes',
+    };
+    const scores = computeFilesystemRiseScores(mapOf({ faulted: [boundary] }), nodes, INJECT);
+    // pre = 1, post = mean(3, 3) = 3: a rise to 3x, not the 9 / 1.5 a boundary sample counted pre would give.
+    expect(scores.get('faulted')).toBeCloseTo(Math.log1p(2) / Math.log1p(4), 12);
+  });
+
+  it('reads only the container label and takes the largest share across a node series', () => {
+    const scores = computeFilesystemRiseScores(
+      mapOf({
+        faulted: [
+          usage([1, 1], [6, 6], 'k8s.pod.filesystem.usage'),
+          usage([1, 1], [1, 1]),
+          usage([1, 1], [2, 2]),
+        ],
+      }),
+      nodes,
+      INJECT,
+    );
+    expect(scores.get('faulted')).toBeCloseTo(Math.log1p(1) / Math.log1p(4), 12);
+  });
+
+  it('ignores non-finite samples and a series with no finite side', () => {
+    const withNaN: TimeSeries = {
+      label: 'container.filesystem.usage',
+      timestamps: [200, 300, 1_200, 1_300],
+      values: Float64Array.from([1, 1, Number.NaN, 5]),
+      unit: 'bytes',
+    };
+    const scores = computeFilesystemRiseScores(mapOf({ faulted: [withNaN] }), nodes, INJECT);
+    expect(scores.get('faulted')).toBeCloseTo(Math.log1p(4) / Math.log1p(4), 12);
+
+    const noPost: TimeSeries = {
+      label: 'container.filesystem.usage',
+      timestamps: [200, 300],
+      values: Float64Array.from([1, 1]),
+      unit: 'bytes',
+    };
+    const empty = computeFilesystemRiseScores(mapOf({ faulted: [noPost] }), nodes, INJECT);
+    expect(empty.get('faulted')).toBe(0);
+  });
+
+  it('refuses a post mean or ratio that overflows to a non-finite level', () => {
+    const overflowPost = mapOf({
+      faulted: [usage([1, 1], [Number.MAX_VALUE, Number.MAX_VALUE])],
+    });
+    expect(computeFilesystemRiseScores(overflowPost, nodes, INJECT).get('faulted')).toBe(0);
+
+    const overflowRatio = mapOf({ faulted: [usage([1e-320, 1e-320], [1e308, 1e308])] });
+    expect(computeFilesystemRiseScores(overflowRatio, nodes, INJECT).get('faulted')).toBe(0);
+  });
+
+  it('returns an empty map without an injectable window or metrics', () => {
+    const metrics = mapOf({ faulted: [usage([1, 1], [6, 6])] });
+    expect(computeFilesystemRiseScores(metrics, nodes, 0).size).toBe(0);
+    expect(computeFilesystemRiseScores(metrics, nodes, -1).size).toBe(0);
+    expect(computeFilesystemRiseScores(new Map(), nodes, INJECT).size).toBe(0);
+    expect(computeFilesystemRiseScores(metrics, new Set(), INJECT).size).toBe(0);
   });
 });
 

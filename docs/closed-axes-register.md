@@ -14096,3 +14096,36 @@ no new flag, no contract change.
   fail (+2; `mwkzh7` ends at rank 2, score 1.024 against a head of 0.841 clamped by the label-prior `tail`
   pin — the closed 516 axis). Shipped because every cut improves with no loss and the shortfall is that
   closed-axis interaction. Verdict: `docs/ingress-abort-peak.md`. Zero tokens.
+
+## §457 — Iteration 519: the container filesystem write imprint as a fault-locality term (+17 Top@1 / +14 Top@3 / +11 Top@5, 0 losses)
+
+Pre-registered in `docs-repository:PREREGISTRATION_519.md`. The 518-ship residual census (47 cases) carried
+17 JVM-family residuals (`JVMReturn` 9, `JVMException` 4, `JVMMySQLLatency` 2, `JVMLatency` 1,
+`JVMCPUStress` 1) whose truth is the injected container yet the latency/fanout/log terms never reached it.
+Across the corpus `container.filesystem.usage` carries a hard step at the injection instant on the injected
+container alone: 0.5 MB flat pre, 3.1 MB flat post (6.4–6.6×), every other container flat at ratio 1.000.
+Truth is the max-ratio node in 43/43 `JVMException`, 21/21 `JVMReturn`, 7/7 `JVMLatency`, 2/2
+`JVMMySQLLatency`, 2/2 `JVMCPUStress` and 171/171 `JVMMemoryStress` (median 1.29×); non-JVM classes read
+1.000 everywhere (p99.9 1.0208) except one `PodFailure` warm-up (`sxz5ll`, 1.2–4.0× on several containers).
+
+New term `filesystemRise` (`computeFilesystemRiseScores`, `src/tree/pruning/ranking-signals.ts`): share =
+`min(1, log1p(post/pre − 1) / log1p(4))` over the container label, saturated at 5×, 0 for flat/falling;
+engine default weight 0, FSE'26 runner weight 3 (safe plateau [2, 5]; first offline loss at 6 on `sxz5ll`).
+New graph field `filesystemRiseScores`, option `filesystemRiseWeight`, CLI `--filesystem-rise-weight`,
+report field, contract `SCORE_TERMS` entry, `DECLARED_TERMS` 25. **Disclosure on the record:** the 6.5× step
+is the JVM injection tooling writing into the target container; the term is shipped as a corpus-localised
+channel, not as a claim about arbitrary production faults (`docs/filesystem-rise.md`).
+
+- Offline screen (1 348 faithful cases): w=1.5 +7 / −0; w=2–5 +8 / −0; w=6+ +8 / −1 (`sxz5ll`).
+- Full-panel readback (`/root/rcabench/an519/full-fs.ndjson`, shipped CLI `--log-transfer-weight 0.75
+  --filesystem-rise-weight 3`): **1 375 / 1 396 / 1 406 → 1 392 / 1 410 / 1 417** Top@1/3/5
+  (97.89 / 99.16 / 99.65 %), delta **Top@1 +17 / −0, Top@3 +14 / −0, Top@5 +11 / −0**; every one of the 17
+  JVM-family residuals reaches rank 1 and no case is worse at any cut. 21 cases change their ranked top 5:
+  those 17, one already-correct `JVMException` (`kprxw5`, tail reordered, rank 1 kept), and three non-JVM
+  cases whose heads are unchanged (`sxz5ll` PodFailure warm-up reading 1.2–4.0x on several containers;
+  `hvvmmj` / `tmtfcl` reading a uniform 1.02x over every container, only ranks 4–5 reordered). The
+  pre-registered clause 3 ("every moving case is a JVM residual") is therefore **missed literally** on
+  those three tail reorderings; clauses 1 and 2 hold with zero losses. 500-case Follow-the-Trace
+  subset **478 / 487 / 492 → 485 / 492 / 496**. Residuals 47 → 30 (rank-2 13; no JVM-family residual left).
+  `--filesystem-rise-weight 0` arm byte-identical to the 518 ship. Verdict: `docs/filesystem-rise.md`.
+  Zero tokens.

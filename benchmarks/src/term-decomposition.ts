@@ -77,6 +77,7 @@ export const DECLARED_TERMS = [
   'lat',
   'fanout',
   'ingressAbort',
+  'filesystemRise',
   'pool',
   'stability',
   'faultFree',

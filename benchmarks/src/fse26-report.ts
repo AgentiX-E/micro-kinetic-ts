@@ -193,6 +193,10 @@ export interface FSE26RunConfig {
    */
   readonly logTransferWeight: number;
   /**
+   * Weight of the container filesystem-rise term. Printed unconditionally on the rule of `logTransferWeight`.
+   */
+  readonly filesystemRiseWeight: number;
+  /**
    * Weight of the Deng-Yu tau propagation-support term. Ships at 0, so this field is printed
    * unconditionally: an omitted-when-default rule would render the shipped run and a dispatched
    * tau arm byte-identically on the one artifact that has to tell them apart.
@@ -615,6 +619,7 @@ export const REPORTED_CONFIG_FIELDS = [
   'fanoutLatencyWeight',
   'ingressAbortWeight',
   'logTransferWeight',
+  'filesystemRiseWeight',
   'tauWeight',
   'poolMetricPenaltyWeight',
   'stabilityWeight',
@@ -748,6 +753,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // `every-case` ablation that applies the calibrated floor to every case.
   line += ` latFloorJurisdiction=${config.latFloorJurisdiction} latCreditShape=${config.latCreditShape} latBaselineShrinkMs=${config.latBaselineShrinkMs}`;
   line += ` fanoutLatencyWeight=${config.fanoutLatencyWeight} ingressAbortWeight=${config.ingressAbortWeight} logTransferWeight=${config.logTransferWeight}`;
+  line += ` filesystemRiseWeight=${config.filesystemRiseWeight}`;
   // Unconditional, on the same rule as `latWeight` above: the shipped value is 0 and a candidate may
   // move it, so an omitted-when-default field would render a dispatched tau arm byte-identically to the
   // shipped run on the artifact that is supposed to attribute the difference.

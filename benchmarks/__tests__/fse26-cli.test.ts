@@ -36,6 +36,7 @@ import {
   DEFAULT_FINGERPRINT_TOP_K,
   DEFAULT_FSE26_ERROR_CONTAINMENT,
   DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
+  DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT,
   DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
   DEFAULT_FSE26_LOG_MODE,
   DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
@@ -517,6 +518,15 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args(['--ingress-abort-weight', '2']).ingressAbortWeight).toBe(2);
     expect(parseFSE26Args(['--ingress-abort-weight', 'nonsense']).ingressAbortWeight).toBe(
       DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
+    );
+  });
+
+  it('parses the container filesystem-rise weight, falling back to the declared constant', () => {
+    expect(parseFSE26Args([]).filesystemRiseWeight).toBe(DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT);
+    expect(parseFSE26Args(['--filesystem-rise-weight', '0']).filesystemRiseWeight).toBe(0);
+    expect(parseFSE26Args(['--filesystem-rise-weight', '2.5']).filesystemRiseWeight).toBe(2.5);
+    expect(parseFSE26Args(['--filesystem-rise-weight', 'nonsense']).filesystemRiseWeight).toBe(
+      DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT,
     );
   });
 

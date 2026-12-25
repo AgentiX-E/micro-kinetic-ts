@@ -85,6 +85,10 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the log callee-transfer weight: a calibration of the FSE26 panel per-edge latency channel, held at ' +
     'the shipped reading while the optimizer searches the weights on the golden RCAEval half, which emits ' +
     'no traceEdgeLatency rows for the term to read',
+  filesystemRiseWeight:
+    'the container filesystem-rise weight: a calibration of the FSE26 panel container filesystem channel, ' +
+    'held at the shipped reading while the optimizer searches the weights on the golden RCAEval half, ' +
+    'whose injection window and container usage channel are not the panel cells it was measured on',
   poolMetricPenaltyWeight: 'the pool penalty, solved outside this search space',
   prismPooling:
     'which of PRISM\u2019s two combination functions its signal uses; the search tunes the PRISM WEIGHT only, and the pooling is a per-context CHOICE rather than a weight',

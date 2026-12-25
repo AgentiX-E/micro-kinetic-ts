@@ -412,6 +412,12 @@ export interface FaultPropagationGraph {
    */
   readonly logTransferScores?: ReadonlyMap<ServiceId, number>;
   /**
+   * Per-node container filesystem-rise share in `[0, 1]`: the `container.filesystem.usage` post/pre mean
+   * ratio across the injection instant, normalised by log1p and saturated at 5x. Optional and absent unless
+   * `filesystemRiseWeight` is non-zero. See {@link computeFilesystemRiseScores} and `docs/filesystem-rise.md`.
+   */
+  readonly filesystemRiseScores?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-callee inbound latency rise, **RAW** — the largest `postMeanMs / preMeanMs` over the
    * edges `caller → v`, plus how many edges contributed.
    *

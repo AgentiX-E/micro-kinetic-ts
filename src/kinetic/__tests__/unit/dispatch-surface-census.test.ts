@@ -429,6 +429,8 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     '--ingress-abort-weight',
     // Iteration 517: the log callee-transfer weight, packed for the same 25-input ceiling reason.
     '--log-transfer-weight',
+    // Iteration 519: the container filesystem-rise weight, packed for the same 25-input ceiling reason.
+    '--filesystem-rise-weight',
     // Iteration 515: the error containment order, on the failure-containment precedent — no profile needed, so
     // it can be dispatched and ablated on the same cache.
     '--error-containment',
@@ -847,6 +849,14 @@ const KNOBS: Readonly<
     // per-edge latency channel, which the golden RCAEval loader emits empty and the engine default leaves off.
     flag: '--log-transfer-weight',
     owner: 'log-callee-transfer.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
+  },
+  filesystemRiseWeight: {
+    // Iteration 519: the container filesystem-rise weight. Dispatched on the FSE'26 half only — it reads the
+    // container usage channel and its measured locality, which the engine default leaves off.
+    flag: '--filesystem-rise-weight',
+    owner: 'filesystem-rise.md',
     fse26: 'ranking_knobs',
     rcaeval: null,
   },

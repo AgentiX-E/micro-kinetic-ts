@@ -176,6 +176,7 @@ import {
   computeEmissionScores,
   computeFailedEdgeLedger,
   computeFanoutExcessScores,
+  computeFilesystemRiseScores,
   computeFleetSelfTimeResiduals,
   computeIngressAbortScores,
   computeLogCalleeTransferScores,
@@ -1046,6 +1047,16 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * default (off); the FSE'26 runner declares its measured value. See `docs/log-callee-transfer.md`.
    */
   readonly logTransferWeight?: number;
+  /**
+   * Weight of the container filesystem-rise term:
+   *
+   *   finalScore(v) += filesystemRiseWeight × filesystemRiseShare(v)
+   *
+   * A container whose `container.filesystem.usage` mean steps up across the injection instant: the share
+   * saturates at a 5x post/pre ratio and reads 0 for flat or falling containers. `0` is the engine default
+   * (off); the FSE'26 runner declares its measured value. See `docs/filesystem-rise.md`.
+   */
+  readonly filesystemRiseWeight?: number;
   /** The per-edge latency records the term above is computed from. */
   readonly edgeLatency?: readonly FaultEdgeLatency[];
   /**
@@ -1652,6 +1663,15 @@ export const DEFAULT_INGRESS_ABORT_WEIGHT = 0;
  * value. See `docs/log-callee-transfer.md`.
  */
 export const DEFAULT_LOG_TRANSFER_WEIGHT = 0;
+
+/**
+ * The engine's shipped weight of the container filesystem-rise term: `0` (off).
+ *
+ * The term reads the container-level `container.filesystem.usage` channel and the injection window, whose
+ * measured locality was calibrated on the FSE'26 panel; the engine leaves it at zero and the FSE'26 runner
+ * declares its own measured value. See `docs/filesystem-rise.md`.
+ */
+export const DEFAULT_FILESYSTEM_RISE_WEIGHT = 0;
 
 /**
  * The shipped weight of the Deng-Yu tau propagation-support term: 0, so the tau term the scoring engine
@@ -2966,6 +2986,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   fanoutLatencyWeight: DEFAULT_FANOUT_LATENCY_WEIGHT,
   ingressAbortWeight: DEFAULT_INGRESS_ABORT_WEIGHT,
   logTransferWeight: DEFAULT_LOG_TRANSFER_WEIGHT,
+  filesystemRiseWeight: DEFAULT_FILESYSTEM_RISE_WEIGHT,
   tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -3445,6 +3466,12 @@ export class TreePruner {
             nodeIds: latencyNodeIds,
           })
         : undefined;
+    // The container filesystem write imprint: a container whose disk usage steps up across the injection
+    // instant. Built only at a non-zero weight, the rule every armed-only term keeps.
+    const filesystemRiseScores =
+      (this.options.filesystemRiseWeight ?? DEFAULT_FILESYSTEM_RISE_WEIGHT) !== 0
+        ? computeFilesystemRiseScores(metrics, latencyNodeIds, injectTimeMs)
+        : undefined;
     // The RAW per-callee rise behind that term — the observable, not a shape over it. Derived once
     // here so the gate that decides the failed-edge term and the diagnostic artifact that reports
     // it read the SAME numbers; two derivations of one statistic is how a measurement comes to be
@@ -3647,6 +3674,7 @@ export class TreePruner {
       fanoutLatencyScores,
       ingressAbortScores,
       logTransferScores,
+      filesystemRiseScores,
       edgeLatencyByCallee,
       edgeLatencyRises,
       poolMetricScores,
@@ -3812,6 +3840,7 @@ export class TreePruner {
         graph.fanoutLatencyScores,
         graph.ingressAbortScores,
         graph.logTransferScores,
+        graph.filesystemRiseScores,
         graph.poolMetricScores,
         graph.stabilityScores,
         graph.faultFreeScores,
@@ -4463,6 +4492,7 @@ function performTreeRCA(
   fanoutLatencyScores?: ReadonlyMap<ServiceId, number>,
   ingressAbortScores?: ReadonlyMap<ServiceId, number>,
   logTransferScores?: ReadonlyMap<ServiceId, number>,
+  filesystemRiseScores?: ReadonlyMap<ServiceId, number>,
   poolMetricScores?: ReadonlyMap<ServiceId, number>,
   stabilityScores?: ReadonlyMap<ServiceId, number>,
   faultFreeScores?: ReadonlyMap<ServiceId, number>,
@@ -4809,6 +4839,9 @@ function performTreeRCA(
   // The log callee-transfer weight. Its map is built only when non-zero, so a term-off arm and a case
   // no caller's log is explained in both contribute exactly 0.
   const logTransferWeight = options.logTransferWeight ?? DEFAULT_LOG_TRANSFER_WEIGHT;
+  // The container filesystem-rise weight. Its map is built only when non-zero, so a term-off arm and a
+  // case whose containers wrote nothing both contribute exactly 0.
+  const filesystemRiseWeight = options.filesystemRiseWeight ?? DEFAULT_FILESYSTEM_RISE_WEIGHT;
   // The τ propagation-support weight: the scoring-path form of the Deng-Yu source-plus-propagation
   // shape, shipped off until a paired A/B moves a published cell.
   const tauWeight = options.tauWeight;
@@ -4930,6 +4963,7 @@ function performTreeRCA(
       const fanoutLatencyEntry = fanoutLatencyScores?.get(id);
       const ingressAbortEntry = ingressAbortScores?.get(id);
       const logTransferEntry = logTransferScores?.get(id);
+      const filesystemRiseEntry = filesystemRiseScores?.get(id);
       const tauEntry = tauScores?.get(id);
       const poolEntry = poolMetricScores?.get(id);
       const stabilityEntry = stabilityScores?.get(id);
@@ -5038,6 +5072,10 @@ function performTreeRCA(
         buildTerm('ingressAbort', ingressAbortWeight, ingressAbortEntry ?? 0, {
           presence: presenceOf(ingressAbortScores, id),
           source: 'ingressAbortScores',
+        }),
+        buildTerm('filesystemRise', filesystemRiseWeight, filesystemRiseEntry ?? 0, {
+          presence: presenceOf(filesystemRiseScores, id),
+          source: 'filesystemRiseScores',
         }),
         buildTerm('pool', -poolPenaltyWeight, poolEntry ?? 0, {
           presence: presenceOf(poolMetricScores, id),

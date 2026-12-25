@@ -529,6 +529,7 @@ describe('the RCAEval configuration line carries the configuration that produced
       // Iteration 511: the entry fan-out-excess weight reads traceEdgeLatency, which the golden loader emits
       // as an empty array, so the golden runner does not forward it and reads the engine default 0 (off).
       'fanoutLatencyWeight',
+      'filesystemRiseWeight',
       'ingressAbortWeight',
       // Iteration 505: the latency floor jurisdiction only acts where per-edge latency rises exist; the
       // golden cells' edgeLatency is an empty array on every case, so the option is not forwarded.

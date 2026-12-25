@@ -69,6 +69,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS: Readonly<Record<string, string>> = {
     'the golden RCAEval runner does not forward this option and reads the engine default, which is 0 (off): ' +
     'the log callee-transfer term reads the per-edge latency channel, which the golden loader emits as an ' +
     'empty array, so it is inert on every golden RCAEval cell',
+  filesystemRiseWeight:
+    'the golden RCAEval runner does not forward this option and reads the engine default, which is 0 (off): ' +
+    'the container filesystem-rise term is calibrated on the FSE26 panel container usage channel, and the ' +
+    'engine default leaves it off on every golden RCAEval cell',
 };
 
 /**

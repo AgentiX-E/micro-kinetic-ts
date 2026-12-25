@@ -165,6 +165,7 @@ export function buildFse26RunConfig(
     fanoutLatencyWeight: opts.fanoutLatencyWeight,
     ingressAbortWeight: opts.ingressAbortWeight,
     logTransferWeight: opts.logTransferWeight,
+    filesystemRiseWeight: opts.filesystemRiseWeight,
     tauWeight: opts.tauWeight,
     poolMetricPenaltyWeight: opts.poolMetricPenaltyWeight,
     stabilityWeight: opts.stabilityWeight,
