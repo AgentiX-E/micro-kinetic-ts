@@ -722,6 +722,12 @@ export interface FaultPropagationGraph {
    */
   readonly failedInterfaces?: ReadonlyMap<string, number>;
   /**
+   * Per-service error-rate rise, in percentage points (post mean minus pre mean), over every series whose label
+   * names an error rate. A service with no measurable error channel is ABSENT rather than zero. Read by the
+   * error-containment order (`pruning/error-containment.ts`). ABSENT when the pass that measures it is off.
+   */
+  readonly errorRateRises?: ReadonlyMap<ServiceId, number>;
+  /**
    * The failed-call channel's own account of where the fault's boundary sits: how many interfaces it credited,
    * and whether any of their failures entered the graph from a caller with no inbound calls of its own.
    *

@@ -127,6 +127,8 @@ describe('buildFse26EngineOptions', () => {
       // that is the object the pruner reads it from.
       traceSkipsLeader: DEFAULT_TRACE_SKIPS_LEADER,
       containmentOrder: DEFAULT_CONTAINMENT_ORDER,
+      // The error containment order, at the FSE runner's shipped default (the engine default stays off).
+      errorContainment: true,
       // Ships ON. Asserted against the constant, not a literal, so a flip has one owner — and because a
       // silently dropped forwarding would run the ablation while the artifact still claimed the shipped run.
       licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,

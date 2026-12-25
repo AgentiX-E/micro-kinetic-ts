@@ -107,6 +107,7 @@ import {
   buildEdgeWeightMap,
 } from './contribution.js';
 import { orderWithEmissionJurisdiction } from './emission-jurisdiction.js';
+import { applyErrorContainment, computeErrorRateRises } from './error-containment.js';
 import { orderFailedEdgeFirst, partitionFirst } from './failed-edge-order.js';
 import {
   DEFAULT_FAILURE_ATTRIBUTION,
@@ -1353,6 +1354,17 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    */
   readonly containmentOrder: boolean;
   /**
+   * Whether a caller may be ranked above its callee when both ends' error rates rose on a failed edge that
+   * carried NO novel request shape — the error containment order (`pruning/error-containment.ts`).
+   *
+   * Ships at {@link DEFAULT_ERROR_CONTAINMENT} = false in the engine; the FSE'26 runner arms it at true. The rule
+   * is the error-channel mirror of {@link containmentOrder}: a callee whose own failures propagate upward is the
+   * origin, except when the caller emitted novel request shapes (a request-corruption fault), where the caller is
+   * the origin. See `docs/error-containment-order.md`.
+   */
+  readonly errorContainment: boolean;
+
+  /**
    * How much larger the callee's excursion must be before the pair is inverted, in band widths.
    *
    * Ships at {@link DEFAULT_CONTAINMENT_MARGIN} = 0 — a strict comparison, which is exact rather than tuned
@@ -1922,6 +1934,12 @@ export const DEFAULT_FAULT_FREE_WEIGHT = 0;
  *   `docs/containment-order.md` §12 carries all three arms and the reason the requirement costs 23 gains.
  */
 export const DEFAULT_CONTAINMENT_ORDER = true;
+
+/**
+ * Whether the error containment order runs in the engine by default. OFF: the pass was measured on FSE'26 only,
+ * and the RCAEval golden cells were not re-read under it. The FSE'26 runner arms it explicitly.
+ */
+export const DEFAULT_ERROR_CONTAINMENT = false;
 
 /**
  * How much further outside its band a callee's latency must sit before the pass inverts the pair, in band widths.
@@ -2943,6 +2961,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   labelPriorMarginGate: DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
   containmentOrder: DEFAULT_CONTAINMENT_ORDER,
+  errorContainment: DEFAULT_ERROR_CONTAINMENT,
   containmentMargin: DEFAULT_CONTAINMENT_MARGIN,
   minCalleeExcursion: DEFAULT_MIN_CALLEE_EXCURSION,
   licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
@@ -3478,6 +3497,11 @@ export class TreePruner {
               .map((row) => [failureEdgeKey(row.caller, row.callee), row.failed - row.baseline]),
           );
     const failureRows = failedEdgeLedger.rows;
+    // The ERROR-CONTAINMENT measurement: per-service error-rate rise, built only when the pass is armed so a
+    // run with the pass off does not scan a channel no term reads.
+    const errorRateRises = this.options.errorContainment
+      ? computeErrorRateRises(metrics, injectTimeMs)
+      : undefined;
     const failureFlowMap = failureRows.length === 0 ? undefined : failureFlows(failureRows);
     const failingEdges =
       failureRows.length === 0
@@ -3603,6 +3627,7 @@ export class TreePruner {
       failureFlows: failureFlowMap,
       failingEdges,
       failedInterfaces,
+      errorRateRises,
       failedEdgeBoundary:
         failureRows.length === 0 ? undefined : failedEdgeBoundary(failureRows, topologyGraph.edges),
       // The per-candidate credit the case-wide gate cannot express: a source-fed subject whose own outgoing
@@ -3931,7 +3956,10 @@ export class TreePruner {
   }
 
   private contained(graph: FaultPropagationGraph, results: RootCauseResult[]): RootCauseResult[] {
-    return this.flowOrdered(graph, this.containmentOrdered(graph, results));
+    return this.errorContained(
+      graph,
+      this.flowOrdered(graph, this.containmentOrdered(graph, results)),
+    );
   }
 
   /**
@@ -3961,6 +3989,41 @@ export class TreePruner {
       attribution: this.options.failureAttribution,
       scope: this.options.failureContainmentScope,
     });
+    let moved = false;
+    for (let i = 0; i < ordered.length; i++) {
+      if (ordered[i] !== ranked[i]) {
+        moved = true;
+        break;
+      }
+    }
+    if (!moved) return results;
+    return ordered.map((entry, index) =>
+      entry.result.rank === index + 1 ? entry.result : { ...entry.result, rank: index + 1 },
+    );
+  }
+
+  /**
+   * Apply the error containment order to a finished ranking.
+   *
+   * The pass is relational and reads the case's failing interfaces plus both ends' error-rate rises; see
+   * `pruning/error-containment.ts`. A graph without either map, or a run with the switch off, is returned
+   * unchanged (the same array).
+   *
+   * @param graph - The graph whose failing interfaces and error rises the pass reads.
+   * @param results - The ranking to reorder, best first.
+   * @returns `results` itself when nothing moved, otherwise the reordered and renumbered list.
+   */
+  private errorContained(
+    graph: FaultPropagationGraph,
+    results: RootCauseResult[],
+  ): RootCauseResult[] {
+    if (!this.options.errorContainment) return results;
+    const failingEdges = graph.failingEdges;
+    const errorRises = graph.errorRateRises;
+    if (failingEdges === undefined || errorRises === undefined) return results;
+    if (failingEdges.size === 0 || errorRises.size === 0) return results;
+    const ranked = results.map((result) => ({ service: result.serviceId, result }));
+    const ordered = applyErrorContainment({ ranking: ranked, failingEdges, errorRises });
     let moved = false;
     for (let i = 0; i < ordered.length; i++) {
       if (ordered[i] !== ranked[i]) {

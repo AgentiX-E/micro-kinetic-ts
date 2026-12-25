@@ -168,6 +168,8 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the SET the ranking covers rather than a coefficient: `positive` and `graph` admit different candidate sets, so the two readings have different denominators and a search that interpolated between them would be reporting a rate over a population it changed — dispatched, never tuned',
   containmentOrder:
     'the CONTAINMENT pass, a structural rule rather than a coefficient: it inverts an adjacent caller/callee pair when the callee own latency left its fault-free band and the caller did not, so what it changes is which of two candidates is above the other and not any term magnitude — a discrete axiom belongs to a dispatch, and a search that interpolated it would be averaging two populations',
+  errorContainment:
+    "the ERROR-CONTAINMENT order, the error-channel mirror of the containment pass: it lifts a callee above its caller when the interface failed with no novel shape and both ends error rates rose, which moves a pair rather than resizing a term, and it is measured on FSE'26 only — a discrete axiom belongs to a dispatch and its golden readback has not run, so the search holds the engine default",
   containmentMargin:
     'the margin of that pass, in band widths, read only where the pass runs and shipped at 0: like the failed-edge bar it selects WHICH pairs qualify rather than how much any term weighs, so it is a dispatch axis on the same rule as the pass itself',
   minCalleeExcursion:

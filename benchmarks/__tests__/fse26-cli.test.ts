@@ -34,6 +34,7 @@ import {
 import {
   DEFAULT_CONTAINMENT_DEPTH,
   DEFAULT_FINGERPRINT_TOP_K,
+  DEFAULT_FSE26_ERROR_CONTAINMENT,
   DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
   DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
   DEFAULT_FSE26_LOG_MODE,
@@ -516,6 +517,13 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args(['--ingress-abort-weight', 'nonsense']).ingressAbortWeight).toBe(
       DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
     );
+  });
+
+  it('defaults the error containment order ON and accepts both poles', () => {
+    expect(parseFSE26Args([]).errorContainment).toBe(DEFAULT_FSE26_ERROR_CONTAINMENT);
+    expect(DEFAULT_FSE26_ERROR_CONTAINMENT).toBe(true);
+    expect(parseFSE26Args(['--error-containment']).errorContainment).toBe(true);
+    expect(parseFSE26Args(['--no-error-containment']).errorContainment).toBe(false);
   });
 
   it('parses the pool penalty, defaulting to the SHIPPED (inert) constant', () => {

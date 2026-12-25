@@ -13974,3 +13974,40 @@ unique outbound callee `c` whose error rate rises ≥ 0.5 pp, with every other s
   1.0`), workflow knob `ingress_abort_weight`; `ingressAbort` term in the score breakdown and contract;
   RCAEval exemption; held at engine default in the optimizer; `DECLARED_TERMS` 22 → 23 and Bonferroni
   α = 0.002174. Verdict: `docs/ingress-abort-evidence.md`. Zero tokens.
+
+## §453 — Iteration 515: the error containment order lifts the callee above an adjacent caller on a known-shape failed edge (+6 Top@1, 0 losses)
+
+Three 514 JVMException residuals and three other rank-2 residuals had the published head on the **caller**
+of the truth while the caller->callee interface recorded a net failed-call rise with **zero novel request
+shapes** and both ends' `http.response.error_rate` rose. A downstream fault propagates upward: the callee
+answers with errors and its caller answers with errors while calling it, so the callee is the origin. The
+new pass `applyErrorContainment` (`src/tree/pruning/error-containment.ts`), applied after the latency
+containment and failure-flow orders as one forward adjacent-pair sweep with no backtracking, swaps a pair
+when the edge exists in `failingEdges` with `rise > 0` and `novel == 0` and both services' error-rate rise
+(`post mean - pre mean`, max over `error_rate`/`error` series, both windows measured) is at least
+**0.5 pp** (`ERROR_CONTAINMENT_RISE`). Offline screen over 1 422 cases: no novel gate at 0.5 → **+6 / −15**
+(all losses HTTPRequestReplaceMethod / ReplacePath, truth is the caller); **novel gate at 0.5 → +6 / 0**;
+floor 0.2 → +6 / −1; floor 1.0 and 2.0 → +6 / 0; single sweep equals fixed point.
+
+- Pre-registered in `docs-repository:PREREGISTRATION_515.md`; decision rule +5 Top@1 and 0 losses at all
+  cuts, subset loses nothing. Full-panel shipped-CLI readback (`/root/rcabench/an515`): control off
+  `--no-error-containment` reproduces the 514 ship per case exactly **1 363 / 1 391 / 1 401**; **on
+  → 1 369 / 1 391 / 1 401** (96.27 / 97.82 / 98.52 %; +6 Top@1 / 0 losses at every cut). 500-case
+  Follow-the-Trace subset **473 / 486 / 491 → 475 / 486 / 491** (+2 Top@1, no loss).
+- The six truth-rank gains are the six screened residuals, all rank 2 → 1: `ztg25x` and `wtdxfx` and
+  `kprxw5` (JVMException), `x8xglz` (NetworkPartition), `24j7nn` (HTTPRequestAbort), `9pfgvr`
+  (HTTPResponseReplaceCode). One more case (`k2bwt2`, NetworkBandwidth) changes top-1 candidate while its
+  truth rank stays 11. Fault-family net: JVMException +3, NetworkPartition +1, HTTPRequestAbort +1,
+  HTTPResponseReplaceCode +1.
+- Residuals 59 → **53** (rank-2 24 → 18; dashboard-rooted 12 → 12). Remaining blocks: NetworkBandwidth 10,
+  JVMReturn 9, NetworkCorrupt 6, NetworkPartition 6, JVMException 4, HTTPRequestAbort 3.
+- Wiring: `computeErrorRateRises` / `applyErrorContainment` exported from the tree index;
+  `FaultPropagationGraph.errorRateRises` built only when armed; `TreePrunerOptions.errorContainment`
+  (engine default **false**, `DEFAULT_ERROR_CONTAINMENT`); FSE'26 `--error-containment` /
+  `--no-error-containment` (`DEFAULT_FSE26_ERROR_CONTAINMENT = true`), workflow knob `error_containment`
+  (1/0), config-line field and declared parser divergence; RCAEval not forwarded pending a golden readback.
+  No new score term (`DECLARED_TERMS` stays 23). Verdict: `docs/error-containment-order.md`;
+  records: `docs-repository:ITERATION_515_AUDIT.md`. Zero tokens.
+- `pnpm verify`: 482 files / 11 382 tests green; contract digest `43b3b671…` byte-identical (host-boundary
+  scan 81 → 82 files; the new module joins the scanned tree); micro-kinetic coverage 99.55 / 98.49 / 99.50 /
+  99.70, benchmarks 100.00 across all four dimensions.

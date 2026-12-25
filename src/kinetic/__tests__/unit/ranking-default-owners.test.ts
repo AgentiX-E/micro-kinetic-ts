@@ -237,7 +237,7 @@ export function ownerViolations(
 const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
   readonly parser: string;
   readonly key: string;
-  readonly value: string | number;
+  readonly value: string | number | boolean;
   readonly identifiers: readonly string[];
 }> = [
   {
@@ -269,6 +269,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
     key: 'ingressAbortWeight',
     value: 1.0,
     identifiers: ['DEFAULT_FSE26_INGRESS_ABORT_WEIGHT'],
+  },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'errorContainment',
+    value: true,
+    identifiers: ['DEFAULT_FSE26_ERROR_CONTAINMENT'],
   },
 ];
 
@@ -395,7 +401,9 @@ describe('the shipped default has one owner', () => {
               `export const ${violation.value}: \\w+ = ${
                 typeof entry.value === 'number'
                   ? `${entry.value}(?:\\.\\d+)?\\b`
-                  : `'${entry.value}'`
+                  : typeof entry.value === 'boolean'
+                    ? String(entry.value)
+                    : `'${entry.value}'`
               }`,
             ).test(readFileSync(parser.source, 'utf8')),
         );

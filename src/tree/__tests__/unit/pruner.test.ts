@@ -5006,3 +5006,93 @@ describe('analyzeWithFusion', () => {
     expect(narrow.results[0]!.serviceId).toBe('a');
   });
 });
+
+describe('TreePruner — error containment order', () => {
+  function errorCase(novel: number): {
+    readonly pruner: TreePruner;
+    readonly graph: ReturnType<TreePruner['buildFaultGraph']>;
+  } {
+    const callGraph = makeCallGraph(['caller', 'callee'], [['caller', 'callee']]);
+    const series = (label: string, values: number[]): TimeSeries => ({
+      ...makeTimeSeries(label, values),
+      timestamps: values.map((_, i) => i * 60_000),
+    });
+    const metrics = new Map<string, readonly TimeSeries[]>([
+      [
+        'caller',
+        [
+          series('cpu_usage', [10, 10, 10, 10, 10, 90, 90, 90, 90, 90]),
+          series('http.response.error_rate', [0, 0, 0, 0, 0, 5, 5, 5, 5, 5]),
+        ],
+      ],
+      [
+        'callee',
+        [
+          series('cpu_usage', [10, 10, 10, 10, 10, 11, 11, 11, 11, 11]),
+          series('http.response.error_rate', [0, 0, 0, 0, 0, 3, 3, 3, 3, 3]),
+        ],
+      ],
+    ]);
+    const pruner = new TreePruner({
+      containmentOrder: false,
+      failureContainment: false,
+      errorContainment: true,
+      failedEdgeWeight: 0,
+    });
+    const graph = pruner.buildFaultGraph(callGraph, metrics, {
+      injectTimeMs: 300_000,
+      failedTraceEdges: [{ caller: 'caller', callee: 'callee', failed: 50, baseline: 0, novel }],
+    });
+    return { pruner, graph };
+  }
+
+  it('lifts the callee above its caller when both error rates rose on a known-shape failed edge', () => {
+    const { pruner, graph } = errorCase(0);
+    expect(graph.errorRateRises?.get('caller')).toBeCloseTo(5, 10);
+    expect(graph.errorRateRises?.get('callee')).toBeCloseTo(3, 10);
+    const results = pruner.analyze(graph, 2);
+    expect(results[0]!.serviceId).toBe('callee');
+    expect(results.map((result) => result.rank)).toEqual([1, 2]);
+  });
+
+  it('leaves the caller above when the edge carried a novel request shape', () => {
+    const { pruner, graph } = errorCase(2);
+    const results = pruner.analyze(graph, 2);
+    expect(results[0]!.serviceId).toBe('caller');
+  });
+
+  it('does not measure error rises or move the order when the switch is off', () => {
+    const callGraph = makeCallGraph(['caller', 'callee'], [['caller', 'callee']]);
+    const series = (label: string, values: number[]): TimeSeries => ({
+      ...makeTimeSeries(label, values),
+      timestamps: values.map((_, i) => i * 60_000),
+    });
+    const metrics = new Map<string, readonly TimeSeries[]>([
+      [
+        'caller',
+        [
+          series('cpu_usage', [10, 10, 10, 10, 10, 90, 90, 90, 90, 90]),
+          series('http.response.error_rate', [0, 0, 0, 0, 0, 5, 5, 5, 5, 5]),
+        ],
+      ],
+      [
+        'callee',
+        [
+          series('cpu_usage', [10, 10, 10, 10, 10, 11, 11, 11, 11, 11]),
+          series('http.response.error_rate', [0, 0, 0, 0, 0, 3, 3, 3, 3, 3]),
+        ],
+      ],
+    ]);
+    const pruner = new TreePruner({
+      containmentOrder: false,
+      failureContainment: false,
+      failedEdgeWeight: 0,
+    });
+    const graph = pruner.buildFaultGraph(callGraph, metrics, {
+      injectTimeMs: 300_000,
+      failedTraceEdges: [{ caller: 'caller', callee: 'callee', failed: 50, baseline: 0, novel: 0 }],
+    });
+    expect(graph.errorRateRises).toBeUndefined();
+    expect(pruner.analyze(graph, 2)[0]!.serviceId).toBe('caller');
+  });
+});

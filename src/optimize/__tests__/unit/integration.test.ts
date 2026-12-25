@@ -238,6 +238,10 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // weight it was measured at (`docs/emission-intensity.md`), so there is no coefficient here for a
       // continuous search to move and an arm for it to interpolate toward.
       'emissionWeight',
+      // Iteration 515: the error containment order, the error-channel mirror of the containment pass. Held for
+      // the containment order's reason: it moves an adjacent pair rather than resizing a term, and its golden
+      // RCAEval readback has not run, so the search holds the engine default.
+      'errorContainment',
       // Iteration 168: the direction term's BAR and the share it is made of. Held for the reason the dual-family
       // gate mode above is held — a search interpolates coefficients, and these two pick WHICH rise a fixed
       // weight may act on, so there is nothing between `absolute` and a share of a case's own champion.

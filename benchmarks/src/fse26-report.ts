@@ -24,6 +24,7 @@ export interface FSE26Anchor {
 }
 
 import type { FaultFailedEdge } from '../../src/core/index.js';
+
 import type {
   BaselineAnchor,
   DropDeviationMode,
@@ -46,6 +47,7 @@ import type {
   TopoEdgeRise,
   TransientGuardTest,
 } from '../../src/tree/index.js';
+import { DEFAULT_FSE26_ERROR_CONTAINMENT } from './fse26-cli.js';
 
 import {
   DEFAULT_CONTAINMENT_MARGIN,
@@ -317,6 +319,11 @@ export interface FSE26RunConfig {
    * switched the pass off would be byte-identical to the shipped run. Printed unconditionally.
    */
   readonly containmentOrder?: boolean;
+  /**
+   * Whether the error containment order ran. Optional on the READ-BACK type so an artifact written before the
+   * switch existed still parses; the builder writes it explicitly and the line prints it unconditionally.
+   */
+  readonly errorContainment?: boolean;
   /**
    * Whether a silent-interface pair may be inverted when the callee's excursion resolves above the floor.
    * Ships ON, so — like `containmentOrder` — this is stated unconditionally on the record: an omitted field
@@ -807,6 +814,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // to the shipped run that left it off. Both passes ship off — this comment said "ships ON" until iteration 289,
   // when the constant was read and the comment was not.
   line += ` containmentOrder=${config.containmentOrder ?? DEFAULT_CONTAINMENT_ORDER}`;
+  line += ` errorContainment=${config.errorContainment ?? DEFAULT_FSE26_ERROR_CONTAINMENT}`;
   // Unconditional, on `containmentOrder`'s rule: the switch ships ON, so an arm that ran with
   // `--no-license-by-excursion` must name itself on the line instead of rendering byte-identically to the
   // shipped run. The read-back is optional so a pre-switch artifact still parses; absent means shipped.

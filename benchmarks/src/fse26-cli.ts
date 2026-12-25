@@ -232,6 +232,15 @@ export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 1.0;
  */
 export const DEFAULT_FSE26_INGRESS_ABORT_WEIGHT: number = 1.0;
 
+/**
+ * Whether the FSE'26 runner arms the error containment order: `true`.
+ *
+ * The pass lifts a callee above an adjacent caller when the caller/callee interface failed with NO novel request
+ * shapes and both ends' error rates rose by at least 0.5 points. Full-corpus screen over the 513 ship: +6 / -0;
+ * the engine default stays `false` until RCAEval is re-read under it. See `docs/error-containment-order.md`.
+ */
+export const DEFAULT_FSE26_ERROR_CONTAINMENT: boolean = true;
+
 export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttpEndpoint';
 
 /**
@@ -798,6 +807,12 @@ export interface Fse26CliOptions {
    */
   readonly containmentOrder: boolean;
   /**
+   * Whether the error containment order runs — the error-channel mirror of `containmentOrder`: a callee is
+   * lifted above its caller when the interface failed with NO novel request shapes and both ends' error rates
+   * rose by at least half a point. Ships ON for this runner; the engine default is off.
+   */
+  readonly errorContainment: boolean;
+  /**
    * How much larger the callee's excursion must be before the pass inverts the pair, in band widths.
    *
    * Ships at `DEFAULT_CONTAINMENT_MARGIN` = 0 — a strict comparison rather than a tuned threshold, because both
@@ -1169,6 +1184,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     traceWeight: DEFAULT_TRACE_WEIGHT,
     traceSkipsLeader: DEFAULT_TRACE_SKIPS_LEADER,
     containmentOrder: DEFAULT_CONTAINMENT_ORDER,
+    errorContainment: DEFAULT_FSE26_ERROR_CONTAINMENT,
     containmentMargin: DEFAULT_CONTAINMENT_MARGIN,
     licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
     failureContainment: DEFAULT_FAILURE_CONTAINMENT,
@@ -1532,6 +1548,8 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     else if (arg === '--no-trace-skips-leader') opts.traceSkipsLeader = false;
     else if (arg === '--containment-order') opts.containmentOrder = true;
     else if (arg === '--no-containment-order') opts.containmentOrder = false;
+    else if (arg === '--error-containment') opts.errorContainment = true;
+    else if (arg === '--no-error-containment') opts.errorContainment = false;
     else if (arg === '--failure-containment') opts.failureContainment = true;
     else if (arg === '--no-failure-containment') opts.failureContainment = false;
     else if (arg === '--failed-edge-first-scope' && hasValue(argv, i + 1)) {

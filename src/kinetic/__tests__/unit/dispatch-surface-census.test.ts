@@ -427,6 +427,9 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // Iteration 511: the entry fan-out-excess latency weight, packed for the same ceiling reason.
     '--fanout-latency-weight',
     '--ingress-abort-weight',
+    // Iteration 515: the error containment order, on the failure-containment precedent — no profile needed, so
+    // it can be dispatched and ablated on the same cache.
+    '--error-containment',
     // Iteration 138: a GUARD rather than a weight, and it travels in the packed block for the same reason —
     // the golden half has no input of its own to spend (25/25 used).
     '--suppress-zero-baseline-latency',
@@ -1277,6 +1280,15 @@ const KNOBS: Readonly<
     flag: '--containment-source-screen',
     owner: 'cell-band.md',
     fse26: null,
+    rcaeval: null,
+  },
+  errorContainment: {
+    // Iteration 515: the error-channel mirror of the containment order. It needs no corpus profile (the failing
+    // edges and both error-rate channels are case-local), so a dispatch can state it inside the packed
+    // `ranking_knobs` block. Ships ON for the FSE'26 runner, OFF in the engine; docs/error-containment-order.md.
+    flag: '--error-containment',
+    owner: 'error-containment-order.md',
+    fse26: 'ranking_knobs',
     rcaeval: null,
   },
   failureContainment: {
@@ -2707,16 +2719,13 @@ describe('the dispatch surface has one owner per knob', () => {
         largest,
         'no large step script was decoded; the extractor is not reading block scalars',
       ).toBeGreaterThan(15_000);
-      // The carrier moved in iteration 453 and again in iteration 514, and the pin is kept rather than loosened.
-      // Until 453 the FSE'26 allow-list was the largest script in the repository (20 294) and the RCAEval half
-      // sat just under it (19 996). Adding one knob arm to each of the seven steps that walk the corpus took
-      // the RCAEval half to 20 751, so it became the carrier. Iteration 514 added the `ingress_abort_weight`
-      // arm to the FSE'26 allow-list, taking it to 20 856 — 67 characters past the RCAEval maximum (20 789)
-      // and 144 below the limit the platform refuses the FILE over. A pin that said "some file" would have
-      // recorded that as nothing, while the fact worth recording is that the larger surface is now the FSE'26
-      // one and it sits inside 144 characters of the platform limit. A trim that hands the title back fails
-      // here, and that failure is the signal to update this sentence rather than to delete the assertion.
-      expect(carrier).toBe('fse26-benchmark.yml');
+      // The carrier moved in iteration 453, back in 514, and back again in 515. Iteration 514 added the
+      // `ingress_abort_weight` arm to take FSE'26 to 20 856; iteration 515 added the `error_containment` arm and
+      // trimmed four verbose comments in the same script to fit, which handed the title back to the RCAEval
+      // half at 20 789 — inside 211 characters of the platform limit. A pin that said "some file" would have
+      // recorded that as nothing. A trim that hands the title back fails here, and that failure is the signal
+      // to update this sentence rather than to delete the assertion.
+      expect(carrier).toBe('benchmark-rcaeval.yml');
     });
 
     it('has the two benchmark workflows sized so the budget is visible, not merely satisfied', () => {

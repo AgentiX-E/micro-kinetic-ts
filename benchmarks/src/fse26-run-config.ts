@@ -33,6 +33,7 @@
 import { DEFAULT_CONTAINMENT_ORDER } from '../../src/tree/index.js';
 
 import type { Fse26CliOptions } from './fse26-cli.js';
+import { DEFAULT_FSE26_ERROR_CONTAINMENT } from './fse26-cli.js';
 import type { FSE26RunConfig } from './fse26-report.js';
 
 /**
@@ -201,6 +202,7 @@ export function buildFse26RunConfig(
     traceWeight: opts.traceWeight,
     traceSkipsLeader: opts.traceSkipsLeader,
     containmentOrder: opts.containmentOrder,
+    errorContainment: opts.errorContainment ?? DEFAULT_FSE26_ERROR_CONTAINMENT,
     // Stated unconditionally, like `containmentOrder`: the switch ships ON, so a run that turned it off must
     // name itself on the artifact rather than render byte-identically to the shipped configuration.
     licenseByExcursion: opts.licenseByExcursion,

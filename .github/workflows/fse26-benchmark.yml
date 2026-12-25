@@ -52,7 +52,7 @@ on:
         required: false
         default: ''
       ranking_knobs:
-        description: "Comma-separated name=value pairs for the eight ranking knobs that a dispatch could not state until iteration 96. They are ONE input rather than eight because of a HARD GITHUB LIMIT, not a preference: a workflow_dispatch accepts at most 25 inputs, naming them one per input took this workflow to 30, and the workflow file was therefore INVALID - the push-triggered validation run failed and the dispatch was refused with HTTP 422. Accepted names: trace_weight, topo_weight, collision_weight, prism_weight, prism_pooling, collapse_discount, suppress_idle_transients, suppress_near_zero_baseline_rise, anomaly_trend_weight, anomaly_burst_weight, anomaly_cv_weight, anomaly_breadth_weight, anomaly_breadth_gate, self_time_weight, self_time_scope, stability_scope, victim_weight, self_anomaly_weight, dual_family_weight, dual_family_gate, dual_family_gate_mode, pod_state_weight, trace_skips_leader, failure_containment, failure_attribution, drop_deviation, zero_baseline_latency, cap_trend_bonus, rise_ceiling, baseline_anchor, topo_discount, topo_scope, topo_discount_gate, topo_closure, edge_explained, log_normalisation, transient_guard_test, label_prior_weight, label_prior_margin_gate, label_prior_jurisdiction, tau_weight, lat_floor_jurisdiction, lat_credit_shape, lat_baseline_shrink, fanout_latency_weight, ingress_abort_weight. The topological deduction is TWO names because they answer two questions - how much of an explained anomaly is deducted, and which channels a callee is allowed to explain (`all` is the ablation arm of the shipped `external`, `caller` restricts only the caller-side channel) - and its weight ships at 0, so a bare dispatch is unchanged by construction. The two suppression switches take 1 to switch ON and 0 to switch OFF (emitting the runner's own negated pole); every other name takes its value verbatim, and a malformed VALUE falls back to the runner's shipped value on the CLI's own rule rather than inventing a configuration. Example: suppress_idle_transients=1,trace_weight=1. An unrecognised NAME fails the step rather than being dropped, because a silently ignored knob is a run that reports a configuration nobody asked for"
+        description: "Comma-separated name=value pairs for the eight ranking knobs that a dispatch could not state until iteration 96. They are ONE input rather than eight because of a HARD GITHUB LIMIT, not a preference: a workflow_dispatch accepts at most 25 inputs, naming them one per input took this workflow to 30, and the workflow file was therefore INVALID - the push-triggered validation run failed and the dispatch was refused with HTTP 422. Accepted names: trace_weight, topo_weight, collision_weight, prism_weight, prism_pooling, collapse_discount, suppress_idle_transients, suppress_near_zero_baseline_rise, anomaly_trend_weight, anomaly_burst_weight, anomaly_cv_weight, anomaly_breadth_weight, anomaly_breadth_gate, self_time_weight, self_time_scope, stability_scope, victim_weight, self_anomaly_weight, dual_family_weight, dual_family_gate, dual_family_gate_mode, pod_state_weight, trace_skips_leader, failure_containment, failure_attribution, drop_deviation, zero_baseline_latency, cap_trend_bonus, rise_ceiling, baseline_anchor, topo_discount, topo_scope, topo_discount_gate, topo_closure, edge_explained, log_normalisation, transient_guard_test, label_prior_weight, label_prior_margin_gate, label_prior_jurisdiction, tau_weight, lat_floor_jurisdiction, lat_credit_shape, lat_baseline_shrink, fanout_latency_weight, ingress_abort_weight, error_containment. The topological deduction is TWO names because they answer two questions - how much of an explained anomaly is deducted, and which channels a callee is allowed to explain (`all` is the ablation arm of the shipped `external`, `caller` restricts only the caller-side channel) - and its weight ships at 0, so a bare dispatch is unchanged by construction. The two suppression switches take 1 to switch ON and 0 to switch OFF (emitting the runner's own negated pole); every other name takes its value verbatim, and a malformed VALUE falls back to the runner's shipped value on the CLI's own rule rather than inventing a configuration. Example: suppress_idle_transients=1,trace_weight=1. An unrecognised NAME fails the step rather than being dropped, because a silently ignored knob is a run that reports a configuration nobody asked for"
         required: false
         default: ''
       drop_metrics:
@@ -373,10 +373,7 @@ jobs:
                 collapse_discount)
                   KNOB_ARGS+=(--collapse-discount "$value")
                   ;;
-                # The anomaly composition. Four names rather than one `anomaly_knobs` list because this
-                # block already IS a name=value parser, and the RCAEval half needed a second input only
-                # because its 25-input budget was full. Measured on the golden half at
-                # anomaly_breadth_weight=0.05: six of nine cells up, three unchanged, none down, +11 cases.
+                # The anomaly composition's four coefficients; packed because the golden half's inputs are full.
                 anomaly_trend_weight)
                   KNOB_ARGS+=(--anomaly-trend-weight "$value")
                   ;;
@@ -392,18 +389,11 @@ jobs:
                 anomaly_breadth_gate)
                   KNOB_ARGS+=(--anomaly-breadth-gate "$value")
                   ;;
-                # The self-time term. Not a coefficient of the composition but a RANKING weight, and it
-                # travels in this block for the same reason the composition does: the RCAEval half's
-                # 25-input budget is full, so a term whose two halves must be measurable together needs a
-                # channel on each side, and this block is the FSE'26 side's.
+                # The self-time ranking weight; packed for the same 25-input reason as the composition.
                 self_time_weight)
                   KNOB_ARGS+=(--self-time-weight "$value")
                   ;;
-                # The SCALE that weight reads. A separate name because it is a separate question: the same
-                # number multiplies the absolute share `docs/self-time-share.md` §6 refused under `absolute`,
-                # and the degree-conditioned residual built in its place under `fleet`. An unknown value is
-                # refused by the parser rather than defaulted, so a typo cannot publish the refused arm under
-                # the repair's name.
+                # The self-time scale (`absolute` or `fleet`); an unknown value is refused by the parser.
                 self_time_scope)
                   KNOB_ARGS+=(--self-time-scope "$value")
                   ;;
@@ -480,6 +470,15 @@ jobs:
                     1) KNOB_ARGS+=(--failure-containment) ;;
                     0) KNOB_ARGS+=(--no-failure-containment) ;;
                     *) echo "::error::ranking_knobs: failure_containment takes 1 or 0, got '$value'"; exit 1 ;;
+                  esac
+                  ;;
+                # Error containment order (iter 515): callee above caller on a known-shape failed edge when both
+                # error rates rose. Ships 1 here; engine default 0. docs/error-containment-order.md.
+                error_containment)
+                  case "$value" in
+                    1) KNOB_ARGS+=(--error-containment) ;;
+                    0) KNOB_ARGS+=(--no-error-containment) ;;
+                    *) echo "::error::ranking_knobs: error_containment takes 1 or 0, got '$value'"; exit 1 ;;
                   esac
                   ;;
                 # The READING that pass applies. 'shape' charges a rise that arrived on a request shape the edge

@@ -206,6 +206,8 @@ export interface Fse26SignalOptions {
    * line reported the pass — the exact defect this module exists to prevent.
    */
   readonly containmentOrder: boolean;
+  /** The error containment order switch, forwarded unconditionally so a partial cannot run the control silently. */
+  readonly errorContainment: boolean;
   /** Margin of the containment pass, in band widths. Required for the same reason as the switch. */
   readonly containmentMargin: number;
   /** The excursion-licence switch, forwarded unconditionally so a partial cannot run the control silently. */
@@ -373,6 +375,7 @@ export function buildFse26EngineOptions(
       traceWeight: opts.traceWeight,
       traceSkipsLeader: opts.traceSkipsLeader,
       containmentOrder: opts.containmentOrder,
+      errorContainment: opts.errorContainment,
       containmentMargin: opts.containmentMargin,
       licenseByExcursion: opts.licenseByExcursion,
       failureContainment: opts.failureContainment,

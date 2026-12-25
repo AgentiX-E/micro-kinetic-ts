@@ -251,12 +251,22 @@ export type {
 } from './pruning/failure-containment.js';
 
 export {
+  ERROR_CONTAINMENT_RISE,
+  applyErrorContainment,
+  computeErrorRateRises,
+  isErrorRateSeriesLabel,
+  type ErrorContainmentEdge,
+  type ErrorContainmentInput,
+} from './pruning/error-containment.js';
+
+export {
   DEFAULT_COLLISION_WEIGHT,
   DEFAULT_CONTAINMENT_MARGIN,
   DEFAULT_CONTAINMENT_ORDER,
   DEFAULT_DUAL_FAMILY_GATE,
   DEFAULT_DUAL_FAMILY_WEIGHT,
   DEFAULT_EMISSION_WEIGHT,
+  DEFAULT_ERROR_CONTAINMENT,
   DEFAULT_FAILED_EDGE_FIRST,
   DEFAULT_FAILED_EDGE_FIRST_SCOPE,
   DEFAULT_FAILED_EDGE_GATE_MODE,

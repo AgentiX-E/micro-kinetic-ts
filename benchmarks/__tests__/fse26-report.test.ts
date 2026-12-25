@@ -347,6 +347,7 @@ describe('FSE26 report — the two renderings agree', () => {
         // switched one OFF byte-identical to the shipped run, on the artifact that is supposed to attribute the
         // difference. Iteration 289 added the second switch here for that reason.
         'containmentOrder=true' +
+        ' errorContainment=true' +
         ' licenseByExcursion=true' +
         ' containmentExcursions=absent failureContainment=true ' +
         `poolAdmission=${DEFAULT_POOL_ADMISSION}`,
