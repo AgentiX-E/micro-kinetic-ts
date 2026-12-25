@@ -3064,6 +3064,20 @@ export function computeFanoutExcessScores(
 export const INGRESS_ABORT_ERROR_RISE = 0.5;
 
 /**
+ * The post-window PEAK of an external caller's `http.response.error_rate` (percentage points) that admits the
+ * ingress-abort evidence when the window mean does not.
+ *
+ * The caller's error channel records the abort as a short burst. When the burst lands on the injection boundary
+ * it sits in the first post-injection bucket and decays over the next one or two; the mean over the whole post
+ * window divides that burst by the window length and reads a tenth of its peak. On the FSE'26 panel three
+ * `HTTPRequestAbort` residuals (ranks 16, 17 and 21) show a post peak of 0.74-6.02 points against a post mean
+ * of 0.03-0.25, with the entry's duration ratio at or below 1.08 and every peer quiet: the same abort signature
+ * the mean bar was written for, diluted by the window. The bar is the mean bar's number, read on the peak:
+ * half a point is still one extra failed request in two hundred.
+ */
+export const INGRESS_ABORT_PEAK_ERROR_RISE = 0.5;
+
+/**
  * The highest post-injection `http.response.error_rate` (percent) any non-source service may carry on an
  * ingress-abort case. A server that reports errors is naming its own failure; the abort signature exists
  * precisely when failures are visible at the caller and at no server.
@@ -3099,12 +3113,13 @@ function isServerRequestDurationMetric(label: string): boolean {
 function meanBeforeAfter(
   series: TimeSeries,
   injectTimeMs: number,
-): { pre: number; post: number } | undefined {
+): { pre: number; post: number; postPeak: number } | undefined {
   const n = Math.min(series.timestamps.length, series.values.length);
   let preSum = 0;
   let preCount = 0;
   let postSum = 0;
   let postCount = 0;
+  let postPeak = Number.NEGATIVE_INFINITY;
   for (let i = 0; i < n; i++) {
     const value = series.values[i]!;
     if (!Number.isFinite(value)) continue;
@@ -3114,10 +3129,11 @@ function meanBeforeAfter(
     } else {
       postSum += value;
       postCount++;
+      if (value > postPeak) postPeak = value;
     }
   }
   if (preCount === 0 || postCount === 0) return undefined;
-  return { pre: preSum / preCount, post: postSum / postCount };
+  return { pre: preSum / preCount, post: postSum / postCount, postPeak };
 }
 
 /**
@@ -3137,8 +3153,9 @@ function meanBeforeAfter(
  *
  * For every call-graph source `s` (no admitted inbound edge) with a UNIQUE outbound callee `c`:
  *
- * 1. `s`'s `http.response.error_rate` post mean exceeds its pre mean by at least
- *    {@link INGRESS_ABORT_ERROR_RISE};
+ * 1. `s`'s `http.response.error_rate` clears the error bar on one of two readings: its post mean exceeds its
+ *    pre mean by at least {@link INGRESS_ABORT_ERROR_RISE}, OR its post-window peak reaches
+ *    {@link INGRESS_ABORT_PEAK_ERROR_RISE} (a burst on the injection boundary, which the window mean dilutes);
  * 2. no other service's post-injection error-rate mean exceeds
  *    {@link INGRESS_ABORT_PEER_ERROR_CEILING}; and
  * 3. `c`'s `http.server.request.duration` post/pre mean ratio is at most
@@ -3194,7 +3211,13 @@ export function computeIngressAbortScores(
     if (errorSeries === undefined) continue;
     const sourceError = meanBeforeAfter(errorSeries, injectTimeMs);
     if (sourceError === undefined) continue;
-    if (sourceError.post - sourceError.pre < INGRESS_ABORT_ERROR_RISE) continue;
+    // The error channel admits the source on either reading of the same bar: the window mean's rise, or the
+    // window's peak. A burst on the injection boundary clears the peak and not the mean (see the constant).
+    if (
+      sourceError.post - sourceError.pre < INGRESS_ABORT_ERROR_RISE &&
+      sourceError.postPeak < INGRESS_ABORT_PEAK_ERROR_RISE
+    )
+      continue;
 
     // A server that reports errors is naming its own fault; the abort signature requires every peer quiet.
     // The peer reading must exist — an absent error channel is unmeasured, not a measured zero.

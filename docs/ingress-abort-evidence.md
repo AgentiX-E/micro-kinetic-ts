@@ -151,3 +151,13 @@ in every arm.
   screening shows raising the rise threshold only shrinks the hits (0.75 → 34 hits / 9 wrong; 1.0 → 31 /
   9), and lowering it would add false flips.
 - Next scope: the 10 NetworkBandwidth residuals and the `JVMReturn` / `JVMException` blocks.
+
+## 8. Amendment (iteration 518)
+
+The error clause now also admits a post-window PEAK at the same half-point bar
+(`INGRESS_ABORT_PEAK_ERROR_RISE = 0.5`): the caller's abort burst can land on the injection boundary and be
+diluted by the window mean. The three RequestAbort dashboard cases §7 named as the audit target all clear
+the peak bar (1.53 / 0.74 / 6.02 points against post means of 0.10 / 0.03 / 0.25), with peer max 0 and entry
+duration ratios 1.06 / 0.77 / 1.08. Full readback: 1 373 / 1 393 / 1 403 → 1 375 / 1 396 / 1 406
+(+2 / +3 / +3, 0 losses; the third case stops at rank 2 behind the closed label-prior tail pin). Verdict and
+pre-registration miss: `docs/ingress-abort-peak.md`.

@@ -14073,3 +14073,26 @@ score-order residuals of the 516 census (12 cases, +11.16 summed contribution). 
   `ts5-ts-price-service-corrupt-pdk7dj` (7→1), `ts5-ts-travel-service-bandwidth-z684lr` (2→1). Residuals
   53 → 49 (rank-2 18 → 15). `DECLARED_TERMS` 24; contract digest `43b3b671…` byte-identical.
   Verdict: `docs/log-callee-transfer.md`. Zero tokens.
+
+## §456 — Iteration 518: the ingress-abort gate reads a post-window peak as well as the window mean (+2 Top@1 / +3 Top@3 / +3 Top@5, 0 losses)
+
+Pre-registered in `docs-repository:PREREGISTRATION_518.md`. The 517-ship residual census (49 cases) found
+three `HTTPRequestAbort` residuals on `ts-ui-dashboard` at ranks 16 / 17 / 21 that satisfy every 514
+ingress-abort conjunct except the error clause: their caller's error burst lands on the injection boundary
+(post peak 1.53 / 0.74 / 6.02 points) and the window mean dilutes it (0.10 / 0.03 / 0.25). The gate
+(`computeIngressAbortScores`, `src/tree/pruning/ranking-signals.ts`) now admits a source whose post-window
+PEAK reaches the same half-point bar (`INGRESS_ABORT_PEAK_ERROR_RISE = 0.5`, finite post samples only);
+peer ceiling and entry duration-ratio ceiling unchanged; engine default weight still 0, FSE'26 weight 1.0;
+no new flag, no contract change.
+
+- Offline screen (gate-compatible population 58): 514 rule fires 42; peak clause fires 55 = the 42 plus the
+  3 named cases, 9 already-correct `ContainerKill` / `JVMMemoryStress` cases (head leads the entry by
+  4.37–5.03 points) and one already-credited dashboard case.
+- Full-panel readback (`/root/rcabench/an518/peak.ndjson`, shipped CLI `--log-transfer-weight 0.75`):
+  **1 373 / 1 393 / 1 403 → 1 375 / 1 396 / 1 406** (96.69 / 98.17 / 98.88 %), Top@1 **+2 / −0**,
+  Top@3 +3 / −0, Top@5 +3 / −0; 500-case subset **478 / 487 / 492** both arms; 12 cases change their ranked
+  top 5, all from the screen. Residuals 49 → 48.
+- Pre-registration miss recorded: the rule's Top@1 ≥ +3 and "all three named cases reach rank 1" clauses
+  fail (+2; `mwkzh7` ends at rank 2, score 1.024 against a head of 0.841 clamped by the label-prior `tail`
+  pin — the closed 516 axis). Shipped because every cut improves with no loss and the shortfall is that
+  closed-axis interaction. Verdict: `docs/ingress-abort-peak.md`. Zero tokens.

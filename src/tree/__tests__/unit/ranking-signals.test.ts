@@ -37,6 +37,7 @@ import {
   gatedRiseContribution,
   INGRESS_ABORT_DURATION_RATIO_CEILING,
   INGRESS_ABORT_ERROR_RISE,
+  INGRESS_ABORT_PEAK_ERROR_RISE,
   INGRESS_ABORT_PEER_ERROR_CEILING,
   isLatencyCreditShape,
   isLogNormalisation,
@@ -3716,8 +3717,99 @@ describe('computeIngressAbortScores', () => {
 
   it('holds the constants at the pre-registered values', () => {
     expect(INGRESS_ABORT_ERROR_RISE).toBe(0.5);
+    expect(INGRESS_ABORT_PEAK_ERROR_RISE).toBe(0.5);
     expect(INGRESS_ABORT_PEER_ERROR_CEILING).toBe(1.0);
     expect(INGRESS_ABORT_DURATION_RATIO_CEILING).toBe(1.1);
+  });
+
+  it('admits a boundary burst whose post-window peak clears the bar while its mean does not', () => {
+    // The abort burst can land on the injection boundary and decay within one sample: mean(post) = 0.09,
+    // far below the 0.5 point mean-rise bar, while the first post sample reads 0.9 -- a real burst that the
+    // window mean dilutes. The peak clause admits it through the same 0.5 point bar.
+    const boundaryBurst = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [0.9, 0, 0, 0, 0, 0, 0, 0, 0, 0])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        series(
+          'http.server.request.duration',
+          [10, 10],
+          [10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5],
+        ),
+      ],
+    });
+    expect(computeIngressAbortScores(boundaryBurst, edges, nodes, INJECT).get('entry')).toBe(1);
+
+    // Peak exactly at the bar is admitted (the threshold is inclusive, as the mean bar is).
+    const exactPeak = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [0.5, 0, 0, 0])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0, 0, 0]),
+        series('http.server.request.duration', [10, 10], [10, 10, 10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(exactPeak, edges, nodes, INJECT).get('entry')).toBe(1);
+
+    // Just below the peak bar stays refused even though the shape is a burst.
+    const belowPeak = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [0.49, 0, 0, 0])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0, 0, 0]),
+        series('http.server.request.duration', [10, 10], [10, 10, 10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(belowPeak, edges, nodes, INJECT).size).toBe(0);
+  });
+
+  it('keeps the peer ceiling and the duration ceiling over a peak-admitted source', () => {
+    const peerAbnormal = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [0.9, 0, 0, 0])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [1.5, 1.5, 1.5, 1.5]),
+        series('http.server.request.duration', [10, 10], [10, 10, 10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(peerAbnormal, edges, nodes, INJECT).size).toBe(0);
+
+    const slowEntry = mapOf({
+      caller: [series('http.response.error_rate', [0, 0], [0.9, 0, 0, 0])],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0, 0, 0]),
+        series('http.server.request.duration', [10, 10], [12, 12, 12, 12]),
+      ],
+    });
+    expect(computeIngressAbortScores(slowEntry, edges, nodes, INJECT).size).toBe(0);
+  });
+
+  it('reads the post-window peak only from finite samples', () => {
+    const nonFinitePeak = mapOf({
+      caller: [
+        {
+          ...series('http.response.error_rate', [0, 0], [0.9, 0.1, 0.1, 0.1]),
+          values: Float64Array.from([0, 0, Number.NaN, 0.1, 0.1, 0.1]),
+        },
+      ],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0, 0, 0]),
+        series('http.server.request.duration', [10, 10], [10, 10, 10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(nonFinitePeak, edges, nodes, INJECT).size).toBe(0);
+
+    const finiteSecondSample = mapOf({
+      caller: [
+        {
+          ...series('http.response.error_rate', [0, 0], [0.1, 0.8, 0.1, 0.1]),
+          values: Float64Array.from([0, 0, Number.NaN, 0.8, 0.1, 0.1]),
+        },
+      ],
+      entry: [
+        series('http.response.error_rate', [0, 0], [0, 0, 0, 0]),
+        series('http.server.request.duration', [10, 10], [10, 10, 10, 10]),
+      ],
+    });
+    expect(computeIngressAbortScores(finiteSecondSample, edges, nodes, INJECT).get('entry')).toBe(
+      1,
+    );
   });
 
   it('refuses a source that fans out to more than one callee', () => {
