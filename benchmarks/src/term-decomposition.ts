@@ -69,6 +69,7 @@ export const DECLARED_TERMS = [
   'collision',
   'topo',
   'log',
+  'logTransfer',
   'rise',
   'trace',
   'prism',

@@ -14045,3 +14045,31 @@ whose truth was believed to lead the fusion and then lose the head to the latenc
   gap is dominated by `log` (12 cases, +11.16 summed contribution), `fanout` (7, +7.00), `lat` (8, +5.93).
 - `pnpm` gates on the reverted tree are the 515 ship's (no code change; git tree equal to `4ccd1ef`).
   Zero tokens.
+
+## §455 — Iteration 517: the log callee-transfer term ships on the FSE'26 runner (+4 Top@1 / −0; 1 373 / 1 393 / 1 403)
+
+Pre-registered in `docs-repository:PREREGISTRATION_517.md`: a signed `logTransfer` term that moves a caller's
+error-log share to the latency-max callee when the caller's own latency share is ≥ 0.1 and the callee's
+latency share is ≥ 0.9 (`LOG_TRANSFER_CALLER_LATENCY_FLOOR = 0.1`,
+`LOG_TRANSFER_CALLEE_LATENCY_FLOOR = 0.9`, `src/tree/pruning/ranking-signals.ts`). Aimed at the `log`-dominated
+score-order residuals of the 516 census (12 cases, +11.16 summed contribution). FSE'26 weight 0.75
+(`--log-transfer-weight`, `DEFAULT_FSE26_LOG_TRANSFER_WEIGHT = 0.75`); engine default 0 (map not built).
+
+- Offset screen (514 term dump, faithful subset 1 304): factor 0.25/0.5/0.75/1.0 → gain/loss 1/0, 3/0, 4/0,
+  4/1; thresholds flat across callerFloor [0.1, 0.4] and calleeFloor [0.8, 0.95].
+- First armed-subset A/B (252 eligible cases): 243/249/252 → 246/246/251, the one loss being
+  `ts3-ts-order-other-service-loss-5ldf2c` (1 → 4). Root cause: the transfer moved the baseline head from
+  the caller (`ts-seat-service`, dominant metric `cpu_usage`, direction gate refused) to the truth
+  (`ts-order-other-service`, duration metric + inbound rise ≥ 300, gate admitted), unlocking
+  `failedEdgeWeight = 3` for `ts-seat-service`. **Fix (gate-subject freeze):** the failed-edge gate's
+  champion is read from the pre-transfer baseline (`failedEdgeWeight: 0, logTransferWeight: 0`), computed
+  only when a transfer map is present; the transfer is an attribution correction and must not unlock a
+  differently-calibrated direction term. Re-run: 247/251/252 (+4 / −0).
+- Full-panel shipped-CLI readback (`/root/rcabench/an517/full-{off,on}.ndjson`): arm OFF is **identical on
+  all 1 422 cases** to the 515 ship (0 changes in top 5 or `truthRank`); arm ON is **1 373 / 1 393 / 1 403**
+  (96.55 / 97.96 / 98.66 %), delta **Top@1 +4 / −0, Top@3 +2, Top@5 +2**, 0 cases worse at any cut;
+  500-case subset **478 / 487 / 492** (95.60 / 97.40 / 98.40 %), delta +3 / +1 / +1. Top@1 gains:
+  `ts2-mysql-corrupt-lt5n6d` (2→1), `ts3-ts-contacts-service-loss-cdzjg5` (2→1),
+  `ts5-ts-price-service-corrupt-pdk7dj` (7→1), `ts5-ts-travel-service-bandwidth-z684lr` (2→1). Residuals
+  53 → 49 (rank-2 18 → 15). `DECLARED_TERMS` 24; contract digest `43b3b671…` byte-identical.
+  Verdict: `docs/log-callee-transfer.md`. Zero tokens.

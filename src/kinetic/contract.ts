@@ -367,6 +367,11 @@ const SCORE_TERMS: readonly ScoreTermDescription[] = [
   { name: 'topo', meaning: 'Topological deduction contribution from the call-graph structure' },
   { name: 'log', meaning: 'Log-signal evidence supporting the candidate' },
   {
+    name: 'logTransfer',
+    meaning:
+      'Signed log-share reallocation: moves a caller error-log credit to the callee whose latency explains it',
+  },
+  {
     name: 'rise',
     meaning:
       'Rise direction term over failed calls, gated so a self-caused collapse is not penalised',

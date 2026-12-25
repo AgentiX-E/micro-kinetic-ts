@@ -38,6 +38,7 @@ import {
   DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
   DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
   DEFAULT_FSE26_LOG_MODE,
+  DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
   isLogSignalMode,
   parseFSE26Args,
 } from '../src/fse26-cli.js';
@@ -516,6 +517,15 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args(['--ingress-abort-weight', '2']).ingressAbortWeight).toBe(2);
     expect(parseFSE26Args(['--ingress-abort-weight', 'nonsense']).ingressAbortWeight).toBe(
       DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
+    );
+  });
+
+  it('parses the log callee-transfer weight, falling back to the declared constant', () => {
+    expect(parseFSE26Args([]).logTransferWeight).toBe(DEFAULT_FSE26_LOG_TRANSFER_WEIGHT);
+    expect(parseFSE26Args(['--log-transfer-weight', '0']).logTransferWeight).toBe(0);
+    expect(parseFSE26Args(['--log-transfer-weight', '0.5']).logTransferWeight).toBe(0.5);
+    expect(parseFSE26Args(['--log-transfer-weight', 'nonsense']).logTransferWeight).toBe(
+      DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
     );
   });
 

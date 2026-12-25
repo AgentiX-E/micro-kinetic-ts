@@ -189,6 +189,10 @@ export interface FSE26RunConfig {
    */
   readonly ingressAbortWeight: number;
   /**
+   * Weight of the log callee-transfer term. Printed unconditionally on the rule of `ingressAbortWeight`.
+   */
+  readonly logTransferWeight: number;
+  /**
    * Weight of the Deng-Yu tau propagation-support term. Ships at 0, so this field is printed
    * unconditionally: an omitted-when-default rule would render the shipped run and a dispatched
    * tau arm byte-identically on the one artifact that has to tell them apart.
@@ -610,6 +614,7 @@ export const REPORTED_CONFIG_FIELDS = [
   'latBaselineShrinkMs',
   'fanoutLatencyWeight',
   'ingressAbortWeight',
+  'logTransferWeight',
   'tauWeight',
   'poolMetricPenaltyWeight',
   'stabilityWeight',
@@ -742,7 +747,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // jurisdiction, so an artifact that omitted it could not tell the shipped run from the
   // `every-case` ablation that applies the calibrated floor to every case.
   line += ` latFloorJurisdiction=${config.latFloorJurisdiction} latCreditShape=${config.latCreditShape} latBaselineShrinkMs=${config.latBaselineShrinkMs}`;
-  line += ` fanoutLatencyWeight=${config.fanoutLatencyWeight} ingressAbortWeight=${config.ingressAbortWeight}`;
+  line += ` fanoutLatencyWeight=${config.fanoutLatencyWeight} ingressAbortWeight=${config.ingressAbortWeight} logTransferWeight=${config.logTransferWeight}`;
   // Unconditional, on the same rule as `latWeight` above: the shipped value is 0 and a candidate may
   // move it, so an omitted-when-default field would render a dispatched tau arm byte-identically to the
   // shipped run on the artifact that is supposed to attribute the difference.

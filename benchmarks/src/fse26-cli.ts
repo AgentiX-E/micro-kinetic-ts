@@ -233,6 +233,15 @@ export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 1.0;
 export const DEFAULT_FSE26_INGRESS_ABORT_WEIGHT: number = 1.0;
 
 /**
+ * The FSE'26 runner's declared weight of the log callee-transfer term: `0.75`.
+ *
+ * Moves a reporting caller's error-log credit to the callee whose inbound latency carries the case maximum,
+ * when the caller itself has a non-zero latency share: the error lines are a report about that callee's
+ * endpoint. `0` is the engine default (off). See `docs/log-callee-transfer.md`.
+ */
+export const DEFAULT_FSE26_LOG_TRANSFER_WEIGHT: number = 0.75;
+
+/**
  * Whether the FSE'26 runner arms the error containment order: `true`.
  *
  * The pass lifts a callee above an adjacent caller when the caller/callee interface failed with NO novel request
@@ -589,6 +598,10 @@ export interface Fse26CliOptions {
    * Weight of the ingress-abort evidence term; `0` is the engine default (off).
    */
   readonly ingressAbortWeight: number;
+  /**
+   * Weight of the log callee-transfer term; `0` is the engine default (off).
+   */
+  readonly logTransferWeight: number;
   /**
    * Strength of the Deng-Yu tau PROPAGATION-SUPPORT term (0 = disabled, the shipped
    * behaviour).
@@ -1156,6 +1169,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     latBaselineShrinkMs: DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS,
     fanoutLatencyWeight: DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT,
     ingressAbortWeight: DEFAULT_FSE26_INGRESS_ABORT_WEIGHT,
+    logTransferWeight: DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
     tauWeight: DEFAULT_TAU_WEIGHT,
     poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
     stabilityWeight: DEFAULT_STABILITY_WEIGHT,
@@ -1355,6 +1369,8 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       opts.fanoutLatencyWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT);
     } else if (arg === '--ingress-abort-weight' && hasValue(argv, i + 1)) {
       opts.ingressAbortWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_INGRESS_ABORT_WEIGHT);
+    } else if (arg === '--log-transfer-weight' && hasValue(argv, i + 1)) {
+      opts.logTransferWeight = parseWeight(argv[++i]!, DEFAULT_FSE26_LOG_TRANSFER_WEIGHT);
     } else if (arg === '--tau-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight`, like every weight on this surface: a blank or malformed value falls back
       // to the SHIPPED weight (0 = the term off) rather than inventing a negative or NaN contribution.

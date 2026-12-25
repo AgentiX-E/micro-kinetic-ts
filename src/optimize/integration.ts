@@ -81,6 +81,10 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the ingress-abort evidence weight: a calibration of the FSE26 panel external-caller metrics, held at the ' +
     'shipped reading while the optimizer searches the weights on the golden RCAEval half, whose metric ' +
     'spellings do not carry the client-side error-rate channel the term reads',
+  logTransferWeight:
+    'the log callee-transfer weight: a calibration of the FSE26 panel per-edge latency channel, held at ' +
+    'the shipped reading while the optimizer searches the weights on the golden RCAEval half, which emits ' +
+    'no traceEdgeLatency rows for the term to read',
   poolMetricPenaltyWeight: 'the pool penalty, solved outside this search space',
   prismPooling:
     'which of PRISM\u2019s two combination functions its signal uses; the search tunes the PRISM WEIGHT only, and the pooling is a per-context CHOICE rather than a weight',

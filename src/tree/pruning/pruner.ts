@@ -178,6 +178,7 @@ import {
   computeFanoutExcessScores,
   computeFleetSelfTimeResiduals,
   computeIngressAbortScores,
+  computeLogCalleeTransferScores,
   computeLogScores,
   computePoolMetricScores,
   computeRiseScores,
@@ -1033,6 +1034,18 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * declares its measured value. See `docs/ingress-abort-evidence.md`.
    */
   readonly ingressAbortWeight?: number;
+  /**
+   * Weight of the log callee-transfer term:
+   *
+   *   finalScore(v) += logTransferWeight × logTransfer(v)
+   *
+   * Moves the error-log credit of a reporting CALLER to the callee whose inbound latency explains it: when the
+   * caller's own latency share is non-zero and one of its callees carries a latency share at the case maximum,
+   * the caller's error lines are a report about that callee's endpoint rather than evidence about the caller.
+   * The value is the signed share reallocation from {@link computeLogCalleeTransferScores}; `0` is the engine
+   * default (off); the FSE'26 runner declares its measured value. See `docs/log-callee-transfer.md`.
+   */
+  readonly logTransferWeight?: number;
   /** The per-edge latency records the term above is computed from. */
   readonly edgeLatency?: readonly FaultEdgeLatency[];
   /**
@@ -1630,6 +1643,15 @@ export const DEFAULT_FANOUT_LATENCY_WEIGHT = 0;
  * it at zero and the FSE'26 runner declares its own measured value. See `docs/ingress-abort-evidence.md`.
  */
 export const DEFAULT_INGRESS_ABORT_WEIGHT = 0;
+
+/**
+ * The engine's shipped weight of the log callee-transfer term: `0` (off).
+ *
+ * The term reads the log channel AND the per-edge latency channel, and the golden RCAEval anchor emits no
+ * `traceEdgeLatency` rows, so the engine leaves it at zero and the FSE'26 runner declares its own measured
+ * value. See `docs/log-callee-transfer.md`.
+ */
+export const DEFAULT_LOG_TRANSFER_WEIGHT = 0;
 
 /**
  * The shipped weight of the Deng-Yu tau propagation-support term: 0, so the tau term the scoring engine
@@ -2943,6 +2965,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   latBaselineShrinkMs: DEFAULT_LAT_BASELINE_SHRINK_MS,
   fanoutLatencyWeight: DEFAULT_FANOUT_LATENCY_WEIGHT,
   ingressAbortWeight: DEFAULT_INGRESS_ABORT_WEIGHT,
+  logTransferWeight: DEFAULT_LOG_TRANSFER_WEIGHT,
   tauWeight: DEFAULT_TAU_WEIGHT,
   tauMs: 1000,
   poolMetricPenaltyWeight: DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -3409,6 +3432,19 @@ export class TreePruner {
       (this.options.ingressAbortWeight ?? DEFAULT_INGRESS_ABORT_WEIGHT) !== 0
         ? computeIngressAbortScores(metrics, callGraph.edges, latencyNodeIds, injectTimeMs)
         : undefined;
+    // The log callee-transfer term: the direction the error lines do not spell out, read off the latency
+    // channel. A caller whose own latency share is non-zero and one of whose callees carries the case maximum
+    // is reporting that callee's endpoint; its log credit MOVES there (signed: negative at the reporter).
+    // Built only at a non-zero weight, the rule every armed-only term keeps.
+    const logTransferScores =
+      (this.options.logTransferWeight ?? DEFAULT_LOG_TRANSFER_WEIGHT) !== 0
+        ? computeLogCalleeTransferScores({
+            logScores,
+            latencyScores: edgeLatencyScores,
+            edges: callGraph.edges,
+            nodeIds: latencyNodeIds,
+          })
+        : undefined;
     // The RAW per-callee rise behind that term — the observable, not a shape over it. Derived once
     // here so the gate that decides the failed-edge term and the diagnostic artifact that reports
     // it read the SAME numbers; two derivations of one statistic is how a measurement comes to be
@@ -3610,6 +3646,7 @@ export class TreePruner {
       edgeLatencyScores,
       fanoutLatencyScores,
       ingressAbortScores,
+      logTransferScores,
       edgeLatencyByCallee,
       edgeLatencyRises,
       poolMetricScores,
@@ -3744,41 +3781,51 @@ export class TreePruner {
     // The BASELINE ranking — the configuration every mutation of this engine is measured against,
     // and the only one in which the gate's subject is observable. When the direction term is off
     // this pass IS the answer and nothing below runs.
-    const baseline = performTreeRCA(
-      prunedTree,
-      anomalyScores,
-      graph.anomalyOnsetTimes,
-      graph.postInjectOnsetDelays,
-      graph.injectTimeMs ?? 0,
-      graph.callGraph.nodes,
-      graph.propagationWeights,
-      k,
-      { ...this.options, failedEdgeWeight: 0 },
-      graph.collisionEnergy,
-      graph.collisionShapes,
-      graph.logScores,
-      graph.topoScores,
-      graph.riseScores,
-      graph.traceActivityScores,
-      graph.prismScores,
-      graph.failedEdgeScores,
-      new Set(graph.deepestExceptions?.keys() ?? []),
-      flowLeads,
-      graph.edgeLatencyScores,
-      graph.fanoutLatencyScores,
-      graph.ingressAbortScores,
-      graph.poolMetricScores,
-      graph.stabilityScores,
-      graph.faultFreeScores,
-      graph.selfTimeScores,
-      graph.emissionScores,
-      graph.channelSymmetry,
-      graph.dualFamilyServices,
-      graph.podStateScores,
-      graph.tauScores,
-      graph.labelPrior,
-      deduction.audit,
-    );
+    // One ranking call, parameterised by the option override and the failed-edge map. Every ranking this method
+    // takes reads the SAME graph and differs only in those two arguments; spelling the call out per branch is how
+    // a field added to one branch and forgotten in another becomes two rankings of two different engines.
+    const rank = (
+      options: TreePrunerOptions,
+      failedEdgeScores: ReadonlyMap<ServiceId, number> | undefined = graph.failedEdgeScores,
+    ): RootCauseResult[] =>
+      performTreeRCA(
+        prunedTree,
+        anomalyScores,
+        graph.anomalyOnsetTimes,
+        graph.postInjectOnsetDelays,
+        graph.injectTimeMs ?? 0,
+        graph.callGraph.nodes,
+        graph.propagationWeights,
+        k,
+        options,
+        graph.collisionEnergy,
+        graph.collisionShapes,
+        graph.logScores,
+        graph.topoScores,
+        graph.riseScores,
+        graph.traceActivityScores,
+        graph.prismScores,
+        failedEdgeScores,
+        new Set(graph.deepestExceptions?.keys() ?? []),
+        flowLeads,
+        graph.edgeLatencyScores,
+        graph.fanoutLatencyScores,
+        graph.ingressAbortScores,
+        graph.logTransferScores,
+        graph.poolMetricScores,
+        graph.stabilityScores,
+        graph.faultFreeScores,
+        graph.selfTimeScores,
+        graph.emissionScores,
+        graph.channelSymmetry,
+        graph.dualFamilyServices,
+        graph.podStateScores,
+        graph.tauScores,
+        graph.labelPrior,
+        deduction.audit,
+      );
+
+    const baseline = rank({ ...this.options, failedEdgeWeight: 0 });
 
     // ── The order the two relational passes are given ────────────────────────
     //
@@ -3801,9 +3848,23 @@ export class TreePruner {
     // would decide about a service the engine does not answer with. The cost is a second ranking
     // ONLY on the cases the gate admits; a refused case returns the baseline it already has.
     const directionWeight = this.options.failedEdgeWeight;
-    // The champion is read only when the term is on: at weight 0 there is no gate to judge, so `baseline[0]` is not
-    // this branch's subject and reading it would be a quantity the shipped path never compares against.
-    const rankOne = directionWeight === 0 ? undefined : baseline[0];
+    // The gate's subject is the champion of the PRE-TRANSFER baseline. The log callee-transfer term reallocates log
+    // credit between a caller and its callee; it is a correction to attribution, not evidence about whether the
+    // failed-edge direction term applies. Reading the gate on the post-transfer head let that reallocation unlock a
+    // weight-3 direction bonus for another service on `ts3-ts-order-other-service-loss-5ldf2c` (rank 1 -> 4), so the
+    // subject is taken from the ranking the gate was calibrated on: with the transfer armed out. The extra call runs
+    // only when a transfer map is present, and off the default engine it never runs at all.
+    const transferWeight = this.options.logTransferWeight ?? DEFAULT_LOG_TRANSFER_WEIGHT;
+    const gateBaseline =
+      directionWeight !== 0 &&
+      transferWeight !== 0 &&
+      graph.logTransferScores !== undefined &&
+      graph.logTransferScores.size > 0
+        ? rank({ ...this.options, failedEdgeWeight: 0, logTransferWeight: 0 })
+        : baseline;
+    // The champion is read only when the term is on: at weight 0 there is no gate to judge, so the baseline head is
+    // not this branch's subject and reading it would be a quantity the shipped path never compares against.
+    const rankOne = directionWeight === 0 ? undefined : gateBaseline[0];
     // The champion is read ONLY when the fleet bar is in force, so the shipped path does not compute a
     // quantity it would never compare against — the same rule the self-time, symmetry and dual-family
     // maps follow. It is the max over the map the decision already reads, so the number the gate judges
@@ -3823,7 +3884,7 @@ export class TreePruner {
       fleetMax: gateMode === 'fleet' ? maxInboundRise(graph.edgeLatencyByCallee) : undefined,
       reach:
         gateMode === 'margin'
-          ? baselineReachOf(baseline, directionWeight, graph.failedEdgeScores)
+          ? baselineReachOf(gateBaseline, directionWeight, graph.failedEdgeScores)
           : undefined,
       evidence: gateMode === 'evidence' ? graph.failedEdgeEvidence : undefined,
       // A property of the CASE, not of the run: the walk that produces the two counts happens with every other
@@ -3869,44 +3930,7 @@ export class TreePruner {
       // The branch that RAN. The two calls differ only in `failedEdgeWeight`, so the passes below permute THIS
       // order and not the baseline — reporting the baseline would hand a reader an order the passes never saw,
       // which is the same class of defect as recording a five-wide window of a pool-wide traversal.
-      passInput = withFaultHypotheses(
-        graph,
-        performTreeRCA(
-          prunedTree,
-          anomalyScores,
-          graph.anomalyOnsetTimes,
-          graph.postInjectOnsetDelays,
-          graph.injectTimeMs ?? 0,
-          graph.callGraph.nodes,
-          graph.propagationWeights,
-          k,
-          this.options,
-          graph.collisionEnergy,
-          graph.collisionShapes,
-          graph.logScores,
-          graph.topoScores,
-          graph.riseScores,
-          graph.traceActivityScores,
-          graph.prismScores,
-          directionScores,
-          new Set(graph.deepestExceptions?.keys() ?? []),
-          flowLeads,
-          graph.edgeLatencyScores,
-          graph.fanoutLatencyScores,
-          graph.ingressAbortScores,
-          graph.poolMetricScores,
-          graph.stabilityScores,
-          graph.faultFreeScores,
-          graph.selfTimeScores,
-          graph.emissionScores,
-          graph.channelSymmetry,
-          graph.dualFamilyServices,
-          graph.podStateScores,
-          graph.tauScores,
-          graph.labelPrior,
-          deduction.audit,
-        ),
-      );
+      passInput = withFaultHypotheses(graph, rank(this.options, directionScores));
     }
 
     return {
@@ -4438,6 +4462,7 @@ function performTreeRCA(
   edgeLatencyScores?: ReadonlyMap<ServiceId, number>,
   fanoutLatencyScores?: ReadonlyMap<ServiceId, number>,
   ingressAbortScores?: ReadonlyMap<ServiceId, number>,
+  logTransferScores?: ReadonlyMap<ServiceId, number>,
   poolMetricScores?: ReadonlyMap<ServiceId, number>,
   stabilityScores?: ReadonlyMap<ServiceId, number>,
   faultFreeScores?: ReadonlyMap<ServiceId, number>,
@@ -4781,6 +4806,9 @@ function performTreeRCA(
   // The ingress-abort evidence weight. Its map is built only when non-zero, so a term-off arm and a
   // case the gate never fires on both contribute exactly 0.
   const ingressAbortWeight = options.ingressAbortWeight ?? DEFAULT_INGRESS_ABORT_WEIGHT;
+  // The log callee-transfer weight. Its map is built only when non-zero, so a term-off arm and a case
+  // no caller's log is explained in both contribute exactly 0.
+  const logTransferWeight = options.logTransferWeight ?? DEFAULT_LOG_TRANSFER_WEIGHT;
   // The τ propagation-support weight: the scoring-path form of the Deng-Yu source-plus-propagation
   // shape, shipped off until a paired A/B moves a published cell.
   const tauWeight = options.tauWeight;
@@ -4901,6 +4929,7 @@ function performTreeRCA(
       const latEntry = edgeLatencyScores?.get(id);
       const fanoutLatencyEntry = fanoutLatencyScores?.get(id);
       const ingressAbortEntry = ingressAbortScores?.get(id);
+      const logTransferEntry = logTransferScores?.get(id);
       const tauEntry = tauScores?.get(id);
       const poolEntry = poolMetricScores?.get(id);
       const stabilityEntry = stabilityScores?.get(id);
@@ -4954,6 +4983,13 @@ function performTreeRCA(
         buildTerm('log', weights.logWeight, logEntry ?? 0, {
           presence: presenceOf(logScores, id),
           source: 'logScores',
+        }),
+        // Signed: negative at a reporting caller whose error log is explained by a callee, positive at the
+        // callee the latency channel names. Its own term so a breakdown attributes the reallocation to the
+        // mechanism that made it instead of silently shrinking `log`.
+        buildTerm('logTransfer', logTransferWeight, logTransferEntry ?? 0, {
+          presence: presenceOf(logTransferScores, id),
+          source: 'logTransferScores',
         }),
         // The only term with a gate INSIDE the score rather than in the map's construction: a collapse is
         // penalised only when the service emitted no logic exception, so a present, non-zero direction can

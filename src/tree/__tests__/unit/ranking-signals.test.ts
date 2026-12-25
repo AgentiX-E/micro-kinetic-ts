@@ -18,6 +18,7 @@ import {
   computeHttpEmitterDominance,
   computeHttpVictimSet,
   computeIngressAbortScores,
+  computeLogCalleeTransferScores,
   computeLogEndpointScores,
   computeLogNoveltyScores,
   computeLogScores,
@@ -49,6 +50,8 @@ import {
   LOG_NORMALISATIONS,
   LOG_SATURATION_COUNT,
   LOG_SIGNAL_MODES,
+  LOG_TRANSFER_CALLEE_LATENCY_FLOOR,
+  LOG_TRANSFER_CALLER_LATENCY_FLOOR,
   maxInboundLatencyRise,
   mergeSelfTimeCensus,
   metricFamily,
@@ -3880,5 +3883,155 @@ describe('computeIngressAbortScores', () => {
     expect(computeIngressAbortScores(baseline(), edges, nodes, -1).size).toBe(0);
     expect(computeIngressAbortScores(new Map(), edges, nodes, INJECT).size).toBe(0);
     expect(computeIngressAbortScores(baseline(), [], nodes, INJECT).size).toBe(0);
+  });
+});
+
+describe('computeLogCalleeTransferScores', () => {
+  const nodes = new Set(['caller', 'callee', 'other']);
+  const edges = [makeEdge('caller', 'callee')];
+  const shares = (entries: Record<string, number>): Map<ServiceId, number> =>
+    new Map(Object.entries(entries));
+
+  const input = (
+    logScores: Record<string, number>,
+    latencyScores: Record<string, number>,
+    overrides: {
+      edges?: CallEdge[];
+      nodeIds?: Set<string>;
+      calleeFloor?: number;
+      callerFloor?: number;
+    } = {},
+  ) => ({
+    logScores: shares(logScores),
+    latencyScores: shares(latencyScores),
+    edges: overrides.edges ?? edges,
+    nodeIds: overrides.nodeIds ?? nodes,
+    ...(overrides.calleeFloor === undefined ? {} : { calleeFloor: overrides.calleeFloor }),
+    ...(overrides.callerFloor === undefined ? {} : { callerFloor: overrides.callerFloor }),
+  });
+
+  it('exports the floors it gates on', () => {
+    expect(LOG_TRANSFER_CALLEE_LATENCY_FLOOR).toBe(0.9);
+    expect(LOG_TRANSFER_CALLER_LATENCY_FLOOR).toBe(0.1);
+  });
+
+  it('moves a reporting caller log-share to the callee that carries the latency maximum', () => {
+    const delta = computeLogCalleeTransferScores(
+      input({ caller: 0.8 }, { caller: 0.6, callee: 1 }),
+    );
+    expect(delta.get('caller')).toBeCloseTo(-0.8, 12);
+    expect(delta.get('callee')).toBeCloseTo(0.8, 12);
+    expect(delta.has('other')).toBe(false);
+  });
+
+  it('admits the exact floors and refuses one step below either of them', () => {
+    const atFloors = computeLogCalleeTransferScores(
+      input({ caller: 0.8 }, { caller: 0.1, callee: 0.9 }),
+    );
+    expect(atFloors.get('callee')).toBeCloseTo(0.8, 12);
+
+    const callerLow = computeLogCalleeTransferScores(
+      input({ caller: 0.8 }, { caller: 0.099, callee: 1 }),
+    );
+    expect(callerLow.size).toBe(0);
+
+    const calleeLow = computeLogCalleeTransferScores(
+      input({ caller: 0.8 }, { caller: 0.6, callee: 0.899 }),
+    );
+    expect(calleeLow.size).toBe(0);
+  });
+
+  it('picks the largest-latency callee and breaks a tie by the smaller service id', () => {
+    const three = new Set(['caller', 'a', 'b']);
+    const fan = [makeEdge('caller', 'a'), makeEdge('caller', 'b')];
+    const sharper = computeLogCalleeTransferScores(
+      input(
+        { caller: 1 },
+        { caller: 0.6, a: 0.95, b: 0.5 },
+        { edges: fan, nodeIds: new Set(['caller', 'a', 'b']) },
+      ),
+    );
+    expect(three.size).toBe(3);
+    expect(sharper.get('a')).toBeCloseTo(1, 12);
+    expect(sharper.has('b')).toBe(false);
+
+    const tie = computeLogCalleeTransferScores(
+      input(
+        { caller: 1 },
+        { caller: 0.6, a: 1, b: 1 },
+        { edges: fan, nodeIds: new Set(['caller', 'a', 'b']) },
+      ),
+    );
+    expect(tie.get('a')).toBeCloseTo(1, 12);
+    expect(tie.has('b')).toBe(false);
+  });
+
+  it('accumulates several callers onto one callee', () => {
+    const two = new Set(['x', 'y', 'callee']);
+    const delta = computeLogCalleeTransferScores(
+      input(
+        { x: 0.5, y: 0.4 },
+        { x: 0.5, y: 0.5, callee: 1 },
+        {
+          edges: [makeEdge('x', 'callee'), makeEdge('y', 'callee')],
+          nodeIds: new Set(['x', 'y', 'callee']),
+        },
+      ),
+    );
+    expect(delta.get('x')).toBeCloseTo(-0.5, 12);
+    expect(delta.get('y')).toBeCloseTo(-0.4, 12);
+    expect(delta.get('callee')).toBeCloseTo(0.9, 12);
+  });
+
+  it('ignores self-edges, edges to nodes outside the rankable set, and empty inputs', () => {
+    const selfLoop = computeLogCalleeTransferScores(
+      input({ caller: 1 }, { caller: 1 }, { edges: [makeEdge('caller', 'caller')] }),
+    );
+    expect(selfLoop.size).toBe(0);
+
+    const outside = computeLogCalleeTransferScores(
+      input({ caller: 1 }, { caller: 1, ghost: 1 }, { edges: [makeEdge('caller', 'ghost')] }),
+    );
+    expect(outside.size).toBe(0);
+
+    const zeroLog = computeLogCalleeTransferScores(input({ caller: 0 }, { caller: 1, callee: 1 }));
+    expect(zeroLog.size).toBe(0);
+
+    const unknownEmitter = computeLogCalleeTransferScores(
+      input({ ghost: 1 }, { ghost: 1, callee: 1 }, { edges: [makeEdge('ghost', 'callee')] }),
+    );
+    expect(unknownEmitter.size).toBe(0);
+
+    expect(
+      computeLogCalleeTransferScores({
+        logScores: new Map(),
+        latencyScores: new Map([['callee', 1]]),
+        edges,
+        nodeIds: nodes,
+      }).size,
+    ).toBe(0);
+    expect(
+      computeLogCalleeTransferScores({
+        logScores: new Map([['caller', 1]]),
+        latencyScores: new Map(),
+        edges,
+        nodeIds: nodes,
+      }).size,
+    ).toBe(0);
+    expect(
+      computeLogCalleeTransferScores({
+        logScores: new Map([['caller', 1]]),
+        latencyScores: new Map([['callee', 1]]),
+        edges: [],
+        nodeIds: nodes,
+      }).size,
+    ).toBe(0);
+  });
+
+  it('honours explicit floors', () => {
+    const relaxed = computeLogCalleeTransferScores(
+      input({ caller: 0.8 }, { caller: 0.05, callee: 0.5 }, { callerFloor: 0, calleeFloor: 0.5 }),
+    );
+    expect(relaxed.get('callee')).toBeCloseTo(0.8, 12);
   });
 });

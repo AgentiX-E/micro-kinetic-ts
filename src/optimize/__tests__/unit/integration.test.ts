@@ -321,6 +321,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // is, so tuning the two together would report a coefficient against a moving unit.
       'logNormalisation',
       'logSignalMode',
+      'logTransferWeight',
       'maxCycles',
       'maxPropagationDepth',
       // Iteration 382: the callee's absolute noise floor on leaving its band. A dispatch constant on the same

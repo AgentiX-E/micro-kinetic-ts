@@ -16,6 +16,7 @@ import {
   DEFAULT_INGRESS_ABORT_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
+  DEFAULT_LOG_TRANSFER_WEIGHT,
   DEFAULT_ONSET_SHAPE,
   DEFAULT_POD_STATE_WEIGHT,
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -2458,6 +2459,130 @@ describe('TreePruner — ingress-abort evidence', () => {
   });
 });
 
+describe('TreePruner — log callee-transfer term', () => {
+  // The direction the error lines do not spell out: the CALLER emits the error line, but the path's
+  // latency evidence sits on its callee's inbound edge, so the credit moves from reporter to callee.
+  const ROOT = 'ts-root';
+  const CALLER = 'ts-caller';
+  const CALLEE = 'ts-callee';
+  const graph = makeCallGraph(
+    [ROOT, CALLER, CALLEE],
+    [
+      [ROOT, CALLER],
+      [CALLER, CALLEE],
+    ],
+  );
+  const metrics: MetricMap = new Map([
+    [ROOT, [makeTimeSeries('cpu_usage', [1, 1, 1, 1, 5, 5, 5, 5])]],
+    [CALLER, [makeTimeSeries('cpu_usage', [1, 1, 1, 1, 5, 5, 5, 5])]],
+    [CALLEE, [makeTimeSeries('cpu_usage', [1, 1, 1, 1, 5, 5, 5, 5])]],
+  ]);
+  const logs = [{ timestamp: 0, service: CALLER, level: 'ERROR', isLogicException: true }];
+  // CALLER's inbound edge clears the latency floor (rise 12) and keeps a share above 0.1; the edge into
+  // CALLEE rises 40x and takes the case maximum, so CALLEE is the callee the log credit is routed to.
+  const edgeLatency = [
+    { caller: ROOT, callee: CALLER, preMeanMs: 10, postMeanMs: 120 },
+    { caller: CALLER, callee: CALLEE, preMeanMs: 10, postMeanMs: 400 },
+  ];
+
+  const run = (logTransferWeight: number) => {
+    const pruner = new TreePruner({ logTransferWeight });
+    const built = pruner.buildFaultGraph(graph, metrics, { logs, edgeLatency });
+    return {
+      built,
+      byService: new Map(pruner.analyze(built).map((r) => [r.serviceId, r.finalScore!])),
+      terms: new Map(pruner.analyze(built).map((r) => [r.serviceId, r.terms!])),
+    };
+  };
+
+  it('moves the caller log credit to the latency-max callee at the option weight', () => {
+    const off = run(0);
+    const on = run(0.75);
+
+    expect(off.built.logTransferScores).toBeUndefined();
+    expect(on.built.logScores?.get(CALLER)).toBe(1);
+    expect(on.built.logTransferScores?.get(CALLER)).toBeCloseTo(-1, 12);
+    expect(on.built.logTransferScores?.get(CALLEE)).toBeCloseTo(1, 12);
+    expect(on.built.logTransferScores?.has(ROOT)).toBe(false);
+
+    expect(on.byService.get(CALLEE)! - off.byService.get(CALLEE)!).toBeCloseTo(0.75, 10);
+    expect(on.byService.get(CALLER)! - off.byService.get(CALLER)!).toBeCloseTo(-0.75, 10);
+    expect(on.byService.get(ROOT)!).toBeCloseTo(off.byService.get(ROOT)!, 12);
+
+    const transfer = (serviceId: string) =>
+      on.terms.get(serviceId)!.find((t) => t.name === 'logTransfer')!.contribution;
+    expect(transfer(CALLEE)).toBeCloseTo(0.75, 10);
+    expect(transfer(CALLER)).toBeCloseTo(-0.75, 10);
+    expect(transfer(ROOT)).toBe(0);
+  });
+
+  it('ships the log callee-transfer term switched off in the engine default', () => {
+    expect(DEFAULT_LOG_TRANSFER_WEIGHT).toBe(0);
+    const pruner = new TreePruner();
+    const built = pruner.buildFaultGraph(graph, metrics, { logs, edgeLatency });
+
+    expect(built.logTransferScores).toBeUndefined();
+  });
+
+  it('does not let the transfer flip the failed-edge gate admission', () => {
+    // The gate's subject is the PRE-transfer champion. UP failed calls into CALLER, so failedEdgeWeight pays
+    // CALLER; the transfer moves credit from CALLER to CALLEE and can make CALLEE the baseline head. CALLEE's
+    // channel is duration-shaped and its inbound rise clears the absolute floor, so judging the gate on the
+    // post-transfer head would admit the direction term and hand CALLER its weight-3 bonus — the exact shape of
+    // `ts3-ts-order-other-service-loss-5ldf2c` (rank 1 -> 4 on FSE'26). The gate reads the no-transfer baseline:
+    // its champion is CALLER, whose dominant metric is NOT duration-shaped, so it stays refused and CALLEE keeps
+    // the head the transfer gave it.
+    const UP = 'ts-up';
+    const upstreamMetrics: MetricMap = new Map([
+      [UP, [makeTimeSeries('cpu_usage', [1, 1, 1, 1, 1, 1, 1, 1, 1, 1])]],
+      [CALLER, [makeTimeSeries('cpu_usage', [1, 1, 1, 1, 1, 5, 5, 5, 5, 5])]],
+      [CALLEE, [makeTimeSeries('http.server.request.duration', [1, 1, 1, 1, 1, 4, 4, 4, 4, 4])]],
+    ]);
+    const upstreamGraph = makeCallGraph(
+      [UP, CALLER, CALLEE],
+      [
+        [UP, CALLER],
+        [CALLER, CALLEE],
+      ],
+    );
+    const upstreamLatency = [
+      { caller: UP, callee: CALLER, preMeanMs: 10, postMeanMs: 120 },
+      { caller: CALLER, callee: CALLEE, preMeanMs: 1, postMeanMs: 400 },
+    ];
+    const upstreamLogs = [
+      { timestamp: 0, service: CALLER, level: 'ERROR', isLogicException: true },
+    ];
+    const arm = (logTransferWeight: number) => {
+      const pruner = new TreePruner({
+        logTransferWeight,
+        failedEdgeGateMode: 'absolute',
+        containmentOrder: false,
+        failureContainment: false,
+        errorContainment: false,
+      });
+      const built = pruner.buildFaultGraph(upstreamGraph, upstreamMetrics, {
+        logs: upstreamLogs,
+        edgeLatency: upstreamLatency,
+        failedTraceEdges: [{ caller: UP, callee: CALLER, failed: 100, baseline: 0 }],
+      });
+      return { built, results: pruner.analyze(built, 3) };
+    };
+
+    const off = arm(0);
+    const on = arm(0.75);
+    expect(off.results[0]!.serviceId).toBe(CALLER);
+    expect(on.results[0]!.serviceId).toBe(CALLEE);
+    // Refused branch: CALLER's failed-edge term carries weight 0, not the 3 the admitted branch would apply.
+    const callerFailedEdge = on.results
+      .find((result) => result.serviceId === CALLER)!
+      .terms!.find((term) => term.name === 'failedEdge')!;
+    expect(callerFailedEdge.weight).toBe(0);
+    expect(
+      on.results[0]!.terms!.find((term) => term.name === 'logTransfer')!.contribution,
+    ).toBeCloseTo(0.75, 10);
+  });
+});
+
 describe('TreePruner — per-edge latency-rise signal', () => {
   // The same two roles the failed-edge signal has to tell apart, but the
   // evidence is a DURATION rather than a failure count: the caller waited longer
@@ -3482,6 +3607,7 @@ describe('the score breakdown — the total IS its terms', () => {
       'collision',
       'topo',
       'log',
+      'logTransfer',
       'rise',
       'trace',
       'prism',

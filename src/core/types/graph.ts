@@ -406,6 +406,12 @@ export interface FaultPropagationGraph {
    */
   readonly ingressAbortScores?: ReadonlyMap<ServiceId, number>;
   /**
+   * Per-node signed log-share reallocation: negative at a reporting caller whose error log is explained by a
+   * callee, positive at the callee whose inbound latency carries the case maximum. Optional and absent unless
+   * `logTransferWeight` is non-zero. See {@link computeLogCalleeTransferScores} and `docs/log-callee-transfer.md`.
+   */
+  readonly logTransferScores?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-callee inbound latency rise, **RAW** — the largest `postMeanMs / preMeanMs` over the
    * edges `caller → v`, plus how many edges contributed.
    *

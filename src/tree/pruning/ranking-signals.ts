@@ -3226,6 +3226,108 @@ export function computeIngressAbortScores(
 }
 
 /**
+ * The latency SHARE at or above which a callee is treated as the origin the caller's error log is reporting.
+ *
+ * The latency credit is max-normalised to `[0, 1]` with a convex shape, so `0.9` is "within ten percent of the
+ * case's strongest latency evidence". Measured over the 1 422-case panel, a caller whose callee clears this bar
+ * while the caller itself carries a latency share has its error log explained by that callee.
+ */
+export const LOG_TRANSFER_CALLEE_LATENCY_FLOOR = 0.9;
+
+/**
+ * The caller's own latency share above which the caller is on the path the error reports.
+ *
+ * A caller with NO latency reading at all is not reporting a delayed path (an HTTP replace-code fault leaves
+ * latency flat); the transfer is only armed when the caller's own share is measurably non-zero. `0.1` is one
+ * tenth of the case maximum, and the offline screen is flat across `[0.1, 0.4]`.
+ */
+export const LOG_TRANSFER_CALLER_LATENCY_FLOOR = 0.1;
+
+/**
+ * The input to {@link computeLogCalleeTransferScores}.
+ */
+export interface LogCalleeTransferInput {
+  /** The case's log-term shares, as {@link computeLogScores} produced them (`[0, 1]`). */
+  readonly logScores: ReadonlyMap<ServiceId, number>;
+  /** The case's latency-term shares, as {@link computeEdgeLatencyScores} produced them (`[0, 1]`). */
+  readonly latencyScores: ReadonlyMap<ServiceId, number>;
+  /** The call-graph edges (`from` caller, `to` callee). */
+  readonly edges: readonly CallEdge[];
+  /** The rankable services. */
+  readonly nodeIds: ReadonlySet<ServiceId>;
+  /** Callee latency share floor; defaults to {@link LOG_TRANSFER_CALLEE_LATENCY_FLOOR}. */
+  readonly calleeFloor?: number;
+  /** Caller latency share floor; defaults to {@link LOG_TRANSFER_CALLER_LATENCY_FLOOR}. */
+  readonly callerFloor?: number;
+}
+
+/**
+ * Transfer a caller's error-log credit to the callee whose latency explains it.
+ *
+ * ## The defect this measures
+ *
+ * The `log` signal credits the service that EMITTED the error lines. On a network fault between a caller and
+ * its callee, the caller is the one that logs the failure (connection refused, timeout, broken response) while
+ * the callee's inbound latency carries the case's strongest latency evidence: the caller's error log is a
+ * report ABOUT the callee's endpoint, not evidence the caller is the origin. `logicHttpEndpoint` already reads
+ * the named endpoint on a client I/O-error line when the line has that shape; this is the same direction read
+ * off the measured channels for the shapes the line vocabulary does not cover.
+ *
+ * ```
+ *   for each v with logScore(v) > 0, latencyShare(v) >= callerFloor:
+ *     w = argmax over outbound neighbours w of v (in nodeIds) of latencyShare(w)
+ *     if latencyShare(w) >= calleeFloor:
+ *       delta[v] -= logScore(v)
+ *       delta[w] += logScore(v)
+ * ```
+ *
+ * The returned map holds the SIGNED reallocation in log-share units: negative at the reporting caller, positive
+ * at the callee. Multiplying by a weight gives the term's contribution, so the weight sweeps the fraction of
+ * the credit that moves (1 = all of it, 0 = the shipped behaviour). An edge `from === to` or a neighbour outside
+ * the rankable set is ignored, and the argmax breaks ties by the smaller service id so the choice is total.
+ *
+ * @param input - The case's log shares, latency shares, call edges and rankable nodes.
+ * @returns Signed per-node log-share deltas; empty when no caller is explained by a callee.
+ */
+export function computeLogCalleeTransferScores(
+  input: LogCalleeTransferInput,
+): Map<ServiceId, number> {
+  const transfer = new Map<ServiceId, number>();
+  if (input.logScores.size === 0 || input.latencyScores.size === 0 || input.edges.length === 0) {
+    return transfer;
+  }
+  const outbound = new Map<ServiceId, ServiceId[]>();
+  for (const edge of input.edges) {
+    if (edge.from === edge.to) continue;
+    if (!input.nodeIds.has(edge.from) || !input.nodeIds.has(edge.to)) continue;
+    const list = outbound.get(edge.from);
+    if (list === undefined) outbound.set(edge.from, [edge.to]);
+    else list.push(edge.to);
+  }
+  const calleeFloor = input.calleeFloor ?? LOG_TRANSFER_CALLEE_LATENCY_FLOOR;
+  const callerFloor = input.callerFloor ?? LOG_TRANSFER_CALLER_LATENCY_FLOOR;
+  for (const [id, log] of input.logScores) {
+    if (!(log > 0) || !input.nodeIds.has(id)) continue;
+    if ((input.latencyScores.get(id) ?? 0) < callerFloor) continue;
+    const callees = outbound.get(id);
+    if (callees === undefined) continue;
+    let best: ServiceId | undefined;
+    let bestShare = -Infinity;
+    for (const callee of callees) {
+      const share = input.latencyScores.get(callee) ?? 0;
+      if (share > bestShare || (share === bestShare && best !== undefined && callee < best)) {
+        best = callee;
+        bestShare = share;
+      }
+    }
+    if (best === undefined || bestShare < calleeFloor) continue;
+    transfer.set(id, (transfer.get(id) ?? 0) - log);
+    transfer.set(best, (transfer.get(best) ?? 0) + log);
+  }
+  return transfer;
+}
+
+/**
  * The smallest `Δλ` — errors per REQUEST — a case must carry before {@link computeEmissionScores} is
  * admitted at all.
  *

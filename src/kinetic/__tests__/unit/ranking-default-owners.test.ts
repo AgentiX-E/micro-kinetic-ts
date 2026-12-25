@@ -272,6 +272,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
   },
   {
     parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'logTransferWeight',
+    value: 0.75,
+    identifiers: ['DEFAULT_FSE26_LOG_TRANSFER_WEIGHT'],
+  },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
     key: 'errorContainment',
     value: true,
     identifiers: ['DEFAULT_FSE26_ERROR_CONTAINMENT'],

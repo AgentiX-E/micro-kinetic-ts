@@ -539,6 +539,7 @@ describe('the RCAEval configuration line carries the configuration that produced
       'latBaselineShrinkMs',
       'latCreditShape',
       'latFloorJurisdiction',
+      'logTransferWeight',
       'metricFleetBaseline',
       'podStateWeight',
       // Iteration 496: the tau propagation weight is wired on the FSE26 runner only; the golden cells carry

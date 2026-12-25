@@ -427,6 +427,8 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // Iteration 511: the entry fan-out-excess latency weight, packed for the same ceiling reason.
     '--fanout-latency-weight',
     '--ingress-abort-weight',
+    // Iteration 517: the log callee-transfer weight, packed for the same 25-input ceiling reason.
+    '--log-transfer-weight',
     // Iteration 515: the error containment order, on the failure-containment precedent — no profile needed, so
     // it can be dispatched and ablated on the same cache.
     '--error-containment',
@@ -837,6 +839,14 @@ const KNOBS: Readonly<
     // RCAEval runner reads the engine default 0 and the term is calibrated on FSE'26 caller metrics.
     flag: '--ingress-abort-weight',
     owner: 'ingress-abort-evidence.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
+  },
+  logTransferWeight: {
+    // Iteration 517: the log callee-transfer weight. Dispatched on the FSE'26 half only — it reads the
+    // per-edge latency channel, which the golden RCAEval loader emits empty and the engine default leaves off.
+    flag: '--log-transfer-weight',
+    owner: 'log-callee-transfer.md',
     fse26: 'ranking_knobs',
     rcaeval: null,
   },
