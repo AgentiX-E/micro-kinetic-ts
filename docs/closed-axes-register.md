@@ -13888,3 +13888,33 @@ silent on cases that carry failed edges. Verdict: `docs/fanout-latency-excess.md
   `pruner.test.ts` +3 (term at weight, engine default off, failed-edge gate), CLI parse/fallback,
   engine-options forwarding, report field, exemption and held lists, default-owners numeric divergence,
   census knob row. Zero tokens.
+
+## §450 — Iteration 512: the entry fan-out excess gains a dominance test and ships at weight 1.0 on FSE'26
+
+§449's 0.30 was capped by the 0.80/1.00 displacements: a median over the outbound edges leaves one huge child
+in the tail, and a child edge rising by an order of magnitude more than the entry's own inbound increment
+locates the shock below the entry. The term now drops an entry when `max outbound delta > 8 × inbound delta`
+(`FANOUT_CHILD_DOMINANCE_RATIO = 8`, inside `computeFanoutExcessScores`, not a knob). Verdict:
+`docs/fanout-latency-excess.md`.
+
+- Readbacks in the isolated copy `/root/rcabench/wt512` against the 510 default **1 318 / 1 361 / 1 374**:
+  gate off at 1.00 → 1 340/1 383/1 393 (control, reproduces the measured 511 1.00 arm, 0 differences);
+  ratio 6 → 1 354/1 382/1 392; **ratio 8 at 1.00 → 1 355 / 1 383 / 1 393** (Top@1 +40 / −3, Top@3 +22 / −0,
+  Top@5 +19 / −0); ratio 12 → 1 353/1 383/1 393; 0.80 + ratio 8 → 1 351/1 383/1 393; 0.65 + ratio 8 →
+  1 345/1 383/1 393.
+- Same-population 500-case subset (510 default 466/480/485): 1.00 ratio 8 → **473 / 486 / 491**
+  (94.6 % / 97.2 % / 98.2 %), against 461/485/490 gate off and 468/482/489 at the 511 0.30 ship. The arm
+  dominates the 511 ship on all six cells and was pre-registered with that decision rule
+  (`docs-repository:PREREGISTRATION_512.md`).
+- The split: at 0.80 the 39 Top@1-gain entries had max-out/in ratios ≤ 5.84 (median 1.44); 11 of the 13 loss
+  entries sat at 9.19–43.3.
+- Losses at the shipped point: `ts4-ts-security-service-bandwidth-cs99dm` (ratio 3.69),
+  `ts7-ts-basic-service-bandwidth-mgb7rl` (ratio 4.55), and `ts2-mysql-partition-nx5c29` (order-service lifted
+  over auth-service at weight 1.00). No Top@3 or Top@5 loss.
+- Residuals 94 → **67**; dashboard-rooted residuals 48 → **20**; fault-type net: NetworkPartition +12,
+  HTTPResponseDelay +9, HTTPRequestDelay +8, NetworkLoss +7, NetworkCorrupt +1, NetworkBandwidth 0.
+- Wiring: `FANOUT_CHILD_DOMINANCE_RATIO` exported from `ranking-signals.ts` and the tree index;
+  `DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT = 1.0` (engine default still 0); the workflow knob is unchanged.
+- Tests: `ranking-signals.test.ts` +4 (dominance drop, bound admissible at exactly 8, renormalisation over
+  survivors, zero-floor before the test), `pruner.test.ts` +1 (child-dominated entry builds no shares),
+  fixture updates for the new default. Zero tokens.

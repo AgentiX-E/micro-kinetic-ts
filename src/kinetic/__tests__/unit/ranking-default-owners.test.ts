@@ -261,7 +261,7 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
   {
     parser: 'benchmarks/src/fse26-cli.ts',
     key: 'fanoutLatencyWeight',
-    value: 0.3,
+    value: 1.0,
     identifiers: ['DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT'],
   },
 ];

@@ -3351,10 +3351,11 @@ export class TreePruner {
     // The entry fan-out-excess term: the increment of an entry's inbound edge that its children's
     // increments do not explain. Built only at a non-zero weight, the rule every armed-only term keeps,
     // and SILENT on a case that carries failed edges: there the failure itself already names the callee
-    // that broke, and the entry's increment is the propagated symptom of it. Measured on the 1 422-case
-    // panel: without the gate the term fires on the mysql-loss family and reads 1 314 / 1 384 / 1 392 at
-    // weight 0.8; with it the same weight reads 1 340 / 1 383 / 1 393 and the shipped 0.3 reads
-    // 1 328 / 1 370 / 1 387.
+    // that broke, and the entry's increment is the propagated symptom of it. Inside the statistic, an
+    // entry whose largest outbound child edge rises more than eight times its inbound increment is
+    // dropped (the shock entered below it). Measured on the 1 422-case panel: without the failed-edge
+    // scope the term reads 1 314 / 1 384 / 1 392 at weight 0.8; with it, 1 340 / 1 383 / 1 393, and the
+    // shipped weight 1.0 with the dominance test reads 1 355 / 1 383 / 1 393.
     const fanoutLatencyScores =
       (this.options.fanoutLatencyWeight ?? DEFAULT_FANOUT_LATENCY_WEIGHT) !== 0 &&
       (options?.failedTraceEdges === undefined || options.failedTraceEdges.length === 0)

@@ -31,6 +31,7 @@ import {
   DEFAULT_LAT_BASELINE_SHRINK_MS,
   DEFAULT_LATENCY_CREDIT_SHAPE,
   EMPTY_SELF_TIME_CENSUS,
+  FANOUT_CHILD_DOMINANCE_RATIO,
   gatedRiseContribution,
   isLatencyCreditShape,
   isLogNormalisation,
@@ -3548,6 +3549,70 @@ describe('computeFanoutExcessScores', () => {
     );
 
     expect(scores.size).toBe(0);
+  });
+
+  it('drops an entry whose largest outbound child rises more than eight times its inbound increment', () => {
+    // A delay that starts below the entry: its own inbound call gains 100 ms, one child edge gains
+    // 900 ms. The median over three children would let the 900 ms child sit in the tail and still
+    // credit the entry 90 ms; the dominance test refuses the entry because the shock is below it.
+    const edges = [
+      lat('a', 'e', 10, 110),
+      lat('e', 'c1', 10, 20),
+      lat('e', 'c2', 10, 20),
+      lat('e', 'c3', 10, 910),
+    ];
+    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+
+    expect(FANOUT_CHILD_DOMINANCE_RATIO).toBe(8);
+    expect(scores.size).toBe(0);
+  });
+
+  it('keeps an entry whose largest child rises exactly at the dominance bound', () => {
+    // Δ_in = 100 ms, the largest child edge rises 800 ms — the bound itself is admissible (the test
+    // is strictly greater). The median over the three children is 10 ms, so the entry keeps 90 ms.
+    const edges = [
+      lat('a', 'e', 10, 110),
+      lat('e', 'c1', 10, 20),
+      lat('e', 'c2', 10, 20),
+      lat('e', 'c3', 10, 810),
+    ];
+    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+
+    expect(scores.get('e')).toBe(1);
+  });
+
+  it('renormalises over the entries that survive the dominance test', () => {
+    // `big` is dominated (its child rises 20x) and leaves; `small` keeps its excess and becomes
+    // the case maximum. A gate that removed the node after normalising would leave `small` at 50/200.
+    const scores = computeFanoutExcessScores(
+      [
+        lat('s1', 'big', 10, 110),
+        lat('s2', 'small', 10, 60),
+        lat('big', 'x', 10, 2010),
+        lat('small', 'y', 10, 10),
+      ],
+      new Set(['s1', 's2', 'big', 'small', 'x', 'y']),
+    );
+
+    expect(scores.has('big')).toBe(false);
+    expect(scores.get('small')).toBe(1);
+  });
+
+  it('floors a falling child at zero before the dominance test', () => {
+    // The own increment is 100 ms and one child got dramatically FASTER (-2 000 ms). A raw delta
+    // would read -2 000 and the absolute value would dominate; floored at zero it explains nothing
+    // and the median is 10 ms, so the entry stays credited at 90 ms.
+    const scores = computeFanoutExcessScores(
+      [
+        lat('a', 'e', 10, 110),
+        lat('e', 'c1', 2010, 10),
+        lat('e', 'c2', 10, 20),
+        lat('e', 'c3', 10, 20),
+      ],
+      new Set(['a', 'e', 'c1', 'c2', 'c3']),
+    );
+
+    expect(scores.get('e')).toBe(1);
   });
 
   it('returns an empty map for missing edges and ignores inadmissible ones', () => {

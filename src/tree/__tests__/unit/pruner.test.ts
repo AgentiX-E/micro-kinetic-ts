@@ -2507,6 +2507,35 @@ describe('TreePruner — per-edge latency-rise signal', () => {
     expect(gated.fanoutLatencyScores).toBeUndefined();
   });
 
+  it('credits nothing when one outbound child dominates the inbound increment', () => {
+    // Same topology as the credit fixture, but the child edge rises 990 ms against an inbound 100 ms.
+    // The shock entered below the entry: the dominance test drops it and the case carries no shares.
+    const GW = 'ts-ui-dashboard';
+    const ENTRY = 'ts-route-service';
+    const LEAF = 'ts-travel-service';
+    const graph = makeCallGraph(
+      [GW, ENTRY, LEAF],
+      [
+        [GW, ENTRY],
+        [ENTRY, LEAF],
+      ],
+    );
+    const metrics = makeMetrics({
+      [GW]: [1, 1, 1, 1, 4, 4, 4, 4],
+      [ENTRY]: [1, 1, 1, 1, 5, 5, 5, 5],
+      [LEAF]: [1, 1, 1, 1, 3, 3, 3, 3],
+    });
+    const latency = [
+      { caller: GW, callee: ENTRY, preMeanMs: 10, postMeanMs: 110 },
+      { caller: ENTRY, callee: LEAF, preMeanMs: 10, postMeanMs: 1000 },
+    ];
+    const pruner = new TreePruner({ fanoutLatencyWeight: 1 });
+    const built = pruner.buildFaultGraph(graph, metrics, { edgeLatency: latency });
+
+    expect(built.fanoutLatencyScores?.get(ENTRY)).toBeUndefined();
+    expect(built.fanoutLatencyScores?.size ?? 0).toBe(0);
+  });
+
   it('ships the fan-out term switched off in the engine default', () => {
     expect(DEFAULT_FANOUT_LATENCY_WEIGHT).toBe(0);
     const { graph } = scores(new TreePruner(), { edgeLatency });

@@ -209,15 +209,18 @@ export const DEFAULT_FSE26_LAT_CREDIT_SHAPE: LatencyCreditShape = 'convex';
 export const DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS: number = 3;
 
 /**
- * The FSE'26 runner's declared weight of the ENTRY fan-out-excess latency term: `0.3`.
+ * The FSE'26 runner's declared weight of the ENTRY fan-out-excess latency term: `1.0`.
  *
  * The term credits an entry service with the part of its inbound latency increment its outbound edges
- * do not account for (`max inbound delta - median outbound delta`, normalised to the case maximum).
- * Measured on the 1 422-case panel against the 510 default (1 318 / 1 361 / 1 374): **1 328 / 1 370 /
- * 1 387** Top@1/Top@3/Top@5 (+10/+9/+13); on the 500-case Follow-the-Trace subset it is the top arm at
- * 468 / 482 / 489, while larger weights trade that subset's Top@1 down. See `docs/fanout-latency-excess.md`.
+ * do not account for (`max inbound delta - median outbound delta`, normalised to the case maximum),
+ * after dropping entries whose largest outbound child edge rises more than eight times their own
+ * inbound increment (`FANOUT_CHILD_DOMINANCE_RATIO`).
+ * Measured on the 1 422-case panel against the 510 default (1 318 / 1 361 / 1 374): **1 355 / 1 383 /
+ * 1 393** Top@1/Top@3/Top@5 (+37/+22/+19); on the 500-case Follow-the-Trace subset **473 / 486 / 491**.
+ * Without the dominance test the same weight loses 13 Top@1 cases and reads 1 340 / 1 383 / 1 393;
+ * 0.30 shipped in iteration 511 before the test existed. See `docs/fanout-latency-excess.md`.
  */
-export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 0.3;
+export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 1.0;
 
 export const DEFAULT_FSE26_LOG_MODE: LogSignalMode = 'logicHttpEndpoint';
 

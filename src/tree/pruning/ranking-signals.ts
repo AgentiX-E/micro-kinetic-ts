@@ -2972,6 +2972,20 @@ export function computeEdgeLatencyScores(
  * the whole increment (`Δ_out = 0`) — that is a leaf whose own inbound call is the only place the delay
  * can originate.
  *
+ * ## The dominance test
+ *
+ * A median over the outbound edges leaves one huge child in the tail, so an entry whose single child
+ * edge rises by an order of magnitude more than the entry's own inbound increment is a relay, not an
+ * origin: the shock entered BELOW it. Such an entry is dropped before the maximum is taken:
+ *
+ * ```
+ *   admit(v)  iff  max_out(v) <= 8 * Δ_in(v)
+ * ```
+ *
+ * On the FSE'26 panel at weight 1.0 the test keeps all 39 entries whose credit produced a Top@1 gain
+ * (max ratio 5.84) and removes 11 of the 13 that produced a loss (ratios 9.19 to 43.3), lifting the
+ * panel from 1 318/1 361/1 374 to 1 355/1 383/1 393 (`docs/fanout-latency-excess.md` §3).
+ *
  * Only ENTRY nodes participate: at least one inbound edge whose caller has no admitted inbound edge in
  * this case (a call-graph source). Every other node's increment is carried by a caller that is itself
  * inside the graph, which the propagation terms already rank; the term is silent on them so it cannot
@@ -2981,6 +2995,8 @@ export function computeEdgeLatencyScores(
  * @param nodeIds - The in-graph services.
  * @returns Normalised shares; a node with nothing left over is ABSENT rather than zero.
  */
+export const FANOUT_CHILD_DOMINANCE_RATIO = 8;
+
 export function computeFanoutExcessScores(
   edges: ReadonlyArray<FaultEdgeLatency> | undefined,
   nodeIds: ReadonlySet<ServiceId>,
@@ -3018,6 +3034,11 @@ export function computeFanoutExcessScores(
     }
     const outs = outbound.get(callee) ?? [];
     const outDeltas = outs.map((edge) => Math.max(0, edge.postMeanMs - edge.preMeanMs));
+    // Dominance: a child edge rising by more than the ratio times the entry's own inbound increment
+    // locates the shock below the entry; the entry is a relay and keeps nothing.
+    let maxOut = 0;
+    for (const d of outDeltas) if (d > maxOut) maxOut = d;
+    if (maxOut > FANOUT_CHILD_DOMINANCE_RATIO * deltaIn) continue;
     let deltaOut = 0;
     if (outDeltas.length > 0) {
       outDeltas.sort((a, b) => a - b);

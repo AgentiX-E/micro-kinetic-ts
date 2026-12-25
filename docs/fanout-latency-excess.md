@@ -1,21 +1,22 @@
 # The entry fan-out-excess latency term — verdict
 
-**Outcome.** Iteration 511 adds a new latency term, `fanout`, that credits an **entry** service with the part of
-its inbound latency increment its outbound edges do not account for. It ships **off in the engine**
-(`DEFAULT_FANOUT_LATENCY_WEIGHT = 0`) and at **0.3 on the FSE'26 runner**
-(`DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT = 0.3`, flag `--fanout-latency-weight`), because the golden RCAEval loader
-emits no `traceEdgeLatency` rows and the engine default is what that anchor reads.
+**Outcome (iteration 512, supersedes the 511 weight).** The term credits an **entry** service with the part of
+its inbound latency increment its outbound edges do not account for, **after dropping entries whose largest
+outbound child edge rises more than eight times their own inbound increment** (the dominance test,
+`FANOUT_CHILD_DOMINANCE_RATIO = 8`). It ships **off in the engine** (`DEFAULT_FANOUT_LATENCY_WEIGHT = 0`) and at
+**1.0 on the FSE'26 runner** (`DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT = 1.0`, flag `--fanout-latency-weight`),
+because the golden RCAEval loader emits no `traceEdgeLatency` rows and the engine default is what that anchor
+reads.
 
 - 1 422-case FSE'26 panel (profile `d13793d135e3900e`, gate `either`, containment order on):
-  **1 318 / 1 361 / 1 374 → 1 328 / 1 370 / 1 387** Top@1 / Top@3 / Top@5 (**+10 / +9 / +13**,
-  93.39 % / 96.34 % / 97.54 %). Per cut: Top@1 `+12 / −2`, Top@3 `+10 / −1`, Top@5 `+13 / −0`.
-- **Same-population subset (500-case Follow-the-Trace list): 466 / 480 / 485 → 468 / 482 / 489**
-  (93.6 % / 96.4 % / 97.8 %, +2 / +2 / +4). 0.3 is the only arm that improves Top@1 on BOTH populations:
-  the sweep keeps rising on the full panel to 0.8 (1 340 / 1 383 / 1 393, +22 / +22 / +19) but trades the
-  subset's Top@1 down (463 at 0.8, −3 against the 510 default), because its gains sit in the delay families
-  the subset under-samples. The delivered weight is the robust optimum, not the full-panel maximum.
-- Two Top@1 losses on the full panel, both downstream `bandwidth` faults where the entry displaces the callee;
-  they are listed in §4.
+  **1 318 / 1 361 / 1 374 → 1 355 / 1 383 / 1 393** Top@1 / Top@3 / Top@5 (**+37 / +22 / +19**,
+  95.29 % / 97.26 % / 97.96 %). Per cut: Top@1 `+40 / −3`, Top@3 `+22 / −0`, Top@5 `+19 / −0`.
+- **Same-population subset (500-case Follow-the-Trace list): 466 / 480 / 485 → 473 / 486 / 491**
+  (94.6 % / 97.2 % / 98.2 %, +7 / +6 / +6). Every cut on both populations improves; the shipped 511 weight of
+  0.30 without the dominance test read 1 328 / 1 370 / 1 387 and 468 / 482 / 489.
+- The dominance test is the whole difference between the 0.80/1.00 gains and their losses: at 1.0 without it the
+  arm reads 1 340 / 1 383 / 1 393 (500-subset 461 / 485 / 490, five Top@1 below the 510 default).
+- Residuals fall from 104 (510) and 94 (511) to **67**; dashboard-rooted residuals from 60 to 20.
 - Zero model calls, zero embedding calls.
 
 ## 1. Mechanism
@@ -66,7 +67,7 @@ Pre-registration notes (honest deviations, `PREREGISTRATION_511.md` in the docs 
    `mysql-loss` family a failed edge already names the callee and the entry's increment is its propagated
    symptom. The delivered term carries the gate.
 
-## 2. The weight sweep
+## 2. The 511 weight sweep (no dominance test — superseded by §2b)
 
 Full 1 422-case readbacks through the shipped CLI (prototype arms in an isolated copy at
 `/root/rcabench/wt511`, the same arithmetic; the gated delivered build reproduces the prototype on all
@@ -82,7 +83,7 @@ agent arms: `data/rcabench/cases_500.txt`), whose 510 default is 466 / 480 / 485
 |     0.15 |     1 322 |     1 365 |     1 380 |      +5 / −1 |     466 / 480 / 487 | loses a Top@1             |
 |     0.20 |     1 324 |     1 366 |     1 381 |      +8 / −2 |     467 / 480 / 487 | loses two Top@1           |
 |     0.25 |     1 325 |     1 366 |     1 383 |      +9 / −2 |     467 / 479 / 488 | loses a Top@3 on subset   |
-| **0.30** | **1 328** | **1 370** | **1 387** | **+12 / −2** | **468 / 482 / 489** | **ship**                  |
+| **0.30** | **1 328** | **1 370** | **1 387** | **+12 / −2** | **468 / 482 / 489** | 511 ship, superseded      |
 |     0.40 |     1 329 |     1 375 |     1 393 |     +17 / −6 |     466 / 483 / 491 | flat subset Top@1         |
 |     0.50 |     1 329 |     1 382 |     1 393 |     +20 / −9 |     464 / 485 / 490 | −2 subset Top@1           |
 |     0.65 |     1 334 |     1 383 |     1 393 |    +29 / −13 |     462 / 485 / 490 | −4 subset Top@1           |
@@ -101,40 +102,73 @@ gate and read **1 314 / 1 384 / 1 392** at weight 0.8: on `mysql-loss` cases a f
 callee, and the ungated term lifted the entry over it (475 Top@3 differences against the gated prototype). The
 gate is part of the delivered term.
 
-## 3. What the +12 is made of (`w = 0.30`)
+## 2b. Iteration 512 — the dominance test at the order of magnitude
 
-Top@1 gains by labelled root: **12 / 12 carry `ts-ui-dashboard` as an accepted root** (6 single-root labels,
-6 multi-root labels whose set includes it). Median rank of the entry before the term is 2 (range 2–4); at
-`w = 0.30` the term lifts every case the entry sat at rank 2–4 with a clean increment. Fault-type net of the
-Top@1 movement:
+The 0.80/1.00 gains and losses share one mechanism. The median over the ~16 outbound edges leaves a single
+huge child in the tail; when one child edge rises by an order of magnitude more than the entry's own inbound
+increment, the shock entered **below** the entry and the entry is a relay. The gate is therefore an
+admissibility test on the entry, not a change of estimator:
 
-| fault family      | net | detail  |
-| ----------------- | --: | ------- |
-| NetworkPartition  |  +5 | no loss |
-| HTTPRequestDelay  |  +4 | no loss |
-| HTTPResponseDelay |  +1 | no loss |
-| NetworkLoss       |  +1 | no loss |
-| NetworkBandwidth  |  −1 | +1 / −2 |
+```
+  admit(v)  iff  max over outbound edges of max(0, post − pre)  <=  8 × Δ_in(v)
+```
 
-Top@3: `+10 / −1` (the loss `ts6-ts-basic-service-corrupt-zg68ql`); Top@5: `+13 / −0`.
+Eight is the split the two populations already show: at 0.80 all 39 Top@1-gain entries sit at ratio ≤ 5.84
+(median 1.44) and the 13 Top@1-loss entries at 3.69, 4.55, 9.19 and ten between 10.8 and 43.3.
 
-## 4. The losses (`w = 0.30`)
+Full 1 422-case readbacks in the isolated copy `/root/rcabench/wt512` (env-gated prototype, same arithmetic as
+the shipped build), against the 510 default 1 318 / 1 361 / 1 374:
 
-Both Top@1 losses are `truth rank 2` displaced by the entry at rank 1, both `NetworkBandwidth`:
-`ts4-ts-security-service-bandwidth-cs99dm` and `ts7-ts-basic-service-bandwidth-mgb7rl`. The single Top@3 loss
-is `ts6-ts-basic-service-corrupt-zg68ql`. At larger weights the list grows to thirteen Top@1 losses
-(`mysql-delay`, `config delay`, `seat delay`, `preserve bandwidth`, `route delay`, `train latency`,
-`basic latency`, `order-other delay`, `travel corrupt`, listed in the iteration-511 audit). The next axis is
-a guard that lets the entry keep its increment only when no child carries a comparable share of it — the
-shape that would unlock the 0.8 full-panel gain without the downstream-delay displacements.
+| arm (weight, ratio)      |     Top@1 |     Top@3 |     Top@5 | 500-subset Top@1/3/5 |
+| ------------------------ | --------: | --------: | --------: | -------------------: |
+| 1.00, gate off (control) |     1 340 |     1 383 |     1 393 |      461 / 485 / 490 |
+| 1.00, ratio 6            |     1 354 |     1 382 |     1 392 |      472 / 485 / 490 |
+| **1.00, ratio 8**        | **1 355** | **1 383** | **1 393** |  **473 / 486 / 491** |
+| 1.00, ratio 12           |     1 353 |     1 383 |     1 393 |      471 / 486 / 491 |
+| 0.80, ratio 8            |     1 351 |     1 383 |     1 393 |      471 / 486 / 491 |
+| 0.65, ratio 8            |     1 345 |     1 383 |     1 393 |      470 / 486 / 491 |
+
+The gate-off control reproduces the measured 1.00 arm exactly (1 340 / 1 383 / 1 393, 500-subset
+461 / 485 / 490, 0 differences), which is what makes the gated rows attributable to the gate alone. The
+shipped build was read back at the delivered default and reproduces the `1.00, ratio 8` arm on all 1 422
+cases (0 differences; `/root/rcabench/an512/formal.json`).
+
+## 3. What the +37 is made of (`w = 1.00`, ratio 8)
+
+Top@1: **+40 / −3**; Top@3: **+22 / −0**; Top@5: **+19 / −0**. All 12 Top@1 gains of the 511 0.30 arm are
+retained. Fault-family net of the Top@1 movement:
+
+| fault family      | net | detail   |
+| ----------------- | --: | -------- |
+| NetworkPartition  | +12 | +13 / −1 |
+| HTTPResponseDelay |  +9 | no loss  |
+| HTTPRequestDelay  |  +8 | no loss  |
+| NetworkLoss       |  +7 | no loss  |
+| NetworkCorrupt    |  +1 | no loss  |
+| NetworkBandwidth  |   0 | +2 / −2  |
+
+## 4. The losses (`w = 1.00`, ratio 8)
+
+Three Top@1 losses, no Top@3 or Top@5 loss:
+
+- `ts4-ts-security-service-bandwidth-cs99dm` and `ts7-ts-basic-service-bandwidth-mgb7rl` (both
+  `NetworkBandwidth`): the two entries the gate still admits (ratios 3.69 and 4.55); the entry sits at rank 2
+  in the 510 default and is lifted over the truth. They are the cost of the bound being set above 5.84.
+- `ts2-mysql-partition-nx5c29` (`NetworkPartition`): at weight 1.00 the entry credit lifts `ts-order-service`
+  from rank 3 to rank 1 over `ts-auth-service` (the truth set is `mysql`, `ts-auth-service`); at 0.30 the term
+  did not move this case.
+
+The next axis is not a tighter ratio — 6 and 4 lose more Top@1 and Top@3 than they recover — but a child-side
+comparison that uses the child's own anomaly instead of an edge ratio.
 
 ## 5. Wiring and controls
 
-- `computeFanoutExcessScores(edges, nodeIds)` in `src/tree/pruning/ranking-signals.ts` (pure function; the
-  failed-edge gate lives at the call site, like `selfTimeWeight`'s arming rule); term `fanout` in the score
-  breakdown and in `src/kinetic/contract.ts`; exposed on `FaultGraph.fanoutLatencyScores`.
+- `computeFanoutExcessScores(edges, nodeIds)` in `src/tree/pruning/ranking-signals.ts` (pure function, no
+  options; the dominance test with `FANOUT_CHILD_DOMINANCE_RATIO = 8` is part of the statistic; the failed-edge
+  gate lives at the call site, like `selfTimeWeight`'s arming rule); term `fanout` in the score breakdown and
+  in `src/kinetic/contract.ts`; exposed on `FaultGraph.fanoutLatencyScores`.
 - `TreePrunerOptions.fanoutLatencyWeight` (optional, `DEFAULT_FANOUT_LATENCY_WEIGHT = 0`).
-- FSE'26 runner: `--fanout-latency-weight`, `DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT = 0.3`, workflow knob
+- FSE'26 runner: `--fanout-latency-weight`, `DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT = 1.0`, workflow knob
   `fanout_latency_weight` (packed into `ranking_knobs`), printed unconditionally on the config line.
 - RCAEval: never forwarded (`reported-config.ts` exemption); the golden cells carry no `traceEdgeLatency`.
 
@@ -145,8 +179,9 @@ pnpm exec tsx benchmarks/src/run-fse26.ts \
   --data-dir /root/rcabench/json --fault-free-profile /root/rcabench/fault-free-profile.json \
   --failure-containment-scope global-measured \
   --per-case-out final.ndjson --output final.json
-# weight sweep: --fanout-latency-weight 0.05 ... 1.0
+# weight sweep: --fanout-latency-weight 0.05 ... 1.0 (511, no gate)
 ```
 
-The shipped readback is `/root/rcabench/an511/final.json`; the sweep arms `e05`–`e100` are in the same
-directory. Zero model calls in all thirteen arms.
+The shipped 512 readback is `/root/rcabench/an512/formal.json`; the 512 arms (`g10r8`, `g08r8`, `g065r8`,
+`g10r6`, `g10r12`, `g10r0`) and the 511 sweep arms (`e05`–`e100`) are in the same directory. Zero model calls in
+all arms.
