@@ -14011,3 +14011,37 @@ floor 0.2 → +6 / −1; floor 1.0 and 2.0 → +6 / 0; single sweep equals fixed
 - `pnpm verify`: 482 files / 11 382 tests green; contract digest `43b3b671…` byte-identical (host-boundary
   scan 81 → 82 files; the new module joins the scanned tree); micro-kinetic coverage 99.55 / 98.49 / 99.50 /
   99.70, benchmarks 100.00 across all four dimensions.
+
+## §454 — Iteration 516: the containment source guards are refused (0 cases moved; the six cases are the tail pin, not the latency sweep)
+
+Pre-registered in `docs-repository:PREREGISTRATION_516.md`: two guards inside the latency containment sweep
+(`abort-origin` when the upper is an `ingressAbortScores > 0` caller; `entry-owns-anomaly` when the upper is a
+`fanoutLatencyScores > 0` entry and its stability leads the lower's by more than 0.1), aimed at six residuals
+whose truth was believed to lead the fusion and then lose the head to the latency containment pass (2
+`ingressAbort`, 4 `fanout`).
+
+- Full-panel shipped-CLI readback (`/root/rcabench/an516/on.ndjson`, arm on) is **identical on all 1 422
+  cases** to the 515 ship (`/root/rcabench/an515/on.ndjson`): 0 differences in the ranked top 5 and 0 in
+  `truthRank`; **1 369 / 1 391 / 1 401** (96.27 / 97.82 / 98.52 %); the 500-case subset is identical by
+  construction (475 / 486 / 491). Decision rules 1 and 3 fail (gain 0 < +2; none of the six predicted cases
+  moved) → both guards are refused, the implementation is reverted (`CONTAINMENT_DECISIONS` back to 11 words,
+  no `source-guards.ts`, no census fields).
+- Premise correction (probe `/root/rcabench/an516/prefix6` — the six cases evaluated with the full 1 422-case
+  label history): the containment sweep never sees a pair containing the truth, because the truth is **not at
+  the fusion head** (`fusionTop1` in the containment row is already the non-truth; the pairs are empty for
+  four cases and `callee-in-band` with 0 / 0 excursion for two). The demotion happens earlier inside
+  `performTreeRCA`, at `pinHeadFirst(liveOrder, silentOrder[0])` with `labelPriorJurisdiction: 'tail'`: the
+  live (prior-armed) head is the truth while the silent (prior-off) head is another service, so the pin
+  clamps the silent head to position 1. Live head vs silent head: `kv4mqz` dashboard 0.978 vs verification
+  1.240; `zd59tz` dashboard 1.190 vs order 1.421; `sh24xz` dashboard 0.908 vs order 1.214; `bd4p5g`
+  dashboard 1.228 vs assurance 1.505; `kfrmzn` dashboard 0.891 vs contacts 1.124; `vr6f55` dashboard 0.962 vs
+  food 1.187.
+- Residual census after the close (53 cases, 515 ship): **17** have their head clamped by the label-prior tail
+  pin (8 of them rank 2 with the truth as the live head; the axis is closed as a class in
+  `docs/label-prior-axis-closure.md`); **1** (`5cjdfh`) is the only residual whose head the latency
+  containment sweep changes; **5** have their head moved by a relational pass (only `5cjdfh` was a
+  rank-2 truth-head case; the other four — `p696jn`, `k2bwt2`, `9wfmmb`, `nfljv5` — carried truth rank ≥ 4
+  before and after); **31** are decided by the score order itself. Of the 31, the sign of the top-vs-truth
+  gap is dominated by `log` (12 cases, +11.16 summed contribution), `fanout` (7, +7.00), `lat` (8, +5.93).
+- `pnpm` gates on the reverted tree are the 515 ship's (no code change; git tree equal to `4ccd1ef`).
+  Zero tokens.
