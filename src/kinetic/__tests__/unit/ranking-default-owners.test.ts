@@ -284,6 +284,12 @@ const DECLARED_PARSER_DIVERGENCES: ReadonlyArray<{
   },
   {
     parser: 'benchmarks/src/fse26-cli.ts',
+    key: 'labelPriorHeadPin',
+    value: 'corroborated',
+    identifiers: ['DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN'],
+  },
+  {
+    parser: 'benchmarks/src/fse26-cli.ts',
     key: 'errorContainment',
     value: true,
     identifiers: ['DEFAULT_FSE26_ERROR_CONTAINMENT'],

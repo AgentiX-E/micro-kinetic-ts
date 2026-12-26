@@ -28,6 +28,7 @@ import type {
   FailureContainmentScope,
   FaultFreeProfile,
   FaultFreeSelection,
+  LabelPriorHeadPin,
   LabelPriorJurisdiction,
   LatencyCreditShape,
   LatencyFloorJurisdiction,
@@ -141,6 +142,8 @@ export interface Fse26SignalOptions {
    * the pinned head and silently ran the shipped term would report a depth gain under a word nobody dispatched.
    */
   readonly labelPriorJurisdiction: LabelPriorJurisdiction;
+  /** Whether the `tail` pin is unconditional or released by entrance corroboration. See `label-prior.ts`. */
+  readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
    * The corpus profile, when this run has one.
    *
@@ -356,6 +359,7 @@ export function buildFse26EngineOptions(
       labelPriorWeight: opts.labelPriorWeight,
       labelPriorMarginGate: opts.labelPriorMarginGate,
       labelPriorJurisdiction: opts.labelPriorJurisdiction,
+      labelPriorHeadPin: opts.labelPriorHeadPin,
       // Handed in rather than loaded here: reading a file is IO and this module is the pure projection a test
       // checks against the parsed options. The key is built CONDITIONALLY rather than assigned `undefined`,
       // and the reason is a census rather than taste: `forwarded ∪ nonEngine = parsed` is asserted over the

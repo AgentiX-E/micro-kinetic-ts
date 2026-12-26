@@ -14,9 +14,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeLabelPriorValues,
+  corroboratesHeadPin,
+  DEFAULT_LABEL_PRIOR_HEAD_PIN,
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
+  HEAD_PIN_CORROBORATION_TERMS,
+  isLabelPriorHeadPin,
   isLabelPriorJurisdiction,
   pinHeadFirst,
   topTwoGap,
@@ -177,6 +181,78 @@ describe('the label prior jurisdiction', () => {
     // chain would turn a misspelling into a configuration the engine has never been measured in.
     expect(isLabelPriorJurisdiction('toString')).toBe(false);
     expect(isLabelPriorJurisdiction('constructor')).toBe(false);
+  });
+});
+
+// ── The head pin's vocabulary ─────────────────────────────
+
+describe('the head-pin release vocabulary', () => {
+  it('ships `always` in the engine, so a run that does not name it is the pre-520 arm by construction', () => {
+    expect(DEFAULT_LABEL_PRIOR_HEAD_PIN).toBe('always');
+  });
+
+  it('accepts exactly the two words it names', () => {
+    expect(isLabelPriorHeadPin('always')).toBe(true);
+    expect(isLabelPriorHeadPin('corroborated')).toBe(true);
+    for (const word of ['', 'Corroborated', 'never', 'tail', '2..n'])
+      expect(isLabelPriorHeadPin(word)).toBe(false);
+  });
+
+  it('does not accept inherited object properties as vocabulary', () => {
+    expect(isLabelPriorHeadPin('toString')).toBe(false);
+    expect(isLabelPriorHeadPin('constructor')).toBe(false);
+  });
+
+  it('names the two entrance-scope terms whose full share releases the pin', () => {
+    // Both terms only an ENTRY candidate can earn: `fanout` credits a node with a source inbound edge alone, and
+    // `ingressAbort` fires on the ingress's own abort evidence. The list is the rule, so it is asserted literally.
+    expect(HEAD_PIN_CORROBORATION_TERMS).toEqual(['ingressAbort', 'fanout']);
+  });
+});
+
+describe('corroboratesHeadPin', () => {
+  const term = (name: string, weight?: number, slope?: number) =>
+    weight === undefined && slope === undefined ? { name } : { name, weight, slope };
+
+  it('is true for an entrance term at full share with a positive weight', () => {
+    expect(corroboratesHeadPin([term('ingressAbort', 1, 1)])).toBe(true);
+    expect(corroboratesHeadPin([term('fanout', 2.5, 1)])).toBe(true);
+  });
+
+  it('is false below the ceiling: a partial entrance share is not the corroboration', () => {
+    expect(corroboratesHeadPin([term('ingressAbort', 1, 0.999)])).toBe(false);
+    expect(corroboratesHeadPin([term('fanout', 1, 0.5)])).toBe(false);
+  });
+
+  it('is false for a switched-off entrance term, whose share cannot speak', () => {
+    expect(corroboratesHeadPin([term('ingressAbort', 0, 1)])).toBe(false);
+    expect(corroboratesHeadPin([term('fanout', 0, 1)])).toBe(false);
+  });
+
+  it('is false for any other term even at full share', () => {
+    expect(corroboratesHeadPin([term('selfAnomalyLog1p', 1, 1)])).toBe(false);
+    expect(corroboratesHeadPin([term('log', 1, 1)])).toBe(false);
+    expect(corroboratesHeadPin([term('labelPrior', 0.1, 1)])).toBe(false);
+  });
+
+  it('is false when the term carries no measurement', () => {
+    expect(corroboratesHeadPin([term('ingressAbort')])).toBe(false);
+    expect(corroboratesHeadPin([term('fanout', 1)])).toBe(false);
+    expect(corroboratesHeadPin([term('fanout', undefined, 1)])).toBe(false);
+  });
+
+  it('is false for an empty ledger', () => {
+    expect(corroboratesHeadPin([])).toBe(false);
+  });
+
+  it('reads the entrance term wherever it sits in the ledger', () => {
+    expect(
+      corroboratesHeadPin([
+        term('selfAnomalyLog1p', 1, 0.6),
+        term('fanout', 1, 1),
+        term('labelPrior', 0.1, -2),
+      ]),
+    ).toBe(true);
   });
 });
 

@@ -31,7 +31,7 @@
  * @module pruning/label-prior
  */
 
-import type { LabelPriorProfile, ServiceId } from '../../core/index.js';
+import type { LabelPriorProfile, ScoreTerm, ServiceId } from '../../core/index.js';
 
 /**
  * The shipped weight of the label-prior term — **0.1**, the arm that cleared both halves of the kill criterion.
@@ -190,4 +190,76 @@ export function pinHeadFirst<T extends { readonly serviceId: ServiceId }>(
   const at = order.findIndex((row) => row.serviceId === head);
   if (at <= 0) return [...order];
   return [order[at]!, ...order.slice(0, at), ...order.slice(at + 1)];
+}
+
+// ── The head pin's release: corroboration by the case's own entrance evidence ───────────────────────────
+
+/**
+ * Whether the `tail` jurisdiction's head pin is unconditional or released by corroboration.
+ *
+ * `'always'` is the pin as iteration 369 built it: position 1 is the head of the order the engine would report
+ * with the prior silent, for every case. `'corroborated'` keeps that default and releases the pin in ONE
+ * situation — when the prior's promotion lands on a candidate whose own score ledger carries a saturated
+ * entrance-scope term ({@link HEAD_PIN_CORROBORATION_TERMS} at share 1). Then the case's evidence has named the
+ * entrance the prior promoted, and the promotion is not the prior's alone.
+ *
+ * The release exists because the pin is not free: on the FSE'26 panel seven rank-2 residuals are the pin holding
+ * down a `ts-ui-dashboard` that the fused score AND the case's own saturated `ingressAbort` / `fanout` credit
+ * had put first (see `docs/label-prior-corroborated-pin.md`). Removing the pin outright (`everywhere`) re-priced
+ * at +7 / −6 on the 519-reconstructed terms and stays refused; this is the corroborated form of the same idea.
+ */
+export type LabelPriorHeadPin = 'always' | 'corroborated';
+
+/**
+ * The head-pin vocabulary, spelled once so a parser, an artifact field and a dispatch key cannot disagree.
+ */
+export const LABEL_PRIOR_HEAD_PINS: Readonly<Record<LabelPriorHeadPin, true>> = {
+  always: true,
+  corroborated: true,
+};
+
+/**
+ * Whether a string names a head-pin policy the engine accepts.
+ *
+ * @param value - The candidate word, typically straight off a command line.
+ * @returns `true` when it is a member of {@link LABEL_PRIOR_HEAD_PINS}.
+ */
+export function isLabelPriorHeadPin(value: string): value is LabelPriorHeadPin {
+  return Object.hasOwn(LABEL_PRIOR_HEAD_PINS, value);
+}
+
+/**
+ * The engine's shipped head-pin policy: `'always'`, the pre-520 behaviour, so a run that does not name the option
+ * is byte-identical to the 519 ship by construction. The FSE'26 runner declares `'corroborated'`.
+ */
+export const DEFAULT_LABEL_PRIOR_HEAD_PIN: LabelPriorHeadPin = 'always';
+
+/**
+ * The terms whose FULL share corroborates the prior's promotion of the head.
+ *
+ * Both are entrance-scope credits: `fanout` only ever lands on a node with a source inbound edge, and
+ * `ingressAbort` fires on the ingress's own abort evidence. A saturated share of either is the case's own
+ * statement that the fault sits at the entrance — the statement that makes a prior promotion of that entrance
+ * more than a substitution.
+ */
+export const HEAD_PIN_CORROBORATION_TERMS: readonly string[] = ['ingressAbort', 'fanout'];
+
+/**
+ * Whether a candidate's own score ledger corroborates the head the prior promoted.
+ *
+ * A term corroborates when it is named in {@link HEAD_PIN_CORROBORATION_TERMS}, carries a POSITIVE weight
+ * (a switched-off term has no voice), and reads `slope >= 1` — the term's share at its ceiling. A term whose
+ * measurement is absent (`weight`/`slope` undefined) is an absence, not a zero, and does not corroborate.
+ *
+ * @param terms - The candidate's score ledger, as `ScoreTerm`s.
+ * @returns `true` when an entrance-scope term is saturated with a live weight.
+ */
+export function corroboratesHeadPin(
+  terms: readonly Pick<ScoreTerm, 'name' | 'weight' | 'slope'>[],
+): boolean {
+  for (const term of terms) {
+    if (!HEAD_PIN_CORROBORATION_TERMS.includes(term.name)) continue;
+    if ((term.weight ?? 0) > 0 && (term.slope ?? 0) >= 1) return true;
+  }
+  return false;
 }

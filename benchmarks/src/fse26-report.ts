@@ -34,6 +34,7 @@ import type {
   FailureAttribution,
   FailureContainmentScope,
   FaultFreeSelection,
+  LabelPriorHeadPin,
   LabelPriorJurisdiction,
   LatencyCreditShape,
   LatencyFloorJurisdiction,
@@ -252,6 +253,11 @@ export interface FSE26RunConfig {
    * word cannot say which of the two a run measured.
    */
   readonly labelPriorJurisdiction: LabelPriorJurisdiction;
+  /**
+   * Whether the `tail` pin is unconditional (`always`) or released by entrance corroboration (`corroborated`).
+   * Printed unconditionally on the rule of the jurisdiction word beside it: the two are one configuration.
+   */
+  readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
    * Content digest of the fault-free profile the run supplied, or `null` when it supplied none.
    *
@@ -775,6 +781,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // a measured arm from the shipped run.
   line += ` labelPriorWeight=${config.labelPriorWeight} labelPriorMarginGate=${config.labelPriorMarginGate}`;
   line += ` labelPriorJurisdiction=${config.labelPriorJurisdiction}`;
+  line += ` labelPriorHeadPin=${config.labelPriorHeadPin}`;
   // Unconditional, and the one field on this line whose omission was measured. The profile feeds the
   // containment order's excursions as well as the weight above, so a run with the shipped weight of 0 and no
   // profile was byte-identical on this line to the shipped run while reading 1 141 instead of 1 156 Top@1.

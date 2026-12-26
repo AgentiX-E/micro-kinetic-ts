@@ -14129,3 +14129,31 @@ channel, not as a claim about arbitrary production faults (`docs/filesystem-rise
   subset **478 / 487 / 492 → 485 / 492 / 496**. Residuals 47 → 30 (rank-2 13; no JVM-family residual left).
   `--filesystem-rise-weight 0` arm byte-identical to the 518 ship. Verdict: `docs/filesystem-rise.md`.
   Zero tokens.
+
+## §458 — Iteration 520: the corroborated head-pin release (+7 Top@1 / +0, 0 losses)
+
+Pre-registered in `docs-repository:PREREGISTRATION_520.md`. The 519-ship residual census (30 cases) carried
+seven rank-2 residuals that were not a scoring gap but the `tail` jurisdiction's head pin: the prior promoted
+`ts-ui-dashboard` in the fused order and `pinHeadFirst` clamped the silent head back to position 1. All seven
+promoted heads carried a **saturated entrance-scope term** in their own ledger (`ingressAbort` share 1 in
+three, `fanout` share 1 in four) — evidence that only an entry candidate earns. Blanket release
+(`labelPriorJurisdiction = everywhere`) was re-measured at **+7 / −6** and stays refused; the release is
+conditioned on that corroboration.
+
+New option `labelPriorHeadPin: 'always' | 'corroborated'` (`LABEL_PRIOR_HEAD_PINS`, `isLabelPriorHeadPin`,
+`HEAD_PIN_CORROBORATION_TERMS = ['ingressAbort', 'fanout']`, `corroboratesHeadPin`): under `tail` and
+`corroborated`, a fused head carrying one of those terms with `weight > 0 && slope >= 1` is reported in the
+fused order (`liveOrder`), otherwise the pin stands. Engine default `always`; FSE'26 runner declares
+`corroborated` (`--label-prior-head-pin`, report field `labelPriorHeadPin`, workflow knob
+`label_prior_head_pin`); the golden RCAEval runner reads the engine default. No `SCORE_TERMS` change
+(`DECLARED_TERMS` stays 25).
+
+- Offline screen (1 422 reconstructed cases): live ≠ silent head on 30 cases; `corroborated` fires on exactly
+  the seven rank-2 `ts-ui-dashboard` promotions, 7 gain / 0 loss.
+- Full-panel readback (`/root/rcabench/an520/full-cp.ndjson`, shipped CLI `--log-transfer-weight 0.75
+  --filesystem-rise-weight 3 --label-prior-head-pin corroborated`): **1 392 / 1 410 / 1 417 → 1 399 / 1 410 /
+  1 417** (98.38 / 99.16 / 99.65 %), Top@1 **+7 / −0**, Top@3/Top@5 unchanged; 500-case subset **485 / 492 /
+  496 → 487 / 492 / 496** (`bd4p5g`, `vr6f55`); 7 moving cases, exactly the seven (`kv4mqz`, `zd59tz`,
+  `sh24xz`, `bd4p5g`, `kfrmzn`, `vr6f55`, `mwkzh7`); residuals 30 → 23. Every pre-registered clause holds;
+  `--label-prior-head-pin always` is byte-identical to the 519 ship (`md5 1aeb9428…`). Verdict:
+  `docs/label-prior-corroborated-pin.md`. Zero tokens.

@@ -59,6 +59,7 @@ import {
 import type { Fse26CliOptions } from '../src/fse26-cli.js';
 import {
   DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT,
+  DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN,
   DEFAULT_FSE26_LOG_TRANSFER_WEIGHT,
   parseFSE26Args,
 } from '../src/fse26-cli.js';
@@ -107,6 +108,7 @@ describe('buildFse26EngineOptions', () => {
       labelPriorWeight: DEFAULT_LABEL_PRIOR_WEIGHT,
       labelPriorMarginGate: DEFAULT_LABEL_PRIOR_MARGIN_GATE,
       labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
+      labelPriorHeadPin: DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN,
       // `undefined` when the run has no profile, and the assertion is that the KEY is present: the engine's option
       // is optional, so an absent key and an explicitly-undefined one look the same to the pruner and different to
       // a reader of this object.

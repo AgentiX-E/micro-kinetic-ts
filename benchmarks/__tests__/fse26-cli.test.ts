@@ -486,6 +486,18 @@ describe('parseFSE26Args — other flags', () => {
     );
     expect(parseFSE26Args(['--lat-min-rise', '10.3']).latMinRise).toBe(10.3);
 
+    // Iteration 520: the head pin's release policy, shipped at `corroborated` on this runner; an unrecognised
+    // word FAILS rather than falling back, on the jurisdiction parser's rule — a run that asked for `always`
+    // and silently read `corroborated` would publish the released arm's count under the pinned arm's name.
+    expect(parseFSE26Args([]).labelPriorHeadPin).toBe('corroborated');
+    expect(parseFSE26Args(['--label-prior-head-pin', 'always']).labelPriorHeadPin).toBe('always');
+    expect(parseFSE26Args(['--label-prior-head-pin', 'corroborated']).labelPriorHeadPin).toBe(
+      'corroborated',
+    );
+    expect(() => parseFSE26Args(['--label-prior-head-pin', 'sometimes'])).toThrow(
+      /--label-prior-head-pin must be one of/,
+    );
+
     // Iteration 508: the credit SHAPE, shipped at convex on this runner (the engine default stays
     // linear); a malformed word falls back to the runner's declared shape.
     expect(parseFSE26Args([]).latCreditShape).toBe('convex');

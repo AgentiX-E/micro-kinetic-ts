@@ -23,7 +23,7 @@ import type {
   ServiceNode,
   TimeSeries,
 } from '../../../core/index.js';
-import type { LabelPriorJurisdiction } from '../../index.js';
+import type { LabelPriorHeadPin, LabelPriorJurisdiction } from '../../index.js';
 import { TreePruner } from '../../index.js';
 
 // ── Helpers ───────────────────────────────────────────────
@@ -332,5 +332,99 @@ describe("the label prior's jurisdiction", () => {
       (rows[0]!.terms ?? []).reduce((sum, one) => sum + one.contribution, 0),
       12,
     );
+  });
+});
+
+// ── The corroborated head-pin release ─────────────────────
+
+describe('the corroborated head-pin release', () => {
+  // `caller -> entry -> leaf`: the caller's error rate rises while the entry stays quiet and flat, which is the
+  // registered ingress-abort conjunction, so the ENTRY carries `ingressAbort` at share 1 (the score ledger says
+  // `w = 1, slope = 1`). The prior's history makes ENTRY the frequent label, so the fused score puts ENTRY first
+  // while the prior-silent order heads the caller — the exact configuration the `tail` pin resolves.
+  const CALLER = 'ts-ui-dashboard';
+  const ENTRY = 'ts-route-service';
+  const LEAF = 'ts-travel-service';
+  const INJECT = 240_000;
+  const fixture = (entryErrorRate: readonly number[]): MetricMap =>
+    new Map<string, readonly TimeSeries[]>([
+      [
+        CALLER,
+        [
+          series('http.response.error_rate', [0, 0, 0, 0, 5, 5, 5, 5]),
+          series('cpu_usage', [1, 1, 1, 1, 12, 12, 12, 12]),
+        ],
+      ],
+      [
+        ENTRY,
+        [
+          series('http.response.error_rate', entryErrorRate),
+          series('http.server.request.duration', [10, 10, 10, 10, 10, 10, 10, 10]),
+          series('cpu_usage', [1, 1, 1, 1, 1.3, 1.3, 1.3, 1.3]),
+        ],
+      ],
+      [
+        LEAF,
+        [
+          series('http.response.error_rate', [0, 0, 0, 0, 0, 0, 0, 0]),
+          series('cpu_usage', [1, 1, 1, 1, 2, 2, 2, 2]),
+        ],
+      ],
+    ]);
+  const callGraph = graphOf(
+    [CALLER, ENTRY, LEAF],
+    [
+      [CALLER, ENTRY],
+      [ENTRY, LEAF],
+    ],
+  );
+  const history = priorOf({ [ENTRY]: 300 }, 301);
+
+  const run = (headPin: LabelPriorHeadPin | undefined, metrics: MetricMap): RootCauseResult[] => {
+    const pruner = new TreePruner({
+      ingressAbortWeight: 1,
+      labelPriorWeight: 0.1,
+      labelPriorJurisdiction: 'tail',
+      ...(headPin === undefined ? {} : { labelPriorHeadPin: headPin }),
+    });
+    const graph = pruner.buildFaultGraph(callGraph, metrics, {
+      injectTimeMs: INJECT,
+      labelPrior: history,
+    });
+    return pruner.analyze(graph, 5);
+  };
+
+  it('pins the prior-promoted entrance back under `always`, the engine default', () => {
+    // The 519 arm: the fused order heads ENTRY, the silent order heads CALLER, and the pin reports CALLER first
+    // while the printed scores run the other way. The order is the point, not the numbers.
+    const pinned = run('always', fixture([0, 0, 0, 0, 0, 0, 0, 0]));
+    expect(pinned.map((one) => one.serviceId)).toEqual([CALLER, ENTRY, LEAF]);
+    expect(pinned[0]!.finalScore).toBeLessThan(pinned[1]!.finalScore!);
+  });
+
+  it('names the absent option as the `always` arm', () => {
+    const metrics = fixture([0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(run(undefined, metrics).map((one) => one.serviceId)).toEqual(
+      run('always', metrics).map((one) => one.serviceId),
+    );
+  });
+
+  it('releases the pin when the promoted head carries a saturated entrance term', () => {
+    // ENTRY's own ledger carries `ingressAbort` at share 1 — the case's evidence names the entrance the prior
+    // promoted — so the fused order stands and ENTRY leads.
+    const rows = run('corroborated', fixture([0, 0, 0, 0, 0, 0, 0, 0]));
+    expect(rows.map((one) => one.serviceId)).toEqual([ENTRY, CALLER, LEAF]);
+    const entrance = rows[0]!.terms?.find((one) => one.name === 'ingressAbort');
+    expect(entrance?.weight).toBe(1);
+    expect(entrance?.slope).toBe(1);
+  });
+
+  it('keeps the pin when the promoted head carries no saturated entrance term', () => {
+    // The same geometry with the entry's error rate rising instead of quiet: the ingress-abort conjunction fails,
+    // the map is empty, and the prior's promotion is uncorroborated — the pin stands. The promoted ENTRY still
+    // wins the fused score, which is what makes this a test of the corroboration rather than of the promotion.
+    const rows = run('corroborated', fixture([0, 0, 0, 0, 2, 2, 2, 2]));
+    expect(rows.map((one) => one.serviceId)).toEqual([CALLER, ENTRY, LEAF]);
+    expect(rows[1]!.finalScore).toBeGreaterThan(rows[0]!.finalScore!);
   });
 });

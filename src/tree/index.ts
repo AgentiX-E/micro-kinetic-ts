@@ -497,16 +497,21 @@ export type { ChannelSurpriseInput, SurpriseScope } from './pruning/fault-free-s
 // a ranking has room for it. The only input to the ranking that is true before the case is read, and the only term
 // admitted per ranking rather than per configuration. See `pruning/label-prior.ts`.
 export {
+  DEFAULT_LABEL_PRIOR_HEAD_PIN,
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
+  HEAD_PIN_CORROBORATION_TERMS,
+  LABEL_PRIOR_HEAD_PINS,
   LABEL_PRIOR_JURISDICTIONS,
   computeLabelPriorValues,
+  corroboratesHeadPin,
+  isLabelPriorHeadPin,
   isLabelPriorJurisdiction,
   pinHeadFirst,
   topTwoGap,
 } from './pruning/label-prior.js';
-export type { LabelPriorJurisdiction } from './pruning/label-prior.js';
+export type { LabelPriorHeadPin, LabelPriorJurisdiction } from './pruning/label-prior.js';
 
 // The per-edge latency floor's JURISDICTION — where the calibrated mask (`latMinRise`) applies, and the
 // relative bar that stands in where a case carries neither failed edges nor a rise that clears it.

@@ -189,6 +189,10 @@ const MODE_VALUES: Readonly<Record<string, string>> = {
   // NON-shipped word is the point: a parser that hard-coded its default would still accept `tail`, and the
   // acceptance loop would go on passing while the flag stopped moving anything.
   '--label-prior-jurisdiction': 'everywhere',
+  // Iteration 520: whether the tail pin is released. A word union of two, so `1` is refused; the probe names
+  // `always`, the pre-520 pin, i.e. the arm the shipped configuration does NOT use — a parser hard-coding its
+  // default would accept `corroborated` and the loop would pass while the flag stopped moving anything.
+  '--label-prior-head-pin': 'always',
   // Iteration 265: which of a candidate's channels the fault-free prior reads. A word union of two, so `1` is
   // refused; `dominant` is the arm this flag exists to be able to name, since `rarest` is the shipped default.
   '--fault-free-selection': 'dominant',

@@ -529,6 +529,9 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // because the arm this flag exists to state is on this half: `tail` is the only word on the axis that keeps
     // `Top@1` by construction.
     '--label-prior-jurisdiction',
+    // Iteration 520: the pin's release policy, FSE'26-only — the corroboration it reads (saturated ingressAbort /
+    // fanout) is a panel-calibrated ledger, so the golden half keeps the engine default `always`.
+    '--label-prior-head-pin',
   ],
   // The anomaly composition. One input for three knobs because the RCAEval workflow is AT the 25-input
   // budget and these three are one object — `deviation + w·trend + w·deviation·burst + w·cv`. The list is
@@ -1005,6 +1008,15 @@ const KNOBS: Readonly<
     owner: 'label-prior.md',
     fse26: 'ranking_knobs',
     rcaeval: 'anomaly_knobs',
+  },
+  labelPriorHeadPin: {
+    // Iteration 520: the `tail` pin's release policy — `always` (the pre-520 pin) or `corroborated` (released when
+    // the fused head carries a saturated entrance-scope term). FSE'26 only: the corroboration reads the
+    // `ingressAbort` / `fanout` ledgers calibrated on this panel, and the golden half reads the engine default.
+    flag: '--label-prior-head-pin',
+    owner: 'label-prior.md',
+    fse26: 'ranking_knobs',
+    rcaeval: null,
   },
   victimWeight: {
     flag: '--victim-weight',

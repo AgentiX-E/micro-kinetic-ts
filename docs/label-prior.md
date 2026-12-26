@@ -268,3 +268,15 @@ instrument. If it is about the *deployment* — a prior over which labels occur 
 statistic of the case can predict, and only the positions it may touch can bound them. The gate is the older
 instrument and stays the default for measurement terms; the jurisdiction is the one this document adds, and it is the
 only one of the two whose head cost is **provably** zero.
+
+## 8. The corroborated head-pin release
+
+The `tail` jurisdiction's pin (Claim 2 above) is unconditional in the engine (`labelPriorHeadPin = 'always'`),
+which is what makes its head cost zero. Iteration 520 adds the one release that the 519-ship residual census
+supported: when the fused order's head carries a saturated entrance-scope term (`ingressAbort` or `fanout`
+at share 1, `HEAD_PIN_CORROBORATION_TERMS`), the pin steps aside and the fused order is reported
+(`labelPriorHeadPin = 'corroborated'`, FSE'26 runner default). The condition is the case's own evidence
+naming the entrance the prior promoted, not the prior's preference; a blanket `everywhere` release measured
++7 / −6 and stays refused. Full-panel readback: Top@1 1 392 → 1 399 (+7 / −0), Top@3/Top@5 unchanged,
+residuals 30 → 23; the `always` arm is byte-identical to the 519 ship. The verdict, mechanism and disclosures
+are in `docs/label-prior-corroborated-pin.md`.

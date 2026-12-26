@@ -128,12 +128,14 @@ import {
   type FaultFreeSelection,
 } from './fault-free-profile.js';
 import { channelSurprise } from './fault-free-surprise.js';
-import type { LabelPriorJurisdiction } from './label-prior.js';
+import type { LabelPriorHeadPin, LabelPriorJurisdiction } from './label-prior.js';
 import {
+  DEFAULT_LABEL_PRIOR_HEAD_PIN,
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
   computeLabelPriorValues,
+  corroboratesHeadPin,
   pinHeadFirst,
   topTwoGap,
 } from './label-prior.js';
@@ -1359,6 +1361,18 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * configuration every pre-369 published cell ran — but its record is a head that moves for no gain.
    */
   readonly labelPriorJurisdiction: LabelPriorJurisdiction;
+  /**
+   * Whether the `tail` jurisdiction's head pin is unconditional (`always`) or released by corroboration
+   * (`corroborated`).
+   *
+   * Under `corroborated` the pin is released on ONE condition: the fused order's head carries a saturated
+   * entrance-scope term (`ingressAbort` or `fanout` at share 1) — the case's own evidence names the entrance
+   * the prior promoted. See `docs/label-prior-corroborated-pin.md` and `pruning/label-prior.ts`.
+   *
+   * Ships at {@link DEFAULT_LABEL_PRIOR_HEAD_PIN} = `always` (the pre-520 pin, byte-identical by construction);
+   * the FSE'26 runner declares `corroborated`, the arm measured there at +7 Top@1 / 0 loss.
+   */
+  readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
    * Whether a caller may be ranked above a callee whose OWN latency excursion is larger.
    *
@@ -3004,6 +3018,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   labelPriorWeight: DEFAULT_LABEL_PRIOR_WEIGHT,
   labelPriorMarginGate: DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
+  labelPriorHeadPin: DEFAULT_LABEL_PRIOR_HEAD_PIN,
   containmentOrder: DEFAULT_CONTAINMENT_ORDER,
   errorContainment: DEFAULT_ERROR_CONTAINMENT,
   containmentMargin: DEFAULT_CONTAINMENT_MARGIN,
@@ -5302,8 +5317,16 @@ function performTreeRCA(
   // whose pool admitted nothing has no head to clamp, and the loop below emits nothing either way.
   const silentOrder =
     options.labelPriorJurisdiction === 'tail' && priorSpeaks ? orderNodes(baseTotalOf) : undefined;
+  // The head pin's RELEASE (iteration 520): under `corroborated` the pin steps aside when the fused head's own
+  // ledger carries a saturated entrance-scope term — the case's evidence names the entrance the prior promoted.
+  // The engine default is `always`, so a run that does not name the option reads exactly the 519 order.
+  const liveHead = liveOrder[0]?.serviceId;
+  const corroboratedHead =
+    options.labelPriorHeadPin === 'corroborated' &&
+    liveHead !== undefined &&
+    corroboratesHeadPin(termsOf(liveHead));
   const rankedNodes =
-    silentOrder === undefined || silentOrder.length === 0
+    silentOrder === undefined || silentOrder.length === 0 || corroboratedHead
       ? liveOrder
       : pinHeadFirst(liveOrder, silentOrder[0]!.serviceId);
 

@@ -40,6 +40,7 @@ import type {
   FailedEdgeMode,
   FailureContainmentScope,
   FaultFreeSelection,
+  LabelPriorHeadPin,
   LabelPriorJurisdiction,
   LatencyCreditShape,
   LatencyFloorJurisdiction,
@@ -127,6 +128,7 @@ import {
   isFailureAttribution,
   isFailureContainmentScope,
   isFaultFreeSelection,
+  isLabelPriorHeadPin,
   isLabelPriorJurisdiction,
   isLatencyCreditShape,
   isLatencyFloorJurisdiction,
@@ -140,6 +142,7 @@ import {
   isTopoClosure,
   isTopoDiscountScope,
   isTransientGuardTest,
+  LABEL_PRIOR_HEAD_PINS,
   LABEL_PRIOR_JURISDICTIONS,
   parseTopoEdgeRise,
   SELF_TIME_SCOPES,
@@ -250,6 +253,16 @@ export const DEFAULT_FSE26_LOG_TRANSFER_WEIGHT: number = 0.75;
  * 3 sits inside the safe plateau. See `docs/filesystem-rise.md`.
  */
 export const DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT: number = 3;
+
+/**
+ * The FSE'26 runner's declared head-pin policy: `corroborated`.
+ *
+ * Under it the `tail` jurisdiction's pin steps aside when the fused head carries a saturated entrance-scope
+ * term (`ingressAbort` or `fanout` at share 1) — the case's own evidence names the entrance the prior promoted.
+ * `always` is the engine default and the pre-520 arm. Measured: +7 Top@1 / 0 loss on the 1 422-case panel;
+ * see `docs/label-prior-corroborated-pin.md`.
+ */
+export const DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN: LabelPriorHeadPin = 'corroborated';
 
 /**
  * Whether the FSE'26 runner arms the error containment order: `true`.
@@ -723,6 +736,15 @@ export interface Fse26CliOptions {
    */
   readonly labelPriorJurisdiction: LabelPriorJurisdiction;
   /**
+   * Whether the `tail` jurisdiction's head pin is unconditional (`always`) or released when the prior's
+   * promotion lands on a candidate whose own ledger carries a saturated entrance-scope term (`corroborated`).
+   *
+   * Ships at `corroborated` (`DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN`): on the 519-ship residual census the
+   * pin held down seven `ts-ui-dashboard` answers the fused score and a saturated `ingressAbort` / `fanout`
+   * credit had put first. `always` is the pre-520 pin and stays reachable for the ablation.
+   */
+  readonly labelPriorHeadPin: LabelPriorHeadPin;
+  /**
    * Weight on the SELF-TIME prior, SHIPPED OFF at {@link DEFAULT_SELF_TIME_WEIGHT} = 0.
    *
    * The term rewards the share of a service's own latency rise that no CALLEE can explain — a
@@ -1195,6 +1217,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     labelPriorWeight: DEFAULT_LABEL_PRIOR_WEIGHT,
     labelPriorMarginGate: DEFAULT_LABEL_PRIOR_MARGIN_GATE,
     labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
+    labelPriorHeadPin: DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN,
     selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
     selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
     selfAnomalyWeight: DEFAULT_SELF_ANOMALY_WEIGHT,
@@ -1433,6 +1456,16 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
         );
       }
       opts.labelPriorJurisdiction = value;
+    } else if (arg === '--label-prior-head-pin' && hasValue(argv, i + 1)) {
+      // Fails on an unrecognised word on the same rule as the jurisdiction above: a run that asked for
+      // `corroborated` and silently read `always` would publish the pinned arm's count under the released arm's.
+      const value = argv[++i]!;
+      if (!isLabelPriorHeadPin(value)) {
+        throw new Error(
+          `--label-prior-head-pin must be one of ${Object.keys(LABEL_PRIOR_HEAD_PINS).join(', ')}, got ${value}`,
+        );
+      }
+      opts.labelPriorHeadPin = value;
     } else if (arg === '--fault-free-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight` on the same rule as every other weight: an empty value falls back to the
       // SHIPPED weight rather than selecting a configuration nobody asked for.

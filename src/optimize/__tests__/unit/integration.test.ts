@@ -301,6 +301,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // Iteration 369 added the third name: the JURISDICTION, which picks a POSITION in the reported order rather
       // than a magnitude. Held for the gate's reason one step stronger — a search interpolating between
       // `everywhere` and `tail` would be averaging two orders rather than two coefficients.
+      'labelPriorHeadPin',
       'labelPriorJurisdiction',
       'labelPriorMarginGate',
       'labelPriorWeight',

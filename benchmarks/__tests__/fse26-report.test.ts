@@ -101,6 +101,7 @@ function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
     labelPriorWeight: 0,
     labelPriorMarginGate: 0.02,
     labelPriorJurisdiction: 'everywhere',
+    labelPriorHeadPin: 'corroborated',
     faultFreeProfileDigest: null,
     containmentExcursions: 'absent',
     selfTimeWeight: 0,
@@ -336,7 +337,7 @@ describe('FSE26 report — the two renderings agree', () => {
         // because the pass reads the profile too, and a run without one was byte-identical to the
         // shipped run while reading 15 cases lower.
         'faultFreeWeight=0 faultFreeSelection=rarest labelPriorWeight=0 labelPriorMarginGate=0.02 ' +
-        'labelPriorJurisdiction=everywhere ' +
+        'labelPriorJurisdiction=everywhere labelPriorHeadPin=corroborated ' +
         'faultFreeProfileDigest=none ' +
         'selfTimeWeight=0 victimWeight=0 ' +
         'dualFamilyWeight=0 podStateWeight=0 ' +

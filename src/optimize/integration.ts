@@ -114,6 +114,10 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'selects a position in the reported order rather than a magnitude, so a continuous search could only ' +
     'interpolate between two orders — a discrete population a dispatch states, the same reason labelPriorMarginGate ' +
     'is held. Editing this without the gate ships a configuration nobody measured',
+  labelPriorHeadPin:
+    'WHEN that prior may pin the head (always | corroborated), shipped at always and corroborated on the FSE-26 ' +
+    'panel: it releases a position in the reported order rather than resizing a term, so it is a discrete ' +
+    'population a dispatch states, the same reason labelPriorJurisdiction is held',
   victimWeight:
     'the internal/external symmetry mask, shipped OFF and measured outside this search space: it is the PRISM axiom expressed as a discount on a candidate own evidence, a dispatch question rather than a fusion coefficient while its weight is 0',
   selfTimeWeight:
