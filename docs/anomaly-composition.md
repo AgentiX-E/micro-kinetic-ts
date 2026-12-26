@@ -654,3 +654,176 @@ down to 0.102 is all correct), and trades one recovered residual for 18 losses.
 residuals is not a self-anomaly threshold but a multi-hop attribution of the entry's incoming increment
 (the theoretical gap stated in `docs/fanout-latency-excess.md` §4 and the 2026 trace-tail literature cited
 in the iteration reflection).
+
+
+## 12. The anomaly baseline's change-point estimator — the t-statistic split (iteration 527) — REFUSED
+
+**RE1 375: 346 → 352 (92.27 % → 93.87 %, +6 net, 8 gains / 2 losses). FSE'26 1 422: 1 400 / 1 409 / 1 416 →
+1 395 / 1 407 / 1 414 (−5 / −2 / −2, 0 gains / 5 losses). Rejected on the pre-registered FSE criterion; no
+engine change ships.**
+
+### 12.1 The defect the axis addressed
+
+Every metric's deviation is measured against a baseline and an extremum:
+
+```
+  riseRatio = |max − base| / base      dropRatio = |base − min| / base
+  deviation = log10(1 + max(riseRatio, dropRatio × (1 − collapseDiscount)))
+```
+
+The baseline is the mean over `series[0 .. changePt)` when a change point is accepted, else
+`computeRobustBaseline(series)`. The shipped change-point test is a single mean-plus-sigma scan over the
+whole file:
+
+```
+  changePt = first i with values[i] > mean(all) + 1.5 · std(all)
+```
+
+On a slow ramp the whole-file mean and std both sit inside the ramp: the threshold is crossed late (or
+never), so the baseline becomes a mixture of the pre-injection level and the ramp — or the series falls to
+the robust baseline — and the truth's own deviation is divided by an inflated number. The RE1 loss census
+(iteration 527, 375 cases) named this as the `loss` family's recurring deficit: 22 of the 29 misses are
+`loss`, and the truth's `selfAnomalyLog1p` sits 0.333 below the winner's while its decisive channels did rise.
+
+Measured on the 375 local RE1 cases (`/root/rcabench/an527`, each with `inject_time.txt` used only as an
+external check — never an input): **40 864 series, 10 439 with a change point detected after the injection
+boundary + 5 samples, 349 of those with a baseline > 1.5× the pre-injection mean.** Against the
+pre-injection mean as reference, across 37 196 series:
+
+| estimator | median log error | mean log error | p90 | frac > 0.1 |
+| --- | ---: | ---: | ---: | ---: |
+| shipped sigma scan / fallback (as they fire) | 0.005 | 0.031 | 0.077 | 0.075 |
+| fallback alone (`computeRobustBaseline`) | 0.008 | 0.024 | 0.061 | 0.048 |
+| `tstat` pool (thresholded at 4) | 0.004 | 0.022 | 0.051 | 0.043 |
+
+### 12.2 The estimator tested
+
+One option on the anomaly surface — exploratory `MK_CP_MODE=tstat`/`MK_CP_T` env switch, never committed —
+replacing the sigma scan with a least-squares single-change-point search (prefix sums, one pass):
+
+```
+  minSeg = max(3, floor(0.01 · n))
+  for k in [minSeg, n − minSeg]:
+      m1 = mean(v[0..k)),  m2 = mean(v[k..n))
+      if m2 <= m1: continue                        # an upward change only
+      within = (SS1 + SS2) / max(1, n − 2)
+      t(k)   = (m2 − m1) / sqrt(within · (1/k + 1/(n − k)))
+  accept k*  iff  bestT >= 4  and k* > 2
+  baseline = mean(v[0..k*))  if accepted, else computeRobustBaseline(v)
+```
+
+Every other part of the pipeline is untouched: `max`/`min`, the deviation formula, the fallback, the
+weights, the breadth gate and the ranking terms. One number moves per accepted series — its baseline.
+
+### 12.3 RE1 375 (local, TF-IDF semantic)
+
+| cell / family | shipped | `tstat` | Δ |
+| --- | ---: | ---: | ---: |
+| RE1 OnlineBoutique | 114/125 (91.2 %) | **117/125 (93.6 %)** | +3 |
+| RE1 SockShop | 119/125 (95.2 %) | **121/125 (96.8 %)** | +2 |
+| RE1 TrainTicket | 113/125 (90.4 %) | **114/125 (91.2 %)** | +1 |
+| **RE1 total** | **346/375 (92.27 %)** | **352/375 (93.87 %)** | **+6** |
+
+Per fault type: `loss` 53 → 58 (+5), `disk` 74 → 75 (+1), `delay` 69 → 69 (one gain, one loss), `cpu` 75/75
+and `mem` 75/75 unchanged. Threshold arm `T = 0` returns the same 352/375 with 0 per-case differences
+(the threshold is not load-bearing on this corpus).
+
+Fifteen cases moved (8 gains, 2 losses, 5 rank-only):
+
+| case | fault | rank | truth selfAnomaly | note |
+| --- | --- | ---: | ---: | --- |
+| `re1ob_checkoutservice_loss_3` | loss | 2 → **1** | 0.463 → 0.519 | paymentservice → checkoutservice |
+| `re1ob_checkoutservice_loss_5` | loss | 2 → **1** | 0.503 → 0.528 | paymentservice → checkoutservice |
+| `re1ob_productcatalogservice_disk_5` | disk | 2 → **1** | 0.957 → 1.586 | recommendationservice → productcatalogservice |
+| `re1ss_orders_loss_4` | loss | — → **1** | 1.144 → 2.103 | topology deduction had zeroed the truth (0 → 2.103) |
+| `re1ss_orders_loss_5` | loss | — → **1** | 1.640 → 2.415 | topology deduction had zeroed the truth (0 → 2.415) |
+| `re1tt_ts-route-service_delay_3` | delay | 2 → **1** | 1.000 → 1.000 | admin-travel → route-service |
+| `re1tt_ts-route-service_loss_4` | loss | 2 → **1** | 0.984 → 1.000 | admin-travel → route-service |
+| `re1tt_ts-travel-service_loss_5` | loss | 2 → **1** | 0.984 → 1.000 | admin-travel → travel-service |
+| `re1tt_ts-auth-service_loss_5` | loss | 1 → 2 | 1.000 → 0.984 | **loss**; auth → ui-dashboard |
+| `re1tt_ts-order-service_delay_3` | delay | 1 → 2 | 1.000 → 0.984 | **loss**; order → inside-payment |
+| `re1tt_ts-route-service_loss_1` | loss | 3 → 2 | 1.000 → 1.000 | still a miss |
+| `re1tt_ts-route-service_loss_3` | loss | 2 → 2 | 0.921 → 1.000 | still a miss; top-1 becomes admin-travel |
+| `re1tt_ts-route-service_loss_5` | loss | 2 → 2 | 1.000 → 1.000 | still a miss; top-1 becomes admin-travel |
+| `re1ob_productcatalogservice_loss_3` | loss | 4 → 3 | 0.326 → 0.326 | still a miss |
+| `re1ob_productcatalogservice_delay_1` | delay | 2 → 2 | — | still a miss; top-1 becomes recommendationservice |
+
+The two losses are the same mechanism seen from the symptom side: a slow-ramping symptom series gets a
+sharper (lower) baseline under `tstat` than the truth's own series, so the symptom's deviation overtakes
+the truth's. `ts-auth-service_loss_5`: the symptom `ts-ui-dashboard` `latency-90` baseline falls 0.408 → 0.286
+(dev 0.253 → 0.408) while the truth's `latency-50` baseline moves 0.223 → 0.214 (dev 0.312 → 0.330).
+`ts-order-service_delay_3`: `ts-inside-payment-service` `latency-50` baseline 0.0509 → 0.0235 (rise 13.75 →
+30.95) against the truth's `latency-90` 0.0995 → 0.0556 (rise 15.08 → 27.76).
+
+### 12.4 FSE'26 1 422 (real engine, 34 m 30 s)
+
+| arm | Top@1 | Top@3 | Top@5 |
+| --- | ---: | ---: | ---: |
+| shipped (sigma) | **1 400** (98.45 %) | **1 409** (99.09 %) | **1 416** (99.58 %) |
+| `tstat` (T = 4) | **1 395** (98.10 %) | **1 407** (98.95 %) | **1 414** (99.44 %) |
+| Δ | **−5** | **−2** | **−2** |
+
+By fault type (Top@1 correct): `HTTPResponseReplaceCode` 231 → 229 (−2), `HTTPRequestAbort` 60 → 59 (−1),
+`HTTPResponseDelay` 89 → 88 (−1), `NetworkCorrupt` 43 → 42 (−1); every other fault type unchanged.
+16 `truthRank` moves, **0 gains, 5 Top@1 losses**:
+
+| case | fault | rank | truth selfAnomaly |
+| --- | --- | ---: | ---: |
+| `ts0-ts-ui-dashboard-response-delay-zd6lz6` | HTTPResponseDelay | 1 → 2 | 0.980 → 0.673 |
+| `ts2-ts-preserve-service-request-abort-g2z7bt` | HTTPRequestAbort | 1 → 2 | 0.918 → 0.347 |
+| `ts2-ts-preserve-service-response-replace-code-pjm26j` | HTTPResponseReplaceCode | 1 → 2 | 0.980 → 0.571 |
+| `ts3-ts-ui-dashboard-response-replace-code-kj98gq` | HTTPResponseReplaceCode | 1 → 2 | 0.980 → 0.918 |
+| `ts5-ts-price-service-corrupt-pdk7dj` | NetworkCorrupt | 1 → **5** | 0.857 → 0.143 |
+| `ts0-ts-station-service-bandwidth-bp5k94` | NetworkBandwidth | 9 → 17 | 0.898 → 0.673 |
+| `ts1-ts-consign-service-time-hslmgs` | TimeSkew | 6 → 24 | 0.796 → 0.347 |
+| `ts1-ts-seat-service-partition-gtmt4k` | NetworkPartition | 5 → 8 | 0.816 → 0.673 |
+| `ts2-ts-food-service-bandwidth-b5qvk5` | NetworkBandwidth | 8 → 10 | 0.714 → 0.694 |
+| `ts2-ts-station-service-dns-nn49s2` | DNSRandom | 4 → 3 | 0.816 → 0.837 |
+| `ts3-ts-basic-service-partition-w5hbjw` | NetworkPartition | 5 → 6 | 0.612 → 0.633 |
+| `ts4-ts-route-plan-service-bandwidth-q5lcsx` | NetworkBandwidth | 3 → 4 | 0.796 → 0.694 |
+| `ts4-ts-route-plan-service-bandwidth-z6g6ng` | NetworkBandwidth | 16 → 17 | 0.510 → 0.469 |
+| `ts4-ts-seat-service-bandwidth-k2bwt2` | NetworkBandwidth | 11 → 10 | 0.612 → 0.653 |
+| `ts4-ts-station-service-bandwidth-nfljv5` | NetworkBandwidth | 4 → 5 | 0.857 → 0.653 |
+| `ts6-ts-basic-service-corrupt-zg68ql` | NetworkCorrupt | 3 → 5 | 0.816 → 0.429 |
+
+### 12.5 Why FSE reverses — the estimator moves symptoms too
+
+The 16-case sub-corpus diagnostics (`/tmp/fse_moved*`, base vs `MK_CP_MODE=tstat`, same engine) show the
+mechanism is not "`tstat` is more accurate on the truth" — it is "the baseline moves on EVERY series whose
+shape is not a clean step, and on FSE'26 the symptoms move further than the truth":
+
+- **Truth's decisive metric changes.** `ts0-ts-ui-dashboard-response-delay-zd6lz6`: shipped decisive
+  `hubble_http_request_duration_p95` × dev 1.380 (base 0.457, rise 22.98); under `tstat` the p95 channel's
+  score falls and the service's dominant channel becomes `p90` × dev 1.002 (base 1.019, rise 9.04) — so the
+  truth's own anomaly drops to 0.673 and loses to `loadgenerator` (1.364).
+- **A symptom's baseline collapses.** `ts2-ts-preserve-service-request-abort-g2z7bt`:
+  `ts-station-service` `db.client.connections.use_time.max` baseline 32.8 → 2.0, rise 78.85 → 1 309, dev
+  1.902 → 3.117; the truth's own channel drops from `jvm.class.loaded` dev 1.903 (base 0.25, rise 79) to
+  `jvm.system.cpu.load_1m` dev 1.479, selfAnomaly 0.918 → 0.347.
+- **Self-anomaly is rank-normalised.** In all five losses the truth's pre-switch deviation sits within
+  ~0.1–0.4 of competitors; rescaling to rank makes the truth's fall to 2nd (or 5th in `pdk7dj`) regardless
+  of its absolute size, so a same-order change in any one of 49 channels is enough to flip the top.
+- The same reshuffle raises background channels across TrainTicket's 49-node graph (`jvm.system.cpu.load_1m`
+  1.660 → 1.798 on nine services in `g2z7bt`), which is why 16 cases move at all despite the baseline only
+  shifting on slow-shaped series.
+
+On RE1 the truth had one decisive channel with a clean ramp (loss family, sparse OB/SS graphs of 12–15
+nodes); on FSE'26 the graphs carry 45–68 channels per service and the injected faults produce step-and-hold
+shapes where the sigma scan's late crossing had previously **favoured** the truth. The estimator is not
+better or worse in general — it is a different reading of the same series, and the two panels disagree about
+which side of the ranking it helps.
+
+### 12.6 Verdict
+
+**REFUSED.** The pre-registered kill rule required FSE Top@1 > 1 400 with no Top@3/Top@5 loss; the measured
+arm is −5 / −2 / −2. No engine, option, default or test change ships; the exploratory env patch was
+reverted (`git checkout -- src/tree/causal/topology-fault-graph.ts`); the shipped `mean-sigma` scan stays.
+§466 of `closed-axes-register.md`.
+
+Residual on the **shipped** engine is unchanged: 29 RE1 misses (22 `loss`: OnlineBoutique 9, SockShop 6,
+TrainTicket 7) and 22 FSE'26 misses. The 22 RE1 `loss` misses cluster as OB `productcatalogservice` 5 (truth
+rank 4–5, winner `recommendationservice`), OB `currencyservice` 2, OB `checkoutservice` 2, SS `payment` 4
+(truth selfAnomaly 0.08–0.15), SS `orders` 2 (truth selfAnomaly 1.14/1.64 but zeroed by the topological
+deduction), TT `route-service` 4 (truth at rank 2–3) and TT 3 others. Those are ranking-term deficits
+(dual-family credit, propagation direction, deduction scope), not baseline-estimation deficits in the form
+this axis could reach — a next hypothesis must be proposed and pre-registered on that surface.

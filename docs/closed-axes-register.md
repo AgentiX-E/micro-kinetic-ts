@@ -14282,3 +14282,26 @@ are Top@1 correct with median self share 0.684 (range 0.102–0.980), 5 other ac
 misses are the §9 residuals. The low self anomaly is the term's raison d'être, not noise. **Refused; no
 code, option, default or test change; engine remains at κ = 0.** Verdict: `docs/anomaly-composition.md`
 §11.
+
+
+## §466 — Iteration 527: the t-statistic change-point baseline — refused (RE1 346 → 352, FSE'26 1 400 → 1 395)
+
+Pre-registered in `docs-repository:PREREGISTRATION_527.md`. Axis: replace the mean-plus-sigma change-point
+scan that sets the anomaly baseline (`first i with values[i] > mean(all) + 1.5·std(all)`) with a
+least-squares single-change-point two-sample t scan (`minSeg = max(3, ⌊0.01·n⌋)`, upward splits only,
+accept iff best t ≥ 4). Exploratory `MK_CP_MODE`/`MK_CP_T` env patch in `topology-fault-graph.ts`, local
+only, never committed, reverted. Motivation: RE1 loss census (22 of 29 misses are `loss`; truth's
+`selfAnomalyLog1p` 0.333 below the winner's); 40 864 series audited, 10 439 change points detected after the
+injection boundary + 5 samples, 349 with baseline > 1.5× the pre-injection mean; estimator log-error against
+the pre-injection mean: shipped 0.005/0.031/0.075 (median/mean/frac>0.1), tstat@4 0.004/0.022/0.043.
+**RE1 375 (local, TF-IDF): 346 → 352 (92.27 % → 93.87 %)**, per cell OB 114 → 117, SS 119 → 121, TT 113 →
+114; `loss` 53 → 58, `disk` 74 → 75, `delay` 69 → 69; 15 cases move (8 gains, 2 losses, 5 rank-only); `T = 0`
+arm identical (352, 0 diffs). **FSE'26 1 422 (real engine, 34 m 30 s): 1 395 / 1 407 / 1 414 vs shipped
+1 400 / 1 409 / 1 416 — −5 / −2 / −2, 0 gains / 5 losses**, 16 `truthRank` moves: `HTTPResponseReplaceCode`
+231 → 229, `HTTPRequestAbort` 60 → 59, `HTTPResponseDelay` 89 → 88, `NetworkCorrupt` 43 → 42 (largest drop
+`ts5-ts-price-service-corrupt-pdk7dj` 1 → 5). 16-case sub-corpus diagnostics show the mechanism: the
+estimator moves the baseline of every non-step series, and on FSE'26 the symptom's deviation (e.g.
+`ts-station-service` `db.client.connections.use_time.max` baseline 32.8 → 2.0, dev 1.90 → 3.12) rises further
+than the truth's, while the truth's own decisive channel can switch (`p95` dev 1.380 → `p90` dev 1.002); after
+rank normalisation on 49 nodes a same-order change flips the top. **Refused; no code, option, default or test
+change; engine remains at the sigma scan.** Verdict: `docs/anomaly-composition.md` §12.
