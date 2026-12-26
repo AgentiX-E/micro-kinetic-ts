@@ -848,3 +848,17 @@ pre-injection dispersion is baseline noise, not fault evidence. Pre-registered i
   so rank normalisation turns the removals global even where the truth's decisive channel survives.
 - **REFUSED**; no engine, option, default or test change; exploratory probe reverted.
   §467 of `closed-axes-register.md`.
+
+### 14. Iteration 529 — the unmeasured-outbound completeness guard on the fan-out dominance test (refused: 2 gains / 34 losses)
+
+Pre-registration: `micro-kinetic-ts-docs:PREREGISTRATION_529.md`; full record:
+`docs/fanout-unmeasured-outbound.md`. The five `NetworkBandwidth` residuals credit the entry
+with `fanout = 1.0` while the dominance test's `max_out` reads a roster that omits the branch carrying
+the shock (`fn4pnv`: `Δ_in = 483.4`, `max_out = 4.2`, both `ts-ui-dashboard → ts-preserve-service` and
+`ts-preserve-service → ts-basic-service` unmeasured). The pre-registered guard declined the credit of a
+candidate with any unmeasured outbound call-graph edge. Offline replay over 1 422 cases: 277 credit
+cases, 89 credit-at-Top@1 (84 correct / 5 wrong), 204 affected (199 correct). Paired readback on the 204:
+**199 → 167**, 2 gains, **34 losses**, every loss a case whose accepted answer is `ts-ui-dashboard`. The
+measurement is the mechanism: unmeasured outbound edges are pipeline-wide (dashboard's `→cancel`,
+`→inside-payment` are missing in most cases), so completeness cannot separate "the entry is the source"
+from "the entry is a relay with an unmeasured branch". Refused; engine unchanged.

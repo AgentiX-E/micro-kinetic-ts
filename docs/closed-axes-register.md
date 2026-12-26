@@ -14327,3 +14327,29 @@ statistic is wrong for this corpus: FSE'26 windows are sparse (5 post samples) a
 gate deletes ~49 series per 50-node case and rank normalisation propagates the removals. **Refused; no
 code, option, default or test change; engine unchanged.** Verdict: `docs/baseline-noise-gate.md` and
 `docs/anomaly-composition.md` §13.
+
+
+## §468 — Iteration 529: the unmeasured-outbound completeness guard on the fan-out dominance test — refused (2 gains / 34 losses on the 204 affected cases)
+
+Pre-registered in `docs-repository:PREREGISTRATION_529.md`; verdict in
+`docs/fanout-unmeasured-outbound.md`. Axis: decline the fan-out excess credit of a candidate when it has
+an outbound call-graph edge (`callEdges`, endpoints in-graph, no self-loop) with no admitted latency row
+— a completeness condition on the dominance test's input, no weight or ratio moved. Motivation: the five
+`NetworkBandwidth` residuals (`fn4pnv`, `q5lcsx`, `z6g6ng`, `cs99dm`, `mgb7rl`) all credit
+`ts-ui-dashboard` with `fanout = 1.0` on `Δ_in = 273–1277 ms` while `max_out` (the outbound maximum the
+dominance test reads) is `4.2–5813 ms` over a roster that omits the branch carrying the shock. Offline
+replay of `computeFanoutExcessScores` over all 1 422 case files (`/root/rcabench/an529/fanout_census.py`):
+**277 cases** carry a non-zero share, **89** credit the current Top@1 answer — **84 correct** (the
+credited node is the truth in 84/84) and **5 wrong** (0/5) — and the guard changes **204 cases**, of which
+**199 are correct**. Paired engine readback on the 204 affected cases (hard links under `/tmp/fan204`,
+control vs `MK_FANOUT_COMPLETE=1`, both sharing the same 204-case label-prior history): **199 / 204 →
+167 / 204**, **2 gains** (`cs99dm`, `mgb7rl`) and **34 losses**, 36 `truthRank` moves, 38 Top@1 changes;
+every loss is a case whose accepted answer is `ts-ui-dashboard` (34/34; 21/34 sole), by fault type
+`NetworkPartition` 15, `HTTPResponseDelay` 6, `NetworkLoss` 6, `HTTPRequestDelay` 5, `NetworkBandwidth`
+1, `NetworkCorrupt` 1. The unmeasured outbound edge is a property of the telemetry pipeline, not of the
+fault, so the guard fires just as often when the entry *is* the source. The offline sweep prices the
+measured-value alternatives on the same 89: `max_out ≥ 1.0 · Δ_in` strips 41/84 correct credits for 2/5
+wrong, `≥ 0.5 · Δ_in` 50/84 for 3/5 — no separator. **Refused; no code, option, default or test change;
+probe reverted (diff archived at `/root/rcabench/an529/exploratory_patch.diff`).** The next candidate
+must read the **child side** (the unmeasured child's own anomaly / failed calls), not the entry's
+roster.
