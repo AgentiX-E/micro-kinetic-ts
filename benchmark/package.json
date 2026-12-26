@@ -1,0 +1,247 @@
+{
+  "name": "@agentix-e/micro-kinetic",
+  "version": "0.2.0",
+  "private": false,
+  "type": "module",
+  "description": "AIOps-Kinetic: applying Deng Yu's Fields Medal-winning kinetic theory to microservice root cause analysis, alert denoising, and fault propagation modeling",
+  "keywords": [
+    "aiops",
+    "rca",
+    "root-cause-analysis",
+    "kinetic-theory",
+    "boltzmann-equation",
+    "microservice",
+    "deng-yu",
+    "fields-medal"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AgentiX-E/micro-kinetic-ts.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./core": {
+      "import": {
+        "types": "./dist/core/index.d.ts",
+        "default": "./dist/core/index.js"
+      },
+      "require": {
+        "types": "./dist/core/index.d.cts",
+        "default": "./dist/core/index.cjs"
+      }
+    },
+    "./tree": {
+      "import": {
+        "types": "./dist/tree/index.d.ts",
+        "default": "./dist/tree/index.js"
+      },
+      "require": {
+        "types": "./dist/tree/index.d.cts",
+        "default": "./dist/tree/index.cjs"
+      }
+    },
+    "./cutting": {
+      "import": {
+        "types": "./dist/cutting/index.d.ts",
+        "default": "./dist/cutting/index.js"
+      },
+      "require": {
+        "types": "./dist/cutting/index.d.cts",
+        "default": "./dist/cutting/index.cjs"
+      }
+    },
+    "./noise": {
+      "import": {
+        "types": "./dist/noise/index.d.ts",
+        "default": "./dist/noise/index.js"
+      },
+      "require": {
+        "types": "./dist/noise/index.d.cts",
+        "default": "./dist/noise/index.cjs"
+      }
+    },
+    "./scaling": {
+      "import": {
+        "types": "./dist/scaling/index.d.ts",
+        "default": "./dist/scaling/index.js"
+      },
+      "require": {
+        "types": "./dist/scaling/index.d.cts",
+        "default": "./dist/scaling/index.cjs"
+      }
+    },
+    "./wave": {
+      "import": {
+        "types": "./dist/wave/index.d.ts",
+        "default": "./dist/wave/index.js"
+      },
+      "require": {
+        "types": "./dist/wave/index.d.cts",
+        "default": "./dist/wave/index.cjs"
+      }
+    },
+    "./ai": {
+      "import": {
+        "types": "./dist/ai/index.d.ts",
+        "default": "./dist/ai/index.js"
+      },
+      "require": {
+        "types": "./dist/ai/index.d.cts",
+        "default": "./dist/ai/index.cjs"
+      }
+    },
+    "./causal": {
+      "import": {
+        "types": "./dist/causal/index.d.ts",
+        "default": "./dist/causal/index.js"
+      },
+      "require": {
+        "types": "./dist/causal/index.d.cts",
+        "default": "./dist/causal/index.cjs"
+      }
+    },
+    "./optimize": {
+      "import": {
+        "types": "./dist/optimize/index.d.ts",
+        "default": "./dist/optimize/index.js"
+      },
+      "require": {
+        "types": "./dist/optimize/index.d.cts",
+        "default": "./dist/optimize/index.cjs"
+      }
+    },
+    "./storage-browser": {
+      "import": {
+        "types": "./dist/storage-browser/index.d.ts",
+        "default": "./dist/storage-browser/index.js"
+      },
+      "require": {
+        "types": "./dist/storage-browser/index.d.cts",
+        "default": "./dist/storage-browser/index.cjs"
+      }
+    },
+    "./storage-fs": {
+      "import": {
+        "types": "./dist/storage-fs/index.d.ts",
+        "default": "./dist/storage-fs/index.js"
+      },
+      "require": {
+        "types": "./dist/storage-fs/index.d.cts",
+        "default": "./dist/storage-fs/index.cjs"
+      }
+    },
+    "./storage-remote": {
+      "import": {
+        "types": "./dist/storage-remote/index.d.ts",
+        "default": "./dist/storage-remote/index.js"
+      },
+      "require": {
+        "types": "./dist/storage-remote/index.d.cts",
+        "default": "./dist/storage-remote/index.cjs"
+      }
+    },
+    "./kinetic": {
+      "import": {
+        "types": "./dist/kinetic/index.d.ts",
+        "default": "./dist/kinetic/index.js"
+      },
+      "require": {
+        "types": "./dist/kinetic/index.d.cts",
+        "default": "./dist/kinetic/index.cjs"
+      }
+    }
+  },
+  "bin": {
+    "micro-kinetic": "./bin/cli.js",
+    "aiops-kinetic": "./bin/cli.js"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepare": "husky",
+    "clean": "rm -rf dist coverage",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:integration": "vitest run --config integration-tests/vitest.config.ts",
+    "test:all": "pnpm test && pnpm test:integration",
+    "coverage": "vitest run --coverage",
+    "coverage:domains": "tsx scripts/coverage-domains.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.workspace.json",
+    "typecheck:src": "tsc -p tsconfig.json --noEmit",
+    "typecheck:workspace": "tsc -p tsconfig.workspace.json",
+    "lint": "oxlint --config .oxlintrc.json src/ benchmarks/src/ benchmarks/__tests__/ integration-tests/src/",
+    "format": "prettier --write 'src/**/*.ts' 'integration-tests/src/**/*.ts' 'benchmarks/*.ts' 'benchmarks/src/**/*.ts' 'benchmarks/__tests__/**/*.ts'",
+    "format:check": "prettier --check 'src/**/*.ts' 'integration-tests/src/**/*.ts' 'benchmarks/*.ts' 'benchmarks/src/**/*.ts' 'benchmarks/__tests__/**/*.ts'",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm check:contract",
+    "benchmark": "tsx benchmarks/src/run-all.ts",
+    "check:publish": "tsx scripts/package-shape.ts --run",
+    "check:publish:static": "tsx scripts/package-shape.ts",
+    "check:contract": "tsx scripts/deterministic-contract.ts"
+  },
+  "dependencies": {
+    "commander": "^12.0.0",
+    "decimal.js": "^10.4.3",
+    "numpy-ts": "^1.4.0",
+    "simple-statistics": "^7.8.3",
+    "ubique": "^1.0.2"
+  },
+  "optionalDependencies": {
+    "onnxruntime-node": "^1.20.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^4.1.12",
+    "fast-check": "^3.20.0",
+    "husky": "^9.1.7",
+    "jsdom": "^30.0.1",
+    "oxlint": "^0.15.0",
+    "prettier": "^3.4.0",
+    "prettier-plugin-organize-imports": "^4.1.0",
+    "publint": "^0.3.25",
+    "tsup": "^8.3.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "adm-zip": "0.6.1",
+      "axios": "1.20.0",
+      "brace-expansion@5": "5.0.12",
+      "cross-spawn": "7.1.1",
+      "esbuild@0.27": "0.28.1",
+      "follow-redirects": "1.16.2",
+      "js-yaml@3": "3.15.2",
+      "js-yaml@4": "4.3.2",
+      "minimatch@10": "11.0.10",
+      "smol-toml": "1.9.1",
+      "source-map-js": "1.2.2",
+      "sprintf-js": "1.1.3",
+      "undici": "8.12.2"
+    }
+  },
+  "packageManager": "pnpm@9.15.0"
+}

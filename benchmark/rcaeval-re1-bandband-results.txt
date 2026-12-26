@@ -1,0 +1,77 @@
+Micro-Kinetic — RCAEval Industry-Standard Benchmark
+═════════════════════════════════════════════════════════════════
+Data:  /root/RCAEval-json
+Filter: system=all, suite=re1
+injectTime: ON (RCAEval baseline protocol)
+signals: stabilityWeight=0.007352 faultFreeWeight=0 faultFreeSelection=rarest collisionWeight=0 topoWeight=0 topoDiscount=1 topoDiscountScope=external logWeight=1 logSignalMode=count logNormalisation=max latWeight=0.561495 latMinRise=10.3 poolMetricPenaltyWeight=0.0679 failedEdgeWeight=3 failedEdgeGateMode=absolute failedEdgeGateShare=0.5 failedEdgeCredit=constant failedEdgeMutualRule=credit failedEdgeOverrideRule=override collapseDiscount=0 metricRiseCeiling=0 dropDeviationMode=bounded baselineAnchor=whole-file traceWeight=1 traceSkipsLeader=false prismWeight=0 prismPooling=additive rankNormalization=true anomalyNormalizeNodeThreshold=20 suppressIdleTransients=false transientGuardTest=hump suppressNearZeroBaselineRise=false suppressZeroBaselineLatency=false capTrendBonusAtDeviation=false suppressDemandMetrics=true anomalyTrendWeight=0.15 anomalyBurstWeight=0 anomalyCvWeight=0.05 anomalyBreadthWeight=0.05 anomalyBreadthGate=0.8 selfTimeWeight=0 selfTimeScope=absolute stabilityScope=rank victimWeight=0 dualFamilyWeight=0.25 dualFamilyGate=0.25 dualFamilyGateMode=channel labelPriorWeight=0.1 labelPriorMarginGate=0 labelPriorJurisdiction=tail temporalWeight=0 onsetShape=earliness selfAnomalyWeight=1 topoDiscountGate=1 topoClosure=max poolAdmission=positive topoPrecedence=off emissionWeight=0.5 containmentOrder=true failureContainment=true failureAttribution=shape containmentExcursions=measured(corpus)
+corpus: latencyView=whole-file
+topology: yaml-v2 + semantic(tfidf)
+Cases discovered: 3
+
+Scanned 3 directories with metrics.json
+Case distribution:
+  OnlineBoutique:RE1: 3 cases
+
+Groups to evaluate: 1
+═════════════════════════════════════════════════════════════════
+Topology: YAML v2 (loaded) + semantic enhancement (local tfidf, no network)
+═════════════════════════════════════════════════════════════════
+Label prior: armed at 0.1 / gate 0
+Label prior histories: OnlineBoutique 3
+Fault-free band (per cell): OnlineBoutique:RE1 3c/3a 3svc/6ch/3w
+  Data:   failed edges in 0/3 cases (0 records, 0 in-graph, net 0 failures)
+  [semantic] 0/9 services resolved (0.0%) — embedding=0, llm=0, exact=9
+  [trace] No trace data available for 3 cases
+latency-routes[OnlineBoutique]: 3 cases | no anchor 0 | capped spans 0 (pre 0 / post 0) | cap all-after 0 | cap all-before 0 | comparable 0 | rows: shipped 0 | capped 0 | whole-file 0
+  VERDICT: STARVED — the capped list holds no spans at all
+  direction-gate[whole-file]: weight 3 but this view supplied 0 latency rows over 3 cases — the gate's SECOND half has no value, so the term CANNOT fire and an unchanged cell is NOT evidence for it
+  anchor[OnlineBoutique]: 3 cases | declared 3 | derived 0 (rescaled 0, centred 0) | unusable 0
+  [log] No log data available for 3 cases
+log-routes[OnlineBoutique]: 3 cases | no log file 3 | read 0 | retained 0 | admitted 0 | in-graph 0 | cases: retaining 0 | admitting 0 | admitting-in-graph 0 | kinds: logic 0 | propagated 0 | unclassified 0 | none 0 | flag-disagreements 0
+  VERDICT: STARVED — none of the 3 cases has a log file at all, so no mode could read one (the loader reports 0 rows read)
+  [topo] system=OnlineBoutique, edges=0 exact + 0 emb + 0 llm, svcs=3, unconnected=3
+  [dual-family] family=0.0/1.0 (0.0%) truth=0/3 (0.0%)
+[evidence-audit] 3 cases — omitted 0/3 (0.0%) · misinterpreted 0/3 (0.0%) · unsupported 0/3 (0.0%) · on truth 0/0/0 · findings 0/0/0
+  [failed-edge-gate] no measurement: 3 of 3 cases carried no per-edge latency, so neither bar had a subject and this cell says nothing about the term either way
+  [failed-edge-input] cases=3 | failed records none | term subjects 0 cases | admitted rank-1 with entry 0 of 0
+[faults:inject-time] cpu 3/3: miss 0
+[prior-floor] OnlineBoutique/RE1: | S=1 | telemetry-free AC@1 100.0% (uniform) 100.0% (frequency) | Avg@5 100.0% (uniform) 100.0% (frequency) | Top@5 100.0% | engine AC@1 100.0% | lift n/a (the prior takes the whole interval over 3 cases, so there is no margin to hold) | — Top@5 is SATURATED by the prior here, so it is not evidence for this cell
+[trace-vote] cases=3 votes=0 hits=0 (0.0%) | abstained=3
+
+════════════════════════════════════════════════════════════════════════════════
+║  OnlineBoutique                 RE1             Micro-Kinetic        ║
+════════════════════════════════════════════════════════════════════════════════
+║ Method              | Metric | CPU    | AVERAGE ║
+════════════════════════════════════════════════════════════════════════════════
+║ Micro-Kinetic       | AC@1   | 100.0% | 100.0% ║
+║ Micro-Kinetic       | Avg@5  | 100.0% | 100.0% ║
+║ Micro-Kinetic       | LA     | 100.0% | 100.0% ║
+║ Micro-Kinetic       | TA     | 100.0% | 100.0% ║
+════════════════════════════════════════════════════════════════════════════════
+[prior-floor] ALL CELLS (3 cases): telemetry-free AC@1 100.0% (frequency), Top@5 100.0%; engine AC@1 100.0% → lift n/a (the prior takes the whole interval over 3 cases, so there is no margin to hold)
+
+════════════════════════════════════════════════════════════
+Loss census — retrieval vs reranking (3 cases -> rcaeval-re1-bandband-census.jsonl)
+════════════════════════════════════════════════════════════
+  loss decomposition (a miss at rank <= 5 is RERANK_SHALLOW; beyond it, RERANK_DEEP)
+  suite  system           cases  correct  RETRIEVAL  shallow   deep  notG   ERR   pool   deep: noGain hasGain unstated
+  RE1    OnlineBoutique       3        3          0        0      0     0     0    1.0             0       0        0
+  TOTAL                       3        3          0        0      0     0     0
+  detector-blind misses (truth's own level rose >= 3x, engine scored it below 0.1): 0 of 0
+  "case-level" weights every case equally. The published cell AVERAGE is the unweighted mean of the
+  fault-type accuracies; the pair this run produces, cell by cell, where the two differ:
+    none — every cell of this run reads the same figure both ways (types carry equal case counts).
+  see `docs/accuracy-aggregation.md`, and read the SPLIT below against either.
+  of the 0 DEEP misses: NO local evidence above the engine's own threshold 0, local evidence PRESENT and still ranked deep 0 (a ranking problem), undecidable 0 (the record lacks rca_score or its threshold)
+  of those 0: the winner's largest per-term advantage was not attributable — no deep case carried both breakdowns
+  accuracy 100.0% CASE-LEVEL · of 0 misses: RETRIEVAL n/a (no ranking change can recover these; 0 were never a graph node and 0 a node the ranking does not surface), RERANKING n/a (shallow n/a, deep n/a), ENGINE ERROR n/a
+  winner direction — of the misses, was the winner a VICTIM of the truth (reversed causality), a
+  DEPENDENCY of it, or neither? `direct` is the one-hop part of `reversed`, which is all a one-edge
+  repair can reach.
+  cell                    cases  misses  reversed  direct  depend  neither  unstated   reversed
+  RE1:OnlineBoutique          3       0         0       0       0        0         0   n/a
+  ALL                         3       0         0       0       0        0         0   n/a
+  why the zero terms are zero — 0 reranking misses, terms on the truth's side
+    none — every term contributed something on every miss
+
+Total duration: 57ms

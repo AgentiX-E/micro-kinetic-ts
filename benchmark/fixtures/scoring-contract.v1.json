@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "scoring-contract/v1",
+  "description": "Deterministic scoring probe set for @agentix-e/micro-kinetic. Fixed logical inputs, expected order, pinned scores within tolerance.scoreAbs and required ranking invariants. Update a pinned order/score only when an intended ranking change is measured; the gate fails non-zero otherwise.",
+  "tolerance": { "scoreAbs": 1e-9 },
+  "probes": [
+    {
+      "id": "public-regression-acute",
+      "description": "The public regression fixture: a database CPU ramp behind gateway -> checkout -> payment -> currency.",
+      "scenario": "acute",
+      "topK": 5,
+      "input": {
+        "graph": {
+          "nodes": [{ "id": "gateway" }, { "id": "checkout" }, { "id": "payment" }, { "id": "currency" }, { "id": "postgres" }],
+          "edges": [
+            { "from": "gateway", "to": "checkout", "type": "REST", "callRate": 100, "p99Latency": 12, "errorRate": 0.01 },
+            { "from": "checkout", "to": "payment", "type": "REST", "callRate": 80, "p99Latency": 15, "errorRate": 0.01 },
+            { "from": "checkout", "to": "currency", "type": "REST", "callRate": 60, "p99Latency": 8, "errorRate": 0.0 },
+            { "from": "payment", "to": "postgres", "type": "gRPC", "callRate": 200, "p99Latency": 5, "errorRate": 0.01 }
+          ],
+          "systemLoad": 0.6
+        },
+        "metrics": {
+          "postgres": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 45, 65, 82, 93, 97] }],
+          "payment": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 22, 25, 28, 30, 31] }],
+          "checkout": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 21, 22, 23, 24, 25] }],
+          "currency": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 21, 20, 20] }],
+          "gateway": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 21, 21, 21] }]
+        }
+      },
+      "expected": {
+        "order": ["postgres", "payment", "checkout", "gateway"],
+        "scores": {
+          "postgres": 0.64304996,
+          "payment": 0.243818723,
+          "checkout": 0.122512834,
+          "gateway": 0.024643928
+        },
+        "invariants": ["finite", "unique", "non-increasing", "within-top-k"]
+      }
+    },
+    {
+      "id": "diamond-fan-in",
+      "description": "A diamond gateway -> {auth, cart} -> db with a db CPU ramp: one anomaly on a fan-in node.",
+      "scenario": "acute",
+      "topK": 4,
+      "input": {
+        "graph": {
+          "nodes": [{ "id": "gateway" }, { "id": "auth" }, { "id": "cart" }, { "id": "db" }],
+          "edges": [
+            { "from": "gateway", "to": "auth", "type": "REST", "callRate": 100, "p99Latency": 10, "errorRate": 0.01 },
+            { "from": "gateway", "to": "cart", "type": "REST", "callRate": 80, "p99Latency": 12, "errorRate": 0.01 },
+            { "from": "auth", "to": "db", "type": "gRPC", "callRate": 200, "p99Latency": 5, "errorRate": 0.01 },
+            { "from": "cart", "to": "db", "type": "gRPC", "callRate": 150, "p99Latency": 4, "errorRate": 0.01 }
+          ],
+          "systemLoad": 0.55
+        },
+        "metrics": {
+          "db": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 22, 25, 30, 70, 96] }],
+          "auth": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 21, 22, 24, 26] }],
+          "cart": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 21, 22, 22] }],
+          "gateway": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 20, 20, 21] }]
+        }
+      },
+      "expected": {
+        "order": ["db", "auth", "cart", "gateway"],
+        "scores": {
+          "db": 0.588771958,
+          "auth": 0.131041724,
+          "cart": 0.065408812,
+          "gateway": 0.025869261
+        },
+        "invariants": ["finite", "unique", "non-increasing", "within-top-k"]
+      }
+    },
+    {
+      "id": "flat-series-no-anomaly",
+      "description": "A constant (zero-variance) metric map is not an anomaly: the engine returns an empty ranking rather than a NaN row.",
+      "scenario": "acute",
+      "topK": 4,
+      "input": {
+        "graph": {
+          "nodes": [{ "id": "gateway" }, { "id": "db" }],
+          "edges": [{ "from": "gateway", "to": "db", "type": "REST", "callRate": 100, "p99Latency": 10, "errorRate": 0.01 }],
+          "systemLoad": 0.5
+        },
+        "metrics": {
+          "gateway": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 20, 20, 20] }],
+          "db": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 20, 20, 20] }]
+        }
+      },
+      "expected": {
+        "order": [],
+        "invariants": ["finite", "unique", "non-increasing", "within-top-k"]
+      }
+    }
+  ]
+}

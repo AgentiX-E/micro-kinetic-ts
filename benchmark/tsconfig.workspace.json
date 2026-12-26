@@ -1,0 +1,26 @@
+/**
+ * Type-check every file that the build config does not compile: the `__tests__` trees
+ * under src/, the root tool configs, scripts/, and the benchmarks/ and integration-tests/
+ * projects. `noEmit` — the build config owns emission. See the original header in the
+ * 13-package layout for the history of the fence this population supports.
+ */
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "types": ["node", "vitest/globals"]
+  },
+  "include": [
+    "*.ts",
+    "src/**/__tests__/**/*.ts",
+    "scripts/*.ts",
+    "benchmarks/*.ts",
+    "benchmarks/src/**/*.ts",
+    "benchmarks/__tests__/**/*.ts",
+    "integration-tests/*.ts",
+    "integration-tests/src/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist", "coverage", "**/__fixtures__/**"]
+}
