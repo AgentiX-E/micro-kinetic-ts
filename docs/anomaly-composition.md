@@ -862,3 +862,22 @@ cases, 89 credit-at-Top@1 (84 correct / 5 wrong), 204 affected (199 correct). Pa
 measurement is the mechanism: unmeasured outbound edges are pipeline-wide (dashboard's `→cancel`,
 `→inside-payment` are missing in most cases), so completeness cannot separate "the entry is the source"
 from "the entry is a relay with an unmeasured branch". Refused; engine unchanged.
+
+### 15. Iteration 530 — the error-emergence guard on the topological deduction (enrolled: 735 Top@3/Top@5 +3, Top@1 flat, no loss; FSE'26 inert)
+
+Pre-registration: `micro-kinetic-ts-docs:PREREGISTRATION_530.md`; full record:
+`docs/error-emergence-guard.md`. The operator's edge admission gains one condition: a caller whose own
+event-family channel (`error`, `http.response.error_rate`) **emerged** across the injection boundary
+(non-positive before, positive after; measured before any shape guard drops the channel and carried as
+the sparse graph reading `errorEmergence`) may be charged by a callee only if that callee emerged too.
+An absent reading is the shipped operator; the guard can only withhold a charge (never lowers any
+node's anomaly). Motivation: `re1ss_orders_loss_4/5` truth `orders` was deleted from the pool by the
+deduction although its own `error` runs 0 → 32.0 (its callees have no event channel). Paired local
+readback on the **735** (control `MK_TOPO_ERROR_EMERGENCE=0` vs default): **Top@1 667 → 667 (90.75 %;
+the CI semantic anchor reads 666)**, Top@2 698 → 701, **Top@3 708 → 711**, **Top@5 723 → 726**, Top@10
+726 → 728; RE1 346/367/372 → 346/369/374, RE2 249/259/264 → 249/260/265, RE3 unchanged 72/82/87; 36
+cases change candidate order, 3 truth ranks move (`re1ss_orders_loss_4` and `_5` absent → 2,
+`re2tt_ts-travel-service_loss_3` 6 → 2); no cell loses Top@1. FSE'26 is inert: its 87 labels contain no
+`isResponseChannel` label, so `deductibleOn` is false in every case (5-case runtime spot-check
+byte-identical). **ENROLLED** as default; 23 new tests, changed files covered ≥ 95 % per dimension;
+`closed-axes-register.md` §469 (child-side fan-out gate, refused offline) and §470 (this ship).

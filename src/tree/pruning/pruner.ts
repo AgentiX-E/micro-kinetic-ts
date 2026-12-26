@@ -3210,6 +3210,7 @@ export class TreePruner {
       propagationWeights,
       collisionShapes,
       podStateScores,
+      errorEmergence,
     } = topoResult;
 
     // Use the original call graph (topology-preserving), not a synthetic star-tree.
@@ -3691,6 +3692,7 @@ export class TreePruner {
       riseScores,
       collisionShapes,
       podStateScores,
+      errorEmergence,
       deepestExceptions,
       traceActivityScores,
       prismScores,
@@ -4263,6 +4265,10 @@ export class TreePruner {
         // the operator reads them only when `topoEdgeRise` is set, and a caller that filtered them here
         // would be a second place that knows which arm is running.
         edgeLatencyRises: graph.edgeLatencyRises,
+        // The nodes whose own event-family channel emerged across the injection boundary, handed over
+        // unconditionally: the guard reads the map only to withhold a charge, and a graph that cannot
+        // place the boundary (or carries no event channel) simply has no map — the shipped operator.
+        errorEmergence: graph.errorEmergence,
       },
       rho,
       this.options.topoDiscountScope,

@@ -1547,6 +1547,16 @@ export interface TopologyFaultGraphResult {
    */
   readonly podStateScores: ReadonlyMap<ServiceId, number>;
   /**
+   * Nodes whose own event-family channel EMERGED across the injection boundary — quiet before injection
+   * (`max ≤ 0`) and active after it (`max > 0`).
+   *
+   * SPARSE by construction: a node absent from the set is not said to have emerged, and the building code
+   * cannot place the split without a boundary. Read by the topological deduction, which withholds a charge
+   * on a node whose own error emerged when the explaining callee's did not: an error the callee never emitted
+   * cannot be the callee's error.
+   */
+  readonly errorEmergence: ReadonlySet<ServiceId>;
+  /**
    * Per-service metric competition, one entry per metric the service carries.
    *
    * The anomaly score is a maximum, so it cannot distinguish "the fault
@@ -1725,6 +1735,7 @@ export function buildTopologyFaultGraph(
     { label: string; head: number[]; tail: number[]; transientSkipped: string[] }
   >();
   const metricDiagnostics = new Map<ServiceId, readonly MetricDiagnostic[]>();
+  const errorEmergence = new Set<ServiceId>();
   /** Per-service breadth, applied once the fleet's best is known (see Step 1a). */
   const breadthByService = new Map<ServiceId, number>();
   /**
@@ -1757,6 +1768,7 @@ export function buildTopologyFaultGraph(
     postInjectOnsetDelays.set(serviceId, result.postInjectOnsetDelay);
     dominantMetrics.set(serviceId, result.dominantMetric);
     metricDiagnostics.set(serviceId, result.metricDiagnostics);
+    if (result.errorEmerged) errorEmergence.add(serviceId);
     if (result.breadth !== 0) breadthByService.set(serviceId, result.breadth);
     if (result.collisionShape !== 0) collisionShapes.set(serviceId, result.collisionShape);
     // Read off the SAME series the anomaly features read, from the same case, so a node cannot carry a
@@ -1973,6 +1985,7 @@ export function buildTopologyFaultGraph(
     metricDiagnostics,
     collisionShapes,
     podStateScores,
+    errorEmergence,
     propagationWeights,
     pearsonEdgeCount,
     fallbackEdgeCount,
@@ -2239,6 +2252,17 @@ interface AnomalyFeatures {
   collisionShape: number;
   onsetIndex: number;
   /**
+   * Whether one of the node's event-family channels EMERGED across the injection boundary: quiet before
+   * injection (`max ≤ 0` over the pre-injection samples) and active after it (`max > 0` over the post-injection
+   * samples, with at least one sample on each side).
+   *
+   * Measured BEFORE any shape guard drops the channel, because the channels that carry this signature are
+   * mostly bursty error rates the duty-cycle guard discards as `duty-cycled-idle`: the anomaly score is 0, and
+   * the fact that the channel was silent before the fault and emitted after it is lost. It is a graph-level
+   * reading the topological deduction consults (see `errorEmergence`), not a ranking term.
+   */
+  errorEmerged: boolean;
+  /**
    * Onset delay in milliseconds after the fault injection time (the first
    * post-injection sample of the dominant metric deviating >30% from its
    * pre-injection baseline). `-1` when the injection time is unknown or no
@@ -2335,6 +2359,7 @@ function computeAnomalyFeatures(
       breadth: 0,
       collisionShape: 0,
       onsetIndex: Number.MAX_SAFE_INTEGER,
+      errorEmerged: false,
       postInjectOnsetDelay: -1,
       dominantMetric: { label: '', head: [], tail: [], transientSkipped: [] },
       metricDiagnostics: [],
@@ -2389,6 +2414,7 @@ function computeAnomalyFeatures(
   let bestMetricHead: number[] = [];
   let bestMetricTail: number[] = [];
   let bestMetricOnset = Number.MAX_SAFE_INTEGER;
+  let errorEmerged = false;
   let bestMetricValues: Float64Array | null = null;
   let bestMetricTimestamps: readonly number[] | null = null;
   let bestBreakdown: MetricBreakdown | undefined;
@@ -2410,6 +2436,33 @@ function computeAnomalyFeatures(
     }
 
     const n = ts.values.length;
+
+    // Error-emergence measurement, read BEFORE any guard can drop the channel. A bursty error rate is
+    // dropped as `duty-cycled-idle`, and with it the fact that the channel was silent before the injection
+    // and emitted afterwards — the source-side signature the topological deduction reads (see
+    // `errorEmergence` on the graph). A missing boundary is an absence: without it the split cannot be placed
+    // and the node is not said to have emerged.
+    if (
+      isEventMetric(ts.label, eventFamily) &&
+      cfg.injectTimeMs !== undefined &&
+      cfg.injectTimeMs > 0
+    ) {
+      let preMax = -Infinity;
+      let postMax = -Infinity;
+      let hasPre = false;
+      let hasPost = false;
+      for (let i = 0; i < n; i++) {
+        const v = ts.values[i]!;
+        if (ts.timestamps[i]! < cfg.injectTimeMs) {
+          hasPre = true;
+          if (v > preMax) preMax = v;
+        } else {
+          hasPost = true;
+          if (v > postMax) postMax = v;
+        }
+      }
+      if (hasPre && hasPost && preMax <= 0 && postMax > 0) errorEmerged = true;
+    }
 
     // Basic statistics
     let sum = 0;
@@ -2925,6 +2978,7 @@ function computeAnomalyFeatures(
     breadth,
     collisionShape: bestHumpShape,
     onsetIndex: bestMetricOnset,
+    errorEmerged,
     postInjectOnsetDelay,
     dominantMetric: {
       label: bestMetricLabel,

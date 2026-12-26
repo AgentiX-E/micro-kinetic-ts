@@ -156,6 +156,17 @@ export interface TopoDeductionInput {
    * records no span durations), and a run cannot supply a measurement it was not given.
    */
   readonly edgeLatencyRises?: Float64Array;
+  /**
+   * Nodes whose OWN event-family channel emerged across the injection boundary: quiet before injection and
+   * active after it (see `TopologyFaultGraphResult.errorEmergence`).
+   *
+   * Read by the error-emergence guard: a caller that emitted new errors may only be charged by a callee that
+   * also emitted errors. An error the callee never produced cannot have crossed the call boundary, so the
+   * callee's latency deviation explains none of the caller's own error evidence. Absent means the case cannot
+   * place the boundary (or the graph carries no event-family channel), and the operator is then exactly as it
+   * ships — the guard acts on a measured ordering, not on a missing measurement.
+   */
+  readonly errorEmergence?: ReadonlySet<ServiceId>;
 }
 
 /**
@@ -702,6 +713,18 @@ export function deductExplainedAnomalies(
     return onset === undefined || onset === Number.MAX_SAFE_INTEGER ? undefined : onset;
   };
   const canCarry = (caller: ServiceId, callee: ServiceId): boolean => {
+    // ── The boundary's FOURTH question: did the callee emit the evidence at all? ─────────────────────
+    //
+    // A caller whose own event-family channel EMERGED across the injection boundary — quiet before,
+    // active after — carries direct evidence that it failed AFTER the fault. That evidence can be
+    // explained across a call boundary only by a callee that emitted errors too: an error the callee
+    // never produced cannot be the callee's error, and a callee silent on the event channel explains
+    // none of the caller's own error evidence. Absent map means the case cannot place the boundary (or
+    // the graph carries no event channel), and the operator then runs exactly as it ships — the guard
+    // acts on a measured ordering, never on a missing measurement. Checked BEFORE the precedence so it
+    // does not depend on onsets being present: emergence is its own measured boundary crossing.
+    const emerged = input.errorEmergence;
+    if (emerged !== undefined && emerged.has(caller) && !emerged.has(callee)) return false;
     if (precedence === 'off') return true;
     const callerOnset = onsetOf(caller);
     const calleeOnset = onsetOf(callee);

@@ -14353,3 +14353,54 @@ wrong, `≥ 0.5 · Δ_in` 50/84 for 3/5 — no separator. **Refused; no code, op
 probe reverted (diff archived at `/root/rcabench/an529/exploratory_patch.diff`).** The next candidate
 must read the **child side** (the unmeasured child's own anomaly / failed calls), not the entry's
 roster.
+
+## §469 — Iteration 530: the child-side fan-out gate — refused offline (no separator on the 66 missing-child credit cases)
+
+Offline screen only, no pre-registration and no engine run (the iteration's pre-registered axis is
+§470). Axis, following §468's closing note: when a node `u` is credited fan-out excess and has an
+unmeasured outbound call-graph child `c` (edge in `traceEdgeLatency`, no latency row), read the
+**child's own** evidence — if `c` shows no anomaly of its own across its metric series, the shock
+`u` is said to absorb cannot have been routed into `c` and `u`'s credit is declined. This is the
+child-side counterpart of the roster-side completeness guard, moving no weight or ratio. Offline
+features computed over all 277 cases with a non-zero fan-out share (`/root/rcabench/an530/child_census.py`,
+result `child_features.json`; per-case `max_z` = maximum over the missing children of the child's
+most-deviant non-static metric series, post-vs-pre median shift robustly standardised with
+`1.4826·MAD(pre)` and mean-absolute-deviation fallback, ≥5 pre and ≥3 post samples). Population a
+credit gate can change the answer on: the **89** cases whose Top@1 answer is a credited node —
+**84 correct / 5 wrong**. Of these, **66** (61 correct / 5 wrong) carry at least one missing outbound
+child; the missing-child `max_z` distributions are **correct** n=61 min 1.42 / median 8.09 / max
+1.2288e13 and **wrong** n=5 min 2.39 / median 6.00 / max 8.45 — the wrong cases' unmeasured children
+are anomalous too. Threshold sweep of "keep the credit only when the missing child is anomalous"
+(`max_z ≥ T`): `T = 2` keeps 57/61 correct and 5/5 wrong; `T = 4` keeps 44/61 and 4/5; `T = 5` keeps
+39/61 and 4/5; `T = 8` keeps 31/61 and 1/5; `T = 10` keeps 27/61 and **0/5**; `T = 20` keeps 11/61
+and 0/5. No threshold separates: removing all 5 wrong credits costs 34 of 61 correct credits at
+`T = 10` and 50 at `T = 20`. The missing child is itself part of the same call graph, so its quiet
+metrics are a pipeline property (sparse/sparse windows, static series), not a statement about where
+the fault entered. **Refused offline; no code, option, default or test change; no engine run.** The
+fan-out family stays closed on its contender axis (§465), its roster-completeness axis (§468) and its
+child axis (§469); its remaining measured headroom is the two redeemable credits recorded in §468.
+
+## §470 — Iteration 530: the error-emergence guard on the topological deduction — enrolled (735: Top@3/Top@5 +3, Top@1 flat, no loss; FSE'26 inert)
+
+Pre-registered in `docs-repository:PREREGISTRATION_530.md`; verdict in
+`docs/error-emergence-guard.md`. Axis: a caller whose own event-family channel (`error`,
+`http.response.error_rate`) **emerged** across the injection boundary (all-zero/non-positive before,
+positive after; measured before any shape guard drops the channel) may be charged by a callee only if
+that callee emerged too — one condition on `canCarry`, checked before the precedence rule; an absent map
+is the shipped operator, and the guard can only withhold a charge. Motivation: `re1ss_orders_loss_4/5`
+truth `orders` was ABSENT from the pool because the deductor explained all of its anomaly through
+`payment`/`shipping`; in `loss_5` `orders`'s error runs 0 → 32.0 while `payment` has no error series and
+`shipping` has no event channel. Offline RE1 census: 107/375 cases carry an emerged node. Paired local
+readback on **735** (run-rcaeval, TF-IDF fallback, control `MK_TOPO_ERROR_EMERGENCE=0` vs default):
+**667 → 667 Top@1** (90.75 %; the CI semantic anchor reads 666 because semantic embeddings lose one RE1
+case), Top@2 698 → 701, **Top@3 708 → 711**, **Top@5 723 → 726**, Top@10 726 → 728; suite rows RE1
+346→346 / 367→369 / 372→374, RE2 249→249 / 259→260 / 264→265, RE3 72→72 / 82→82 / 87→87; 36 cases change
+candidate order, 3 truth ranks move (`re1ss_orders_loss_4` absent → 2, `re1ss_orders_loss_5` absent → 2,
+`re2tt_ts-travel-service_loss_3` 6 → 2); no cell loses Top@1. FSE'26 inert: 528 cases / 1 081 nodes
+emerge, all on `http.response.error_rate`, and none of the 87 corpus labels is an `isResponseChannel`
+label, so `deductibleOn` is false everywhere; 5-case runtime spot-check returns byte-identical JSON.
+**Enrolled**: four source files + `src/tree/__tests__/causal/topo-error-emergence.test.ts` (23 tests, no
+mocks; `topo-deduction.ts` 100/100/100/100, `topology-fault-graph.ts` 99.24/97.77/95.91/99.69); probe
+removed, guard unconditional default, no new option (`DECLARED_TERMS` 25, dispatch surface unchanged).
+Not claimed: Top@1 lifts for the three moved cases; generality without event telemetry; re-opening
+`topoPrecedence`, the error-spelling fence or the FSE topo knobs.

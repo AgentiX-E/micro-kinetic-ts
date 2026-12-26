@@ -260,6 +260,16 @@ export interface FaultPropagationGraph {
    */
   readonly metricDiagnostics?: ReadonlyMap<ServiceId, readonly MetricDiagnostic[]>;
   /**
+   * Nodes whose own event-family channel EMERGED across the injection boundary — quiet before injection and
+   * active after it.
+   *
+   * Optional for the same reason the maps beside it are: a graph assembled by hand or by an instrument without
+   * an injection boundary has no reading to report, and an absent map is an absence rather than an empty
+   * measurement. The topological deduction reads it to withhold a charge on a node whose own error emerged
+   * when the explaining callee never emitted one.
+   */
+  readonly errorEmergence?: ReadonlySet<ServiceId>;
+  /**
    * Per-service fault-TYPE hypothesis, from the shape of that service's own series.
    *
    * `RootCauseResult.faultType` is reported as `TA` (type accuracy) by the benchmark harness, and it
