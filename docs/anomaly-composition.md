@@ -336,3 +336,114 @@ before the base term is taken. A coefficient is therefore not an increment on th
 about the whole field, and two such claims do not compose linearly. That is why §6's coordinate scan cannot be
 read as a gradient, and why every arm over these three shares now owes a joint neighbour before its margin is
 quoted.
+
+## 7. The full RE1 panel locally, and the trend weight re-solved — refused
+
+Iteration 524 moved the screen off the 125-case `RE1-OnlineBoutique` cell and onto **all 375 RE1 cases**. The
+mirror in `docs/rcaeval-local-harness.md` carries the other two cells after all: the HuggingFace tree API
+paginated at 1 000 entries, so the first walk saw only `re1ob_*`; `snapshot_download` with
+`allow_patterns=['re1ss_*','re1tt_*','cases.parquet']` fetches **88.5 MB** in 104 s, and the repository's own
+converter (`scripts/convert-parquet-to-json.py`, unchanged) produced **375 cases / 3 071 MB** in 165 s. The
+local run `run-rcaeval.ts --suite re1 --data-dir /root/RCAEval-json` now reports three groups
+(`OnlineBoutique:RE1` 125, `SockShop:RE1` 125, `TrainTicket:RE1` 125).
+
+### 7.1 The 375-case baseline, and the 125-case screen's blind spot
+
+Local baseline (semantic TF-IDF graph, the same backend as the CI's `BENCHMARK_EMBEDDING_FALLBACK=local`):
+
+| cell | baseline AC@1 | cases | Δ vs CI semantic(api) anchor (`51893291695`) |
+| --- | ---: | ---: | ---: |
+| `RE1:OnlineBoutique` | 91.2% | 114/125 | +1 (CI 90.4%) |
+| `RE1:SockShop` | 95.2% | 119/125 | 0 (CI 95.2%) |
+| `RE1:TrainTicket` | 90.4% | 113/125 | 0 (CI 90.4%) |
+| **RE1 (375)** | **92.27%** | **346/375** | **+1 (CI 92.0%)** |
+
+The single-case split is the known TF-IDF vs embedding graph difference. The 23-arm sweep that iteration 524
+started on `re1ob` alone had flagged **five** positive weights: `trend=0.30` (117/125, +3, 0 losses),
+`temporal=0.05` (116/125, +2), `topo=0.05/0.10/0.20` (115/125, +1 each) and `selfTime=0.50` (115/125, +1). On the
+375-case panel, the last four invert completely, all in `RE1:TrainTicket`'s 198–238 metric columns:
+
+| arm | OB | SS | TT | 375 | Δ vs shipped |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **shipped** (`trend=0.15`, `causal/topology-fault-graph.ts`) | 114 | 119 | 113 | **346 (92.3%)** | — |
+| `trend=0.20` | 115 | 119 | 113 | 347 (92.5%) | +1 |
+| `trend=0.25` | 117 | 119 | 113 | 349 (93.1%) | +3 |
+| `trend=0.30` | 117 | 119 | 113 | **349 (93.1%)** | **+3 / −0** |
+| `trend=0.35` | 115 | 119 | 113 | 347 (92.5%) | +1 |
+| `trend=0.30` + `capTrendBonusAtDeviation` | 114 | 119 | 113 | 346 (92.3%) | 0 |
+| `temporal=0.05` | 116 | 119 | 108 | 343 (91.5%) | −3 (TT −5) |
+| `selfTime=0.50` | 115 | 123 | 48 | 286 (76.3%) | **−60** (TT −65) |
+| `topo=0.05` | 115 | 119 | 95 | 329 (87.7%) | −17 (TT −18) |
+| `topo=0.10` | 115 | 119 | 92 | 326 (86.9%) | −20 (TT −21) |
+
+The mechanism behind the single-cell promotions is the same in every row: on `OnlineBoutique`'s 49–59 column
+schema a scalar is close enough to the decision boundary to flip; on TrainTicket's 50-node graph the extra
+signal is consumed by the 198–238 columns' live competition and flips the other way at 5–65× the size. A
+125-case screen is therefore a screening tool for RE1 only, and no weight was ship-eligible from it.
+
+### 7.2 What `trend=0.30` actually flips on RE1
+
+The three gains and their magnitudes (from `--diagnose-dump`, exact case census):
+
+| case | truth's decisive metric | `dev` | `trend` at 0.15 → 0.30 | competitor |
+| --- | --- | ---: | ---: | --- |
+| `checkoutservice_loss_3` | `latency-50` | 0.264 | 0.149 → 0.298 | `paymentservice` `latency-50` `dev` 0.124 `trend` 0.042 (score 0.166) |
+| `checkoutservice_loss_5` | `latency-50` | 0.318 | 0.141 → 0.281 | `paymentservice` `latency-50` `dev` 0.124 `trend` 0.051 (score 0.174) |
+| `productcatalogservice_disk_5` | `latency-90` | 0.402 | 0.404 → 0.807 | `recommendationservice` `latency-90` `dev` 0.686 `trend` 0.246 (score 0.961 → 1.207) |
+
+The truth's decisive metric is a monotone ramp in all three (`drop` 0.40/0.33/0.81 on the latency series), while
+the competitor's trend is 2.5–3.5× smaller; doubling the bonus raises the truth's decisive score from 0.413 to
+0.562 (`loss_3`), 0.459 to 0.599 (`loss_5`) and 0.850 to 1.253 (`disk_5`). Zero losses and only one other rank
+change (`productcatalogservice_loss_3` 4 → 3). The cap at deviation erased the gains (`346`), because
+`productcatalogservice_disk_5`'s trend (0.807) exceeds its deviation (0.402) and the cap costs 0.404.
+
+### 7.3 The FSE'26 half: the amplifier inverts `lbd5gq` at `w ≥ 0.19`
+
+The same arms on the full 1 422-case RCABench panel (local run, identical command to iteration 523):
+
+| arm | Top@1 | Top@3 | Top@5 | movers |
+| --- | ---: | ---: | ---: | --- |
+| **shipped** `0.15` | **1 400** | **1 409** | **1 416** | — |
+| `trend=0.20` | 1 399 | 1 409 | 1 416 | `lbd5gq` 1 → 2 |
+| `trend=0.30` | 1 399 | 1 409 | 1 415 | `lbd5gq` 1 → 2, `gtmt4k` 5 → 7, `x9qdzm` 3 → 4, `nn49s2` 4 → 3 |
+
+The top-1 loss is `ts7-ts-preserve-service-request-replace-method-lbd5gq` (`HTTPRequestReplaceMethod`, truth
+`ts-preserve-service`). At 0.15 the truth leads `ts-route-service` **1.22472 vs 1.21619** — a margin of 0.0085
+(0.7%). The truth's own dominant metric is `jvm.system.cpu.utilization` (`dev` 0.7317, `trend` 0.5294) and it
+carries `failedEdge=1.0` with `logScore=1.0` (31 errors, 30 logic, `NullPointerException` /
+`ResourceAccessException`); the competitor's dominant metric is `jvm.system.cpu.load_1m` (`dev` 1.2729,
+`trend` 0.6049). The trend edge is **0.0755 per unit of weight** in the competitor's favour, so the amplifier
+hands it the 0.7% margin. A single-case replay with `--label-prior-weight 0` locates the flip exactly: truth
+holds at `w = 0.16 / 0.17 / 0.18` (1.22472 vs 1.21619) and flips at `w = 0.19` (1.22677 vs 1.22472); 0.20, 0.22
+and 0.25 stay flipped. On `OnlineBoutique`, `w = 0.17` and `w = 0.18` read 115/125 (92.0%, **+1**): the safe
+side of the flip buys one case, not three, and sits 0.01 below the cliff. On a 50-node graph the anomaly is
+rank-normalized, so this is a rank inversion of two neighbouring nodes, not a scoring bug.
+
+### 7.4 The paired CI readback and the verdict
+
+Dispatched on master `cfba1b41` (`scopes=golden`, `anomaly_knobs=trend=0.3`), run `51922414233`:
+
+| suite | cell | anchor `51893291695` (0.15) | candidate `51922414233` (0.30) | Δ |
+| --- | --- | ---: | ---: | ---: |
+| RE1 | OnlineBoutique | 90.4% (113) | 92.8% (116) | **+3** |
+| RE1 | SockShop | 95.2% (119) | 95.2% (119) | 0 |
+| RE1 | TrainTicket | 90.4% (113) | 90.4% (113) | 0 |
+| **RE1** | **375** | 345 = 92.0% | **348 = 92.8%** | **+3** |
+| RE2 | OnlineBoutique | 93.3% (84) | 93.3% (84) | 0 |
+| RE2 | SockShop | 98.9% (89) | 98.9% (89) | 0 |
+| RE2 | TrainTicket | 84.4% (76) | 83.3% (75) | −1 (`re2tt_ts-travel-service_disk_1`) |
+| **RE2** | **270** | 249 = 92.2% | 248 = 91.9% | **−1** |
+| **RE3** | **90** | 72 = 80.0% | 72 = 80.0% | 0 |
+| **735** | | **666 = 90.61%** | **668 = 90.88%** | **+2, one cell down** |
+
+The paired dispatch confirms the RE1 gain on the authoritative semantic(api) graph (+3 on
+`RE1:OnlineBoutique`, 0 elsewhere on RE1) **and** shows a second cost: `RE2:TrainTicket` loses one
+`disk` case (`re2tt_ts-travel-service_disk_1`, truth `ts-travel-service` now predicted `ts-order-service`).
+The 735 aggregate gains 2 cases but a cell is down — a second independent failure of the kill criterion.
+
+
+**Verdict: REFUSED.** `DEFAULT_ANOMALY_TREND_WEIGHT` stays `0.15`. The RE1 +3 is confirmed on the
+authoritative semantic(api) graph (348/375) and the 735 aggregate rises 666 → 668, but the same change loses
+one `RE2:TrainTicket` case and one FSE'26 Top@1 (plus a Top@5 at 0.30), and the side of the flip that avoids
+the FSE loss buys one case. The axis becomes §462 of the closed-axes register: the gain region and the
+regression region are the same region, separated by `w = 0.19` on one `TrainTicket` case.

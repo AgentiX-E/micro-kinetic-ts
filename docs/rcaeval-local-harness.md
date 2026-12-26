@@ -255,3 +255,31 @@ that moves down there reverts the constant** — the rule this repository applie
 - The local run's `--suite re1` discovers **one group** (`OnlineBoutique`). A reader who saw `RE1 80.0%` and took it
   as RE1's `80.27%` would be quoting the cell as the average; the run prints `Case distribution:
   OnlineBoutique:RE1: 125 cases` and one table for exactly that reason.
+
+## Update — iteration 524: the full RE1 (375) is local; RE2/RE3 are reachable
+
+The section above states that `re1ss_*` beyond six cases and `re1tt_*` are not in the mirror. That was a
+pagination artefact, not a property of the dataset: the HuggingFace tree API pages at 1 000 entries and the
+first walk took the first page. `phamquiluan/RCAEval` is **735 cases, 3.44 GB**, and `snapshot_download`
+fetches any subset:
+
+```
+snapshot_download('phamquiluan/RCAEval', repo_type='dataset',
+                  local_dir='/root/RCAEval-data',
+                  allow_patterns=['re1ss_*', 're1tt_*', 'cases.parquet'])
+# 501 remote entries fetched in 104 s; 123 MB on disk; 376 local dirs (375 cases + the empty root)
+python3 scripts/convert-parquet-to-json.py       # 375/376 ok (the empty root is skipped), 3 071 MB, 165 s
+npx tsx benchmarks/src/run-rcaeval.ts --suite re1 --data-dir /root/RCAEval-json
+#   OnlineBoutique:RE1 125 · SockShop:RE1 125 · TrainTicket:RE1 125
+```
+
+Measured on the local box: `--suite re1` on the 375 cases reads the three cells in **35–75 s** (5 vCPU; slower
+while two full FSE'26 runs share the box). Measured suite sizes in the repository: `re1ss_*` 15.4 MB,
+`re1tt_*` 73.1 MB, `cases.parquet` (the 735-row index), `re2_*` 2 989 MB and `re3_*` 332 MB — so **RE2/RE3 are
+reachable at 3.3 GB of Parquet**, but their traces/logs columns convert to a much larger CSV volume that has
+not been measured here yet. The local RE1 baseline is **346/375 = 92.27%** against the CI semantic(api)
+anchor **345/375 = 92.0%** (the known one-case TF-IDF/embedding graph split).
+
+Consequence for screening (iteration 524, `docs/anomaly-composition.md` §7): a weight that wins on
+`RE1:OnlineBoutique` alone can lose 5–65 cases on `RE1:TrainTicket`. **Screens quote the 375-case RE1 number,
+never the 125-case cell.**

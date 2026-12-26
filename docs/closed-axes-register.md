@@ -14218,3 +14218,24 @@ fresh local full rerun reproduced it case for case; a probe dispatch of the 521 
 three cuts; the relative 522 delta (+1 / 0 / 0, the single `5cjdfh` head move) is unchanged, and the canonical
 522 state is **1 400 / 1 409 / 1 416 (98.45 / 99.09 / 99.58 %) with 22 residuals** (`NetworkBandwidth` 10).
 Verdict: `docs/pool-weight-resolve-523.md`. Zero tokens.
+
+## §462 — Iteration 524: the anomaly trend weight re-solved on the full RE1 panel — refused (RE1 +3 / FSE'26 −1 Top@1)
+
+Pre-registered in `docs-repository:PREREGISTRATION_524.md`. The 125-case `RE1:OnlineBoutique` sweep had read
+`trend=0.30` at 93.6% (117/125, +3 / −0). The RE1 corpus was completed locally (RE1-SS + RE1-TT parquet from
+HuggingFace `phamquiluan/RCAEval`, the repository's own converter, 375 cases / 3 071 MB) and every positive
+single-cell arm was re-measured: baseline 346/375 (92.3%: OB 114, SS 119, TT 113; semantic TF-IDF, against the
+CI semantic(api) anchor 345 = 92.0% run `51893291695`); `trend=0.20` 347, `trend=0.25` **349**, `trend=0.30`
+**349 (93.1%, +3 / −0)**, `trend=0.35` 347, `trend=0.30` + `capTrendBonusAtDeviation` 346; `temporal=0.05`
+343 (−3; TT −5), `selfTime=0.50` 286 (−60; TT −65), `topo=0.05` 329 (−17; TT −18), `topo=0.10` 326 (−20). The
+single-cell positives were a 125-case artefact: every one of them flips on TrainTicket's 198–238 columns.
+
+Full 1 422-case FSE'26 panel (`--fault-free-profile ... --failure-containment-scope global-measured`):
+`trend=0.20` 1 399 / 1 409 / 1 416, `trend=0.30` 1 399 / 1 409 / 1 415 against the shipped 1 400 / 1 409 /
+1 416. Losing case `ts7-ts-preserve-service-request-replace-method-lbd5gq`: at 0.15 truth leads
+`ts-route-service` 1.22472 vs 1.21619 (margin 0.0085); the competitor's trend edge (`jvm.system.cpu.load_1m`
+0.6049 vs `jvm.system.cpu.utilization` 0.5294) is 0.0755 per unit weight, so the flip sits at `w = 0.19`
+(truth holds at 0.16/0.17/0.18; flips 0.19–0.25). On `RE1:OnlineBoutique` the safe window reads 115/125
+(92.0%, +1), one step below the cliff. CI paired dispatch `51922414233` (master `cfba1b41`, `scopes=golden`,
+`anomaly_knobs=trend=0.3`): RE1 +3 (345 → 348; `RE1:OnlineBoutique` 90.4 → 92.8%), RE2 249 → 248 (`RE2:TrainTicket` 84.4 → 83.3%, `re2tt_ts-travel-service_disk_1` lost), RE3 72 unchanged, 735 666 → 668 (+2, one cell down) against the `51893291695` anchor. **Refused; no default or test change.** Verdict:
+`docs/anomaly-composition.md` §7.
