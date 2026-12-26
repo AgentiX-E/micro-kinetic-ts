@@ -447,3 +447,131 @@ authoritative semantic(api) graph (348/375) and the 735 aggregate rises 666 → 
 one `RE2:TrainTicket` case and one FSE'26 Top@1 (plus a Top@5 at 0.30), and the side of the flip that avoids
 the FSE loss buys one case. The axis becomes §462 of the closed-axes register: the gain region and the
 regression region are the same region, separated by `w = 0.19` on one `TrainTicket` case.
+
+
+## 8. Family-localized trend — the scoped amplifier (iteration 525) — REFUSED
+
+Section 7 closed the scalar coefficient (`w`) and named the successor in the same paragraph: the FSE'26
+loss lived on a CPU channel while every RE1 gain lived on latency ramps, so perhaps the amplifier should
+carry only the channels a call boundary can transmit (`isResponseChannel`) or only the transport family
+(`isLatencyMetric`). Iteration 525 pre-registered that axis (`docs-repository:PREREGISTRATION_525.md`) and
+measured it with an exploratory `anomalyTrendScope` field (`all` shipped · `latency` · `response` ·
+`non-cpu`); the patch was local and is not committed — the shipped default stays `all`.
+
+### 8.1 RE1 full panel (375 cases, TF-IDF graph)
+
+| arm | OB | SS | TT | ALL | movers |
+| --- | ---: | ---: | ---: | ---: | --- |
+| shipped (`all`, 0.15) | 91.2 (114) | 95.2 (119) | 90.4 (113) | **346 (92.3%)** | — |
+| `latency` 0.15 | 91.2 | 95.2 | 90.4 | 346 | none |
+| `response` 0.15 | 91.2 | 95.2 | 90.4 | 346 | none |
+| `latency` 0.20 | 92.0 (115) | 95.2 (119) | 89.6 (112) | 346 | +1 OB, −1 TT |
+| `latency` 0.25 | 93.6 (117) | 95.2 (119) | 89.6 (112) | 348 | +3 OB, −1 TT |
+| `latency` 0.30 | 93.6 (117) | 95.2 (119) | 89.6 (112) | 348 | +3 OB, −1 TT |
+| `response` 0.30 | 93.6 | 95.2 | 89.6 | 348 | same as `latency` 0.30 |
+| `non-cpu` 0.25 | 93.6 | 95.2 | 89.6 | 348 | +3 OB, −1 TT |
+| `non-cpu` 0.30 | 92.8 (116) | 95.2 | 89.6 (112) | 347 | +2 OB, −1 TT |
+| `all` 0.30 (iter 524) | 93.6 | 95.2 | 90.4 | **349** | +3 OB, 0 loss |
+
+The scoped arms gain exactly the three OB cases of §7.2 (`checkoutservice_loss_3`,
+`checkoutservice_loss_5`, `productcatalogservice_disk_5`) and lose one: `re1tt_ts-travel-service_mem_3`
+(truth `ts-travel-service` → `ts-admin-travel-service`), whose decisive channel is a resource ramp that a
+response-only amplifier no longer credits. `latency` and `response` are identical on this panel: no
+response-only event channel contributes a trend to the ranking. `non-cpu` cannot recover the third OB gain
+without removing the CPU ramp the truth needs. No scoped arm matches the 349 of the unscoped weight, and
+all of them carry a cell down (TT 90.4 → 89.6).
+
+### 8.2 FSE'26 full panel (1 422 cases)
+
+The strongest scoped arm (`latency`, 0.30) was carried to the panel:
+
+| arm | Top@1 | Top@3 | Top@5 | movers (truthRank) |
+| --- | ---: | ---: | ---: | --- |
+| shipped | **1 400** | **1 409** | **1 416** | — |
+| `latency` 0.30 | 1 399 | 1 408 | 1 415 | gained `nn49s2` 4 → 1; lost `7z428n` 1 → 2, `zd6lz6` 1 → 2; Top@3 lost `fn4pnv`, `q5lcsx` |
+
+The scope DOES repair the `lbd5gq` failure of §7.3 (truth stays rank 1; both its and the competitor's
+dominant channels are CPU and neither receives the amplifier any more), and that is the one prediction the
+hypothesis got right. It is outweighed by two new Top@1 losses and two Top@3 losses the unscoped arm did not
+have; 13 truth ranks move overall. **REFUSED**: the default scope stays `all`, the exploratory flag is
+reverted, and the axis is §463 of the closed-axes register. The successor direction is no longer a family
+filter on the amplifier — section 9 records the structural signal that does explain five of the ten
+`NetworkBandwidth` residuals.
+
+
+## 9. What actually lifts `ts-ui-dashboard` in five NetworkBandwidth residuals (diagnostic, iteration 525)
+
+Section 8 closed the family filter and pointed at a structural signal instead. This section records the
+term-level reading that motivated it, because the five residual cases (`fn4pnv`, `q5lcsx`, `z6g6ng`,
+`cs99dm`, `mgb7rl`) all have the same shape and their top-1 is not the entry's self anomaly.
+
+`run-fse26 --terms-dump` on the five cases gives the winner's terms as `[name, weight, value]`; in all
+five, `fanout` is `[1, 1]` — a full share of the entry fan-out-excess term — while the truth has no
+`fanout` entry at all:
+
+| case | winner terms (score) | fanout share | dashboard `selfAnomaly` / `latRise` | GT (max of pair) `selfAnomaly` / `latRise` |
+| --- | --- | ---: | --- | --- |
+| `ts4-ts-basic-service-bandwidth-fn4pnv` | self 0.357 + lat 0.561 + **fanout 1.0** − prior 0.550 (1.372) | 1.0 | 0.429 / 10.88 | `ts-basic-service` 0.714 / 0.977 |
+| `ts4-ts-route-plan-service-bandwidth-q5lcsx` | self 0.313 + lat 0.561 + **fanout 1.0** − prior 0.550 (1.328) | 1.0 | 0.367 / 5.032 | `ts-travel-service` 0.796 / 0.936 |
+| `ts4-ts-route-plan-service-bandwidth-z6g6ng` | self 0.385 + lat 0.561 + **fanout 1.0** − prior 0.550 (1.400) | 1.0 | 0.469 / 11.227 | `ts-travel-plan-service` 0.510 / 1.892 |
+| `ts4-ts-security-service-bandwidth-cs99dm` | self 0.283 + lat 0.561 + **fanout 1.0** + dual 0.25 − prior 0.550 (1.549) | 1.0 | 0.327 / 8.453 | `ts-preserve-service` 0.633 / 7.082 |
+| `ts7-ts-basic-service-bandwidth-mgb7rl` | self 0.673 + lat 0.377 + **fanout 1.0** − prior 0.550 (1.500) | 1.0 | 0.959 / 16.463 | `ts-basic-service` 0.837 / 33.500 |
+
+In four of the five the truth's `selfAnomaly` is strictly higher than the entry's, so the entry wins only
+because the fanout term adds a full `1.0`. In `mgb7rl` the entry's own self anomaly is higher (0.959) but
+the truth's latency rise is 2× the entry's; removing the `1.0` would put the truth ahead there too
+(0.50 vs 0.98).
+
+The term's dominance test (`FANOUT_CHILD_DOMINANCE_RATIO = 8`) did not drop the entry in any of them.
+The edge records behind it show why — the entry's inbound increment and the largest outbound child delta:
+
+| case | inbound delta (ms) | max outbound child delta (ms) | ratio |
+| --- | ---: | ---: | ---: |
+| `fn4pnv` | 483.4 (`loadgenerator→dashboard`) | 4.2 (`→ts-route-service`) | 0.009 |
+| `q5lcsx` | 272.8 | 26.8 (`→ts-order-service`) | 0.098 |
+| `z6g6ng` | 690.4 | 562.6 (`→ts-travel-plan-service`) | 0.815 |
+| `cs99dm` | 365.8 | 1348.0 (`→ts-preserve-service`) | 3.69 |
+| `mgb7rl` | 1276.9 | 5813.1 (`→ts-travel-plan-service`) | 4.55 |
+
+The ratio never reaches 8, so the entry keeps a full share (median outbound delta is at or below zero in
+all five). This is a candidate gate for iteration 526 — gating the fanout credit on the entry's own
+anomaly (e.g. requiring it to be the fleet contender) removes the `1.0` in the four cases where the truth's
+self anomaly is higher — and it is recorded here as a lead, not as a measured result.
+
+
+## 10. The dual-family weight at 0.20 — local lead, CI refusal (iteration 525)
+
+While attributing the 29 RE1 375 losses, `dualFamily` (`+0.25` in the shipped score) appears as a non-zero
+term on 11 winners against 4 truths. A local sweep of `--dual-family-weight` over the same 375-case panel:
+
+| weight | RE1 OB | SS | TT | ALL | note |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 0 | 88.8 (111) | 95.2 (119) | 90.4 (113) | 343 (91.5%) | |
+| 0.05 | 88.8 | 95.2 | 90.4 | 343 | |
+| 0.10 | 90.4 (113) | 95.2 | 90.4 | 345 | |
+| 0.15 | 91.2 (114) | 95.2 | 90.4 | 346 | |
+| 0.20 | 92.0 (115) | 95.2 | 90.4 | **347 (92.5%)** | +2 OB loss cases, −1 OB cpu case |
+| 0.25 shipped | 91.2 (114) | 95.2 | 90.4 | 346 (92.3%) | |
+
+The 0.20 arm is a net +1 locally (`checkoutservice_loss_3`, `checkoutservice_loss_5` gained;
+`currencyservice_loss_1` lost — a CPU fault, so the fault type regresses). The FSE'26 1 422 panel at 0.20
+reads **1 400 / 1 409 / 1 416** with **zero** `truthRank` changes against shipped: the term is inert there
+at this weight. The authoritative 735 readback (`51931012761`, master `87d2e55c`, `scopes=golden`,
+`anomaly_knobs=dualfam=0.2`) against the `51893291695` anchor:
+
+| suite | cell | anchor | dualfam 0.20 | Δ |
+| --- | --- | ---: | ---: | ---: |
+| RE1 | OnlineBoutique | 90.4% (113) | 91.2% (114) | **+1** |
+| RE1 | SockShop | 95.2% (119) | 95.2% (119) | 0 |
+| RE1 | TrainTicket | 90.4% (113) | 90.4% (113) | 0 |
+| RE2 | OnlineBoutique | 93.3% (84) | 92.2% (83) | **−1** |
+| RE2 | SockShop | 98.9% (89) | 98.9% (89) | 0 |
+| RE2 | TrainTicket | 84.4% (76) | 84.4% (76) | 0 |
+| RE3 | OnlineBoutique | 86.7% (26) | 86.7% (26) | 0 |
+| RE3 | SockShop | 80.0% (24) | 80.0% (24) | 0 |
+| RE3 | TrainTicket | 73.3% (22) | 70.0% (21) | **−1** |
+| **735** | | **666 = 90.61%** | **665 = 90.48%** | **−1, two cells down** |
+
+**REFUSED.** Local +1 does not survive the authoritative cells: `RE2:OnlineBoutique` and `RE3:TrainTicket`
+each lose one and the aggregate falls below the anchor. `DEFAULT_DUAL_FAMILY_WEIGHT` stays `0.25`; §464 of
+the closed-axes register.

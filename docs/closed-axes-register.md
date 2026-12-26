@@ -14239,3 +14239,28 @@ Full 1 422-case FSE'26 panel (`--fault-free-profile ... --failure-containment-sc
 (92.0%, +1), one step below the cliff. CI paired dispatch `51922414233` (master `cfba1b41`, `scopes=golden`,
 `anomaly_knobs=trend=0.3`): RE1 +3 (345 → 348; `RE1:OnlineBoutique` 90.4 → 92.8%), RE2 249 → 248 (`RE2:TrainTicket` 84.4 → 83.3%, `re2tt_ts-travel-service_disk_1` lost), RE3 72 unchanged, 735 666 → 668 (+2, one cell down) against the `51893291695` anchor. **Refused; no default or test change.** Verdict:
 `docs/anomaly-composition.md` §7.
+
+
+## §463 — Iteration 525: the family-localized trend scope — refused (RE1 348 with a cell down; FSE'26 1 399 / 1 408 / 1 415)
+
+Pre-registered in `docs-repository:PREREGISTRATION_525.md`. Exploratory `anomalyTrendScope` field (`all`
+shipped · `latency` · `response` · `non-cpu`), local patch reverted, default untouched. RE1 375 (TF-IDF):
+shipped 346 (92.3%); `latency`/`response` 0.15 → 346; `latency` 0.20 → 346 (OB +1, TT −1); `latency`/
+`response` 0.25/0.30 → 348 (OB +3, TT −1, lost `re1tt_ts-travel-service_mem_3`); `non-cpu` 0.25 → 348,
+0.30 → 347; unscoped 0.30 from iteration 524 → 349. FSE'26 1422: shipped 1 400 / 1 409 / 1 416; `latency`
+0.30 → 1 399 / 1 408 / 1 415 — the scope repairs `lbd5gq` (truth holds rank 1, both dominant channels CPU)
+but loses `ts0-ts-station-service-partition-7z428n` (1 → 2), `ts0-ts-ui-dashboard-response-delay-zd6lz6`
+(1 → 2) and two Top@3 entries (`ts4-ts-basic-service-bandwidth-fn4pnv`, `ts4-ts-route-plan-service-bandwidth-q5lcsx`);
+13 truth ranks move. **Refused; no code or default change.** Verdict: `docs/anomaly-composition.md` §8.
+
+
+## §464 — Iteration 525 (secondary): the dual-family weight at 0.20 — refused (735 665 = −1, two cells down)
+
+`--dual-family-weight` swept on the local RE1 375 panel: 0 → 343 (91.5%), 0.05 → 343, 0.10 → 345, 0.15 → 346,
+**0.20 → 347 (92.5%, +1)** against shipped 0.25 → 346 (92.3%). The 0.20 arm gains `checkoutservice_loss_3`
+and `checkoutservice_loss_5` and loses `currencyservice_loss_1` (a CPU case, so the fault type regresses).
+FSE'26 1 422 at 0.20: 1 400 / 1 409 / 1 416, zero `truthRank` changes (inert). Paired dispatch `51931012761`
+(master `87d2e55c`, `scopes=golden`, `anomaly_knobs=dualfam=0.2`) against anchor `51893291695`: RE1 345 → 346
+(`RE1:OnlineBoutique` +1), RE2 249 → 248 (`RE2:OnlineBoutique` −1), RE3 72 → 71 (`RE3:TrainTicket` −1),
+**735 666 → 665 = 90.48%, two cells down**. **Refused; `DEFAULT_DUAL_FAMILY_WEIGHT` stays 0.25.** Verdict:
+`docs/anomaly-composition.md` §10.
