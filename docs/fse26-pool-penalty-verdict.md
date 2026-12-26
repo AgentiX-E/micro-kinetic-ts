@@ -249,3 +249,14 @@ too was measured on this commit (`34949812666`, `34949809566`).
   with its own row, and the prefix has one owner so the screen and the engine cannot drift.
 - **The +6 is benchmark-specific.** It is a property of these 1422 cases and this cache, which
   is why the constant is guarded by a recorded run id rather than by a comment.
+
+## Addendum (iteration 523): the 1 422-case re-solve keeps 0.0679
+
+The window above was solved on the 756-case-era ranking. On the current 1 422-case pipeline (commit
+`a74049cd`, eight published-workflow arms, zero tokens) the re-solved result is: **no weight in
+{0.02, 0.03, 0.034, 0.04, 0.05, 0.08} moves any Top@1/Top@3/Top@5 count against 0.0679** (all eight arms read
+1 400 / 1 409 / 1 416; 0.10 reads 1 400 / 1 409 / 1 417, a single `TimeSkew` case moving rank 6 → 4). The
+zero-loss interval measured on this panel is `[0.03, 0.08]`; the printed constant stays at its midpoint
+0.0679 and the axis is closed. The +3 / −0 that motivated the re-solve was a pre-relational term-oracle
+artefact (two of its three gains are recovered by the relational passes at both weights). Full record:
+`docs/pool-weight-resolve-523.md`; register §461.

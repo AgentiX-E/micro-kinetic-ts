@@ -1966,3 +1966,11 @@ the arithmetic midpoint. Full-panel readback (`/root/rcabench/an522/full-522.ndj
 (487 / 492 / 496); 20 cases move inside their top five (the one head gain plus 19 internal reorderings of
 pairs the guard refused), residuals 22 → 21. Pre-registered in `docs-repository:PREREGISTRATION_522.md`; all
 four clauses hold. Zero tokens.
+
+**Erratum (iteration 523).** The full-panel figures printed above for 521 and 522 (`1 400 / 1 410 / 1 417 →
+1 401 / 1 410 / 1 417`) carried a one-case offset on all three cuts in the local readback ledger. The
+published-workflow and fresh local full-corpus readback of the same commit is **1 400 / 1 409 / 1 416**
+(98.45 / 99.09 / 99.58 %), against **1 399 / 1 409 / 1 416** for the 521 parent (`a291fa75`, run
+`51907414292`). The relative delta of this change is unchanged (**+1 Top@1 / 0 Top@3 / 0 Top@5**, the single
+`5cjdfh` head move) and the mechanism, plateau and tests are unaffected; the residual count is **22**
+(`NetworkBandwidth` 10), not 21. See `docs/pool-weight-resolve-523.md`.

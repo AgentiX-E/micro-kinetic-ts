@@ -14194,3 +14194,27 @@ no new decision word, score term, weight or CLI flag (`DECLARED_TERMS` stays 25)
 (98.52 / 99.16 / 99.65 %), Top@1 **+1 / −0**, Top@3/Top@5 unchanged, 500-case subset unchanged
 (487 / 492 / 496), 20 top-5 movers (the head gain plus 19 internal reorderings), residuals 22 → 21. All four
 pre-registered clauses hold. Verdict: `docs/containment-order.md` §24. Zero tokens.
+
+## §461 — Iteration 523: the pool-dominance penalty weight re-solved — refused, weight unchanged; published baseline corrected
+
+Pre-registered in `docs-repository:PREREGISTRATION_523.md`. The shipped `poolMetricPenaltyWeight = 0.0679`
+(midpoint of the 756-case-era window `(0.048823, 0.087011)`) was re-solved on the 1 422-case pipeline with
+eight published-workflow arms (`pool_penalty` ∈ {0.02, 0.03, 0.034, 0.04, 0.05, 0.0679, 0.08, 0.10}; runs
+`51901556640`, `51901559705`, `51901562654`, `51901566733`, `51901569999`, `51901573007`, `51901576001`,
+`51901579210`). Every arm reads **1 400 / 1 409 / 1 416** Top@1/3/5 except `0.10`, which reads **1 400 / 1 409
+/ 1 417** (+1 Top@5 only). Per-case, seven arms are identical to the 0.0679 arm; `0.02` moves one `TimeSkew`
+rank 6 → 7 and `0.10` moves it 6 → 4. **No Top@1 case moves at any weight; the axis is refused** and no code,
+test or default changes.
+
+The +3 / −0 that queued the axis was a PRE-PASS term-oracle screen (`--terms-dump`, run `51902197495`). The
+oracle's three gains at `−0.02` (`d427wn`, `lqx2zv`, `h9prcp`) are two cases the relational passes already
+promote at both weights plus `lqx2zv`, which stays rank 2 at both; a score-sort cannot see the post-sort
+promotions. Oracle sweep: 1 360 at −0.00…−0.034, 1 357 at −0.0679, 1 354 at −0.12; zero-loss interval
+`[0.03, 0.08]`, upper loss beyond 0.10.
+
+**Baseline correction (probe arm).** The 0.0679 arm returned 1 400 / 1 409 / 1 416 at `a74049cd`, and a
+fresh local full rerun reproduced it case for case; a probe dispatch of the 521 parent `a291fa75` (run
+`51907414292`) returned **1 399 / 1 409 / 1 416**. Both prior records were inflated by exactly one on all
+three cuts; the relative 522 delta (+1 / 0 / 0, the single `5cjdfh` head move) is unchanged, and the canonical
+522 state is **1 400 / 1 409 / 1 416 (98.45 / 99.09 / 99.58 %) with 22 residuals** (`NetworkBandwidth` 10).
+Verdict: `docs/pool-weight-resolve-523.md`. Zero tokens.
