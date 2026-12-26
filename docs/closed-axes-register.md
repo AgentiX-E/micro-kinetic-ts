@@ -14175,3 +14175,22 @@ Offline screen over the 520 dump and the call graphs: nine non-failed-edge cases
 / 1 417** (98.45 / 99.16 / 99.65 %), Top@1 **+1 / −0**, Top@3/Top@5 unchanged, 500-case subset unchanged
 (487 / 492 / 496), residuals 23 → 22; four cases move their top five, all among the nine offline-named cases.
 All four pre-registered clauses hold. Verdict: `docs/fanout-latency-excess.md` §9. Zero tokens.
+
+## §460 — Iteration 522: containment relative-gain guard (1.4628) — +1 Top@1, 0 losses
+
+Pre-registered in `docs-repository:PREREGISTRATION_522.md`. The band arm inverted any adjacent caller/callee
+pair with `callee > caller + margin` at `margin = 0`: 331 inversions on the panel, ratios 1.0088 to infinity.
+One residual (`ts1-ts-ui-dashboard-response-replace-code-5cjdfh`, head score 3.38 vs 0.55, excursions
+0.269825 vs 0.348224, ratio 1.2906) was demoted by a 29 % relative excess between two out-of-band readings.
+
+`DEFAULT_MIN_CALLEE_RELATIVE_GAIN = 1.4628` (`minCalleeRelativeGain` on `ContainmentOrderInput` and
+`TreePrunerOptions`, defaulted in the engine options object, forwarded by `containmentOrdered`) adds
+`callee > 1.4628 × caller` in the band arm only; caller-inside-band pairs are untouched (`ratio × 0 = 0`), an
+explicit `1` replays the pre-522 comparison, and the `'absolute'` arm ignores it. Refusals reuse `not-larger`;
+no new decision word, score term, weight or CLI flag (`DECLARED_TERMS` stays 25). Plateau
+(1.290555, 1.635030) measured over all 331 inversions; 1.4628 is the midpoint. Offline containment-stage screen:
+1 370 → 1 371 Top@1 (+1 / 0), Top@3/Top@5 unchanged. Full-panel readback
+(`/root/rcabench/an522/full-522.ndjson`): **1 400 / 1 410 / 1 417 → 1 401 / 1 410 / 1 417**
+(98.52 / 99.16 / 99.65 %), Top@1 **+1 / −0**, Top@3/Top@5 unchanged, 500-case subset unchanged
+(487 / 492 / 496), 20 top-5 movers (the head gain plus 19 internal reorderings), residuals 22 → 21. All four
+pre-registered clauses hold. Verdict: `docs/containment-order.md` §24. Zero tokens.

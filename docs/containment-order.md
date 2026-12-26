@@ -1932,3 +1932,37 @@ prior, so a pair that would have been refused anyway keeps its own reason and `n
 qualified inversions the guard prevented. The engine passes the case's novel-origin set whenever
 `failedEdgeWeight !== 0`, so the ablation at zero withholds the guard with the term. Measured on the 39 cases the
 predicate names: 37/39 Top@1 with the unguarded pass (two heads demoted), **39/39** with the guard.
+
+## 24. The relative-gain guard (iteration 522)
+
+The band arm compared `callee > caller + margin` with `margin = 0`: any positive excess, down to a ratio of
+1.0088, qualified as "the callee's latency left its band more than the caller's". On the 1 422-case panel the
+pass applied **331** inversions across ratios 1.0088 to infinity, and one of the 22 residuals was flipped by
+that strictness — `ts1-ts-ui-dashboard-response-replace-code-5cjdfh`: a 3.38-score head calls a 0.55-score
+candidate, the two excursions are 0.269825 vs 0.348224 (ratio 1.2906), and the pass demoted the head to rank 2.
+
+`DEFAULT_MIN_CALLEE_RELATIVE_GAIN = 1.4628` adds a relative hysteresis to the band arm, the counterpart of the
+floor: after `callee > caller + margin`, the pair must also satisfy `callee > 1.4628 × caller`. A caller inside
+its band (`caller = 0`) cannot be refused by it (`ratio × 0 = 0`), an explicit `1` disables it to replay the
+pre-522 comparison, and the `'absolute'` scale ignores it because departures have no band widths to multiply.
+The refusal reuses the `not-larger` decision; no new decision word, score term or weight exists.
+
+The plateau, measured exhaustively over all 331 inversions at the containment stage:
+
+| ratio | applied inversions | Top@1 | Top@3 | Top@5 | gains | losses |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.0 (pre-522) | 331 | 1 370 | 1 409 | 1 416 | — | — |
+| 1.25 | 314 | 1 370 | 1 409 | 1 416 | 0 | 0 |
+| **1.4628** | **293** | **1 371** | **1 409** | **1 416** | **+1** | **0** |
+| 1.60 | 275 | 1 371 | 1 409 | 1 416 | +1 | 0 |
+| 1.65 | 273 | 1 370 | 1 409 | 1 416 | +1 | 1 |
+
+Lower boundary `1.290555` (`5cjdfh`), upper boundary `1.635030`
+(`ts5-ts-route-plan-service-response-delay-hs8kk7`, where the truth would be left second); the shipped value is
+the arithmetic midpoint. Full-panel readback (`/root/rcabench/an522/full-522.ndjson`, shipped CLI
+`--log-transfer-weight 0.75 --filesystem-rise-weight 3 --label-prior-head-pin corroborated
+--failure-containment-scope global-measured`): **1 400 / 1 410 / 1 417 → 1 401 / 1 410 / 1 417**
+(98.52 / 99.16 / 99.65 %), Top@1 **+1 / −0**, Top@3/Top@5 unchanged; 500-case subset unchanged
+(487 / 492 / 496); 20 cases move inside their top five (the one head gain plus 19 internal reorderings of
+pairs the guard refused), residuals 22 → 21. Pre-registered in `docs-repository:PREREGISTRATION_522.md`; all
+four clauses hold. Zero tokens.

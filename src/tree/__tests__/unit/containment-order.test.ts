@@ -25,6 +25,7 @@ import {
   DEFAULT_CONTAINMENT_ORDER,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
+  DEFAULT_MIN_CALLEE_RELATIVE_GAIN,
   DEFAULT_SOURCE_SCREEN,
   SOURCE_SCREENS,
   TreePruner,
@@ -393,6 +394,141 @@ describe('minCalleeExcursion (the noise floor)', () => {
 
   it('ships at 0.1 in the engine, not zero', () => {
     expect(DEFAULT_MIN_CALLEE_EXCURSION).toBe(0.1);
+  });
+});
+
+describe('minCalleeRelativeGain (the relative-gain guard)', () => {
+  // Iteration 522. The strict comparison `callee > caller + 0` treats ANY positive excess as evidence that the
+  // callee's latency left its band more than the caller's: a ratio of 1.01 is accepted. On the 1 422-case panel
+  // the pass applied 331 inversions spanning ratios 1.0088 to infinity, and one of them (5cjdfh: 0.2698 vs
+  // 0.3482, ratio 1.2906) demoted a 3.38-score head to rank 2 behind a 0.55-score caller. The guard demands the
+  // callee be materially further out relative to the caller, with a plateau (1.290555, 1.635030) and midpoint
+  // 1.4628.
+
+  const CALL = CALLS_AB;
+
+  it('refuses the 5cjdfh shape: a callee only marginally further out than its caller', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 0.2698250045289266],
+        ['b', 0.3482240159382527],
+      ]),
+    });
+    expect(servicesOf(swept.order)).toEqual(['a', 'b']);
+    expect(swept.verdicts.map((one) => one.decision)).toEqual(['not-larger']);
+  });
+
+  it('inverts a pair whose callee clears the guard ratio', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 0.4],
+        ['b', 0.6],
+      ]),
+    });
+    expect(servicesOf(swept.order)).toEqual(['b', 'a']);
+    expect(swept.verdicts[0]!.decision).toBe('inverted');
+  });
+
+  it('compares strictly against the guard ratio: equality is refused', () => {
+    const at = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 1],
+        ['b', 2],
+      ]),
+      minCalleeRelativeGain: 2,
+    });
+    expect(servicesOf(at.order)).toEqual(['a', 'b']);
+    expect(at.verdicts[0]!.decision).toBe('not-larger');
+
+    const above = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 1],
+        ['b', 2.001],
+      ]),
+      minCalleeRelativeGain: 2,
+    });
+    expect(servicesOf(above.order)).toEqual(['b', 'a']);
+  });
+
+  it('leaves a caller inside its band unaffected, because ratio × 0 is zero', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 0],
+        ['b', 0.5],
+      ]),
+    });
+    expect(servicesOf(swept.order)).toEqual(['b', 'a']);
+  });
+
+  it('is disabled by an explicit one, so the pre-guard comparison can still be replayed', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 0.3],
+        ['b', 0.348],
+      ]),
+      minCalleeRelativeGain: 1,
+    });
+    expect(servicesOf(swept.order)).toEqual(['b', 'a']);
+  });
+
+  it('applies at its shipped default without the caller naming it', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 0.3],
+        ['b', 0.31],
+      ]),
+    });
+    expect(servicesOf(swept.order)).toEqual(['a', 'b']);
+    expect(swept.verdicts[0]!.decision).toBe('not-larger');
+  });
+
+  it('is a band-arm comparison: the absolute arm compares departures and is left alone', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 0.3],
+        ['b', 0.31],
+      ]),
+      comparisonScale: 'absolute',
+      departures: new Map([
+        ['a', 1],
+        ['b', 5],
+      ]),
+    });
+    expect(servicesOf(swept.order)).toEqual(['b', 'a']);
+  });
+
+  it('records the guard refusal only inside the recording window', () => {
+    const swept = inspectContainmentOrder({
+      ranking: rows('a', 'b'),
+      edges: CALL,
+      excursions: new Map([
+        ['a', 0.3],
+        ['b', 0.31],
+      ]),
+      recordWindow: 1,
+    });
+    expect(servicesOf(swept.order)).toEqual(['a', 'b']);
+    expect(swept.verdicts).toEqual([]);
+  });
+
+  it('ships at the midpoint 1.4628 in the engine', () => {
+    expect(DEFAULT_MIN_CALLEE_RELATIVE_GAIN).toBe(1.4628);
   });
 });
 

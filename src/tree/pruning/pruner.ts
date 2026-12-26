@@ -93,6 +93,7 @@ import {
   DEFAULT_CONTAINMENT_SCALE,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
+  DEFAULT_MIN_CALLEE_RELATIVE_GAIN,
   DEFAULT_SOURCE_SCREEN,
   applyContainmentOrder,
   bandWidthsOf,
@@ -1417,6 +1418,15 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * their own callees on the full corpus (iteration 382). Set it to 0 to replay the pre-fix strict comparison.
    */
   readonly minCalleeExcursion: number;
+  /**
+   * How many times larger the callee's excursion must be than the caller's, in the band arm.
+   *
+   * Ships at {@link DEFAULT_MIN_CALLEE_RELATIVE_GAIN} = 1.4628 since iteration 522: the relative-gain guard
+   * refuses a pair whose callee is out of band but only marginally further out than its caller (ratio 1.01) —
+   * the strict comparison admitted every ratio above 1, and one such pair demoted a 3.38-score head. Set it to
+   * 1 to replay the pre-522 strict comparison. Ignored by the `'absolute'` scale.
+   */
+  readonly minCalleeRelativeGain: number;
   /**
    * Let a resolvable callee excursion license an inversion whose own interface recorded no failed call.
    *
@@ -3023,6 +3033,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   errorContainment: DEFAULT_ERROR_CONTAINMENT,
   containmentMargin: DEFAULT_CONTAINMENT_MARGIN,
   minCalleeExcursion: DEFAULT_MIN_CALLEE_EXCURSION,
+  minCalleeRelativeGain: DEFAULT_MIN_CALLEE_RELATIVE_GAIN,
   licenseByExcursion: DEFAULT_LICENSE_BY_EXCURSION,
   containmentScale: DEFAULT_CONTAINMENT_SCALE,
   containmentSourceScreen: DEFAULT_SOURCE_SCREEN,
@@ -4174,6 +4185,7 @@ export class TreePruner {
         ? { protectedCallers: graph.novelOriginSubjects }
         : {}),
       minCalleeExcursion: this.options.minCalleeExcursion,
+      minCalleeRelativeGain: this.options.minCalleeRelativeGain,
       licenseByExcursion: this.options.licenseByExcursion,
       // The interface record, and the reason the pass is allowed to speak at all: an excursion is measured per
       // SERVICE, so without the failed-call rows the rule compares two services that merely both moved. On the

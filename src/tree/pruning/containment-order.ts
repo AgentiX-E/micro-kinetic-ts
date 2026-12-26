@@ -60,6 +60,25 @@ import { DEFAULT_FAULT_FREE_SIGMA, type FaultFreeProfile } from './fault-free-pr
 export const DEFAULT_MIN_CALLEE_EXCURSION = 0.1;
 
 /**
+ * How many times LARGER the callee's excursion must be than its caller's before the pair may be inverted.
+ *
+ * Ships at 1.4628 (iteration 522). The strict comparison `callee > caller + 0` treated any positive excess as
+ * evidence — a ratio of 1.0088 qualified — and on the 1 422-case panel the pass applied 331 inversions across
+ * ratios 1.0088 to infinity. One of them, `ts1-ts-ui-dashboard-response-replace-code-5cjdfh`, demoted a
+ * 3.38-score head to rank 2 behind its 0.55-score callee on excursions 0.269825 vs 0.348224 (ratio 1.2906):
+ * two out-of-band boundary readings whose relative gap is noise, not the containment signature. The guard is
+ * the relative counterpart of {@link DEFAULT_MIN_CALLEE_EXCURSION} — the floor asks whether the callee left its
+ * band at all, this asks whether it left it materially further than the caller.
+ *
+ * The plateau is (1.290555, 1.635030): the lower edge is `5cjdfh` and the upper edge is
+ * `ts5-ts-route-plan-service-response-delay-hs8kk7`, where holding the ratio at 1.635 would refuse a gain. The
+ * shipped value is the arithmetic midpoint, 0.172 from either boundary. A caller inside its band
+ * (`upperExcursion = 0`) is unaffected, because `ratio × 0 = 0 < floor`, and the `'absolute'` scale does not
+ * consult it — that arm compares departures, where the band widths the ratio multiplies do not exist.
+ */
+export const DEFAULT_MIN_CALLEE_RELATIVE_GAIN = 1.4628;
+
+/**
  * Whether a resolvable callee excursion may license an inversion whose own interface carried no failed call.
  *
  * `true` ships from iteration 384. At floor 0 the failed-interface record was the licence that every published
@@ -404,6 +423,15 @@ export interface ContainmentOrderInput<T> {
    * a noise pair is named `callee-in-band` rather than disguised as `not-larger` or `prior-below`.
    */
   readonly minCalleeExcursion?: number | undefined;
+  /**
+   * How many times larger the callee's excursion must be than the caller's, in the band arm.
+   *
+   * {@link DEFAULT_MIN_CALLEE_RELATIVE_GAIN} = 1.4628 ships. A RELATIVE hysteresis on the band comparison: a
+   * callee only 1.01× its caller's excursion is refused as `not-larger` even though it is strictly larger. Set
+   * it to 1 to replay the pre-522 strict comparison. Ignored by the `'absolute'` scale, whose sides are
+   * departures rather than band widths.
+   */
+  readonly minCalleeRelativeGain?: number | undefined;
   /**
    * The UNIT the two sides are compared in — the excursion in band widths, or the departure in the channel's
    * own units.
@@ -793,6 +821,14 @@ export function inspectContainmentOrder<T extends RankedService>(
         if (recording) verdicts.push({ ...pair, decision: 'not-larger' });
         continue;
       }
+    }
+    // The relative-gain guard, in the band arm only: the callee must be materially further outside its own band
+    // than the caller is outside its own. `upperExcursion = 0` cannot be refused here — `ratio × 0 = 0` and the
+    // floor already demands more than 0.1 — so a caller inside its band reads exactly as it did before.
+    const relativeGain = input.minCalleeRelativeGain ?? DEFAULT_MIN_CALLEE_RELATIVE_GAIN;
+    if (comparisonScale === 'band' && !(lowerExcursion > relativeGain * upperExcursion)) {
+      if (recording) verdicts.push({ ...pair, decision: 'not-larger' });
+      continue;
     }
     // The common-unit arm, and the reason it is a separate branch rather than a second margin: under
     // `'absolute'` the two numbers being compared are departures, so a pair that fails the band-width inequality
