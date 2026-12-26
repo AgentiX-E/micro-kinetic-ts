@@ -14264,3 +14264,21 @@ FSE'26 1 422 at 0.20: 1 400 / 1 409 / 1 416, zero `truthRank` changes (inert). P
 (`RE1:OnlineBoutique` +1), RE2 249 → 248 (`RE2:OnlineBoutique` −1), RE3 72 → 71 (`RE3:TrainTicket` −1),
 **735 666 → 665 = 90.48%, two cells down**. **Refused; `DEFAULT_DUAL_FAMILY_WEIGHT` stays 0.25.** Verdict:
 `docs/anomaly-composition.md` §10.
+
+
+## §465 — Iteration 526: the fanout-excess contender gate — refused (FSE'26 1 383 / 1 399 / 1 407, 18 losses for 1 gain)
+
+Pre-registered in `docs-repository:PREREGISTRATION_526.md`. Axis: gate the fanout-excess credit on the
+entry's own self anomaly (`self(v) >= κ · max_w self(w)`), the candidate-local mask shape of
+`traceSkipsLeader`; exploratory `FANOUT_CONTENDER_SHARE` env patch in `pruner.ts`, local only, never
+committed, reverted. Counterfactual sweep from the shipped `--terms-dump` (1 422 cases, configuration line
+identical to shipped 1 400 / 1 409 / 1 416): at every κ ∈ {0.25 … 0.95} the gate gains 1 case
+(`ts4-ts-security-service-bandwidth-cs99dm`, rank 2 → 1) and loses 11–36. Real engine confirmation at
+κ = 0.33 (34 m 26 s, full 1 422): **1 383 / 1 399 / 1 407** — −17 / −10 / −9 against shipped, 19
+`truthRank` moves (1 gain, 18 losses; largest drops `ts4-ts-assurance-service-loss-5nnml6` 1 → 9,
+`ts4-ts-ui-dashboard-loss-sh24xz` 1 → 16, `ts5-ts-order-service-partition-z2d6nw` 1 → 18). Population
+diagnostic: the fanout map is non-empty in 78 cases (one entry each); 68 have `ts-ui-dashboard` accepted and
+are Top@1 correct with median self share 0.684 (range 0.102–0.980), 5 other accepted are correct, and the 5
+misses are the §9 residuals. The low self anomaly is the term's raison d'être, not noise. **Refused; no
+code, option, default or test change; engine remains at κ = 0.** Verdict: `docs/anomaly-composition.md`
+§11.

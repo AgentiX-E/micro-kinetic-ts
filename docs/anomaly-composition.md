@@ -575,3 +575,82 @@ at this weight. The authoritative 735 readback (`51931012761`, master `87d2e55c`
 **REFUSED.** Local +1 does not survive the authoritative cells: `RE2:OnlineBoutique` and `RE3:TrainTicket`
 each lose one and the aggregate falls below the anchor. `DEFAULT_DUAL_FAMILY_WEIGHT` stays `0.25`; §464 of
 the closed-axes register.
+
+
+## 11. The fanout-excess contender gate — refused (iteration 526)
+
+Iteration 525 (§9) ended on the lead that the five `NetworkBandwidth` dashboard residuals might be repaired
+by gating the fanout-excess credit on the entry's own anomaly standing: an entry that is not itself a
+contender should not receive the `+1.0` share. This section records the pre-registered test and its
+refusal.
+
+### 11.1 The axis and the exploratory patch
+
+Gate condition (candidate-local, the same mask shape `traceSkipsLeader` uses):
+
+```
+  admit_fanout(v)  iff  self(v) >= κ · max_w self(w)
+```
+
+where `self` is the engine's rank-normalised own anomaly (`selfScores`, the `selfAnomalyLog1p` term's
+input) and `max_w self(w)` is the existing case maximum `anomalyLeaderScore`. `κ = 0` is the shipped
+no-gate configuration. The exploratory patch read `FANOUT_CONTENDER_SHARE` from the environment inside the
+fanout term construction (local only, never committed, reverted with `git checkout`); the default path was
+untouched. Zero model calls.
+
+### 11.2 What the gate does to the full panel
+
+The single shipped FSE'26 run with `--terms-dump` (`/root/rcabench/an523/runs/terms/fse26-results`,
+identical config line, 1 422 cases, shipped **1 400 / 1 409 / 1 416**) contains every candidate's complete
+term breakdown. Re-scoring the pool with the `fanout` contribution zeroed for entries failing the gate was
+used as the pre-registered counterfactual; because the engine's final ordering has containment/post-scoring
+passes that reorder raw sums on 336 cases, all decision claims were checked only on cases whose baseline
+top-5 raw order matches the published per-case ranking, and the κ = 0.33 arm was then run through the real
+engine over all 1 422 cases:
+
+| arm | Top@1 | Top@3 | Top@5 | truthRank moves | notes |
+| --- | ---: | ---: | ---: | ---: | --- |
+| shipped (κ = 0) | **1 400** | **1 409** | **1 416** | — | |
+| κ = 0.33, real engine run (34 m 26 s) | **1 383** | **1 399** | **1 407** | 19 | **−17 / −10 / −9**; 1 gain, 18 losses |
+
+Counterfactual sweep (trusted affected cases only): κ 0.25 → 0 gains / 11 losses; κ 0.33 → 1 gain / 16
+losses; κ 0.40 → 1 / 19; κ 0.50 → 1 / 20; κ 0.60 → 1 / 23; κ 0.70 → 1 / 26; κ 0.80 → 1 / 27; κ 0.90 → 1 / 33;
+κ 0.95 → 1 / 36. The real κ = 0.33 arm agrees on 17 of the 19 movers and is stricter on two extra losses
+(`ts4-ts-order-service-bandwidth-kqnvn7`, `ts5-ts-route-service-partition-rn9lhb`), where a post-scoring
+pass had held the truth at rank 1 despite the removed credit.
+
+The one gain is the targeted residual `ts4-ts-security-service-bandwidth-cs99dm` (truth rank 2 → 1). Of the
+five residuals §9 named, the gate drops the credit in four (`fn4pnv`, `q5lcsx`, `z6g6ng`, `cs99dm`) and
+keeps `mgb7rl` (ratio 0.959); only `cs99dm` converts to a Top@1 gain. The other three do not become Top@1
+because the truth was never second — `fn4pnv` moves `ts-basic-service` rank 3 → 2 behind
+`ts-contacts-service`, `q5lcsx` truth sits at rank 6 and `z6g6ng` at rank 12. The 18 losses are mostly the
+entry's own successful cases: `ts4-ts-assurance-service-loss-5nnml6` (1 → 9),
+`ts4-ts-ui-dashboard-loss-sh24xz` (1 → 16), `ts5-ts-order-service-partition-z2d6nw` (1 → 18),
+`ts5-ts-preserve-service-partition-kfrmzn` (1 → 12), `ts5-ts-travel-service-partition-vr6f55` (1 → 23),
+`ts5-ts-ui-dashboard-corrupt-x6ghbz` (1 → 12), `ts6-ts-preserve-service-partition-jvzrwx` (1 → 24),
+`ts9-ts-ui-dashboard-loss-tzrlzc` (1 → 9), `ts9-ts-ui-dashboard-response-delay-vqtkkt` (1 → 20), plus nine
+other partition / loss / bandwidth cases, including `ts4-ts-order-service-bandwidth-kqnvn7` whose accepted
+set contains `ts-ui-dashboard`.
+
+### 11.3 Why the gate is wrong in principle — the term's population
+
+Across all 1 422 cases the fanout-excess map is non-empty in **78** cases, exactly **one credited entry per
+case**. In those 78 cases:
+
+- **68** have `ts-ui-dashboard` in the accepted set and are Top@1 correct; their entry self-anomaly share
+  has median **0.684**, range **0.102–0.980**;
+- **5** have another accepted service and are Top@1 correct (median share 0.980);
+- **5** are Top@1 misses — the five §9 residuals (shares 0.327, 0.367, 0.429, 0.469, 0.959).
+
+The entry's low own self anomaly is not a defect of the credit; it is the **reason the term exists**.
+`ts-ui-dashboard` answers 67.9 % of its own incidents while its channels are nearly silent on propagated
+delay (§1 of `docs/fanout-latency-excess.md`); the fanout-excess residual is the only signal that pays it
+for the part of its inbound increment no child accounts for. A contender gate on own anomaly removes the
+credit preferentially in the very cases where it is carrying a correct dashboard root (the low-share tail
+down to 0.102 is all correct), and trades one recovered residual for 18 losses.
+
+**REFUSED.** No engine, option, default or test change ships; the exploratory env patch is reverted and
+κ = 0 remains the only configuration. §465 of `closed-axes-register.md`. The next direction for the five
+residuals is not a self-anomaly threshold but a multi-hop attribution of the entry's incoming increment
+(the theoretical gap stated in `docs/fanout-latency-excess.md` §4 and the 2026 trace-tail literature cited
+in the iteration reflection).
