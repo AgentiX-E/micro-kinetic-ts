@@ -14157,3 +14157,21 @@ fused order (`liveOrder`), otherwise the pin stands. Engine default `always`; FS
   `sh24xz`, `bd4p5g`, `kfrmzn`, `vr6f55`, `mwkzh7`); residuals 30 → 23. Every pre-registered clause holds;
   `--label-prior-head-pin always` is byte-identical to the 519 ship (`md5 1aeb9428…`). Verdict:
   `docs/label-prior-corroborated-pin.md`. Zero tokens.
+
+## §459 — Iteration 521: the fan-out entry test reads the call graph, not the latency roster (+1 Top@1, 0 losses)
+
+Pre-registered in `docs-repository:PREREGISTRATION_521.md`. The 520-ship residual `ts2-mysql-partition-nx5c29`
+(rank 2) carried `fanout` share 1.0 on `ts-order-service`, a service with six in-graph callers. The entry test
+in `computeFanoutExcessScores` derived its sources from the admitted *latency* edges, which are a sample: the
+case carries 12 measured latency edges against a 58-edge call graph, so 40 of 49 nodes had no measured inbound
+edge and were treated as sources, and `ts-order-service` passed the entry test off two callers that were never
+measured receiving anything.
+
+`computeFanoutExcessScores(edges, nodeIds, callEdges)` now takes the case's call graph and defines a source as
+a rankable node with no in-graph inbound call edge; the pruner passes `callGraph.edges` (the same graph
+`ingressAbort` and `logTransfer` already read). No option, no weight change, `DECLARED_TERMS` remains 25.
+Offline screen over the 520 dump and the call graphs: nine non-failed-edge cases change at all, score-sort
++1 / −0. Full-panel readback (`/root/rcabench/an521/full-521.ndjson`): **1 399 / 1 410 / 1 417 → 1 400 / 1 410
+/ 1 417** (98.45 / 99.16 / 99.65 %), Top@1 **+1 / −0**, Top@3/Top@5 unchanged, 500-case subset unchanged
+(487 / 492 / 496), residuals 23 → 22; four cases move their top five, all among the nine offline-named cases.
+All four pre-registered clauses hold. Verdict: `docs/fanout-latency-excess.md` §9. Zero tokens.

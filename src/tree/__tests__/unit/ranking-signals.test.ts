@@ -3464,6 +3464,10 @@ describe('computeFanoutExcessScores', () => {
     postMeanMs: post,
   });
 
+  /** The call graph a fixture's latency edges describe, when the fixture is its own call graph. */
+  const callsOf = (edges: readonly FaultEdgeLatency[]): CallEdge[] =>
+    edges.map((edge) => makeEdge(edge.caller, edge.callee));
+
   it('credits an entry with the part of its inbound increment its children do not explain', () => {
     // a -> e -> {c1, c2, c3}: the entry's inbound edge gains 120 ms; the children's outbound
     // increments are 10, 30 and 100 ms. The median (30) is what a mixture carries, so the
@@ -3474,7 +3478,11 @@ describe('computeFanoutExcessScores', () => {
       lat('e', 'c2', 10, 40),
       lat('e', 'c3', 10, 110),
     ];
-    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+    const scores = computeFanoutExcessScores(
+      edges,
+      new Set(['a', 'e', 'c1', 'c2', 'c3']),
+      callsOf(edges),
+    );
 
     expect(scores.get('e')).toBe(1);
     // The children are not entries: their callers all have an inbound edge of their own.
@@ -3493,23 +3501,30 @@ describe('computeFanoutExcessScores', () => {
       lat('e', 'c2', 10, 30),
       lat('e', 'c3', 10, 110),
     ];
-    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+    const scores = computeFanoutExcessScores(
+      edges,
+      new Set(['a', 'e', 'c1', 'c2', 'c3']),
+      callsOf(edges),
+    );
 
     expect(scores.get('e')).toBe(1);
   });
 
   it('floors each outbound increment at zero before taking the median', () => {
     // A faster child (-20 ms) must not cancel a slower one in the median of two.
+    const edges = [lat('a', 'e', 10, 110), lat('e', 'c1', 10, 30), lat('e', 'c2', 30, 10)];
     const entries = computeFanoutExcessScores(
-      [lat('a', 'e', 10, 110), lat('e', 'c1', 10, 30), lat('e', 'c2', 30, 10)],
+      edges,
       new Set(['a', 'e', 'c1', 'c2']),
+      callsOf(edges),
     );
     // deltas are [20, 0] -> median 10; excess 100 - 10 = 90 > 0 -> present.
     expect(entries.get('e')).toBe(1);
   });
 
   it('treats a node without outbound edges as explaining nothing', () => {
-    const scores = computeFanoutExcessScores([lat('a', 'leaf', 10, 110)], new Set(['a', 'leaf']));
+    const edges = [lat('a', 'leaf', 10, 110)];
+    const scores = computeFanoutExcessScores(edges, new Set(['a', 'leaf']), callsOf(edges));
 
     expect(scores.get('leaf')).toBe(1);
   });
@@ -3517,10 +3532,8 @@ describe('computeFanoutExcessScores', () => {
   it('excludes a node whose callers are not sources', () => {
     // a -> mid -> b: only `mid` has an inbound edge from a source; `b`'s caller is `mid`,
     // which itself has an inbound edge, so `b` is downstream and carries no entry evidence.
-    const scores = computeFanoutExcessScores(
-      [lat('a', 'mid', 10, 110), lat('mid', 'b', 10, 10)],
-      new Set(['a', 'mid', 'b']),
-    );
+    const edges = [lat('a', 'mid', 10, 110), lat('mid', 'b', 10, 10)];
+    const scores = computeFanoutExcessScores(edges, new Set(['a', 'mid', 'b']), callsOf(edges));
 
     expect(scores.get('mid')).toBe(1);
     expect(scores.has('b')).toBe(false);
@@ -3528,23 +3541,27 @@ describe('computeFanoutExcessScores', () => {
 
   it('returns an empty map when every increment is explained', () => {
     // Inbound +100, outbound median 200 -> nothing left over.
+    const edges = [lat('a', 'e', 10, 110), lat('e', 'c1', 10, 210), lat('e', 'c2', 10, 210)];
     const scores = computeFanoutExcessScores(
-      [lat('a', 'e', 10, 110), lat('e', 'c1', 10, 210), lat('e', 'c2', 10, 210)],
+      edges,
       new Set(['a', 'e', 'c1', 'c2']),
+      callsOf(edges),
     );
 
     expect(scores.size).toBe(0);
   });
 
   it('normalises by the case maximum across credited nodes', () => {
+    const edges = [
+      lat('a', 'big', 10, 210),
+      lat('b', 'small', 10, 60),
+      lat('big', 'x', 10, 10),
+      lat('small', 'y', 10, 10),
+    ];
     const scores = computeFanoutExcessScores(
-      [
-        lat('a', 'big', 10, 210),
-        lat('b', 'small', 10, 60),
-        lat('big', 'x', 10, 10),
-        lat('small', 'y', 10, 10),
-      ],
+      edges,
       new Set(['a', 'b', 'big', 'small', 'x', 'y']),
+      callsOf(edges),
     );
 
     expect(scores.get('big')).toBe(1);
@@ -3554,10 +3571,8 @@ describe('computeFanoutExcessScores', () => {
   it('credits nothing when the entry got faster across the injection', () => {
     // post < pre: the delta is negative and the floor at zero must swallow it rather than
     // letting a negative increment subtract from a sibling's excess.
-    const scores = computeFanoutExcessScores(
-      [lat('a', 'e', 100, 40), lat('e', 'c1', 100, 120)],
-      new Set(['a', 'e', 'c1']),
-    );
+    const edges = [lat('a', 'e', 100, 40), lat('e', 'c1', 100, 120)];
+    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1']), callsOf(edges));
 
     expect(scores.size).toBe(0);
   });
@@ -3572,7 +3587,11 @@ describe('computeFanoutExcessScores', () => {
       lat('e', 'c2', 10, 20),
       lat('e', 'c3', 10, 910),
     ];
-    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+    const scores = computeFanoutExcessScores(
+      edges,
+      new Set(['a', 'e', 'c1', 'c2', 'c3']),
+      callsOf(edges),
+    );
 
     expect(FANOUT_CHILD_DOMINANCE_RATIO).toBe(8);
     expect(scores.size).toBe(0);
@@ -3587,7 +3606,11 @@ describe('computeFanoutExcessScores', () => {
       lat('e', 'c2', 10, 20),
       lat('e', 'c3', 10, 810),
     ];
-    const scores = computeFanoutExcessScores(edges, new Set(['a', 'e', 'c1', 'c2', 'c3']));
+    const scores = computeFanoutExcessScores(
+      edges,
+      new Set(['a', 'e', 'c1', 'c2', 'c3']),
+      callsOf(edges),
+    );
 
     expect(scores.get('e')).toBe(1);
   });
@@ -3595,14 +3618,16 @@ describe('computeFanoutExcessScores', () => {
   it('renormalises over the entries that survive the dominance test', () => {
     // `big` is dominated (its child rises 20x) and leaves; `small` keeps its excess and becomes
     // the case maximum. A gate that removed the node after normalising would leave `small` at 50/200.
+    const edges = [
+      lat('s1', 'big', 10, 110),
+      lat('s2', 'small', 10, 60),
+      lat('big', 'x', 10, 2010),
+      lat('small', 'y', 10, 10),
+    ];
     const scores = computeFanoutExcessScores(
-      [
-        lat('s1', 'big', 10, 110),
-        lat('s2', 'small', 10, 60),
-        lat('big', 'x', 10, 2010),
-        lat('small', 'y', 10, 10),
-      ],
+      edges,
       new Set(['s1', 's2', 'big', 'small', 'x', 'y']),
+      callsOf(edges),
     );
 
     expect(scores.has('big')).toBe(false);
@@ -3613,24 +3638,65 @@ describe('computeFanoutExcessScores', () => {
     // The own increment is 100 ms and one child got dramatically FASTER (-2 000 ms). A raw delta
     // would read -2 000 and the absolute value would dominate; floored at zero it explains nothing
     // and the median is 10 ms, so the entry stays credited at 90 ms.
+    const edges = [
+      lat('a', 'e', 10, 110),
+      lat('e', 'c1', 2010, 10),
+      lat('e', 'c2', 10, 20),
+      lat('e', 'c3', 10, 20),
+    ];
     const scores = computeFanoutExcessScores(
-      [
-        lat('a', 'e', 10, 110),
-        lat('e', 'c1', 2010, 10),
-        lat('e', 'c2', 10, 20),
-        lat('e', 'c3', 10, 20),
-      ],
+      edges,
       new Set(['a', 'e', 'c1', 'c2', 'c3']),
+      callsOf(edges),
     );
+
+    expect(scores.get('e')).toBe(1);
+  });
+
+  it('reads the caller relation from the call graph, not the latency roster', () => {
+    // src -> dash -> mid -> leaf, but the roster measured only dash -> mid and mid -> leaf. A source
+    // set built from the roster alone would call `dash` a source (no measured inbound) and credit
+    // `mid` as an entry, 1.0; the call graph says mid is downstream and the term must be silent.
+    const latency = [lat('dash', 'mid', 10, 110), lat('mid', 'leaf', 10, 20)];
+    const callGraph: CallEdge[] = [
+      makeEdge('src', 'dash'),
+      makeEdge('dash', 'mid'),
+      makeEdge('mid', 'leaf'),
+    ];
+    const scores = computeFanoutExcessScores(
+      latency,
+      new Set(['src', 'dash', 'mid', 'leaf']),
+      callGraph,
+    );
+
+    expect(scores.size).toBe(0);
+  });
+
+  it('credits an entry a call-graph source calls', () => {
+    // Same shape with the source edge measured on the roster: src -> dash is the entry's inbound edge.
+    const latency = [lat('src', 'dash', 10, 110), lat('dash', 'mid', 10, 30)];
+    const callGraph: CallEdge[] = [makeEdge('src', 'dash'), makeEdge('dash', 'mid')];
+    const scores = computeFanoutExcessScores(latency, new Set(['src', 'dash', 'mid']), callGraph);
+
+    expect(scores.get('dash')).toBe(1);
+    expect(scores.size).toBe(1);
+  });
+
+  it('ignores call edges whose endpoints are not both rankable', () => {
+    // `ext` is not a candidate: its edge into `x` is outside the graph and must not make `x` a non-source.
+    const latency = [lat('a', 'e', 10, 110), lat('e', 'c', 10, 30)];
+    const callGraph: CallEdge[] = [makeEdge('ext', 'e'), makeEdge('a', 'e'), makeEdge('e', 'c')];
+    const scores = computeFanoutExcessScores(latency, new Set(['a', 'e', 'c']), callGraph);
 
     expect(scores.get('e')).toBe(1);
   });
 
   it('returns an empty map for missing edges and ignores inadmissible ones', () => {
     const nodes = new Set(['a', 'b']);
+    const noCall: CallEdge[] = [];
 
-    expect(computeFanoutExcessScores(undefined, nodes).size).toBe(0);
-    expect(computeFanoutExcessScores([], nodes).size).toBe(0);
+    expect(computeFanoutExcessScores(undefined, nodes, noCall).size).toBe(0);
+    expect(computeFanoutExcessScores([], nodes, noCall).size).toBe(0);
     // self-call, unknown endpoint, non-positive baseline, non-finite value
     const scores = computeFanoutExcessScores(
       [
@@ -3640,6 +3706,7 @@ describe('computeFanoutExcessScores', () => {
         lat('b', 'a', Number.NaN, 1000),
       ],
       nodes,
+      noCall,
     );
     expect(scores.size).toBe(0);
   });

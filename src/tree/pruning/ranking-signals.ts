@@ -2986,13 +2986,22 @@ export function computeEdgeLatencyScores(
  * (max ratio 5.84) and removes 11 of the 13 that produced a loss (ratios 9.19 to 43.3), lifting the
  * panel from 1 318/1 361/1 374 to 1 355/1 383/1 393 (`docs/fanout-latency-excess.md` §3).
  *
- * Only ENTRY nodes participate: at least one inbound edge whose caller has no admitted inbound edge in
- * this case (a call-graph source). Every other node's increment is carried by a caller that is itself
- * inside the graph, which the propagation terms already rank; the term is silent on them so it cannot
- * double-pay a chain.
+ * Only ENTRY nodes participate: at least one inbound latency edge whose caller is a CALL-GRAPH source
+ * (a rankable service with no inbound call-graph edge in this case). Every other node's increment is
+ * carried by a caller that is itself inside the graph, which the propagation terms already rank; the
+ * term is silent on them so it cannot double-pay a chain.
+ *
+ * The source test reads the CALL GRAPH, not the latency roster. The roster is a sample: a
+ * `NetworkPartition` case can carry 12 measured latency edges against a 58-edge call graph, and a node
+ * whose caller's edge happened to be unmeasured would then look like a source. Its callee, in turn,
+ * would pass the entry test the rule exists to restrict (`ts2-mysql-partition-nx5c29` measured only two
+ * edges into `ts-order-service`, inherited by both of its metric callers, and promoted it to entry
+ * credit 1.0 over the accepted `ts-auth-service`). Whether a service has a caller is a property of
+ * the deployment's call graph, never of which edges a measurement arrived on.
  *
  * @param edges - Per-edge latency records, or `undefined` when not recorded.
  * @param nodeIds - The in-graph services.
+ * @param callEdges - The case's call graph; a source is a node with no in-graph inbound edge here.
  * @returns Normalised shares; a node with nothing left over is ABSENT rather than zero.
  */
 export const FANOUT_CHILD_DOMINANCE_RATIO = 8;
@@ -3000,6 +3009,7 @@ export const FANOUT_CHILD_DOMINANCE_RATIO = 8;
 export function computeFanoutExcessScores(
   edges: ReadonlyArray<FaultEdgeLatency> | undefined,
   nodeIds: ReadonlySet<ServiceId>,
+  callEdges: ReadonlyArray<CallEdge>,
 ): Map<ServiceId, number> {
   const scores = new Map<ServiceId, number>();
   if (edges === undefined || edges.length === 0) return scores;
@@ -3019,9 +3029,15 @@ export function computeFanoutExcessScores(
   }
   if (inbound.size === 0) return scores;
 
-  // A source is a rankable service with no admitted inbound edge: the dashed line from outside the graph.
+  // A source is a rankable service with no inbound CALL-GRAPH edge: the dashed line from outside the graph.
+  const hasCallInbound = new Set<ServiceId>();
+  for (const call of callEdges) {
+    if (call.from === call.to) continue;
+    if (!nodeIds.has(call.from) || !nodeIds.has(call.to)) continue;
+    hasCallInbound.add(call.to);
+  }
   const sources = new Set<ServiceId>();
-  for (const id of nodeIds) if (!inbound.has(id)) sources.add(id);
+  for (const id of nodeIds) if (!hasCallInbound.has(id)) sources.add(id);
 
   let max = 0;
   const raw = new Map<ServiceId, number>();

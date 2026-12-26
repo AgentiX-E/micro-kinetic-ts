@@ -208,3 +208,24 @@ raises `http.response.error_rate` while every server stays quiet and the entry's
 ships at FSE'26 weight 1.0 (engine default 0) and moves the full panel from the 512 ship to **1 363 / 1 391 /
 1 401** Top@1 / Top@3 / Top@5 (95.85 / 97.82 / 98.52 %) with 0 losses on any cut; the 500-case subset stays
 473 / 486 / 491. Residuals fall 67 → 59 (dashboard-rooted 20 → 12).
+
+## 9. Iteration 521 — the entry test reads the call graph, not the latency roster
+
+The `sources` set behind the entry test was derived from the LATENCY edges passed to the term:
+`source = node with no admitted inbound latency edge`. That roster is a sample, not the call graph. On
+`ts2-mysql-partition-nx5c29` (NetworkPartition, 520 ship residual rank 2) the case carries 12 measured latency
+edges against a 58-edge call graph, so 40 of 49 nodes look like sources; `ts-order-service` — a callee of six
+in-graph callers — has only two measured inbound edges, both from callers that were never measured receiving
+anything, and passed the entry test for `fanout` share 1.0, outranking the accepted `ts-auth-service`.
+
+`computeFanoutExcessScores(edges, nodeIds, callEdges)` now takes the case's call graph and defines a source as a
+rankable node with **no in-graph inbound call edge**; every other rule of the term is unchanged. The two other
+graph-structural terms (`ingressAbort`, `logTransfer`) already read `callGraph.edges`; `fanout` was the only one
+reading its structure off the sparse roster. No option, no weight change, `DECLARED_TERMS` stays 25.
+
+Full-panel readback (`/root/rcabench/an521/full-521.ndjson`, shipped CLI `--log-transfer-weight 0.75
+--filesystem-rise-weight 3 --label-prior-head-pin corroborated`): **1 399 / 1 410 / 1 417 → 1 400 / 1 410 /
+1 417** (98.45 / 99.16 / 99.65 %), **Top@1 +1 / −0**, Top@3/Top@5 unchanged; 500-case subset unchanged
+(487 / 492 / 496); residuals 23 → 22. Four cases move their top five, all among the nine offline-named
+non-failed-edge cases. Pre-registered in `docs-repository:PREREGISTRATION_521.md` (all four clauses hold);
+register §459. Zero tokens.

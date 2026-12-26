@@ -3459,7 +3459,7 @@ export class TreePruner {
     const fanoutLatencyScores =
       (this.options.fanoutLatencyWeight ?? DEFAULT_FANOUT_LATENCY_WEIGHT) !== 0 &&
       (options?.failedTraceEdges === undefined || options.failedTraceEdges.length === 0)
-        ? computeFanoutExcessScores(options?.edgeLatency, latencyNodeIds)
+        ? computeFanoutExcessScores(options?.edgeLatency, latencyNodeIds, callGraph.edges)
         : undefined;
     // The ingress-abort evidence: a source's own error-rate rise credits its sole downstream entry when no
     // server reports errors and the entry's server duration did not rise. Built only at a non-zero weight,
