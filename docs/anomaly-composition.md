@@ -827,3 +827,24 @@ rank 4–5, winner `recommendationservice`), OB `currencyservice` 2, OB `checkou
 deduction), TT `route-service` 4 (truth at rank 2–3) and TT 3 others. Those are ranking-term deficits
 (dual-family credit, propagation direction, deduction scope), not baseline-estimation deficits in the form
 this axis could reach — a next hypothesis must be proposed and pre-registered on that surface.
+
+### 13. Iteration 528 — the baseline-noise significance gate refused (RE1 +3, FSE'26 −3)
+
+The follow-up to §12's residual note tested the other reading of the same gap: a metric whose post
+injection **mean level** does not differ from its pre-injection mean by a robust multiple of the
+pre-injection dispersion is baseline noise, not fault evidence. Pre-registered in
+`micro-kinetic-ts-docs:PREREGISTRATION_528.md`; mechanism and full readback in `docs/baseline-noise-gate.md`.
+
+- **RE1 375 (local, TF-IDF): 346 → 349 (+3)**, cells OB 114 / SS 122 / TT 113, zero losses:
+  `re1ss_payment_loss_1`, `_2`, `_5` flip from noisy winners (`rabbitmq-exporter`, `queue-master`) to
+  `payment`.
+- **FSE'26 1 422 (real engine, 34 m 30 s): 1 397 / 1 408 / 1 415 against 1 400 / 1 409 / 1 416**
+  — **−3 / −1 / −1, 0 gains / 3 losses** (`ts0-ts-ui-dashboard-response-delay-zd6lz6`,
+  `ts5-ts-travel2-service-request-abort-24j7nn`, `ts7-ts-preserve-service-request-replace-method-lbd5gq`).
+- The mechanism is refuted by FSE'26's own series shape: `ts5`'s truth loses its decisive
+  `http.response.error_rate` (pre `[0×24, 16.327]`, post 5 samples `[5.263, 3.333, 2.985, 1.163, 2.778]`):
+  a zero-MAD pre-window with one spike yields fallback scale 1.254, z = 1.96 < 2.5, and a **5-sample
+  event burst** (not a sustained level shift) is deleted; the gate removes ~49 series per 50-node case,
+  so rank normalisation turns the removals global even where the truth's decisive channel survives.
+- **REFUSED**; no engine, option, default or test change; exploratory probe reverted.
+  §467 of `closed-axes-register.md`.

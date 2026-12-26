@@ -14305,3 +14305,25 @@ estimator moves the baseline of every non-step series, and on FSE'26 the symptom
 than the truth's, while the truth's own decisive channel can switch (`p95` dev 1.380 → `p90` dev 1.002); after
 rank normalisation on 49 nodes a same-order change flips the top. **Refused; no code, option, default or test
 change; engine remains at the sigma scan.** Verdict: `docs/anomaly-composition.md` §12.
+
+## §467 — Iteration 528: the baseline-noise significance gate — refused (RE1 346 → 349, FSE'26 1 400 → 1 397)
+
+Pre-registered in `docs-repository:PREREGISTRATION_528.md`; verdict in `docs/baseline-noise-gate.md`.
+Axis: before computing a metric's deviation, drop it as `baseline-noise` when the post-injection mean
+does not differ from the pre-injection mean by `Z = 2.5` robust standard deviations
+(`σ̂ = 1.4826·MAD(pre)`, mean-absolute-deviation fallback when MAD = 0; boundary = first sample at/after
+`injectTimeMs`; requires ≥ 3 samples on each side). Exploratory env probe in
+`topology-fault-graph.ts`, local only, never committed, reverted; patch archived at
+`/root/rcabench/an528/exploratory_patch.diff`. Motivation: RE1 `payment_loss_1/2/5` and
+`currencyservice_loss_2` winners carry a `dev ≈ 0.5` from a pre-injection extreme of a noisy near-zero
+series (`rabbitmq-exporter.cpu` pre mean 4.33e-5, post mean 3.90e-5, max 1.09e-4 at t = −40 s).
+**RE1 375 (local, TF-IDF): 346 → 349 (+3)**, cells OB 114, SS 122, TT 113; `payment_loss_1/2/5` fixed,
+zero losses; screen at `Z = 1.5 / 2.0 / 3.5` recorded in the pre-registration (2.5 is the first zero-loss
+plateau point). **FSE'26 1 422 (real engine, 34 m 30 s): 1 397 / 1 408 / 1 415 vs shipped 1 400 / 1 409 /
+1 416 — −3 / −1 / −1, 0 gains / 3 losses**, fault types `HTTPRequestAbort` 60 → 59,
+`HTTPRequestReplaceMethod` 188 → 187, `HTTPResponseDelay` 89 → 88. The three-case diagnostic shows the
+statistic is wrong for this corpus: FSE'26 windows are sparse (5 post samples) and event-shaped, and
+`ts5`'s truth loses its decisive `http.response.error_rate` to a zero-MAD spike fallback (z = 1.96); the
+gate deletes ~49 series per 50-node case and rank normalisation propagates the removals. **Refused; no
+code, option, default or test change; engine unchanged.** Verdict: `docs/baseline-noise-gate.md` and
+`docs/anomaly-composition.md` §13.
