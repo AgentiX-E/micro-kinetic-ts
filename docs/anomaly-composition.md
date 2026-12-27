@@ -881,3 +881,29 @@ cases change candidate order, 3 truth ranks move (`re1ss_orders_loss_4` and `_5`
 `isResponseChannel` label, so `deductibleOn` is false in every case (5-case runtime spot-check
 byte-identical). **ENROLLED** as default; 23 new tests, changed files covered ≥ 95 % per dimension;
 `closed-axes-register.md` §469 (child-side fan-out gate, refused offline) and §470 (this ship).
+
+### 16. Iteration 531 — the internal family's DIRECTION (enrolled: 735 Top@1 667 → 670, +3 at Top@2, no loss; FSE gate)
+
+Pre-registration: `micro-kinetic-ts-docs:PREREGISTRATION_531.md`; full record: `docs/dual-family-gate.md`
+§10. `computeChannelExtremes` read `deviationZScore` — PRISM's `S(P) = |mean_fault − mean_baseline| /
+scale`, a MAGNITUDE — so a component whose internal family COLLAPSED (memory released, cpu idle) was paid
+the dual-family bonus exactly like one whose internal pressure ROSE. PRISM's axiom speaks of resource
+pressure rising inside a root cause, so the mode `channel-rise` keeps `channel`'s fleet bars and adds ONE
+floor on the member: `Sⁱ_rise(v) ≥ gate · Sⁱ(v)`, where `Sⁱ_rise` is the positive part of the SAME signed
+z (`signedDeviationZScore`, one walk, sign never re-derived). At a positive gate the mode is a strict
+subset of `channel` (it can only retract the bonus), at gate 0 it is the iteration-144 predicate, and the
+floor's share is the gate itself — no new constant. The external family stays two-sided. A rise-only bar
+(the first formulation) was refused on an FSE'26 screen: it admitted 141 members on 1 007 cases and lost
+two engine spot-check cases whose truth's internal move is a mixed signal (rise share 0.43 / 0.47).
+
+Paired engine readback on the **735** (local TF-IDF, control `channel` vs treated `channel-rise`):
+**Top@1 667 → 670 (90.75 % → 91.16 %)**, Top@2 701 → 702, Top@3 711 → 711, Top@5 726 → 726, Top@10
+728 → 728; cells RE1-TT 113 → 114, RE3-TT 22 → 24, the other seven identical; three cases move, all to
+rank 1 (`re1tt_ts-travel-service_delay_2` 2 → 1, `re3tt_ts-route-service_f3_3` 3 → 1,
+`re3tt_ts-route-service_f3_5` 2 → 1). Membership census: 43 cases change membership, 96 candidate slots
+lose the bonus and 0 gain it; 18 cases see the truth lose its own membership and still lose no rank at
+Top@1/3/5. **FSE'26:** **1 395 / 1 409 / 1 416 = 98.10 / 99.09 / 99.58 %** in both arms (identical to the
+digit; 0 fault-type moves; the floor removes 29 member slots in 26 cases, 3 truths lose their own membership,
+and no truth rank moves in any case). **ENROLLED** as `DEFAULT_DUAL_FAMILY_GATE_MODE =
+'channel-rise'`; `channel` remains the enrolled ablation of iteration 146 and `min` stays dispatchable;
+`closed-axes-register.md` §471.

@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 51332873075 on 5523599d, read 2026-12-23, config bc7d761cbc55 -->
+<!-- standing-anchor: battery 51332873075 on 5523599d, read 2026-12-23, config 2e63c55259e4 -->
 
 ```text
 RE1:OnlineBoutique 113 125
@@ -691,6 +691,34 @@ before and after. What changes is depth and only depth — the panel's `Top@3` `
 SHIPPED reading rather than an arm's, and the golden half's `Avg@5` rises 2.01 pp. The three static-rank arms this
 enrolment retires (`0.1/0.02/everywhere`, `0.1/0/everywhere`, `0.05/0.02/everywhere`) remain dispatchable and remain
 in `docs/label-prior-fse26.md` §4.1.
+
+### 0p-xii. The thirteenth correction — an ENROLMENT, the marker rolled, and the block NOT re-measured
+
+`DEFAULT_DUAL_FAMILY_GATE_MODE` moves `channel → channel-rise` (iteration 531): the dual-family membership now
+reads its internal family's DIRECTION, because PRISM's axiom speaks of resource pressure RISING inside a root
+cause while `Sⁱ` was a magnitude (`docs/dual-family-gate.md` §10). The digest moves **`bc7d761cbc55 →
+2e63c55259e4`** and the anchor marker moves with it, as does `benchmarks/baselines/rcaeval-nine-cells.json`.
+
+**The nine cells in the standing block were NOT re-measured under the new default.** The block is the
+strict-embedding battery `51332873075` at `5523599d` (read 2026-12-23), and that machine answers no embedding
+call at the time of this enrolment (the provider's quota is exhausted; a degraded
+`BENCHMARK_EMBEDDING_FALLBACK=local` run refuses to be read against the anchor, by design). `battery`,
+`revision`, `date` and the nine cells stay as the last strict reading, and the marker is rolled only because
+the fence requires the digest to equal the shipped configuration. What the enrolment's own paired readbacks
+read is recorded here so that the displacement is visible rather than silent:
+
+- **RCAEval 735, local TF-IDF, paired arms** (`run-rcaeval.ts`, control `channel`, treated `channel-rise`):
+  **Top@1 667 → 670** (90.75 % → 91.16 %), Top@2 701 → 702, Top@3 711 → 711, Top@5 726 → 726, Top@10 728 →
+  728; zero loss at every depth; cells RE1-TT 113 → 114 and RE3-TT 22 → 24, the other seven identical; three
+  truths move to rank 1 (`re1tt_ts-travel-service_delay_2` 2 → 1, `re3tt_ts-route-service_f3_3` 3 → 1,
+  `re3tt_ts-route-service_f3_5` 2 → 1). The local control reads 667 where the strict anchor reads 666 because
+  semantic embeddings lose one RE1 case.
+- **FSE'26 1 422, engine arms**: control `channel` **1 395 / 1 409 / 1 416** (98.10 / 99.09 / 99.58 %) vs
+  treated `channel-rise` **1 395 / 1 409 / 1 416** (identical to the digit; 0 fault-type moves; 29 member
+  slots removed in 26 cases, 3 truths lose membership, no truth rank moves).
+
+A strict re-anchor of the block is owed the first time the embedding provider answers; until then `666/735` in
+the block and in §0 row 1 is the PRE-enrolment strict reading, not a measurement of the shipped mode.
 
 ### 0a. ABOVE US AND NOT COMPARABLE — the references that must be named, and whose population this section does not own
 

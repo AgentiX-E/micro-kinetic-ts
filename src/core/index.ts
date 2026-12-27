@@ -110,6 +110,7 @@ export {
   combinePrismScore,
   deviationZScore,
   isPrismPooling,
+  signedDeviationZScore,
 } from './anomaly/prism.js';
 export type { MetricChannel, PrismPooling } from './anomaly/prism.js';
 

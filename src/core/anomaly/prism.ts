@@ -117,25 +117,30 @@ export function classifyMetricChannel(metricName: string): MetricChannel {
 }
 
 /**
- * Deviation-based anomaly score for a single metric time series.
+ * DIRECTIONAL deviation score for a single metric time series.
  *
  * Uses the pre-injection window as the reference distribution and the
- * post-injection window as the fault observation. The score is the absolute
+ * post-injection window as the fault observation. The score is the signed
  * standardized mean shift (a robust z-score / Cohen's-d form):
  *
- *   S(P) = |mean_fault − mean_baseline| / scale
+ *   S±(P) = (mean_fault − mean_baseline) / scale
  *
  * where `scale` is the baseline standard deviation when it is positive,
  * otherwise the baseline mean magnitude (a relative change) when non-zero,
  * and otherwise 1 (absolute change — the degenerate exactly-zero baseline).
  *
+ * Positive means the metric ROSE across the boundary, negative means it FELL.
+ * `deviationZScore` is the magnitude of this reading; a consumer that needs
+ * the direction (PRISM's axiom speaks of resource pressure RISING inside a
+ * root cause) reads the sign here instead of re-deriving the mean shift.
+ *
  * Returns 0 when either window is empty (no change to measure).
  *
  * @param ts - The metric series (timestamps in Unix ms, aligned with values).
  * @param injectTimeMs - Fault injection time (Unix ms); splits base/fault windows.
- * @returns The standardized mean shift (≥ 0).
+ * @returns The signed standardized mean shift.
  */
-export function deviationZScore(ts: TimeSeries, injectTimeMs: number): number {
+export function signedDeviationZScore(ts: TimeSeries, injectTimeMs: number): number {
   const { timestamps, values } = ts;
   let baseSum = 0;
   let baseCount = 0;
@@ -181,7 +186,25 @@ export function deviationZScore(ts: TimeSeries, injectTimeMs: number): number {
     scale = 1;
   }
 
-  return Math.abs(faultMean - baseMean) / scale;
+  return (faultMean - baseMean) / scale;
+}
+
+/**
+ * Deviation-based anomaly score for a single metric time series — the
+ * MAGNITUDE of {@link signedDeviationZScore}, i.e. PRISM's `S(P)`:
+ *
+ *   S(P) = |mean_fault − mean_baseline| / scale
+ *
+ * The absolute form is what the paper's symmetry and score read; the sign is
+ * kept by the sibling for the consumers that ask in which direction a channel
+ * moved (the dual-family internal family reads rises only).
+ *
+ * @param ts - The metric series (timestamps in Unix ms, aligned with values).
+ * @param injectTimeMs - Fault injection time (Unix ms); splits base/fault windows.
+ * @returns The standardized mean shift (≥ 0).
+ */
+export function deviationZScore(ts: TimeSeries, injectTimeMs: number): number {
+  return Math.abs(signedDeviationZScore(ts, injectTimeMs));
 }
 
 /**

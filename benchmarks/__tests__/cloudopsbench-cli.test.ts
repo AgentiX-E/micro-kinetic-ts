@@ -148,13 +148,17 @@ describe('the Cloud-OpsBench runner’s command line', () => {
       parseCloudOpsArgs(['--data-dir', '/tmp/cob', '--dual-family-gate-mode', 'channel'])
         .dualFamilyGateMode,
     ).toBe('channel');
+    expect(
+      parseCloudOpsArgs(['--data-dir', '/tmp/cob', '--dual-family-gate-mode', 'channel-rise'])
+        .dualFamilyGateMode,
+    ).toBe('channel-rise');
     expect(parseCloudOpsArgs(['--data-dir', '/tmp/cob']).dualFamilyGateMode).toBeUndefined();
     // `toString` is the string a dispatch really sends by accident, and `in` would accept it while `hasOwnProperty`
     // does not — the rule `isPrismPooling` records one module over.
     for (const value of ['average', 'toString', '__proto__']) {
       expect(() =>
         parseCloudOpsArgs(['--data-dir', '/tmp/cob', '--dual-family-gate-mode', value]),
-      ).toThrow(/channel or min/);
+      ).toThrow(/channel, channel-rise or min/);
     }
   });
 

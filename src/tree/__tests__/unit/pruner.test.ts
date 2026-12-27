@@ -4655,9 +4655,10 @@ describe('TreePruner — the dual-family presence bonus', () => {
     expect([...(familyOf(1) ?? [])].sort()).toEqual([STRONG_DUAL]);
   });
 
-  it('ships the ENROLLED pair (gate 0.25, `channel`) — read from the constants, not from literals', () => {
-    // The enrolment of iteration 146. A pruner that named neither option must be the same run as one that named
-    // both shipped values; a literal here would be a second owner of a published configuration.
+  it('ships the ENROLLED pair (gate 0.25, the default mode) — read from the constants, not from literals', () => {
+    // The gate is the enrolment of iteration 146; the mode's default became `channel-rise` in iteration 531.
+    // A pruner that named neither option must be the same run as one that named both shipped values; a
+    // literal here would be a second owner of a published configuration.
     const implicit = gatedGraph(new TreePruner({ dualFamilyWeight: 0.25 }));
     const explicit = gatedGraph(
       new TreePruner({
@@ -4733,6 +4734,48 @@ describe('TreePruner — the dual-family presence bonus', () => {
     // two identical, so this IS the wiring assertion.
     expect(family('min', 0.5)).toEqual([BALANCED]);
     expect(family('channel', 0.5)).toEqual([]);
+  });
+
+  it('ships `channel-rise` and forwards it: a collapsing internal family does not stay a member', () => {
+    // Iteration 531: the default mode reads the internal family as a RISE only. `ts-faller`'s cpu collapses
+    // 10 → 2 (−0.8σ) while its latency rises 10 → 40 (+3); `ts-riser`'s cpu rises 10 → 30 (+2) with the
+    // same external rise. Under the `channel` ablation both are members; under the shipped default the
+    // faller is not, and its own internal rise is zero.
+    const FALLER = 'ts-faller';
+    const RISER = 'ts-riser';
+    const metrics = new Map<string, readonly TimeSeries[]>([
+      [
+        FALLER,
+        [
+          makeTimeSeries('cpu', [10, 10, 10, 10, 2, 2, 2, 2]),
+          makeTimeSeries('latency-90', [10, 10, 10, 10, 40, 40, 40, 40]),
+        ],
+      ],
+      [
+        RISER,
+        [
+          makeTimeSeries('cpu', [10, 10, 10, 10, 30, 30, 30, 30]),
+          makeTimeSeries('latency-90', [10, 10, 10, 10, 40, 40, 40, 40]),
+        ],
+      ],
+    ]);
+    const callGraph = makeCallGraph([FALLER, RISER], [[RISER, FALLER]]);
+    const familyOf = (mode?: 'channel' | 'channel-rise') => {
+      const pruner = new TreePruner(
+        mode === undefined
+          ? { dualFamilyWeight: 0.25 }
+          : { dualFamilyWeight: 0.25, dualFamilyGateMode: mode },
+      );
+      return [
+        ...(pruner.buildFaultGraph(callGraph, metrics, { injectTimeMs: INJECT })
+          .dualFamilyServices ?? []),
+      ].sort();
+    };
+
+    expect(DEFAULT_DUAL_FAMILY_GATE_MODE).toBe('channel-rise');
+    expect(familyOf()).toEqual([RISER]);
+    expect(familyOf('channel-rise')).toEqual([RISER]);
+    expect(familyOf('channel')).toEqual([FALLER, RISER].sort());
   });
 
   it('pays the bonus only to the gated member — the ordering a constant membership cannot produce', () => {

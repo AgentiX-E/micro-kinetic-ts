@@ -1,9 +1,10 @@
 # The membership's POPULATION — a fleet-relative gate, and the census that measures it
 
-**Status:** a MECHANISM plus the instrument that measures its premise, both landed. The gate ships at **0**,
-which is the identity of the membership iteration 144 enrolled: `min(Sⁱ,Sᵉ) > 0` holds exactly when both
-channels moved, so a push that passes no flag ranks the nine cells byte-identically. Whether a positive gate is
-worth its cost is decided by the golden sweep in §6, not by this document's argument.
+**Status:** a MECHANISM plus the instrument that measures its premise, both landed. The gate ships at
+`dualFamilyWeight = 0.25`, `dualFamilyGate = 0.25`, `dualFamilyGateMode = 'channel-rise'` (iteration 531; `min`
+before iteration 146, `channel` from 146 to 530, and all three modes stay dispatchable). §10 is the enrolment of
+the internal family's DIRECTION; §8–§9 are the population and denominator that preceded it. A gate of 0 is still
+the identity of the membership iteration 144 enrolled (`Sⁱ > 0 && Sᵉ > 0`).
 
 **Owner of:** `dualFamilyGate`, and of the `[dual-family]` census line every RCAEval cell now prints.
 
@@ -230,3 +231,98 @@ local optimum on both sides** — 0.15 / 0.25 / 0.50 read RE3 57 / 61 / 57 — w
 selectivity parameter has: too wide and the bonus dilutes, too narrow and it excludes the answer. The three points
 also explain the first two: at 0.15 the family covers 11–30% of a fleet and pays everyone, at 0.50 it keeps 49.2%
 of OnlineBoutique's truths and starts paying no one.
+
+## 10. The internal family's DIRECTION — `channel-rise` ENROLLED
+
+§8 gave each family its own champion and paid the membership on a lossless sweep; §9 priced the gate from the
+other side. Both read the same two magnitudes, and `Sⁱ` is a **magnitude**:
+
+```
+  Sⁱ(v) = max over v's internal series of |z|      z = (mean_fault − mean_baseline) / scale
+```
+
+PRISM's axiom is about resource pressure **RISING** inside a root cause (`cpu`, `mem`, `disk`, `socket`), while
+a downstream victim or an unrelated release shows the opposite sign: a container whose memory is RELEASED or
+whose cpu goes IDLE after traffic stops has `|z| > 0` exactly like one whose memory is exhausted. Both cleared
+`channel`'s gate and both were paid the 0.25 bonus. Iteration 531 adds ONE reading to that statistic and one
+condition to the membership:
+
+```
+  Sⁱ_rise(v)      = max over v's internal series of max(0, z)          the positive part of the SAME z
+  channel-rise(v) := channel(v) ∧ Sⁱ_rise(v) ≥ g · Sⁱ(v)             g = dualFamilyGate (shipped 0.25)
+```
+
+The floor is a **member-side subset**, not a redefined champion: the fleet bars stay `max_w Sⁱ(w)` and
+`max_w Sᵉ(w)`, and `channel-rise` at a positive `g` is a strict subset of `channel` at the same `g` — it can only
+retract a bonus, never admit a component `channel` excluded. At `g = 0` the floor is zero, so the mode IS the
+predicate of iteration 144 (`Sⁱ > 0 && Sᵉ > 0`). No new constant: the floor's share is the gate itself. The
+external family stays two-sided, because a boundary metric (throughput, error rate) may legitimately FALL at a
+root cause.
+
+**Why the floor and not a rise-only bar.** A first formulation redefined the internal reading to `Sⁱ_rise`
+everywhere — members and the fleet's internal champion both. On the 735 replay it gave the same +3/−0, but the
+FSE'26 screen refused it before pre-registration: on the first 1 007 cases it **admitted 141 members** (the
+`Sⁱ` champion was often a large collapse, so a rise-only bar drops the bar), and an engine spot-check on two FSE
+cases (`ts2-mysql-partition-nx5c29`, `ts3-ts-order-service-delay-9trpt4`, `/root/rcabench/an531/spot_loss`) read
+control Top@1 2/2 → rise-only **1/2**. Both truths are mixed internal movements whose rise is **0.43 / 0.47** of
+their magnitude (`i = 6.274 / 4.061`, rise `2.679 / 1.913`): the channel bar kept them, the rise-only bar dropped
+them. The floor keeps them (`0.43, 0.47 ≥ 0.25`) and the same spot-check reads Top@1 2/2, Top@3 2/2, Top@5 2/2.
+
+**Offline pre-screen on the 735 (all 735 cases re-scored from the shipped term dumps).** Control reproduces
+`667 / 711 / 726`; with the floor at `g = 0.25`: **Top@1 670 (+3 / −0)**, Top@3 711, Top@5 726. The three cases
+that change any rank all move the truth TO RANK 1:
+
+| case | control head (false) | its `Sⁱ` / rise share | truth | its `Sⁱ` / rise share |
+| --- | --- | --- | --- | --- |
+| `re1tt_ts-travel-service_delay_2` | `ts-ticketinfo-service` (memory z = −3.55) | 3.545 / 0.000 | `ts-travel-service` | 10.857 / 1.000 |
+| `re3tt_ts-route-service_f3_3` | `ts-price-service` (cpu z = −1.11) | 0.791 / 0.009 | `ts-route-service` | 3.008 / 1.000 |
+| `re3tt_ts-route-service_f3_5` | `ts-price-service` (cpu z = −0.79) | 1.105 / 0.084 | `ts-route-service` | 2.649 / 1.000 |
+
+A sweep of the floor share γ on the same replay (`/root/rcabench/an531`, disclosed in
+`micro-kinetic-ts-docs:PREREGISTRATION_531.md` §4.1) reads Top@1 667 (None) / 668 (0.01) / 669 (0.05) / **670**
+(0.1, 0.2, 0.25, 0.33, 0.5) / 669 (1.0 — pure rise-only, which loses `re1ob_adservice_loss_3`): all three gains
+are already present at 0.1 and the full rise-only bar starts excluding answers — which is why the floor is tied
+to the gate (`0.25`) rather than to a newly tuned constant.
+
+**Paired engine arms on the 735** (`benchmarks/src/run-rcaeval.ts`, local TF-IDF, control `channel` vs treated
+`channel-rise`, both fresh on the patched tree, dumps under `/root/rcabench/an531/g735`):
+
+| suite | n | Top@1 | Top@2 | Top@3 | Top@5 | Top@10 |
+| --- | ---: | --- | --- | --- | --- | --- |
+| RE1 | 375 | 346 → **347 (+1)** | 366 → 366 | 369 → 369 | 374 → 374 | 375 → 375 |
+| RE2 | 270 | 249 → 249 | 257 → 257 | 260 → 260 | 265 → 265 | 266 → 266 |
+| RE3 | 90 | 72 → **74 (+2)** | 78 → **79 (+1)** | 82 → 82 | 87 → 87 | 87 → 87 |
+| **735** | **735** | **667 → 670 (+3) = 91.16 %** | **701 → 702 (+1)** | **711 → 711** | **726 → 726** | **728 → 728** |
+
+No loss at any depth; the only cells that move are RE1-TrainTicket `113 → 114` and RE3-TrainTicket `22 → 24`
+(all other seven cells identical). The three moved cases are the three the replay named, each to rank 1.
+**Membership census of the same arms:** 43 cases change membership, **96 candidate slots lose the bonus and 0
+gain it**; 18 cases see the TRUTH lose its own membership (its internal move is fall-dominated) and still lose no
+rank at Top@1/3/5. The floor removes members, not answers.
+
+**FSE'26 arms — the acceptance gate** (`benchmarks/src/run-fse26.ts`, `--data-dir /root/rcabench/json`; control
+`/root/rcabench/an531/fse_guard.json`, `channel`; treated `/root/rcabench/an531/fse_rise.json`, `channel-rise`):
+
+**1 395 / 1 409 / 1 416** in both arms — identical to the digit, with **0 per-fault-type moves** across
+the 25 fault types (loadErrors 0, engineErrors 0 on both sides). The floor removes **29 candidate slots in 26
+cases and adds 0**; 3 cases see the truth lose its own membership, and **no truth rank moves in any case** (0 of
+1 422; 0 heads change). The FSE'26 arm is therefore the non-regression gate it was pre-registered to be: no loss
+at Top@1/3/5, and no gain; the 735 is where the operator pays.
+
+**Implementation.** `core/anomaly/prism.ts` gains `signedDeviationZScore` (the signed mean shift, the exact body
+`deviationZScore` used to compute) and `deviationZScore` becomes its absolute value, so every existing consumer
+keeps its exact number. `computeChannelExtremes` reads each series ONCE through the signed primitive and keeps
+both the magnitude (`internal`, `external`) and the positive internal extreme (`internalRise`) — the sign is
+never re-derived beside the magnitude. `DualFamilyGateMode` widens to `'min' | 'channel' | 'channel-rise'`;
+`DUAL_FAMILY_GATE_MODES` is exhaustive and `DEFAULT_DUAL_FAMILY_GATE_MODE = 'channel-rise'`; the benchmark CLI
+parsers read the engine's `isDualFamilyGateMode` rather than keeping a second copy of the vocabulary (the copy
+was what made `cloudopsbench-cli.ts` refuse `channel-rise` at compile time when the union widened). Tests: 45 in
+`prism.test.ts`, 37 in `prism-signal.test.ts`, 229 in `pruner.test.ts` (plus the CLI/reported-config suites),
+no mocks; changed files covered at 100/100/100/100 (`prism.ts`, `prism-signal.ts`, `cloudopsbench-cli.ts`), the
+full suite and coverage gate green.
+
+**Not claimed.** `channel-rise` does not change `Sⁱ`, `Sᵉ`, `computePrismScores` or `computeChannelSymmetry`;
+does not re-open `dualFamilyWeight`, `dualFamilyGate`, the `min`/`channel` bars, the label prior or any topo /
+emission knob; does not claim kill-class FSE faults whose root cause's internal telemetry falls; adds no
+option (`DECLARED_TERMS` stays 25). The published CI semantic anchor stays at its pre-enrolment strict-embedding
+battery reading until a strict battery re-anchors it (`docs/sota-comparison.md` §0p-xii).

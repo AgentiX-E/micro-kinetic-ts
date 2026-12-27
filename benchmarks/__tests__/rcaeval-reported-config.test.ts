@@ -666,7 +666,10 @@ describe('the RCAEval configuration line carries the configuration that produced
         // shipped artifact's byte sequence gains one token and the reading it produced is unchanged.
         'selfTimeWeight=0 selfTimeScope=absolute stabilityScope=rank victimWeight=0 dualFamilyWeight=0.25 ' +
         'dualFamilyGate=0.25 ' +
-        'dualFamilyGateMode=channel ' +
+        // Iteration 531 changed the default mode to `channel-rise`: the internal family is read as a RISE
+        // only (resource pressure up, not merely changing), the shipped reading of the 531 arms — see
+        // `docs/dual-family-gate.md` §10. `channel` remains the enrolled ablation of iteration 146.
+        'dualFamilyGateMode=channel-rise ' +
         // Iteration 367 appended the label prior's PAIR — the price and the margin that decides where it may be
         // spent — and iteration 369 changed both values when the arm was enrolled: `0.1` and `0`. The pair is
         // printed here rather than past `containmentExcursions` because the line's groups are the engine's term

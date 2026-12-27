@@ -799,8 +799,8 @@ export interface Fse26CliOptions {
   /**
    * Which fleet-relative comparison that gate applies — see `TreePrunerOptions.dualFamilyGateMode`.
    *
-   * Travels in the packed `ranking_knobs` block as `dual_family_gate_mode=<min|channel>`; the kill criterion is
-   * an AND over two benchmarks, so an axis only one half can state has an undecidable other half.
+   * Travels in the packed `ranking_knobs` block as `dual_family_gate_mode=<min|channel|channel-rise>`; the kill
+   * criterion is an AND over two benchmarks, so an axis only one half can state has an undecidable other half.
    */
   readonly dualFamilyGateMode: DualFamilyGateMode;
   /**

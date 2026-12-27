@@ -500,13 +500,15 @@ export interface CliOptions {
    */
   dualFamilyGate: number;
   /**
-   * WHICH fleet-relative comparison the gate applies — `min` (shipped) or `channel`
+   * WHICH fleet-relative comparison the gate applies — `min`, `channel` or `channel-rise`
    * (see `TreePrunerOptions.dualFamilyGateMode`).
    *
    * The distinction is a property of the FLEET: `max min(Sⁱ,Sᵉ)` can never exceed `min(max Sⁱ, max Sᵉ)` and on a
    * fleet whose extremes live in different components it falls far below it, so the `min` bar is loose exactly
    * where the fleet is heterogeneous. `channel` gives each family its own champion — PRISM's own per-family
-   * normalisation. Travels in the packed `anomaly_knobs` block as `dualfamgatemode=<min|channel>`; ships at `channel`.
+   * normalisation. `channel-rise` adds the member's own rise floor (`internalRise ≥ gate · internal`: the
+   * internal family must be predominantly a RISE), the default since iteration 531. Travels in the packed
+   * `anomaly_knobs` block as `dualfamgatemode=<min|channel|channel-rise>`; ships at `channel-rise`.
    */
   dualFamilyGateMode: DualFamilyGateMode;
   /**

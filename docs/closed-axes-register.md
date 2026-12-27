@@ -14404,3 +14404,51 @@ mocks; `topo-deduction.ts` 100/100/100/100, `topology-fault-graph.ts` 99.24/97.7
 removed, guard unconditional default, no new option (`DECLARED_TERMS` 25, dispatch surface unchanged).
 Not claimed: Top@1 lifts for the three moved cases; generality without event telemetry; re-opening
 `topoPrecedence`, the error-spelling fence or the FSE topo knobs.
+
+## §471 — Iteration 531: the internal family's DIRECTION — `channel-rise` enrolled (735 Top@1 667 → 670, no loss; FSE gate)
+
+Pre-registered in `docs-repository:PREREGISTRATION_531.md`; verdict in `docs/dual-family-gate.md` §10. Axis:
+`computeChannelExtremes` read `deviationZScore(ts, injectTimeMs)` — PRISM's `S(P) = |mean_fault −
+mean_baseline| / scale`, a MAGNITUDE — so the dual-family membership could not distinguish a component whose
+internal family ROSE (cpu/mem/disk/socket up: the PRISM axiom's resource pressure) from one whose internal
+family COLLAPSED (memory released, cpu idle: a victim or an unrelated release); both read `Sⁱ > 0` and both
+could clear the gate. A new primitive `signedDeviationZScore` in `core/anomaly/prism.ts` returns the signed
+mean shift (the exact body `deviationZScore` used to compute; `deviationZScore` is now its absolute value, so
+every existing consumer keeps its exact number); `ChannelExtremes` gains `internalRise` (the positive internal
+extreme, read in the same single walk); the mode `channel-rise` keeps `channel`'s fleet bars
+(`max_w Sⁱ(w)`, `max_w Sᵉ(w)`) and adds ONE condition on the member: `Sⁱ_rise(v) ≥ gate · Sⁱ(v)`.
+Properties, each asserted: at a positive gate it is a STRICT SUBSET of `channel` (it can only retract the
+constant bonus, never admit or reorder); at gate 0 the floor is zero and the mode is iteration 144's predicate;
+the floor's share is the gate itself (no new constant); the external family stays two-sided because a boundary
+metric may legitimately fall. **A rise-only bar `(champion and member both read Sⁱ_rise)` was refused before
+pre-registration**: on 735 it also read +3/−0, but on the FSE'26 screen it admitted 141 members over the
+first 1 007 cases (a collapse as champion had raised the channel bar), and a two-case engine spot-check
+(`ts2-mysql-partition-nx5c29`, `ts3-ts-order-service-delay-9trpt4`) fell from 2/2 to 1/2 — both truths are
+mixed internal movements whose rise is 0.43 / 0.47 of their magnitude; the floor keeps them and reads 2/2.
+
+**Offline 735 replay** (all 735, re-scored from the shipped term dumps; `dual_features_all_735.json`): control
+reproduces 667 / 711 / 726; with the floor at `g = 0.25`: **Top@1 670 (+3 / −0)**, Top@3 711, Top@5 726. The
+γ sweep of the floor share (`None / 0.01 / 0.05 / 0.1 / 0.2 / 0.25 / 0.33 / 0.5 / 1.0`) reads `667 / 668 /
+669 / 670 / 670 / 670 / 670 / 670 / 669`: all three gains are present at 0.1 and the pure rise-only 1.0 loses
+`re1ob_adservice_loss_3` — the reason the floor is tied to the gate, not to a new constant. **Paired engine
+arms on the 735** (`run-rcaeval.ts`, local TF-IDF, control `channel` vs treated `channel-rise`, dumps under
+`/root/rcabench/an531/g735`): **Top@1 667 → 670 (90.75 % → 91.16 %)**, Top@2 701 → 702, Top@3 711 → 711,
+Top@5 726 → 726, Top@10 728 → 728; suites RE1 346 → 347, RE2 249 → 249, RE3 72 → 74; cells RE1-TT 113 → 114
+and RE3-TT 22 → 24, the other seven identical. Only **3 cases** move and all three move the truth to rank 1:
+`re1tt_ts-travel-service_delay_2` 2 → 1, `re3tt_ts-route-service_f3_3` 3 → 1, `re3tt_ts-route-service_f3_5`
+2 → 1. **Membership census:** 43 cases change membership, **96 candidate slots lose the bonus and 0 gain it**,
+18 cases see the truth lose its own membership and none loses a rank at Top@1/3/5. **FSE'26:** both arms read **1 395 / 1 409 / 1 416 = 98.10 / 99.09 / 99.58 %**
+with 0 per-fault-type moves: the floor removes 29 bonus slots in 26 cases, 3 truths lose their own membership,
+and no truth rank moves in any case (pre-registered non-regression gate passed).
+Tests: `prism.test.ts`, `prism-signal.test.ts` (rise/fall/mixed `internalRise`, floor boundary inclusive,
+gate-0 identity, subset, champion invariant under a huge fall, default), `pruner.test.ts` (default and
+forwarding: a collapsing internal family does not stay a member), `cloudopsbench-cli.test.ts`,
+`rcaeval-reported-config.test.ts`; no mocks. Coverage: `prism.ts` and `prism-signal.ts` 100/100/100/100;
+`cloudopsbench-cli.ts` 100/100/100/100; full tree 99.55 / 98.47 / 99.5 / 99.7. `pnpm verify` green;
+contract digest byte-identical. **Enrolled**: `DEFAULT_DUAL_FAMILY_GATE_MODE = 'channel-rise'`; `channel`
+remains the 146 ablation and `min` stays dispatchable; the CLI parsers read the engine's `isDualFamilyGateMode`
+(one vocabulary); no new option (`DECLARED_TERMS` 25). The anchor marker rolled `bc7d761cbc55 → 2e63c55259e4`
+with the enrolment's readings recorded in `docs/sota-comparison.md` §0p-xii. Not claimed: any change to `Sⁱ`,
+`Sᵉ`, `computePrismScores` or `computeChannelSymmetry`; kill-class FSE faults whose root cause's internals
+fall; re-opening `dualFamilyWeight`, `dualFamilyGate`, the `min`/`channel` bars, the label prior or any
+topo/emission knob.

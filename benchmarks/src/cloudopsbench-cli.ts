@@ -9,6 +9,7 @@
  */
 
 import {
+  isDualFamilyGateMode,
   isLabelPriorJurisdiction,
   isLogSignalMode,
   type DualFamilyGateMode,
@@ -147,20 +148,18 @@ export interface CloudOpsArgs {
 /** The two graph arms, as the command line spells them. */
 export type TopologyArm = 'registry' | 'ring';
 
-/** The two membership comparisons, as the command line spells them. */
-const GATE_MODES: Readonly<Record<DualFamilyGateMode, true>> = { channel: true, min: true };
-
 /**
  * Whether a string names a gate mode.
  *
- * `hasOwnProperty.call` rather than `in`, the rule `isPrismPooling` records: a `Record` inherits from `Object`, so
- * `in` would accept `toString` and `constructor`, and both are strings a dispatch can really send.
+ * Reads the ENGINE's own union and guard rather than keeping a second copy of the membership comparisons — a
+ * copy is what made this parser refuse `channel-rise` at compile time when the union widened, and the vocabulary
+ * it guards must be the one the engine selects from.
  *
  * @param value - The raw argument.
  * @returns Whether it names a mode.
  */
 function isGateMode(value: string): value is DualFamilyGateMode {
-  return Object.prototype.hasOwnProperty.call(GATE_MODES, value);
+  return isDualFamilyGateMode(value);
 }
 
 /**
@@ -256,7 +255,7 @@ export function parseCloudOpsArgs(args: readonly string[]): CloudOpsArgs {
     } else if (one === '--dual-family-gate-mode') {
       const value = valueOf(index, '--dual-family-gate-mode');
       if (!isGateMode(value)) {
-        throw new Error(`--dual-family-gate-mode is channel or min, got "${value}"`);
+        throw new Error(`--dual-family-gate-mode is channel, channel-rise or min, got "${value}"`);
       }
       dualFamilyGateMode = value;
       index += 1;

@@ -11,9 +11,9 @@
  *
  * The signal is deliberately INDEPENDENT of the engine's anomaly scoring:
  * it reuses the shared PRISM primitives from `@agentix-e/micro-kinetic-core`
- * (`classifyMetricChannel`, `deviationZScore`, `combinePrismScore`) rather than
- * the engine's own deviation/trend/cv/burst feature pipeline, so it contributes
- * a signal the engine's self-anomaly term cannot already see.
+ * (`classifyMetricChannel`, `signedDeviationZScore`, `combinePrismScore`) rather
+ * than the engine's own deviation/trend/cv/burst feature pipeline, so it
+ * contributes a signal the engine's self-anomaly term cannot already see.
  *
  * ## Formula
  *
@@ -38,7 +38,7 @@ import {
   classifyMetricChannel,
   combinePrismScore,
   DEFAULT_PRISM_POOLING,
-  deviationZScore,
+  signedDeviationZScore,
   type PrismPooling,
 } from '../../core/index.js';
 
@@ -67,11 +67,14 @@ export type { PrismPooling } from '../../core/index.js';
 /**
  * Which fleet-relative comparison the dual-family gate applies — see {@link DUAL_FAMILY_GATE_MODES}.
  *
- * A string union rather than a boolean because the two members are different STATEMENTS about a fleet, not a
- * switch on one: `min` asks "is this component's weaker family comparable to the best joint candidate's?", and
- * `channel` asks PRISM's question — "is each of its families strong against that family's own champion?".
+ * A string union rather than a boolean because the members are different STATEMENTS about a fleet, not switches
+ * on one: `min` asks "is this component's weaker family comparable to the best joint candidate's?", `channel`
+ * asks PRISM's question — "is each of its families strong against that family's own champion?" — and
+ * `channel-rise` asks `channel`'s question while requiring the member's own internal movement to be
+ * predominantly a RISE, because the axiom it comes from is about resource pressure rising INSIDE a root cause,
+ * not merely changing.
  */
-export type DualFamilyGateMode = 'min' | 'channel';
+export type DualFamilyGateMode = 'min' | 'channel' | 'channel-rise';
 
 export interface ChannelExtremes {
   /** `S^I`: the largest internal deviation, 0 when none moved or none exist. */
@@ -80,11 +83,27 @@ export interface ChannelExtremes {
   readonly external: number;
   /** Whether the component carries any internal property at all (cpu/mem/disk/socket). */
   readonly hasInternal: boolean;
+  /**
+   * The largest internal deviation in the POSITIVE direction — a RISE across the injection boundary, 0 when
+   * every internal series fell (or none moved, or none exist).
+   *
+   * `internal` is the magnitude, so it cannot tell a container whose `cpu` or `mem` ROSE (resource pressure,
+   * the state PRISM's axiom calls a root cause) from one whose internal properties COLLAPSED (memory released,
+   * cpu idle — a victim or an unrelated release). Both read as `internal > 0`. The sign is carried beside the
+   * magnitude, never re-derived, so the membership that reads it cannot disagree with the extremes it is
+   * built on; `channel-rise` requires `internalRise ≥ gate · internal` of a member.
+   */
+  readonly internalRise: number;
 }
 
 /**
  * Pool every graph member's per-channel deviations — the ONE place the internal/external split is
- * walked, shared by {@link computePrismScores} and {@link computeChannelSymmetry}.
+ * walked, shared by {@link computePrismScores}, {@link computeChannelSymmetry} and
+ * {@link computeDualFamilyServices}.
+ *
+ * Each series is read ONCE, through {@link signedDeviationZScore}: the channel extreme is the magnitude
+ * (`|z|`, PRISM's `S(P)`), and the internal channel also keeps the POSITIVE extreme (`internalRise`), so
+ * the direction is never re-derived beside the magnitudes it has to agree with.
  *
  * Restricted to `nodeIds` (a series for a service absent from the call graph cannot contribute a ranking
  * signal) and gated on a known injection time (PRISM needs the clean pre-injection baseline to split the
@@ -106,17 +125,22 @@ export function computeChannelExtremes(
     if (!series || series.length === 0) continue;
     let internal = 0;
     let external = 0;
+    let internalRise = 0;
     let hasInternal = false;
     for (const ts of series) {
-      const s = deviationZScore(ts, injectTimeMs);
+      // One signed reading, magnitude and direction together: `internal`/`external` are its absolute value
+      // (PRISM's `S(P)`) and `internalRise` keeps the positive part the axiom's direction reads.
+      const z = signedDeviationZScore(ts, injectTimeMs);
+      const s = Math.abs(z);
       if (classifyMetricChannel(ts.label) === 'internal') {
         hasInternal = true;
         if (s > internal) internal = s;
+        if (z > internalRise) internalRise = z;
       } else if (s > external) {
         external = s;
       }
     }
-    out.set(nodeId, { internal, external, hasInternal });
+    out.set(nodeId, { internal, external, hasInternal, internalRise });
   }
   return out;
 }
@@ -169,16 +193,28 @@ export function computeChannelSymmetry(
 /**
  * How the gate compares a component against the fleet.
  *
- * `min` (shipped) is one number per component: `min(Sⁱ,Sᵉ)` against the fleet's best JOINT candidate. `channel`
+ * `min` is one number per component: `min(Sⁱ,Sᵉ)` against the fleet's best JOINT candidate. `channel`
  * is PRISM's own per-family statement: `Sⁱ` against the fleet's strongest internal shift AND `Sᵉ` against its
- * strongest external one.
+ * strongest external one. `channel-rise` is that statement plus one condition on the member's OWN internal
+ * movement: the positive internal extreme (`Sⁱ_rise`) must reach the gate's share of its internal magnitude,
+ * `Sⁱ_rise ≥ gate · Sⁱ` — the member's internal family must be predominantly a RISE.
  *
- * The two differ exactly when a fleet's extremes live in DIFFERENT components — one service with a huge `cpu`
- * shift and another with a huge `latency` shift. `max min(Sⁱ,Sᵉ)` then collapses toward the balanced middle (it
- * can never exceed `min(max Sⁱ, max Sᵉ)`, and on a split fleet it is far below it), so the `min` bar is LOOSE
- * exactly where the fleet is heterogeneous. `channel` keeps each family's own champion as its bar, which is what
- * two earlier refusals named as the precondition for retrying PRISM's axiom at all
+ * `min` and `channel` differ exactly when a fleet's extremes live in DIFFERENT components — one service with a
+ * huge `cpu` shift and another with a huge `latency` shift. `max min(Sⁱ,Sᵉ)` then collapses toward the balanced
+ * middle (it can never exceed `min(max Sⁱ, max Sᵉ)`, and on a split fleet it is far below it), so the `min` bar
+ * is LOOSE exactly where the fleet is heterogeneous. `channel` keeps each family's own champion as its bar, which
+ * is what two earlier refusals named as the precondition for retrying PRISM's axiom at all
  * (`docs/prism-symmetry-mask.md`, `docs/self-time-share.md`).
+ *
+ * `channel-rise` corrects a SECOND property of the same statistic: `Sⁱ` is a MAGNITUDE, so a component whose
+ * internal series collapsed (memory released, cpu idle) was read as moving exactly like one whose internal
+ * pressure rose. The axiom is about resource pressure RISING inside the root cause. The condition is a FLOOR
+ * on the member, not a change of the fleet bar, so `channel-rise` at gate `g` is a STRICT SUBSET of `channel`
+ * at the same `g` — it can only retract the bonus from a member whose internal excursion was dominated by a
+ * fall, never admit a component `channel` excluded — and at `g = 0` the floor is zero, so the two modes are
+ * the same predicate (iteration 144's). Redefining the champion to the largest RISE instead was measured and
+ * refused: it admitted risers the channel bar excluded (+141 members on FSE'26) and lost two FSE Top@1 answers
+ * whose truth's internal move was a fall-dominated mixed signal (`docs/dual-family-gate.md` §10).
  *
  * Exhaustive by construction: a new mode is a COMPILE error here until it is named, and the keys are the
  * vocabulary a CLI parses against.
@@ -186,6 +222,7 @@ export function computeChannelSymmetry(
 export const DUAL_FAMILY_GATE_MODES: Readonly<Record<DualFamilyGateMode, true>> = {
   min: true,
   channel: true,
+  'channel-rise': true,
 };
 
 /**
@@ -208,19 +245,23 @@ export const DUAL_FAMILY_GATE_MODES: Readonly<Record<DualFamilyGateMode, true>> 
 export const DEFAULT_DUAL_FAMILY_GATE = 0.25;
 
 /**
- * The comparison {@link computeDualFamilyServices} applies when its caller names none — ENROLLED at `channel`.
+ * The comparison {@link computeDualFamilyServices} applies when its caller names none — ENROLLED at
+ * `channel-rise` in iteration 531.
  *
- * Iteration 146 measured the two modes on the same commit and the same gates. `min` bought RE2 +6 / RE3 +3 for
- * RE1 −5 and was refused; `channel` at 0.25 bought **RE1 +4 / RE2 +9 / RE3 +6** — 735 from 609 to **628** — and
- * took FSE'26 Top@1 from 56.4% to **60.5%** (+4.1 pp), with no population down. The same gate in `min` mode on
- * the same corpora read 318 / 237 / 58 / 613 and 59.5%, so the mode is the difference between a term that trades
- * one cell for another and one that does not trade at all.
+ * Iteration 146 measured the first two modes on the same commit and the same gates. `min` bought RE2 +6 / RE3
+ * +3 for RE1 −5 and was refused; `channel` at 0.25 bought **RE1 +4 / RE2 +9 / RE3 +6** — 735 from 609 to
+ * **628** — and took FSE'26 Top@1 from 56.4% to **60.5%** (+4.1 pp), with no population down.
  *
- * `channel` is also the statement PRISM's axiom actually makes: each family is compared against that family's own
- * strongest shift. At equal gate it is never WIDER than `min` (the proof is the inequality in
- * {@link DUAL_FAMILY_GATE_MODES}), which is why the sweep ran it at 0.25 rather than at `min`'s gate.
+ * Iteration 531 measured the DIRECTION the internal family had never read. On the 735 replay
+ * `/root/rcabench/an531` — every candidate's terms re-scored with the membership recomputed as
+ * `channel` + `internalRise ≥ 0.25 · internal` — Top@1 rises from 667 to **670** at ZERO loss at Top@1,
+ * Top@3 and Top@5: the three gains (`re1tt_ts-travel-service_delay_2`, `re3tt_ts-route-service_f3_3`,
+ * `re3tt_ts-route-service_f3_5`) are all cases where a service whose internal memory/cpu COLLAPSED
+ * (z = −3.55, past the 0.25 floor; internal rise share 0.000 / 0.009 / 0.084) was taking the bonus from a
+ * truth whose internal pressure ROSE (10.86σ, 3.01σ, 2.65σ). `channel` remains a legal mode and is the
+ * ablation arm a dispatch states.
  */
-export const DEFAULT_DUAL_FAMILY_GATE_MODE: DualFamilyGateMode = 'channel';
+export const DEFAULT_DUAL_FAMILY_GATE_MODE: DualFamilyGateMode = 'channel-rise';
 
 /**
  * Whether a raw argument names a gate mode.
@@ -283,8 +324,11 @@ export function isDualFamilyGateMode(value: string): value is DualFamilyGateMode
  *   `DEFAULT_DUAL_FAMILY_GATE` — the ENROLLED 0.25 — rather than a literal, so a direct caller receives the
  *   family the engine ships; `0` remains the predicate iteration 144 enrolled (`min > 0`), and is what an
  *   ablation states.
- * @param mode - Which fleet-relative comparison the gate applies (`DUAL_FAMILY_GATE_MODES`); `min` is the
- *   shipped one, `channel` compares each family against its own champion. Both are the identity at gate 0.
+ * @param mode - Which fleet-relative comparison the gate applies (`DUAL_FAMILY_GATE_MODES`); `min` compares
+ *   the weaker family against the best joint candidate, `channel` compares each family against its own
+ *   champion, and `channel-rise` adds the member's own rise floor (`internalRise ≥ gate · internal`). At
+ *   gate 0 all three modes are the same membership (iteration 144's predicate); at a positive gate
+ *   `channel-rise` is a strict subset of `channel`.
  */
 export function computeDualFamilyServices(
   metrics: ReadonlyMap<ServiceId, readonly TimeSeries[]>,
@@ -300,10 +344,12 @@ export function computeDualFamilyServices(
   const gated = gate > 0;
   const extremes = computeChannelExtremes(metrics, nodeIds, injectTimeMs);
 
-  if (mode === 'channel') {
+  if (mode === 'channel' || mode === 'channel-rise') {
     // Each family's own champion. Both maxima are taken over the FLEET, not over the dual members — the
     // question is what this fleet's strongest internal and external shifts are, and a component with no
-    // internal telemetry contributes nothing to the first by construction.
+    // internal telemetry contributes nothing to the first by construction. `channel-rise` keeps these bars
+    // and adds a floor on the MEMBER's own internal direction: its positive internal extreme must reach the
+    // gate's share of its internal magnitude (predominantly a rise, not a collapse).
     let maxInternal = 0;
     let maxExternal = 0;
     for (const [, e] of extremes) {
@@ -312,12 +358,17 @@ export function computeDualFamilyServices(
     }
     const thresholdInternal = gated ? gate * maxInternal : 0;
     const thresholdExternal = gated ? gate * maxExternal : 0;
+    const riseFloor = mode === 'channel-rise';
     for (const [nodeId, e] of extremes) {
       // `> 0` AND `>= threshold`: at gate 0 the thresholds are 0, so the predicate is exactly PRISM's
       // conjunction — which is what makes the mode a refinement of the membership rather than a new one.
       if (!e.hasInternal) continue;
       if (e.internal <= 0 || e.external <= 0) continue;
-      if (e.internal >= thresholdInternal && e.external >= thresholdExternal) dual.add(nodeId);
+      if (e.internal < thresholdInternal || e.external < thresholdExternal) continue;
+      // The gate drives the rise floor too: at gate 0 the floor is zero and `channel-rise` is the same
+      // predicate as `channel`; at gate g it is a strict subset (it can only RETRACT the bonus).
+      if (riseFloor && e.internalRise < (gated ? gate * e.internal : 0)) continue;
+      dual.add(nodeId);
     }
     return dual;
   }

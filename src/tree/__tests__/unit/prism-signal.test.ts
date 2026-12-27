@@ -19,6 +19,7 @@ import {
   computeDualFamilyServices,
   computePrismScores,
   DEFAULT_DUAL_FAMILY_GATE,
+  DEFAULT_DUAL_FAMILY_GATE_MODE,
   DEFAULT_PRISM_POOLING,
   DUAL_FAMILY_GATE_MODES,
   type DualFamilyGateMode,
@@ -316,7 +317,45 @@ describe('computeDualFamilyServices', () => {
     // that falsifies the prose, so the claim cannot come back: a constant baseline of 100 moved to 200 is
     // z = 1 exactly, where `log₁₀(1 + 1)` would be 0.3010.
     const extremes = computeChannelExtremes(fleet(), members(STRONG), INJECT_MS).get(STRONG);
-    expect(extremes).toEqual({ internal: 1, external: 1, hasInternal: true });
+    expect(extremes).toEqual({ internal: 1, external: 1, hasInternal: true, internalRise: 1 });
+  });
+
+  it('carries the SIGNED internal extreme beside the magnitude — a fall is not a rise', () => {
+    // The magnitude cannot distinguish a cpu/mem series that ROSE (pressure inside the root cause) from
+    // one that COLLAPSED (memory released, cpu idle: a victim or an unrelated release). `internalRise`
+    // is the positive part of the same signed reading, taken in the same walk.
+    const rising = metricsOf({
+      v: [makeSeries('cpu', [100, 100], [300, 300]), makeSeries('latency', [100, 100], [200, 200])],
+    });
+    expect(computeChannelExtremes(rising, members('v'), INJECT_MS).get('v')).toEqual({
+      internal: 2,
+      external: 1,
+      hasInternal: true,
+      internalRise: 2,
+    });
+    const falling = metricsOf({
+      v: [makeSeries('mem', [100, 100], [50, 50]), makeSeries('latency', [100, 100], [200, 200])],
+    });
+    expect(computeChannelExtremes(falling, members('v'), INJECT_MS).get('v')).toEqual({
+      internal: 0.5,
+      external: 1,
+      hasInternal: true,
+      internalRise: 0,
+    });
+    // Both directions on one component: the positive extreme is the largest RISE, not the largest |z|.
+    const mixed = metricsOf({
+      v: [
+        makeSeries('cpu', [100, 100], [200, 200]), // +1
+        makeSeries('mem', [100, 100], [40, 40]), // −0.6
+        makeSeries('memory_rss', [100, 100], [130, 130]), // +0.3
+      ],
+    });
+    expect(computeChannelExtremes(mixed, members('v'), INJECT_MS).get('v')).toEqual({
+      internal: 1,
+      external: 0,
+      hasInternal: true,
+      internalRise: 1,
+    });
   });
 
   it('admits every component with a moving channel in BOTH families, and nothing else', () => {
@@ -406,9 +445,10 @@ describe('computeDualFamilyServices — gate mode', () => {
   const family = (mode: DualFamilyGateMode, gate: number): string[] =>
     [...computeDualFamilyServices(split(), ids(), INJECT_MS, gate, mode)].sort();
 
-  it('is the SAME membership at gate 0 in both modes — the identity is mode-independent', () => {
-    // `Sⁱ > 0 && Sᵉ > 0` is the shipped predicate, and both modes reduce to it at 0 because a zero can never
-    // clear a non-negative share of a positive maximum.
+  it('is the SAME membership at gate 0 in every mode — the identity is mode-independent', () => {
+    // `Sⁱ > 0 && Sᵉ > 0` is the shipped predicate; all three modes reduce to it at 0 because a zero can
+    // never clear a non-negative share of a positive maximum (and the `channel-rise` floor is gate-scaled,
+    // so it is zero too at gate 0).
     for (const mode of Object.keys(DUAL_FAMILY_GATE_MODES) as DualFamilyGateMode[]) {
       expect(family(mode, 0)).toEqual([BALANCED, EXT_CHAMP, INT_CHAMP].sort());
     }
@@ -434,7 +474,7 @@ describe('computeDualFamilyServices — gate mode', () => {
     }
   });
 
-  it('both modes keep PRISM’s conjunction: an external-only or internal-only component is never a member', () => {
+  it('every mode keeps PRISM’s conjunction: an external-only or internal-only component is never a member', () => {
     const metrics = metricsOf({
       extOnly: [
         makeSeries('cpu', [100, 100], [100, 100]),
@@ -452,10 +492,165 @@ describe('computeDualFamilyServices — gate mode', () => {
   });
 
   it('exposes the vocabulary and its guard, so a runner cannot parse a typo into a mode', () => {
-    expect(Object.keys(DUAL_FAMILY_GATE_MODES).sort()).toEqual(['channel', 'min']);
+    expect(Object.keys(DUAL_FAMILY_GATE_MODES).sort()).toEqual(['channel', 'channel-rise', 'min']);
     expect(isDualFamilyGateMode('channel')).toBe(true);
+    expect(isDualFamilyGateMode('channel-rise')).toBe(true);
     expect(isDualFamilyGateMode('min')).toBe(true);
+    expect(isDualFamilyGateMode('rise')).toBe(false);
     expect(isDualFamilyGateMode('MIN')).toBe(false);
     expect(isDualFamilyGateMode('toString')).toBe(false);
+  });
+});
+
+// ── computeDualFamilyServices: the internal family RISE ───
+
+describe('computeDualFamilyServices — the internal family rise (channel-rise)', () => {
+  // Iteration 531. `channel` reads Sⁱ as a MAGNITUDE (`|mean_fault − mean_base| / scale`), so a component
+  // whose cpu/mem COLLAPSED after injection (memory released, cpu idle) was paid the dual-family bonus
+  // exactly like one whose resource pressure ROSE. PRISM's axiom is about pressure rising INSIDE a root
+  // cause; `channel-rise` keeps the `channel` family bars and adds a floor on the member's OWN internal
+  // direction — `internalRise ≥ gate · internal`, the positive internal extreme must reach the gate's
+  // share of the internal magnitude — while the external family stays two-sided (a boundary metric may
+  // legitimately FALL at a root cause, e.g. throughput). Because the floor is added to the membership
+  // predicate rather than replacing the champion, `channel-rise` is a strict subset of `channel` at any
+  // positive gate, and all modes are the same predicate at gate 0.
+
+  // Constant baselines: z = |Δmean| / |mean|; the sign follows whether the fault window is above or below.
+  const RISER = 'riser'; //           cpu 100 → 300 (+2 rise), latency 100 → 200 (1)
+  const COLLAPSER = 'collapser'; //   cpu 100 → 20  (−0.8 fall), latency 100 → 300 (2)
+  const LOW_RISER = 'low-riser'; //   cpu 100 → 110 (+0.1 rise), latency 100 → 110 (0.1)
+  const EXT_FALLER = 'ext-faller'; // cpu 100 → 300 (+2 rise), latency 100 → 20 (−0.8 fall)
+
+  const fleet = (): Map<string, readonly TimeSeries[]> =>
+    metricsOf({
+      [RISER]: [
+        makeSeries('cpu', [100, 100], [300, 300]),
+        makeSeries('latency', [100, 100], [200, 200]),
+      ],
+      [COLLAPSER]: [
+        makeSeries('cpu', [100, 100], [20, 20]),
+        makeSeries('latency', [100, 100], [300, 300]),
+      ],
+      [LOW_RISER]: [
+        makeSeries('cpu', [100, 100], [110, 110]),
+        makeSeries('latency', [100, 100], [110, 110]),
+      ],
+      [EXT_FALLER]: [
+        makeSeries('cpu', [100, 100], [300, 300]),
+        makeSeries('latency', [100, 100], [20, 20]),
+      ],
+    });
+
+  const ids = (): Set<ServiceId> => nodesOf(RISER, COLLAPSER, LOW_RISER, EXT_FALLER);
+  const family = (mode: DualFamilyGateMode, gate: number): string[] =>
+    [...computeDualFamilyServices(fleet(), ids(), INJECT_MS, gate, mode)].sort();
+
+  it('drops a member whose internal excursion is dominated by a FALL, while the external family stays two-sided', () => {
+    // channel, gate 0.25: internal bar 0.25 × 2 = 0.5, external bar 0.25 × 2 = 0.5.
+    // COLLAPSER: i = 0.8, ip = 0 → 0 < 0.25 × 0.8 = 0.2 → the rise floor refuses it.
+    // RISER and EXT_FALLER have ip = i = 2 ≥ 0.5 → kept. EXT_FALLER's latency FELL with |z| 0.8 ≥ 0.5:
+    // the external channel is still read two-sided.
+    expect(family('channel', 0.25)).toEqual([COLLAPSER, EXT_FALLER, RISER].sort());
+    expect(family('channel-rise', 0.25)).toEqual([EXT_FALLER, RISER].sort());
+    expect(family('channel-rise', 0.25)).toContain(EXT_FALLER);
+  });
+
+  it('at gate 0 is the SAME membership as channel — the rise floor is gate-scaled', () => {
+    // The floor is `gate · internal`: at gate 0 it is zero, so `channel-rise` cannot differ from the 144
+    // predicate `Sⁱ > 0 && Sᵉ > 0`, and a collapse is not refused at gate 0 by either mode.
+    expect(family('channel', 0)).toEqual([COLLAPSER, EXT_FALLER, LOW_RISER, RISER].sort());
+    expect(family('channel-rise', 0)).toEqual(family('channel', 0));
+  });
+
+  it('is a STRICT SUBSET of channel at every positive gate (it can only retract the bonus)', () => {
+    for (const gate of [0.1, 0.25, 0.5]) {
+      const channel = family('channel', gate);
+      const rise = family('channel-rise', gate);
+      expect(rise.filter((id) => !channel.includes(id))).toEqual([]);
+    }
+  });
+
+  it('keeps the channel bars, so a huge internal FALL cannot shrink the bar and admit a riser', () => {
+    // A noisy baseline makes a collapse read as a huge negative z: mem mean 100.5, std 0.5, fault 0
+    // → z = −201. `channel` takes its internal bar from that magnitude (0.25 × 201 = 50.25) and excludes
+    // the riser (cpu +2); the rise floor refuses the collapser itself (ip = 0 < 0.25 × 201), and the
+    // riser still faces the same bar — so `channel-rise` is EMPTY here. A variant that let the internal
+    // champion be the strongest RISE would lower the bar to 0.5 and admit the riser; that variant was
+    // measured and refused (`docs/dual-family-gate.md` §10).
+    const metrics = metricsOf({
+      fall: [
+        makeSeries('mem', [100, 101], [0, 0]), // z = −201
+        makeSeries('latency', [100, 100], [150, 150]), // 0.5
+      ],
+      riser: [
+        makeSeries('cpu', [100, 100], [300, 300]), // +2
+        makeSeries('latency', [100, 100], [200, 200]), // 1
+      ],
+    });
+    const set = nodesOf('fall', 'riser');
+    expect([...computeDualFamilyServices(metrics, set, INJECT_MS, 0.25, 'channel')]).toEqual([
+      'fall',
+    ]);
+    expect([...computeDualFamilyServices(metrics, set, INJECT_MS, 0.25, 'channel-rise')]).toEqual(
+      [],
+    );
+  });
+
+  it('holds the rise floor on the member’s own boundary, inclusive at exactly gate × internal', () => {
+    // Champion bars: internal 0.25 × 4 = 1, external 0.25 × 4 = 1 (constant baselines, z = Δ/100).
+    // All three members clear `channel` (i = 1, e = 2); only the two whose positive internal extreme
+    // reaches 0.25 × 1 = 0.25 clear `channel-rise`: `exact` has ip = 0.25 (boundary, inclusive),
+    // `below` has ip = 0.2, `pure-fall` has ip = 0.
+    const metrics = metricsOf({
+      champ: [
+        makeSeries('cpu', [100, 100], [500, 500]), // +4
+        makeSeries('latency', [100, 100], [500, 500]), // 4
+      ],
+      exact: [
+        makeSeries('cpu', [100, 100], [125, 125]), // +0.25
+        makeSeries('mem', [100, 100], [0, 0]), // −1.0
+        makeSeries('latency', [100, 100], [300, 300]), // 2
+      ],
+      below: [
+        makeSeries('cpu', [100, 100], [120, 120]), // +0.2
+        makeSeries('mem', [100, 100], [0, 0]), // −1.0
+        makeSeries('latency', [100, 100], [300, 300]), // 2
+      ],
+      'pure-fall': [
+        makeSeries('mem', [100, 100], [0, 0]), // −1.0
+        makeSeries('latency', [100, 100], [300, 300]), // 2
+      ],
+    });
+    const set = nodesOf('champ', 'exact', 'below', 'pure-fall');
+    expect([...computeDualFamilyServices(metrics, set, INJECT_MS, 0.25, 'channel')].sort()).toEqual(
+      ['below', 'champ', 'exact', 'pure-fall'],
+    );
+    expect(
+      [...computeDualFamilyServices(metrics, set, INJECT_MS, 0.25, 'channel-rise')].sort(),
+    ).toEqual(['champ', 'exact']);
+  });
+
+  it('keeps PRISM’s conjunction for the rise family: an external-only or internal-only component is never a member', () => {
+    const metrics = metricsOf({
+      extOnly: [
+        makeSeries('cpu', [100, 100], [100, 100]),
+        makeSeries('latency', [100, 100], [300, 300]),
+      ],
+      intOnly: [makeSeries('cpu', [100, 100], [300, 300])],
+      noInternalAtAll: [makeSeries('latency', [100, 100], [300, 300])],
+    });
+    const set = nodesOf('extOnly', 'intOnly', 'noInternalAtAll');
+    for (const gate of [0, 0.1, 0.5]) {
+      expect(computeDualFamilyServices(metrics, set, INJECT_MS, gate, 'channel-rise').size).toBe(0);
+    }
+  });
+
+  it('defaults to the ENROLLED mode, which is channel-rise', () => {
+    // Behavioural as well as nominal: omitting the mode is the same call as naming channel-rise, and is
+    // NOT the same call as the channel ablation.
+    const omitted = [...computeDualFamilyServices(fleet(), ids(), INJECT_MS, 0.25)].sort();
+    expect(omitted).toEqual(family('channel-rise', 0.25));
+    expect(omitted).not.toEqual(family('channel', 0.25));
+    expect(omitted).toEqual(family(DEFAULT_DUAL_FAMILY_GATE_MODE, 0.25));
   });
 });

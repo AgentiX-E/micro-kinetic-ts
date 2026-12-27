@@ -1245,26 +1245,34 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * the same 0/1 term stays selective as the fleet grows, and it is the construction
    * `anomalyBreadthGate` already uses — a share of the fleet maximum rather than an invented absolute floor.
    *
-   * Ships at {@link DEFAULT_DUAL_FAMILY_GATE} = **0.25** in `channel` mode, ENROLLED in iteration 146: the same
-   * gate in `min` mode bought RE2 +6 / RE3 +3 for RE1 −5 and was refused, while `channel` bought RE1 +4, RE2 +9,
-   * RE3 +6 and FSE'26 +4.1 pp — the first arm of this campaign that costs no population anything. `0` remains a
-   * legal value and is the predicate iteration 144 enrolled, which is what an ablation states.
+   * Ships at {@link DEFAULT_DUAL_FAMILY_GATE} = **0.25**, ENROLLED in iteration 146 (`channel` mode; the
+   * shipped mode became `channel-rise` in iteration 531, same gate): the same gate in `min` mode bought RE2 +6
+   * / RE3 +3 for RE1 −5 and was refused, while `channel` bought RE1 +4, RE2 +9, RE3 +6 and FSE'26 +4.1 pp —
+   * the first arm of this campaign that costs no population anything. `0` remains a legal value and is the
+   * predicate iteration 144 enrolled, which is what an ablation states.
    */
   readonly dualFamilyGate: number;
   /**
-   * WHICH fleet-relative comparison that gate applies — `min` (shipped) or `channel`.
+   * WHICH fleet-relative comparison that gate applies — `min`, `channel` or `channel-rise`.
    *
-   *   min:      min(Sⁱ(v), Sᵉ(v)) ≥ gate × max_w min(Sⁱ(w), Sᵉ(w))
-   *   channel:  Sⁱ(v) ≥ gate × max_w Sⁱ(w)  AND  Sᵉ(v) ≥ gate × max_w Sᵉ(w)
+   *   min:          min(Sⁱ(v), Sᵉ(v)) ≥ gate × max_w min(Sⁱ(w), Sᵉ(w))
+   *   channel:      Sⁱ(v) ≥ gate × max_w Sⁱ(w)  AND  Sᵉ(v) ≥ gate × max_w Sᵉ(w)
+   *   channel-rise: channel  AND  Sⁱ_rise(v) ≥ gate × Sⁱ(v)
    *
-   * The difference is a property of the FLEET, not of the component: `max min` can never exceed
-   * `min(max Sⁱ, max Sᵉ)` and on a fleet whose extremes live in different components it falls far below it,
-   * so the `min` bar is loose exactly where the fleet is heterogeneous. `channel` gives each family its own
-   * champion — PRISM's own per-family normalisation, which `docs/prism-symmetry-mask.md` and
+   * The difference between the first two is a property of the FLEET, not of the component: `max min` can
+   * never exceed `min(max Sⁱ, max Sᵉ)` and on a fleet whose extremes live in different components it falls
+   * far below it, so the `min` bar is loose exactly where the fleet is heterogeneous. `channel` gives each
+   * family its own champion — PRISM's own per-family normalisation, which `docs/prism-symmetry-mask.md` and
    * `docs/self-time-share.md` both named as the precondition for a fourth attempt at the axiom.
    *
-   * Both modes are the identity at gate 0, so this option cannot move a shipped cell on its own.
-   * Ships at {@link DEFAULT_DUAL_FAMILY_GATE_MODE} = `channel`, the enrolment of iteration 146.
+   * `channel-rise` keeps those bars and adds a floor on the member's OWN internal direction: the positive
+   * internal extreme `Sⁱ_rise` must reach the gate's share of its internal magnitude `Sⁱ`, i.e. the member's
+   * internal family must be predominantly a RISE (resource pressure up, not merely changing — an internal
+   * collapse is a victim's signature or an unrelated release). All three modes are the identity at gate 0,
+   * and at a positive gate `channel-rise` is a strict subset of `channel`: it can only retract the bonus.
+   * Ships at {@link DEFAULT_DUAL_FAMILY_GATE_MODE} = `channel-rise` — enrolled in iteration 531 on the 735
+   * replay (+3 Top@1, zero loss at Top@1/3/5) and confirmed on the engine arms in `docs/dual-family-gate.md`
+   * §10; `channel` remains the enrolled ablation of iteration 146.
    */
   readonly dualFamilyGateMode: DualFamilyGateMode;
   /**

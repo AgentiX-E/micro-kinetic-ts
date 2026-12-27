@@ -98,7 +98,7 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   dualFamilyGate:
     'the dual-family membership\u2019s population, shipped at 0.25: it does not scale any term but selects WHO is paid the 0/1 bonus, so a search over weights could only move it by accident \u2014 a discrete population belongs to a dispatch, where its effect is one number per arm',
   dualFamilyGateMode:
-    'the dual-family gate\u2019s comparison (min | channel), shipped at channel: it changes WHICH bar the gate sets rather than any term\u2019s magnitude, so it is a discrete population choice a dispatch states and a weight search cannot move',
+    'the dual-family gate\u2019s comparison (min | channel | channel-rise), shipped at channel-rise: it changes WHICH bar the gate sets rather than any term\u2019s magnitude, so it is a discrete population choice a dispatch states and a weight search cannot move',
   labelPriorWeight:
     'the label prior, shipped at the enrolled 0.1 and measured outside this search space: its input is a per-CASE ' +
     'history of labelled incidents rather than anything a tuning corpus carries, so a weight this search moved ' +

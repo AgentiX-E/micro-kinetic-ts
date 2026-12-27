@@ -1,11 +1,13 @@
 /**
  * Unit tests for the PRISM graph-free scoring primitives (arXiv:2601.21359).
  *
- * Pins three responsibilities:
+ * Pins four responsibilities:
  *   1. Metric-channel classification (internal vs external).
  *   2. Deviation-based z-score (standardized mean shift, with the three
  *      degenerate-scale fallbacks).
- *   3. Component score combination (additive / conjunctive).
+ *   3. The signed form of that z-score, whose direction the dual-family
+ *      membership reads (`signedDeviationZScore`).
+ *   4. Component score combination (additive / conjunctive).
  *
  * The internal/external asymmetry is the method's core: a root cause is
  * anomalous in BOTH channels while an affected component is anomalous in the
@@ -23,6 +25,7 @@ import {
   deviationZScore,
   isPrismPooling,
   PRISM_POOLINGS,
+  signedDeviationZScore,
 } from '../../../index.js';
 
 // ── Helpers ───────────────────────────────────────────────
@@ -137,6 +140,59 @@ describe('deviationZScore', () => {
   it('returns 0 when the fault mean equals the baseline mean', () => {
     const s = deviationZScore(makeSeries('cpu', [1, 2, 3], [1, 2, 3]), INJECT_MS);
     expect(s).toBeCloseTo(0, 9);
+  });
+});
+
+// ── signedDeviationZScore ─────────────────────────────────
+
+describe('signedDeviationZScore', () => {
+  // The DIRECTION the magnitude `deviationZScore` throws away. The dual-family membership reads it:
+  // PRISM's axiom is about resource pressure RISING inside a root cause, so a cpu/mem series that
+  // collapsed is not the same evidence as one that rose, even though both read `|z| > 0`.
+
+  it('is positive for a rise and negative for a fall across the boundary', () => {
+    expect(signedDeviationZScore(makeSeries('cpu', [100, 100], [200, 200]), INJECT_MS)).toBeCloseTo(
+      1,
+      12,
+    );
+    expect(signedDeviationZScore(makeSeries('cpu', [100, 100], [40, 40]), INJECT_MS)).toBeCloseTo(
+      -0.6,
+      12,
+    );
+  });
+
+  it('is the value whose magnitude `deviationZScore` returns, on every scale branch', () => {
+    const series = [
+      makeSeries('cpu', [0, 2], [4, 4]), // baseline variance → std
+      makeSeries('mem', [10, 10], [3, 3]), // constant baseline → |mean|
+      makeSeries('diskio', [0, 0], [-5, -5]), // zero baseline → 1
+      makeSeries('cpu', [1, 2], [1, 2]), // flat reading → 0
+      makeSeries('cpu', [1, 2], []), // no fault window → 0
+    ];
+    for (const ts of series) {
+      expect(deviationZScore(ts, INJECT_MS)).toBeCloseTo(
+        Math.abs(signedDeviationZScore(ts, INJECT_MS)),
+        12,
+      );
+    }
+  });
+
+  it('returns 0 when there is no baseline window, whichever side is missing', () => {
+    const ts: TimeSeries = {
+      label: 'cpu',
+      timestamps: [1000, 1100],
+      values: new Float64Array([5, 2]),
+      unit: '',
+    };
+    expect(signedDeviationZScore(ts, INJECT_MS)).toBe(0);
+  });
+
+  it('keeps the sign on the degenerate zero-mean baseline (scale = 1)', () => {
+    // baseline [0, 0] → scale 1; fault mean −3 → signed −3, magnitude 3.
+    expect(signedDeviationZScore(makeSeries('diskio', [0, 0], [-3, -3]), INJECT_MS)).toBeCloseTo(
+      -3,
+      12,
+    );
   });
 });
 
