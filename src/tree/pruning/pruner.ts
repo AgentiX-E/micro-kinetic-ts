@@ -135,8 +135,10 @@ import {
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
+  HEAD_PIN_UNSEEN_RELEASE_WINDOW,
   computeLabelPriorValues,
   corroboratesHeadPin,
+  isUnseenHead,
   pinHeadFirst,
   topTwoGap,
 } from './label-prior.js';
@@ -1374,12 +1376,17 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * Whether the `tail` jurisdiction's head pin is unconditional (`always`) or released by corroboration
    * (`corroborated`).
    *
-   * Under `corroborated` the pin is released on ONE condition: the fused order's head carries a saturated
-   * entrance-scope term (`ingressAbort` or `fanout` at share 1) — the case's own evidence names the entrance
-   * the prior promoted. See `docs/label-prior-corroborated-pin.md` and `pruning/label-prior.ts`.
+   * Under `corroborated` the pin is released on EITHER of two witnesses the case itself presents:
+   * 1. the fused order's head carries a saturated entrance-scope term (`ingressAbort` or `fanout` at share 1)
+   *    — the case's own evidence names the entrance the prior promoted (iteration 520); OR
+   * 2. the pinned silent head is unseen (`count === 0` in the labelled history) and the fused order still ranks
+   *    it inside the top-{@link HEAD_PIN_UNSEEN_RELEASE_WINDOW} head window — the prior's promotion is a
+   *    bounded displacement the fused order can absorb (iteration 535).
    *
-   * Ships at {@link DEFAULT_LABEL_PRIOR_HEAD_PIN} = `always` (the pre-520 pin, byte-identical by construction);
-   * the FSE'26 runner declares `corroborated`, the arm measured there at +7 Top@1 / 0 loss.
+   * Ships at {@link DEFAULT_LABEL_PRIOR_HEAD_PIN} = `corroborated` since iteration 535 (strict nine cells
+   * 669 → 695, every cell up or level at every depth; FSE'26 identical 1 395 / 1 409 / 1 416; Cloud-OpsBench
+   * tail arms +1 Top@1, no loss). `always` stays the byte-identical pre-535 order. See
+   * `docs/label-prior-corroborated-pin.md`, `docs/label-prior.md` §8 and `pruning/label-prior.ts`.
    */
   readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
@@ -5345,14 +5352,29 @@ function performTreeRCA(
     options.labelPriorJurisdiction === 'tail' && priorSpeaks ? orderNodes(baseTotalOf) : undefined;
   // The head pin's RELEASE (iteration 520): under `corroborated` the pin steps aside when the fused head's own
   // ledger carries a saturated entrance-scope term — the case's evidence names the entrance the prior promoted.
-  // The engine default is `always`, so a run that does not name the option reads exactly the 519 order.
+  // The second witness (iteration 535) releases it when the pinned silent head is unseen by the history AND
+  // still sits inside the fused head's top-10 window: the prior has no observation about that head while the
+  // head it promoted is a seen service, and the fused order itself keeps the pinned head as a head contender
+  // (a bounded promotion). A silent head buried deeper than the window is the case the pin protects — on
+  // Cloud-OpsBench an unseen silent head that IS the truth sat at fused rank 18, and the symmetric 533 release
+  // dropped it 1 → 18. `always` keeps the 519 order byte-identical.
   const liveHead = liveOrder[0]?.serviceId;
+  const silentHead = silentOrder?.[0]?.serviceId;
   const corroboratedHead =
     options.labelPriorHeadPin === 'corroborated' &&
     liveHead !== undefined &&
     corroboratesHeadPin(termsOf(liveHead));
+  const silentHeadRank =
+    silentHead === undefined ? -1 : liveOrder.findIndex((row) => row.serviceId === silentHead);
+  const unseenHead =
+    options.labelPriorHeadPin === 'corroborated' &&
+    labelPrior !== undefined &&
+    silentHead !== undefined &&
+    isUnseenHead(labelPrior, silentHead) &&
+    silentHeadRank >= 0 &&
+    silentHeadRank < HEAD_PIN_UNSEEN_RELEASE_WINDOW;
   const rankedNodes =
-    silentOrder === undefined || silentOrder.length === 0 || corroboratedHead
+    silentOrder === undefined || silentOrder.length === 0 || corroboratedHead || unseenHead
       ? liveOrder
       : pinHeadFirst(liveOrder, silentOrder[0]!.serviceId);
 

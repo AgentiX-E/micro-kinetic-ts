@@ -682,6 +682,11 @@ describe('the RCAEval configuration line carries the configuration that produced
         // standing anchor's digest twice: once when the field appeared and once when its default became the
         // enrolled one.
         'labelPriorJurisdiction=tail ' +
+        // Iteration 535 appended the tail pin's RELEASE policy beside the jurisdiction whose head it governs:
+        // `corroborated` ships (released on saturated entrance credit or a bounded unseen silent head) and
+        // `always` stays reachable as the 519 pin. Unconditional for the same reason: an omitted field would
+        // render the pre-535 order and the shipped run byte-identically.
+        'labelPriorHeadPin=corroborated ' +
         // APPENDED, not inserted: every byte before this one is what the published artifacts carry, so the
         // golden string is an extension of the shipped line rather than a replacement for it. Unconditional
         // on the rule `topoDiscountScope` follows one field above — the gate ships at 0, and a line that

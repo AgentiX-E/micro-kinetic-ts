@@ -7,6 +7,7 @@
       "weight": 0,
       "gate": 0,
       "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
       "dualFamilyWeight": 0.25,
       "dualFamilyGate": 0.25,
       "dualFamilyGateMode": "channel-rise",
@@ -20,11 +21,12 @@
       "weight": 0.1,
       "gate": 0,
       "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
       "dualFamilyWeight": 0.25,
       "dualFamilyGate": 0.25,
       "dualFamilyGateMode": "channel-rise",
       "cases": 156,
-      "at1": 84,
+      "at1": 85,
       "at3": 125,
       "at5": 142
     },
@@ -33,6 +35,7 @@
       "weight": 0.1,
       "gate": 0.02,
       "jurisdiction": "everywhere",
+      "labelPriorHeadPin": "corroborated",
       "dualFamilyWeight": 0.25,
       "dualFamilyGate": 0.25,
       "dualFamilyGateMode": "channel-rise",
@@ -46,6 +49,7 @@
       "weight": 0.05,
       "gate": 0.02,
       "jurisdiction": "everywhere",
+      "labelPriorHeadPin": "corroborated",
       "dualFamilyWeight": 0.25,
       "dualFamilyGate": 0.25,
       "dualFamilyGateMode": "channel-rise",
@@ -59,6 +63,7 @@
       "weight": 0.1,
       "gate": 0,
       "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
       "dualFamilyWeight": 0.25,
       "dualFamilyGate": 0.25,
       "dualFamilyGateMode": "channel-rise",
@@ -67,7 +72,7 @@
         "mode": "count"
       },
       "cases": 156,
-      "at1": 84,
+      "at1": 85,
       "at3": 124,
       "at5": 144
     },
@@ -76,6 +81,7 @@
       "weight": 0.1,
       "gate": 0,
       "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
       "dualFamilyWeight": 0.25,
       "dualFamilyGate": 0.25,
       "dualFamilyGateMode": "channel-rise",
@@ -84,7 +90,7 @@
         "mode": "count"
       },
       "cases": 156,
-      "at1": 83,
+      "at1": 84,
       "at3": 124,
       "at5": 144
     }

@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 52051660202 on 9a766a66, read 2026-12-27, config 2e63c55259e4 -->
+<!-- standing-anchor: battery 52051660202 on 9a766a66, read 2026-12-27, config 4bcbb9b5d30a -->
 
 ```text
 RE1:OnlineBoutique 113 125

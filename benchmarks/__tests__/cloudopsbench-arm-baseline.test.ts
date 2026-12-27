@@ -19,6 +19,7 @@ const reading = (over: Partial<ArmReading> = {}): ArmReading => ({
   weight: 0,
   gate: 0,
   jurisdiction: 'tail',
+  labelPriorHeadPin: 'corroborated',
   dualFamilyWeight: 0.25,
   dualFamilyGate: 0.25,
   dualFamilyGateMode: 'channel-rise',
@@ -45,6 +46,7 @@ describe('ranksToReading', () => {
         weight: 0.1,
         gate: 0,
         jurisdiction: 'tail',
+        labelPriorHeadPin: 'corroborated',
         dualFamilyWeight: 0.25,
         dualFamilyGate: 0.25,
         dualFamilyGateMode: 'channel-rise',
@@ -56,6 +58,7 @@ describe('ranksToReading', () => {
       weight: 0.1,
       gate: 0,
       jurisdiction: 'tail',
+      labelPriorHeadPin: 'corroborated',
       dualFamilyWeight: 0.25,
       dualFamilyGate: 0.25,
       dualFamilyGateMode: 'channel-rise',
@@ -73,6 +76,7 @@ describe('ranksToReading', () => {
         weight: 1,
         gate: 0,
         jurisdiction: 'tail',
+        labelPriorHeadPin: 'corroborated',
         dualFamilyWeight: 0.25,
         dualFamilyGate: 0.25,
         dualFamilyGateMode: 'channel-rise',
@@ -91,6 +95,7 @@ describe('ranksToReading', () => {
         weight: 0,
         gate: 0,
         jurisdiction: 'tail',
+        labelPriorHeadPin: 'corroborated',
         dualFamilyWeight: 0.25,
         dualFamilyGate: 0.25,
         dualFamilyGateMode: 'channel-rise',
@@ -108,6 +113,7 @@ describe('ranksToReading', () => {
         weight: 0.05,
         gate: 0.02,
         jurisdiction: 'everywhere',
+        labelPriorHeadPin: 'always',
         dualFamilyWeight: 0.4,
         dualFamilyGate: 0.1,
         dualFamilyGateMode: 'min',
@@ -116,6 +122,7 @@ describe('ranksToReading', () => {
       [1],
     );
     expect([one.weight, one.gate, one.jurisdiction]).toEqual([0.05, 0.02, 'everywhere']);
+    expect(one.labelPriorHeadPin).toBe('always');
     expect([one.dualFamilyWeight, one.dualFamilyGate, one.dualFamilyGateMode]).toEqual([
       0.4,
       0.1,
@@ -258,6 +265,17 @@ describe('parseArmBaseline', () => {
     );
   });
 
+  it('reads the head pin release policy an arm ran under, and refuses a reading that does not name it', () => {
+    // Added in iteration 535 after the shipped pin moved from `always` to `corroborated`: the prior's fields said
+    // `tail` and not which head the arm pinned or released, so a reading taken under `corroborated` could be
+    // filed as `always`.
+    const parsed = parseArmBaseline(json([reading()]));
+    expect(parsed.arms[0]!.labelPriorHeadPin).toBe('corroborated');
+    expect(() => parseArmBaseline(json([reading({ labelPriorHeadPin: '' })]))).toThrow(
+      /names no label-prior head pin/,
+    );
+  });
+
   it('refuses a reading whose thresholds are not nested, which no ranking can produce', () => {
     expect(() => parseArmBaseline(json([reading({ at1: 100, at3: 99 })]))).toThrow(
       /which is not nested/,
@@ -304,6 +322,9 @@ describe('compareArms', () => {
     expect(() =>
       compareArms(baseline, [reading({ weight: 0.1, dualFamilyGateMode: 'channel' })]),
     ).toThrow(/recorded dualFamilyGateMode channel-rise and this run scored channel/);
+    expect(() =>
+      compareArms(baseline, [reading({ weight: 0.1, labelPriorHeadPin: 'always' })]),
+    ).toThrow(/recorded labelPriorHeadPin corroborated and this run scored always/);
   });
 
   it('compares counts when the configuration is the same', () => {
@@ -418,8 +439,8 @@ describe('the committed reading of the third corpus', () => {
     // The corpus states `raw_data/logs.json` in 754 of 754 directories. `logs-side-channel` attaches the artefact and
     // prices the term at nothing, which is a DIFFERENT configuration from `enrolled`: the entries flip
     // `sideChannelObserved` inside `buildFaultGraph`, so the engine's transient guard reads a different case. The
-    // baseline is where that distinction lives, and it is the difference the two readings show — 81 versus 80 at
-    // `at1` and 144 versus 141 at `at5`.
+    // baseline is where that distinction lives, and it is the difference the two readings show — 85 versus 85 at
+    // `at1` and 144 versus 142 at `at5` (re-read in iteration 535 under the corroborated pin).
     expect(arm('logs-side-channel').logs).toEqual({ weight: 0, mode: 'count' });
     expect(arm('logs-count').logs).toEqual({ weight: 1, mode: 'count' });
     for (const name of [
@@ -444,6 +465,15 @@ describe('the committed reading of the third corpus', () => {
     expect(arm('logs-side-channel').at5).toBe(144);
     expect(strictDominance(arm('logs-count'), arm('enrolled'))).toBe(false);
     expect(strictDominance(arm('logs-side-channel'), arm('enrolled'))).toBe(false);
+  });
+
+  it('states the label-prior head pin every recorded arm was read under', () => {
+    // Iteration 535 moved the shipped pin from `always` to `corroborated`; every arm here was re-read under it (the
+    // weight-0 and `everywhere` arms are inert to it by construction). A future default move must fail
+    // `compareArms` on this field rather than quietly re-capturing counts under the old name.
+    for (const one of recorded().arms) {
+      expect(one.labelPriorHeadPin).toBe('corroborated');
+    }
   });
 
   it('states the dual-family triple every recorded arm was read under', () => {
@@ -474,19 +504,21 @@ describe('the committed reading of the third corpus', () => {
       }),
     ).toEqual([
       [84, 111, 129],
-      [84, 125, 142],
+      [85, 125, 142],
       [90, 126, 139],
       [91, 119, 133],
+      [85, 124, 144],
       [84, 124, 144],
-      [83, 124, 144],
     ]);
   });
 
-  it('holds the pin to its contract: enrolling the prior moves the head by exactly zero', () => {
-    // `tail` clamps the head of the order the engine would report without the prior, so this identity is a
-    // property of the design rather than of this corpus. It is asserted here because a change to `pinHeadFirst`
-    // or to the containment pass would break it silently — the number would just be different.
-    expect(arm('enrolled').at1).toBe(arm('shipped-before-enrolment').at1);
+  it('records the corroborated pin release moving the head by exactly one case', () => {
+    // Under `always` the pin clamped the silent head unconditionally, so the prior moved the head by exactly
+    // zero by construction (iterations 369-534). Iteration 535 ships `corroborated`, which releases the pin on
+    // saturated entrance credit or on an unseen silent head still inside the fused top-10 window: on this
+    // corpus three cases move at the head (two gained, one lost) and the enrolled arm reads 85 against 84.
+    expect(arm('enrolled').at1).toBe(85);
+    expect(arm('enrolled').at1 - arm('shipped-before-enrolment').at1).toBe(1);
   });
 
   it('records the enrolled arm as a strict improvement on the third corpus, not a trade', () => {

@@ -529,8 +529,8 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // because the arm this flag exists to state is on this half: `tail` is the only word on the axis that keeps
     // `Top@1` by construction.
     '--label-prior-jurisdiction',
-    // Iteration 520: the pin's release policy, FSE'26-only — the corroboration it reads (saturated ingressAbort /
-    // fanout) is a panel-calibrated ledger, so the golden half keeps the engine default `always`.
+    // Iteration 520: the pin's release policy. Iteration 535 made it the shipped engine default (`corroborated`)
+    // and reachable on BOTH halves: FSE'26 names it as this input, the golden half packs it (`labelpriorheadpin=`).
     '--label-prior-head-pin',
   ],
   // The anomaly composition. One input for three knobs because the RCAEval workflow is AT the 25-input
@@ -609,6 +609,10 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // Iteration 369: the same third name on the golden half. The block is at the 25-INPUT ceiling, which is the
     // rule every post-ceiling knob here follows — it is packed, and it is packed beside the pair it belongs to.
     '--label-prior-jurisdiction',
+    // Iteration 535: the `tail` head pin's release policy, packed for the same 25-input ceiling reason — the
+    // shipped engine default moved to `corroborated` and the golden half's default has to be nameable so the arm
+    // can be ablated here (`labelpriorheadpin=`).
+    '--label-prior-head-pin',
   ],
 };
 
@@ -1011,12 +1015,14 @@ const KNOBS: Readonly<
   },
   labelPriorHeadPin: {
     // Iteration 520: the `tail` pin's release policy — `always` (the pre-520 pin) or `corroborated` (released when
-    // the fused head carries a saturated entrance-scope term). FSE'26 only: the corroboration reads the
-    // `ingressAbort` / `fanout` ledgers calibrated on this panel, and the golden half reads the engine default.
+    // the fused head carries a saturated entrance-scope term, OR since iteration 535 when the pinned silent head
+    // is unseen and still inside the fused top-10 window). The engine default moved to `corroborated` in 535:
+    // FSE'26 dispatches it as its own input, the golden half through the packed `anomaly_knobs` block
+    // (`labelpriorheadpin=<word>`), because that workflow's 25-input ceiling is full.
     flag: '--label-prior-head-pin',
     owner: 'label-prior.md',
     fse26: 'ranking_knobs',
-    rcaeval: null,
+    rcaeval: 'anomaly_knobs',
   },
   victimWeight: {
     flag: '--victim-weight',
@@ -1481,6 +1487,9 @@ const DISPATCHABLE_ON_BOTH: readonly string[] = [
   // that half at all. With the history derived from the corpus the arm has both halves, which is what an
   // enrolment needs: the golden half's nine cells and the FSE'26 panel are the AND, and a term that could only be
   // asked on one of them was the reason the weight stayed 0.
+  // Iteration 535: the head pin's release policy, an input of its own on FSE'26 and packed on the golden half
+  // (`labelpriorheadpin=`) — the axis decides which cases move position 1, and it ships as the engine default.
+  'labelPriorHeadPin',
   'labelPriorJurisdiction',
   'labelPriorMarginGate',
   'labelPriorWeight',
@@ -2751,13 +2760,13 @@ describe('the dispatch surface has one owner per knob', () => {
         largest,
         'no large step script was decoded; the extractor is not reading block scalars',
       ).toBeGreaterThan(15_000);
-      // The carrier moved in iteration 453, back in 514, and back again in 515. Iteration 514 added the
-      // `ingress_abort_weight` arm to take FSE'26 to 20 856; iteration 515 added the `error_containment` arm and
-      // trimmed four verbose comments in the same script to fit, which handed the title back to the RCAEval
-      // half at 20 789 — inside 211 characters of the platform limit. A pin that said "some file" would have
-      // recorded that as nothing. A trim that hands the title back fails here, and that failure is the signal
-      // to update this sentence rather than to delete the assertion.
-      expect(carrier).toBe('benchmark-rcaeval.yml');
+      // The carrier moved in iteration 453, back in 514, back again in 515, and back to FSE'26 in 535:
+      // `labelpriorheadpin=` took RCAEval's largest script to 21 098 — past the 21 000 platform limit — and
+      // trimming duplicated comments in the `RANKING_ARG` block brought it to 20 428, handing the title back
+      // to FSE'26 at 20 693. A pin that said "some file" would have recorded that as nothing. A trim that
+      // hands the title back fails here, and that failure is the signal to update this sentence rather than
+      // to delete the assertion.
+      expect(carrier).toBe('fse26-benchmark.yml');
     });
 
     it('has the two benchmark workflows sized so the budget is visible, not merely satisfied', () => {

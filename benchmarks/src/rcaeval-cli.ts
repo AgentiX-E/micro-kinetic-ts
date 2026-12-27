@@ -119,6 +119,7 @@ import { SERVICE_FIELD_DECIMALS } from '../../src/kinetic/benchmarks/fse26-diagn
 import type {
   BaselineAnchor,
   DropDeviationMode,
+  LabelPriorHeadPin,
   LabelPriorJurisdiction,
   LogNormalisation,
   LogSignalMode,
@@ -141,6 +142,7 @@ import {
   DEFAULT_CAP_TREND_BONUS_AT_DEVIATION,
   DEFAULT_COLLAPSE_DISCOUNT,
   DEFAULT_DROP_DEVIATION_MODE,
+  DEFAULT_LABEL_PRIOR_HEAD_PIN,
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
@@ -159,6 +161,7 @@ import {
   DEFAULT_TRANSIENT_GUARD_TEST,
   isBaselineAnchor,
   isDropDeviationMode,
+  isLabelPriorHeadPin,
   isLabelPriorJurisdiction,
   isLogNormalisation,
   isLogSignalMode,
@@ -543,6 +546,17 @@ export interface CliOptions {
    * configuration.
    */
   labelPriorJurisdiction: LabelPriorJurisdiction;
+  /**
+   * The `tail` head pin's RELEASE policy (`TreePrunerOptions.labelPriorHeadPin`).
+   *
+   * `always` keeps the 519 pin (the silent order's head clamped to position 1 for every case); `corroborated`
+   * (the shipped policy since iteration 535) releases it on either case-level witness: the fused head's ledger
+   * carries a saturated entrance term (`ingressAbort` / `fanout`, iteration 520), or the pinned silent head is
+   * unseen by the history and still sits inside the fused top-10 head window (iteration 535). Travels as
+   * `labelpriorheadpin=<word>` in the packed `anomaly_knobs` block, so the golden half can ablate the policy
+   * without a new workflow input (25/25 used).
+   */
+  labelPriorHeadPin: LabelPriorHeadPin;
   /**
    * Strength of the per-edge LATENCY-rise term, the largest of the shipped ranking weights.
    *
@@ -1035,6 +1049,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     labelPriorWeight: DEFAULT_LABEL_PRIOR_WEIGHT,
     labelPriorMarginGate: DEFAULT_LABEL_PRIOR_MARGIN_GATE,
     labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
+    labelPriorHeadPin: DEFAULT_LABEL_PRIOR_HEAD_PIN,
     // The three terms the golden half used to inherit without naming. They are read from the
     // engine's own constants, so this runner cannot describe a configuration the engine does not
     // ship, and they are threaded by `buildRCAEvalEngineOptions` so the artifact states them.
@@ -1252,6 +1267,13 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
       opts.labelPriorJurisdiction = isLabelPriorJurisdiction(word)
         ? word
         : DEFAULT_LABEL_PRIOR_JURISDICTION;
+    }
+    // The head pin's release policy — the fourth word of the same configuration: a typo falls back to the SHIPPED
+    // policy on the same rule as the two vocabulary flags above (a misspelling must reproduce a published
+    // configuration rather than invent one), and the two words differ by which cases move position 1.
+    else if (args[i] === '--label-prior-head-pin' && hasValue(args, i + 1)) {
+      const word = args[++i]!;
+      opts.labelPriorHeadPin = isLabelPriorHeadPin(word) ? word : DEFAULT_LABEL_PRIOR_HEAD_PIN;
     }
     // ── The three the artifact NAMED before any command line could set them ──
     //

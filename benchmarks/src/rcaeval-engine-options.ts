@@ -43,6 +43,7 @@ import type {
   FailedEdgeOverrideRule,
   FaultFreeProfile,
   FaultFreeSelection,
+  LabelPriorHeadPin,
   LabelPriorJurisdiction,
   LogNormalisation,
   LogSignalMode,
@@ -161,6 +162,14 @@ export interface RCAEvalSignalOptions {
    * report the depth of the pinned arm under the shipped configuration's name.
    */
   readonly labelPriorJurisdiction: LabelPriorJurisdiction;
+  /**
+   * The `tail` head pin's RELEASE policy — see `CliOptions.labelPriorHeadPin`.
+   *
+   * On the projection rather than left to the engine's default because a bare run of the shipped engine IS this
+   * value, and a dropped key would report the 519 order under the shipped configuration's name. `corroborated`
+   * is the shipped policy since iteration 535; `always` stays reachable so a dispatch can ablate it.
+   */
+  readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
    * The dual-family membership's POPULATION — see `CliOptions.dualFamilyGate`.
    *
@@ -397,6 +406,7 @@ export function buildRCAEvalEngineOptions(
       labelPriorWeight: opts.labelPriorWeight,
       labelPriorMarginGate: opts.labelPriorMarginGate,
       labelPriorJurisdiction: opts.labelPriorJurisdiction,
+      labelPriorHeadPin: opts.labelPriorHeadPin,
       latWeight: opts.latWeight,
       latMinRise: opts.latMinRise,
       failedEdgeWeight: opts.failedEdgeWeight,
@@ -546,6 +556,9 @@ export function formatSignalLine(opts: CliOptions): string {
     // arm that pins the head differs from the shipped run only by this token, so the artifact that omits it cannot
     // attribute the difference it exists to record.
     `labelPriorJurisdiction=${opts.labelPriorJurisdiction} ` +
+    // APPENDED on the same rule: the policy that decides WHEN the pin is released is a value the shipped run
+    // carries, and the 519 order is reproducible only when the artifact says which of the two words produced it.
+    `labelPriorHeadPin=${opts.labelPriorHeadPin} ` +
     `temporalWeight=${opts.temporalWeight} onsetShape=${opts.onsetShape} ` +
     // APPENDED, not inserted: every byte before this one is what the artifacts already carry, and the field is
     // unconditional on the failed-edge rule because 1 is a value a dispatch can ablate.

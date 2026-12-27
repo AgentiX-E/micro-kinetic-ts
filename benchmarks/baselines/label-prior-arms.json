@@ -1,6 +1,10 @@
 {
-  "$comment": "Every arm the label prior was measured at, on every corpus, with the metric's own name. Read by benchmarks/src/label-prior-ledger.ts and fenced by benchmarks/__tests__/label-prior-ledger.test.ts. The Cloud-OpsBench rows mirror benchmarks/baselines/cloudopsbench-arms.json by ARM NAME, and the fence asserts the two agree — that file is the artifact a run wrote, this one is the cross-corpus view of it. A row is a MEASUREMENT: `at3`/`at5` are absent where the runner reported no depth, which is not the same reading as zero.",
-  "corpora": ["rcaeval", "fse26", "cloud-opsbench"],
+  "$comment": "Every arm the label prior was measured at, on every corpus, with the metric's own name. Read by benchmarks/src/label-prior-ledger.ts and fenced by benchmarks/__tests__/label-prior-ledger.test.ts. The Cloud-OpsBench rows mirror benchmarks/baselines/cloudopsbench-arms.json by ARM NAME, and the fence asserts the two agree \u2014 that file is the artifact a run wrote, this one is the cross-corpus view of it. A row is a MEASUREMENT: `at3`/`at5` are absent where the runner reported no depth, which is not the same reading as zero.",
+  "corpora": [
+    "rcaeval",
+    "fse26",
+    "cloud-opsbench"
+  ],
   "metrics": {
     "rcaeval": "Top@1",
     "fse26": "Top@1",
@@ -138,11 +142,11 @@
       "gate": 0,
       "jurisdiction": "tail",
       "cases": 156,
-      "head": 84,
+      "head": 85,
       "at3": 125,
       "at5": 142,
       "shipped": true,
-      "source": "cloudopsbench-arms.json -- the engine configuration at channel-rise; zero head cost, +14 Top@3 / +13 Top@5 against the ablation"
+      "source": "cloudopsbench-arms.json -- the engine configuration at channel-rise + corroborated head pin; +1 Top@1 against the ablation, +14 Top@3 / +13 Top@5"
     },
     {
       "corpus": "cloud-opsbench",

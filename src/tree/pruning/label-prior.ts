@@ -192,21 +192,37 @@ export function pinHeadFirst<T extends { readonly serviceId: ServiceId }>(
   return [order[at]!, ...order.slice(0, at), ...order.slice(at + 1)];
 }
 
-// ── The head pin's release: corroboration by the case's own entrance evidence ───────────────────────────
+// ── The head pin's release: corroboration by the case's own evidence ─────────────────────────────────
 
 /**
  * Whether the `tail` jurisdiction's head pin is unconditional or released by corroboration.
  *
  * `'always'` is the pin as iteration 369 built it: position 1 is the head of the order the engine would report
- * with the prior silent, for every case. `'corroborated'` keeps that default and releases the pin in ONE
- * situation — when the prior's promotion lands on a candidate whose own score ledger carries a saturated
- * entrance-scope term ({@link HEAD_PIN_CORROBORATION_TERMS} at share 1). Then the case's evidence has named the
- * entrance the prior promoted, and the promotion is not the prior's alone.
+ * with the prior silent, for every case. `'corroborated'` keeps that pin and releases it on either of TWO
+ * witnesses the case itself can present — both say the fusion's own order, not the prior's preference, is the
+ * one to report:
  *
- * The release exists because the pin is not free: on the FSE'26 panel seven rank-2 residuals are the pin holding
- * down a `ts-ui-dashboard` that the fused score AND the case's own saturated `ingressAbort` / `fanout` credit
- * had put first (see `docs/label-prior-corroborated-pin.md`). Removing the pin outright (`everywhere`) re-priced
- * at +7 / −6 on the 519-reconstructed terms and stays refused; this is the corroborated form of the same idea.
+ * 1. **Entrance credit (iteration 520).** The fused head's own ledger carries a saturated entrance-scope term
+ *    ({@link HEAD_PIN_CORROBORATION_TERMS} at share 1): the case's evidence has named the entrance the prior
+ *    promoted, and the promotion is not the prior's alone. On the FSE'26 panel seven rank-2 residuals were the
+ *    pin holding down a `ts-ui-dashboard` that the saturated `ingressAbort` / `fanout` credit had put first
+ *    (`docs/label-prior-corroborated-pin.md`).
+ *
+ * 2. **Bounded promotion (iteration 535).** The pinned silent head is a service the deployment's labelled
+ *    history has never named (`count === 0`, the prior's floor), AND the fused order still ranks it inside the
+ *    top-{@link HEAD_PIN_UNSEEN_RELEASE_WINDOW} head window. The prior has no observation about that head
+ *    (every unseen candidate reads the same floor) while the head it promoted is a seen service, so the
+ *    clamp is the only thing keeping it first — and the fused order itself still ranks it as a head contender,
+ *    so the prior's promotion is a BOUNDED displacement of the kind a ranking can absorb.
+ *
+ * The window is what iteration 533's symmetric release lacked. It released every unseen silent head, including
+ * one the fused order buried at rank 18 — on Cloud-OpsBench `trainticket_performance_17`, whose truth IS that
+ * unseen silent head, the release dropped it 1 → 18 and cost Top@5. On the 735-case panel every one of the 44
+ * unseen triggers sits at fused rank 2..7, so any window ≥ 8 reproduces the full release (695/715/728) while
+ * protecting the deep head; the plateau is W ∈ [8, 12] and the shipped 10 is the Benchmark's Top@10 depth.
+ *
+ * Removing the pin outright (`everywhere`) re-priced at +7 / −6 on the 519-reconstructed terms and stays
+ * refused; these two corroborated routes are the release that measured safe.
  */
 export type LabelPriorHeadPin = 'always' | 'corroborated';
 
@@ -229,10 +245,27 @@ export function isLabelPriorHeadPin(value: string): value is LabelPriorHeadPin {
 }
 
 /**
- * The engine's shipped head-pin policy: `'always'`, the pre-520 behaviour, so a run that does not name the option
- * is byte-identical to the 519 ship by construction. The FSE'26 runner declares `'corroborated'`.
+ * The engine's shipped head-pin policy: `'corroborated'` since iteration 535.
+ *
+ * The two routes together are the arm measured across the three corpora: RCAEval's strict semantic battery
+ * reads **669 → 695 / 735** (91.02 % → 94.56 %) with every cell up or level at every depth, the 735 local
+ * readback 670 → 695, the FSE'26 panel stays 1 395 / 1 409 / 1 416 (its 7 triggers are all entrance-credit
+ * releases, the unseen route fires 0 times there), and Cloud-OpsBench's three `tail` arms gain one Top@1 each
+ * with no loss at Top@3 / Top@5 (weight-0 and `everywhere` arms inert by construction). `'always'` stays
+ * reachable and is the pre-535 order, byte-identical to the 519 ship.
  */
-export const DEFAULT_LABEL_PRIOR_HEAD_PIN: LabelPriorHeadPin = 'always';
+export const DEFAULT_LABEL_PRIOR_HEAD_PIN: LabelPriorHeadPin = 'corroborated';
+
+/**
+ * How deep into the fused order an unseen silent head may sit before the `corroborated` release steps aside.
+ *
+ * One-based depth: a silent head at fused rank ≤ 10 is inside the head window and its pin is released; deeper
+ * than 10 the pin stands. The value is the Benchmark's Top@10 depth and the midpoint of the measured plateau
+ * (8..12 give identical readings on both RCAEval corpora; at 5 the 735 loses twenty of its twenty-five gains;
+ * at 18 the window stops protecting the Cloud-OpsBench head that is the truth at fused rank 18). Measured
+ * 2026-12-27 on the strict semantic battery's 735 terms and the shipped Cloud-OpsBench arms.
+ */
+export const HEAD_PIN_UNSEEN_RELEASE_WINDOW = 10;
 
 /**
  * The terms whose FULL share corroborates the prior's promotion of the head.
@@ -262,4 +295,25 @@ export function corroboratesHeadPin(
     if ((term.weight ?? 0) > 0 && (term.slope ?? 0) >= 1) return true;
   }
   return false;
+}
+
+// ── The head pin's second release witness: the pinned head is unseen and still in the fused head window ──
+
+/**
+ * Whether the candidate a `tail` head pin protects is UNSEEN by the deployment's labelled history.
+ *
+ * `count(v)` is how often `v` was the labelled root cause of the deployment's PAST incidents (the case in hand
+ * excluded). `count === 0` means the prior has no observation about `v`: its value is the floor
+ * `log((1/V) / (labelled + 1))`, identical for every unseen candidate, so the term cannot prefer `v` to another
+ * unseen candidate — the only candidates it can lift above the floor are the ones the history named. The
+ * `corroborated` policy's second release witness ({@link LabelPriorHeadPin}) reads exactly this predicate,
+ * paired with the fused-rank window in the pruner: an unseen head still inside the fused top-10 is a bounded
+ * promotion the fused order can absorb; one buried deeper is the case the pin exists to protect.
+ *
+ * @param profile - The deployment's leave-one-out history for this case.
+ * @param serviceId - The candidate the pin would clamp to position 1.
+ * @returns `true` when the history never named that service as a root cause (`count === 0`).
+ */
+export function isUnseenHead(profile: LabelPriorProfile, serviceId: ServiceId): boolean {
+  return (profile.counts.get(serviceId) ?? 0) === 0;
 }

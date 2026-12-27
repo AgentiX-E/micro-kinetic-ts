@@ -55,6 +55,16 @@ export interface ArmReading {
   /** The jurisdiction word this arm ran at, `everywhere` or `tail`. */
   readonly jurisdiction: string;
   /**
+   * The `tail` pin's release policy this arm ran at — `always` or `corroborated`.
+   *
+   * Added in iteration 535, when `DEFAULT_LABEL_PRIOR_HEAD_PIN` moved from `always` to `corroborated` and the
+   * shipped `tail` arms stopped clamping an unseen silent head that still sits inside the fused top-10 window
+   * (or whose fused head carries saturated entrance credit). `tail` alone does not say which head the arm pinned
+   * or released, so a reading produced under `corroborated` would otherwise be recorded under a name that only
+   * said `tail`.
+   */
+  readonly labelPriorHeadPin: string;
+  /**
    * The dual-family term's weight this arm ran at — a shipped default, an arm is rarely run to vary it, but the
    * term is part of the engine configuration and a recorded reading must state the one that produced it.
    */
@@ -128,6 +138,7 @@ export function ranksToReading(
     readonly weight: number;
     readonly gate: number;
     readonly jurisdiction: string;
+    readonly labelPriorHeadPin: string;
     readonly dualFamilyWeight: number;
     readonly dualFamilyGate: number;
     readonly dualFamilyGateMode: string;
@@ -142,6 +153,7 @@ export function ranksToReading(
     weight: config.weight,
     gate: config.gate,
     jurisdiction: config.jurisdiction,
+    labelPriorHeadPin: config.labelPriorHeadPin,
     dualFamilyWeight: config.dualFamilyWeight,
     dualFamilyGate: config.dualFamilyGate,
     dualFamilyGateMode: config.dualFamilyGateMode,
@@ -190,6 +202,11 @@ export function parseArmBaseline(text: string): ArmBaseline {
     }
     if (typeof arm.jurisdiction !== 'string' || arm.jurisdiction === '') {
       throw new Error(`arm-baseline: \`${arm.arm}\` names no jurisdiction`);
+    }
+    // The `tail` pin's release policy, required for the same reason as the dual-family mode: `tail` alone does not
+    // say which head the arm pinned or released, and iteration 535 moved the shipped release under the same word.
+    if (typeof arm.labelPriorHeadPin !== 'string' || arm.labelPriorHeadPin === '') {
+      throw new Error(`arm-baseline: \`${arm.arm}\` names no label-prior head pin`);
     }
     // The dual-family term's three values, required: a reading that does not state the engine default it ran under
     // is a reading whose configuration cannot be recovered, and the counts cannot tell `channel` from `channel-rise`.
@@ -289,6 +306,7 @@ export function compareArms(baseline: ArmBaseline, actual: readonly ArmReading[]
       ['weight', reading.weight, seen.weight],
       ['gate', reading.gate, seen.gate],
       ['jurisdiction', reading.jurisdiction, seen.jurisdiction],
+      ['labelPriorHeadPin', reading.labelPriorHeadPin, seen.labelPriorHeadPin],
       ['dualFamilyWeight', reading.dualFamilyWeight, seen.dualFamilyWeight],
       ['dualFamilyGate', reading.dualFamilyGate, seen.dualFamilyGate],
       ['dualFamilyGateMode', reading.dualFamilyGateMode, seen.dualFamilyGateMode],

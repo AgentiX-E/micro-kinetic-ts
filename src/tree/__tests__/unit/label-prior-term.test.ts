@@ -24,7 +24,7 @@ import type {
   TimeSeries,
 } from '../../../core/index.js';
 import type { LabelPriorHeadPin, LabelPriorJurisdiction } from '../../index.js';
-import { TreePruner } from '../../index.js';
+import { HEAD_PIN_UNSEEN_RELEASE_WINDOW, TreePruner } from '../../index.js';
 
 // ── Helpers ───────────────────────────────────────────────
 
@@ -84,6 +84,7 @@ interface Arm {
   readonly gate?: number;
   readonly prior?: LabelPriorProfile;
   readonly jurisdiction?: LabelPriorJurisdiction;
+  readonly headPin?: LabelPriorHeadPin;
 }
 
 function analyze(arm: Arm): RootCauseResult[] {
@@ -99,6 +100,7 @@ function analyzeOn(
     labelPriorWeight: arm.weight,
     ...(arm.gate === undefined ? {} : { labelPriorMarginGate: arm.gate }),
     ...(arm.jurisdiction === undefined ? {} : { labelPriorJurisdiction: arm.jurisdiction }),
+    ...(arm.headPin === undefined ? {} : { labelPriorHeadPin: arm.headPin }),
   });
   const graph = pruner.buildFaultGraph(callGraph, metrics, {
     injectTimeMs,
@@ -205,10 +207,18 @@ describe('the label-prior term in the ranking', () => {
   it('reads a gate of 0 as "no threshold", which only the pinned jurisdiction may pair with', () => {
     // The gate is a value, not a toggle: 0 is a legal arm and it is the one the enrolled configuration uses. Under
     // `everywhere` that combination is the ungated arm the register refused at the head, so this test states both
-    // halves of the pairing — the arm speaks with no threshold, AND the shipped jurisdiction is the one that keeps
-    // a zero gate safe.
+    // halves of the pairing — the arm speaks with no threshold, AND the `tail` pin keeps a zero gate safe at the
+    // head. The pin is stated as `always` because the release policy is a separate axis (iteration 535): an unseen
+    // silent head inside the fused window releases the pin under the shipped `corroborated` policy, which its own
+    // describe below covers; the structural claim here is about the clamp itself.
     expect(
-      rank({ weight: 1, gate: 0, jurisdiction: 'tail', prior: priorOf({ b: 400 }, 401) })[0],
+      rank({
+        weight: 1,
+        gate: 0,
+        jurisdiction: 'tail',
+        headPin: 'always',
+        prior: priorOf({ b: 400 }, 401),
+      })[0],
     ).toBe('a');
     expect(
       rank({ weight: 1, gate: 0, jurisdiction: 'everywhere', prior: priorOf({ b: 400 }, 401) })[0],
@@ -277,6 +287,7 @@ describe("the label prior's jurisdiction", () => {
       gate: 0,
       prior: tailFavouringC,
       jurisdiction: 'tail',
+      headPin: 'always',
     }).map((one) => one.serviceId);
     expect(pinned[0]).toBe('a');
     expect(pinned.indexOf('c')).toBeLessThan(pinned.indexOf('b'));
@@ -292,6 +303,7 @@ describe("the label prior's jurisdiction", () => {
         gate: 0,
         prior: tailFavouringC,
         jurisdiction: 'tail',
+        headPin: 'always',
       });
       expect(pinned[0]!.serviceId).toBe('a');
     }
@@ -308,7 +320,13 @@ describe("the label prior's jurisdiction", () => {
   it('is the silent order to the last comparison when the gate withholds the term', () => {
     // A jurisdiction is not a licence to reorder: with the term masked, the pinned order and the weight-0 order are
     // the same array. If they differed, the pin would be a second decision about order taken outside the gate.
-    const quiet = { weight: 3, gate: 1_000, prior: tailFavouringC, jurisdiction: 'tail' } as const;
+    const quiet = {
+      weight: 3,
+      gate: 1_000,
+      prior: tailFavouringC,
+      jurisdiction: 'tail',
+      headPin: 'always',
+    } as const;
     expect(analyzeOn(corpus3(), quiet).map((one) => one.serviceId)).toEqual(
       analyzeOn(corpus3(), { weight: 0 }).map((one) => one.serviceId),
     );
@@ -322,6 +340,7 @@ describe("the label prior's jurisdiction", () => {
       gate: 0,
       prior: tailFavouringC,
       jurisdiction: 'tail',
+      headPin: 'always',
     });
     const headTerm = rows[0]!.terms?.find((one) => one.name === 'labelPrior');
     expect(headTerm).toBeDefined();
@@ -380,7 +399,11 @@ describe('the corroborated head-pin release', () => {
   );
   const history = priorOf({ [ENTRY]: 300 }, 301);
 
-  const run = (headPin: LabelPriorHeadPin | undefined, metrics: MetricMap): RootCauseResult[] => {
+  const run = (
+    headPin: LabelPriorHeadPin | undefined,
+    metrics: MetricMap,
+    profile: LabelPriorProfile = history,
+  ): RootCauseResult[] => {
     const pruner = new TreePruner({
       ingressAbortWeight: 1,
       labelPriorWeight: 0.1,
@@ -389,12 +412,12 @@ describe('the corroborated head-pin release', () => {
     });
     const graph = pruner.buildFaultGraph(callGraph, metrics, {
       injectTimeMs: INJECT,
-      labelPrior: history,
+      labelPrior: profile,
     });
     return pruner.analyze(graph, 5);
   };
 
-  it('pins the prior-promoted entrance back under `always`, the engine default', () => {
+  it('pins the prior-promoted entrance back under `always`', () => {
     // The 519 arm: the fused order heads ENTRY, the silent order heads CALLER, and the pin reports CALLER first
     // while the printed scores run the other way. The order is the point, not the numbers.
     const pinned = run('always', fixture([0, 0, 0, 0, 0, 0, 0, 0]));
@@ -402,11 +425,14 @@ describe('the corroborated head-pin release', () => {
     expect(pinned[0]!.finalScore).toBeLessThan(pinned[1]!.finalScore!);
   });
 
-  it('names the absent option as the `always` arm', () => {
-    const metrics = fixture([0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(run(undefined, metrics).map((one) => one.serviceId)).toEqual(
-      run('always', metrics).map((one) => one.serviceId),
-    );
+  it('names the absent option as the `corroborated` arm', () => {
+    // Both release routes, because the default must agree with the policy on each one rather than on the fixture
+    // that happens to release first: the saturated entrance credit AND the unseen silent head inside the window.
+    for (const metrics of [fixture([0, 0, 0, 0, 0, 0, 0, 0]), fixture([0, 0, 0, 0, 2, 2, 2, 2])]) {
+      expect(run(undefined, metrics).map((one) => one.serviceId)).toEqual(
+        run('corroborated', metrics).map((one) => one.serviceId),
+      );
+    }
   });
 
   it('releases the pin when the promoted head carries a saturated entrance term', () => {
@@ -419,12 +445,91 @@ describe('the corroborated head-pin release', () => {
     expect(entrance?.slope).toBe(1);
   });
 
-  it('keeps the pin when the promoted head carries no saturated entrance term', () => {
+  it('releases the pin when the pinned silent head is unseen and inside the fused window', () => {
     // The same geometry with the entry's error rate rising instead of quiet: the ingress-abort conjunction fails,
-    // the map is empty, and the prior's promotion is uncorroborated — the pin stands. The promoted ENTRY still
-    // wins the fused score, which is what makes this a test of the corroboration rather than of the promotion.
+    // the map is empty, and the entrance-credit route does NOT corroborate the promotion. The promotion is still
+    // released by the bounded route: the silent head (CALLER) is unseen by the history and the fused order ranks
+    // it inside the top-10 window (here at rank 2), so the clamp is the only thing keeping it first.
     const rows = run('corroborated', fixture([0, 0, 0, 0, 2, 2, 2, 2]));
+    expect(rows.map((one) => one.serviceId)).toEqual([ENTRY, CALLER, LEAF]);
+    const entrance = (rows[0]!.terms ?? []).filter(
+      (term) => term.name === 'ingressAbort' || term.name === 'fanout',
+    );
+    expect(
+      entrance.some((term) => (term.weight ?? 0) > 0 && (term.slope ?? 0) >= 1),
+      'the release is the unseen route, not saturated entrance credit',
+    ).toBe(false);
+    const silentRank = rows.findIndex((one) => one.serviceId === CALLER);
+    expect(silentRank).toBe(1);
+    expect(silentRank).toBeLessThan(HEAD_PIN_UNSEEN_RELEASE_WINDOW);
+  });
+
+  it('keeps the pin when the pinned silent head has history and the fused head is uncorroborated', () => {
+    // The control in the other direction for the unseen route: give CALLER one past label so it is no longer
+    // unseen, keep the same rising entry error rate so the entrance-credit route also stays silent. Neither
+    // witness fires, the pin stands, and the promoted ENTRY still holds the higher fused score.
+    const rows = run(
+      'corroborated',
+      fixture([0, 0, 0, 0, 2, 2, 2, 2]),
+      priorOf({ [ENTRY]: 3_000, [CALLER]: 1 }, 3_001),
+    );
     expect(rows.map((one) => one.serviceId)).toEqual([CALLER, ENTRY, LEAF]);
     expect(rows[1]!.finalScore).toBeGreaterThan(rows[0]!.finalScore!);
+  });
+
+  it('keeps the pin when the unseen silent head sits outside the fused window', () => {
+    // The window's lower boundary, as the two readings that define it. A star of ten promoted leaves buries the
+    // unseen silent head at zero-based fused rank 10 — the first depth the window excludes — and the pin stands;
+    // one leaf fewer reads rank 9 inside the window and releases. Without the boundary the release would be the
+    // symmetric 533 arm that dropped Cloud-OpsBench's truth from 1 to 18.
+    const star = (
+      leaves: number,
+    ): { callGraph: ServiceCallGraph; metrics: MetricMap; profile: LabelPriorProfile } => {
+      const ids = ['caller', ...Array.from({ length: leaves }, (_, i) => `p${i}`)];
+      const callGraph = graphOf(
+        ids,
+        ids.slice(1).map((id) => ['caller', id] as const),
+      );
+      const metrics = new Map<string, readonly TimeSeries[]>();
+      metrics.set('caller', [series('cpu_usage', [10, 10, 10, 10, 10, 100, 100, 100, 100, 100])]);
+      for (const id of ids.slice(1)) {
+        metrics.set(id, [series('cpu_usage', [10, 10, 10, 10, 10, 98, 98, 98, 98, 98])]);
+      }
+      const counts: Record<string, number> = {};
+      for (const id of ids.slice(1)) counts[id] = 1;
+      return { callGraph, metrics, profile: priorOf(counts, leaves + 1) };
+    };
+    const readAt = (leaves: number, jurisdiction: LabelPriorJurisdiction): RootCauseResult[] => {
+      const fixture = star(leaves);
+      const pruner = new TreePruner({
+        ingressAbortWeight: 1,
+        labelPriorWeight: 0.1,
+        labelPriorJurisdiction: jurisdiction,
+        labelPriorHeadPin: 'corroborated',
+      });
+      const graph = pruner.buildFaultGraph(fixture.callGraph, fixture.metrics, {
+        injectTimeMs: INJECT,
+        labelPrior: fixture.profile,
+      });
+      return pruner.analyze(graph, 15);
+    };
+    // `everywhere` is the fused order itself: it has no pin to remove, so it is the rank the window reads.
+    const fusedAt = (leaves: number): RootCauseResult[] => readAt(leaves, 'everywhere');
+    const pinnedAt = (leaves: number): RootCauseResult[] => readAt(leaves, 'tail');
+
+    const outside = pinnedAt(HEAD_PIN_UNSEEN_RELEASE_WINDOW);
+    expect(outside.map((one) => one.serviceId).slice(0, 2)).toEqual(['caller', 'p0']);
+    expect(outside[1]!.finalScore).toBeGreaterThan(outside[0]!.finalScore!);
+    const fusedOutside = fusedAt(HEAD_PIN_UNSEEN_RELEASE_WINDOW);
+    expect(fusedOutside[0]!.serviceId).toBe('p0');
+    expect(fusedOutside.findIndex((one) => one.serviceId === 'caller')).toBe(
+      HEAD_PIN_UNSEEN_RELEASE_WINDOW,
+    );
+
+    const inside = pinnedAt(HEAD_PIN_UNSEEN_RELEASE_WINDOW - 1);
+    expect(inside[0]!.serviceId).toBe('p0');
+    expect(inside.findIndex((one) => one.serviceId === 'caller')).toBe(
+      HEAD_PIN_UNSEEN_RELEASE_WINDOW - 1,
+    );
   });
 });

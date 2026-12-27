@@ -59,6 +59,7 @@ import {
   FAILED_EDGE_MUTUAL_RULES,
   FAILED_EDGE_OVERRIDE_RULES,
   FAULT_FREE_SELECTIONS,
+  LABEL_PRIOR_HEAD_PINS,
   LABEL_PRIOR_JURISDICTIONS,
   LOG_NORMALISATIONS,
   LOG_SIGNAL_MODES,
@@ -583,6 +584,10 @@ describe('every option the golden runner forwards can be set from the command li
       // holds `everywhere`, so a set with only the shipped member would pass over a flag that never reaches the
       // order.
       ...Object.keys(LABEL_PRIOR_JURISDICTIONS),
+      // Iteration 535: the tail pin's RELEASE policy, the thirteenth word-vocabulary and the one whose shipped
+      // word moved from `always` to `corroborated`. Probed from the union like the rest; both members reach the
+      // option, so a parser hard-coding either policy cannot pass by accepting only the other.
+      ...Object.keys(LABEL_PRIOR_HEAD_PINS),
       // Iteration 461: the containment pass's SOURCE SCREEN. Probed from the union for the reason every other entry
       // is, and this one needs naming for a second reason: no other union in this list contains `callee` or `off`,
       // so a set built only from the vocabularies above would have passed over the flag without ever setting it.

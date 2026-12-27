@@ -12,6 +12,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import type { LabelPriorProfile } from '../../../core/index.js';
 import {
   computeLabelPriorValues,
   corroboratesHeadPin,
@@ -20,8 +21,10 @@ import {
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
   DEFAULT_LABEL_PRIOR_WEIGHT,
   HEAD_PIN_CORROBORATION_TERMS,
+  HEAD_PIN_UNSEEN_RELEASE_WINDOW,
   isLabelPriorHeadPin,
   isLabelPriorJurisdiction,
+  isUnseenHead,
   pinHeadFirst,
   topTwoGap,
 } from '../../index.js';
@@ -187,8 +190,17 @@ describe('the label prior jurisdiction', () => {
 // ── The head pin's vocabulary ─────────────────────────────
 
 describe('the head-pin release vocabulary', () => {
-  it('ships `always` in the engine, so a run that does not name it is the pre-520 arm by construction', () => {
-    expect(DEFAULT_LABEL_PRIOR_HEAD_PIN).toBe('always');
+  it('ships `corroborated` in the engine since 535; `always` stays the byte-identical pre-535 arm', () => {
+    // Iteration 535: the pin is released on entrance credit (520) OR when the pinned silent head is unseen and
+    // still inside the fused top-10 window. The default moved from `always`; naming `always` reproduces the 519
+    // order to the digit, which is the ablation arm.
+    expect(DEFAULT_LABEL_PRIOR_HEAD_PIN).toBe('corroborated');
+  });
+
+  it('names the fused head window the unseen release may act inside', () => {
+    // The window is one-based depth into the fused order; 10 is the Benchmark's Top@10 depth and the midpoint of
+    // the measured plateau (8..12 read identically on both RCAEval corpora).
+    expect(HEAD_PIN_UNSEEN_RELEASE_WINDOW).toBe(10);
   });
 
   it('accepts exactly the two words it names', () => {
@@ -298,5 +310,32 @@ describe('pinHeadFirst', () => {
     // construction in the pruner, and a utility that threw would turn a future caller's narrowed pool into a
     // crash on the ranking path rather than into the order it already had.
     expect(ids(pinHeadFirst([row('a'), row('b')], 'z'))).toEqual(['a', 'b']);
+  });
+});
+
+// ── isUnseenHead ─────────────────────────────────────────
+
+describe('isUnseenHead', () => {
+  const profile = (counts: Record<string, number>, labelled = 10): LabelPriorProfile => ({
+    counts: new Map(Object.entries(counts)),
+    labelled,
+  });
+
+  it('reads a candidate the history never named as unseen (the floor class)', () => {
+    expect(isUnseenHead(profile({ a: 3 }), 'b')).toBe(true);
+    // An absent key is the same zero the map would return, so a profile built sparsely answers correctly.
+    expect(isUnseenHead(profile({}), 'a')).toBe(true);
+  });
+
+  it('reads a candidate the history named at any positive count as seen', () => {
+    expect(isUnseenHead(profile({ a: 1 }), 'a')).toBe(false);
+    expect(isUnseenHead(profile({ a: 400 }), 'a')).toBe(false);
+  });
+
+  it('does not read an inherited object key as a count', () => {
+    // `Map.get` has no prototype chain, so a service literally named `toString` is unseen unless the history names
+    // it — the same property `isLabelPriorHeadPin` tests for the vocabulary.
+    expect(isUnseenHead(profile({}), 'toString')).toBe(true);
+    expect(isUnseenHead(profile({ toString: 2 }), 'toString')).toBe(false);
   });
 });

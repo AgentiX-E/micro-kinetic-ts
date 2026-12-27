@@ -145,7 +145,7 @@ on:
         default: ''
         type: string
       anomaly_knobs:
-        description: "The ranking's packed knob block, as a comma-separated name=value list (empty = every shipped value). The keys, in the order they were added: `trend`, `burst`, `cv`, `breadth`, `gate` (the anomaly composition, shipped 0.15/0/0.05/0.05/0.8); `selftime`, `selftimescope`, `stabilityscope`, `victim`, `selfanom`, `dualfam`, `dualfamgate`, `dualfamgatemode`, `traceskipsleader`, `labelprior`, `labelpriorgate`, `labelpriorjurisdiction` (ranking terms; `selfanom` is the BASE term's coefficient, which ships at 1 — the one weight the formula used to carry as a literal, so 0 is its ablation and `docs/base-term-price.md` is the reading: −113 cases; `labelprior` and `labelpriorgate` are the label prior's PRICE and the margin at which it may speak — shipped **0.1 and 0**, not the 0 and 0.02 this line stated before iteration 463: the weight was promoted from its ablation in iteration 369 (`DEFAULT_LABEL_PRIOR_WEIGHT`), so an empty knob is the shipped configuration, 0 is now the ablation, and the gate is still the separation at which the term may speak (`priorSpeaks = gap >= gate`, read from the engine's own top-two margin BEFORE the term is added), and the two are ONE configuration: ungated (gate 0) the term gains 18 cases and loses 22, collapsing `trainticket` from 0.6596 to 0.2340, while at gate 0.02 it gains 11 and loses 1 for +6.41 pp, `docs/label-prior.md` §2-§3); `dropdev`, `ceil` (the drop-deviation pair and the rise ceiling); `zerolat`, `trendcap` (two guards, each taking 1 or 0); `topodiscount`, `toposcope`, `topodiscountgate`, `topoclosure` (the topological deduction's weight, the channels it may act on, the smallest share of a node's anomaly its callees must account for before the deduction may charge it, and how that share is AGGREGATED over the callees — `max` for a request that takes one branch of its fan-out, `sum` for one that fans out and waits — shipped `1`, external and `1` — so the deduction is inert on the corpus IN PRACTICE (at `gate = 1` a node is charged only where its callees account for all of its anomaly) while `rho` is `1` IN CONFIGURATION, and the shipped reading is `641/735`; the ungated operator is `rho = 1, gate = 0` at `635/735`, which is what these three values were documented as until 2026-10-31, and `docs/topo-discount-gate.md` §7 is both the correction and the arm re-pre-registered on the anchored baseline; the gate is the arm `docs/topo-discount-scope.md` §6 named and did not run, and `docs/anomaly-space.md` §6 is why it is the remaining one: at rho = 1 the ungated operator reads 635/735 with three cells down a case or two each); `failededgegate`, `failededgegateshare` (the BAR the direction term's rise is read against and the share it is made of — the shipped bar is the absolute 300 fitted on FSE'26, whose injected cases add hundreds of milliseconds to a sub-millisecond baseline, while the goldens' latencies are seconds and their rank-1 rises are 1.2 to 8, so on that half the term is refused on 734 of 735 cases and the weight is unmeasurable there; `fleet` bars the rise against a share of the CASE's own champion, the construction the anomaly-breadth and dual-family gates already use, and it is what makes the golden arm expressible at all — the per-cell `[failed-edge-gate]` census reports what it decided, beside the `direction-gate` verdict that reports whether the corpus COULD supply it). An unknown key fails the step rather than being ignored, because a typo that silently ran the shipped configuration would publish a number whose configuration line disagreed with the dispatch. The composition half IS the RCAEval RE1 ranking They ARE the RCAEval RE1 ranking — on that population every other term is WEIGHT_ZERO or INPUT_MAP_EMPTY on all 374 analysable cases, so the published RE1 number is `deviation + 0.15*trend + 0.1*deviation*burst + 0.05*cv` plus a 0.007352 tie-break — and before this input they were three literals inside `computeAnomalyFeatures` that no dispatch could vary. A weight above the engine's bound of 10 is refused at graph build rather than clamped. One input for three knobs because a `workflow_dispatch` accepts at most 25 inputs and this workflow is AT that budget. `topo_discount` WAS retired from this budget after being measured and refused on all 735 cases at two values (RE1 83.47 -> 68.53 at rho=0.25, `docs/dispatch-forwarding.md`); it returns here as `topodiscount` because the term itself was wrong rather than the weight: the old form scaled a node's WHOLE anomaly by what its callees explained, so on RE3/SockShop it deducted a callee-origin's own `cpu` reading. The form is now a DEDUCTION of explained RESPONSE channels only (`docs/topo-discount-scope.md`), which leaves RE3/SockShop unmoved and RE1/OnlineBoutique higher at the same weight; `topoprecedence` is the deduction’s FOURTH question and the one it never asked — which way the movement travelled — where `off` is the shipped reading and `onset` withholds an edge from a caller’s explanation when the callee’s onset is strictly later than the caller’s (a tie and a missing onset both keep the shipped charge, because neither is an order), the arm being the first of TopoEvo’s two adjudication tests on a population of six counted misses (`docs/topo-precedence.md`); `edgeexplained` is the deduction’s FIFTH and the one this half can only ever run inert — the threshold at which an observed OUT-EDGE latency rise stands in for a response channel, shipped as the ABSENCE of the axis (`null`) because FSE'26's 87 metric names are all `container.*`/`k8s.*` and `isResponseChannel` is false for every node of every case there; RCAEval records no span durations, so the array is absent on all 735 cases, and a run that named a threshold would be a run whose own line proves the predicate was unreachable; and LAST, the one key in this block that is not a weight at all — `graphaliases` takes 1 or 0 and rebuilds the GRAPH before any score is computed, binding a corpus's decorated spelling of a node (`ts-ui-dashboard`) to the topology's (`ts-ui`). It is worth +7 594 TrainTicket edges over the 735-case corpus and exactly 0 to OnlineBoutique and SockShop, which is the control (`docs/topology-aliases.md`). It is stated as a KNOB rather than as a repository variable precisely because a variable is global: every queued run would read it, so an A/B stated that way has no control it did not invent"
+        description: "The ranking's packed knob block, as a comma-separated name=value list (empty = every shipped value). The keys, in the order they were added: `trend`, `burst`, `cv`, `breadth`, `gate` (the anomaly composition, shipped 0.15/0/0.05/0.05/0.8); `selftime`, `selftimescope`, `stabilityscope`, `victim`, `selfanom`, `dualfam`, `dualfamgate`, `dualfamgatemode`, `traceskipsleader`, `labelprior`, `labelpriorgate`, `labelpriorjurisdiction`, `labelpriorheadpin` (ranking terms; `selfanom` is the BASE term's coefficient, which ships at 1 — the one weight the formula used to carry as a literal, so 0 is its ablation and `docs/base-term-price.md` is the reading: −113 cases; `labelprior` and `labelpriorgate` are the label prior's PRICE and the margin at which it may speak — shipped **0.1 and 0**, not the 0 and 0.02 this line stated before iteration 463: the weight was promoted from its ablation in iteration 369 (`DEFAULT_LABEL_PRIOR_WEIGHT`), so an empty knob is the shipped configuration, 0 is now the ablation, and the gate is still the separation at which the term may speak (`priorSpeaks = gap >= gate`, read from the engine's own top-two margin BEFORE the term is added), and the two are ONE configuration: ungated (gate 0) the term gains 18 cases and loses 22, collapsing `trainticket` from 0.6596 to 0.2340, while at gate 0.02 it gains 11 and loses 1 for +6.41 pp, `docs/label-prior.md` §2-§3); `labelpriorheadpin` is the tail pin's release policy — `always` clamps the silent head unconditionally, `corroborated` (shipped since iteration 535) releases it on saturated entrance credit (`ingressAbort`/`fanout` at share 1) OR when the pinned silent head is unseen by the history and still inside the fused top-10 head window; `dropdev`, `ceil` (the drop-deviation pair and the rise ceiling); `zerolat`, `trendcap` (two guards, each taking 1 or 0); `topodiscount`, `toposcope`, `topodiscountgate`, `topoclosure` (the topological deduction's weight, the channels it may act on, the smallest share of a node's anomaly its callees must account for before the deduction may charge it, and how that share is AGGREGATED over the callees — `max` for a request that takes one branch of its fan-out, `sum` for one that fans out and waits — shipped `1`, external and `1` — so the deduction is inert on the corpus IN PRACTICE (at `gate = 1` a node is charged only where its callees account for all of its anomaly) while `rho` is `1` IN CONFIGURATION, and the shipped reading is `641/735`; the ungated operator is `rho = 1, gate = 0` at `635/735`, which is what these three values were documented as until 2026-10-31, and `docs/topo-discount-gate.md` §7 is both the correction and the arm re-pre-registered on the anchored baseline; the gate is the arm `docs/topo-discount-scope.md` §6 named and did not run, and `docs/anomaly-space.md` §6 is why it is the remaining one: at rho = 1 the ungated operator reads 635/735 with three cells down a case or two each); `failededgegate`, `failededgegateshare` (the BAR the direction term's rise is read against and the share it is made of — the shipped bar is the absolute 300 fitted on FSE'26, whose injected cases add hundreds of milliseconds to a sub-millisecond baseline, while the goldens' latencies are seconds and their rank-1 rises are 1.2 to 8, so on that half the term is refused on 734 of 735 cases and the weight is unmeasurable there; `fleet` bars the rise against a share of the CASE's own champion, the construction the anomaly-breadth and dual-family gates already use, and it is what makes the golden arm expressible at all — the per-cell `[failed-edge-gate]` census reports what it decided, beside the `direction-gate` verdict that reports whether the corpus COULD supply it). An unknown key fails the step rather than being ignored, because a typo that silently ran the shipped configuration would publish a number whose configuration line disagreed with the dispatch. The composition half IS the RCAEval RE1 ranking They ARE the RCAEval RE1 ranking — on that population every other term is WEIGHT_ZERO or INPUT_MAP_EMPTY on all 374 analysable cases, so the published RE1 number is `deviation + 0.15*trend + 0.1*deviation*burst + 0.05*cv` plus a 0.007352 tie-break — and before this input they were three literals inside `computeAnomalyFeatures` that no dispatch could vary. A weight above the engine's bound of 10 is refused at graph build rather than clamped. One input for three knobs because a `workflow_dispatch` accepts at most 25 inputs and this workflow is AT that budget. `topo_discount` WAS retired from this budget after being measured and refused on all 735 cases at two values (RE1 83.47 -> 68.53 at rho=0.25, `docs/dispatch-forwarding.md`); it returns here as `topodiscount` because the term itself was wrong rather than the weight: the old form scaled a node's WHOLE anomaly by what its callees explained, so on RE3/SockShop it deducted a callee-origin's own `cpu` reading. The form is now a DEDUCTION of explained RESPONSE channels only (`docs/topo-discount-scope.md`), which leaves RE3/SockShop unmoved and RE1/OnlineBoutique higher at the same weight; `topoprecedence` is the deduction’s FOURTH question and the one it never asked — which way the movement travelled — where `off` is the shipped reading and `onset` withholds an edge from a caller’s explanation when the callee’s onset is strictly later than the caller’s (a tie and a missing onset both keep the shipped charge, because neither is an order), the arm being the first of TopoEvo’s two adjudication tests on a population of six counted misses (`docs/topo-precedence.md`); `edgeexplained` is the deduction’s FIFTH and the one this half can only ever run inert — the threshold at which an observed OUT-EDGE latency rise stands in for a response channel, shipped as the ABSENCE of the axis (`null`) because FSE'26's 87 metric names are all `container.*`/`k8s.*` and `isResponseChannel` is false for every node of every case there; RCAEval records no span durations, so the array is absent on all 735 cases, and a run that named a threshold would be a run whose own line proves the predicate was unreachable; and LAST, the one key in this block that is not a weight at all — `graphaliases` takes 1 or 0 and rebuilds the GRAPH before any score is computed, binding a corpus's decorated spelling of a node (`ts-ui-dashboard`) to the topology's (`ts-ui`). It is worth +7 594 TrainTicket edges over the 735-case corpus and exactly 0 to OnlineBoutique and SockShop, which is the control (`docs/topology-aliases.md`). It is stated as a KNOB rather than as a repository variable precisely because a variable is global: every queued run would read it, so an A/B stated that way has no control it did not invent"
         required: false
         default: ''
         type: string
@@ -294,18 +294,14 @@ jobs:
             STABILITY_ARG=(--stability-weight "${{ inputs.stability_weight }}")
           fi
           RANKING_ARG=()
-          # The knobs BOTH runners accept, so a candidate on any of them can be measured on this
-          # benchmark without moving a default to do it — the golden half of the kill criterion.
-          # Every one is empty by default, so a PUSH passes no flag at all and the nine cells stay
-          # byte-identical; the guard that keeps that true is the same one that reads the accepted
-          # set out of each parser.
+          # The knobs BOTH runners accept: a candidate can be measured on this benchmark without
+          # moving a default. Every one is empty by default, so a PUSH passes no flag and the nine
+          # cells stay byte-identical; the guard reading the accepted set from each parser keeps it.
           if [ -n "${{ inputs.log_weight }}" ]; then
             RANKING_ARG+=(--log-weight "${{ inputs.log_weight }}")
           fi
-          #   The MODE travels with the weight: a weight is a claim about which lines count, so
-          #   asking for one without being able to name the other measures half a term. Both are
-          #   passed only when the dispatch input is non-empty, so the runner's default stays the
-          #   single source of truth for the shipped configuration.
+          #   The MODE travels with the weight: both are passed only when the dispatch input is
+          #   non-empty, so the runner's default stays the single source of truth.
           if [ -n "${{ inputs.log_signal_mode }}" ]; then
             RANKING_ARG+=(--log-signal-mode "${{ inputs.log_signal_mode }}")
           fi
@@ -324,16 +320,12 @@ jobs:
           if [ -n "${{ inputs.anomaly_normalize_threshold }}" ]; then
             RANKING_ARG+=(--anomaly-normalize-threshold "${{ inputs.anomaly_normalize_threshold }}")
           fi
-          #   The terms and switches the GOLDEN CLI always accepted, the engine options always carried and
-          #   the configuration line always NAMED — and that no dispatch could state. `UNDISPATCHABLE_ON_RCAEVAL`
-          #   in the dispatch-surface census is the register's inventory of exactly those, and this block is
-          #   what empties it: an option that is printed, forwarded and unreachable makes every artifact assert
-          #   a configuration nobody can ask for, and the kill criterion is an AND over two benchmarks, so a
-          #   knob only the FSE'26 half can vary has an undecidable golden half.
+          #   The terms the GOLDEN CLI accepted, the engine carried and the line NAMED but no dispatch
+          #   could state. `UNDISPATCHABLE_ON_RCAEVAL` is that inventory; this block empties it — an
+          #   option printed, forwarded and unreachable asserts a configuration nobody can ask for.
           #
-          #   All eight are empty by default, so a PUSH passes no flag at all and the nine cells stay
-          #   byte-identical — and the `signals:` line already prints every one of them, so it does not move
-          #   either. That is what makes this block's acceptance exact rather than argued.
+          #   All eight are empty by default, so a PUSH passes no flag and the nine cells stay
+          #   byte-identical; the `signals:` line prints every one, so it does not move either.
           if [ -n "${{ inputs.trace_weight }}" ]; then
             RANKING_ARG+=(--trace-weight "${{ inputs.trace_weight }}")
           fi
@@ -531,6 +523,11 @@ jobs:
                   everywhere|tail) RANKING_ARG+=(--label-prior-jurisdiction "${kv#labelpriorjurisdiction=}") ;;
                   *) echo "::error::anomaly_knobs: labelpriorjurisdiction takes everywhere or tail, got '${kv#labelpriorjurisdiction=}'"; exit 1 ;;
                 esac ;;
+              labelpriorheadpin=*)
+                case "${kv#labelpriorheadpin=}" in
+                  always|corroborated) RANKING_ARG+=(--label-prior-head-pin "${kv#labelpriorheadpin=}") ;;
+                  *) echo "::error::anomaly_knobs: labelpriorheadpin takes always or corroborated, got '${kv#labelpriorheadpin=}'"; exit 1 ;;
+                esac ;;
               *) echo "::error::anomaly_knobs: unknown key '$kv'"; exit 1 ;;
             esac
           done
@@ -648,18 +645,14 @@ jobs:
             STABILITY_ARG=(--stability-weight "${{ inputs.stability_weight }}")
           fi
           RANKING_ARG=()
-          # The knobs BOTH runners accept, so a candidate on any of them can be measured on this
-          # benchmark without moving a default to do it — the golden half of the kill criterion.
-          # Every one is empty by default, so a PUSH passes no flag at all and the nine cells stay
-          # byte-identical; the guard that keeps that true is the same one that reads the accepted
-          # set out of each parser.
+          # The knobs BOTH runners accept: a candidate can be measured on this benchmark without
+          # moving a default. Every one is empty by default, so a PUSH passes no flag and the nine
+          # cells stay byte-identical; the guard reading the accepted set from each parser keeps it.
           if [ -n "${{ inputs.log_weight }}" ]; then
             RANKING_ARG+=(--log-weight "${{ inputs.log_weight }}")
           fi
-          #   The MODE travels with the weight: a weight is a claim about which lines count, so
-          #   asking for one without being able to name the other measures half a term. Both are
-          #   passed only when the dispatch input is non-empty, so the runner's default stays the
-          #   single source of truth for the shipped configuration.
+          #   The MODE travels with the weight: both are passed only when the dispatch input is
+          #   non-empty, so the runner's default stays the single source of truth.
           if [ -n "${{ inputs.log_signal_mode }}" ]; then
             RANKING_ARG+=(--log-signal-mode "${{ inputs.log_signal_mode }}")
           fi
@@ -678,16 +671,12 @@ jobs:
           if [ -n "${{ inputs.anomaly_normalize_threshold }}" ]; then
             RANKING_ARG+=(--anomaly-normalize-threshold "${{ inputs.anomaly_normalize_threshold }}")
           fi
-          #   The terms and switches the GOLDEN CLI always accepted, the engine options always carried and
-          #   the configuration line always NAMED — and that no dispatch could state. `UNDISPATCHABLE_ON_RCAEVAL`
-          #   in the dispatch-surface census is the register's inventory of exactly those, and this block is
-          #   what empties it: an option that is printed, forwarded and unreachable makes every artifact assert
-          #   a configuration nobody can ask for, and the kill criterion is an AND over two benchmarks, so a
-          #   knob only the FSE'26 half can vary has an undecidable golden half.
+          #   The terms the GOLDEN CLI accepted, the engine carried and the line NAMED but no dispatch
+          #   could state. `UNDISPATCHABLE_ON_RCAEVAL` is that inventory; this block empties it — an
+          #   option printed, forwarded and unreachable asserts a configuration nobody can ask for.
           #
-          #   All eight are empty by default, so a PUSH passes no flag at all and the nine cells stay
-          #   byte-identical — and the `signals:` line already prints every one of them, so it does not move
-          #   either. That is what makes this block's acceptance exact rather than argued.
+          #   All eight are empty by default, so a PUSH passes no flag and the nine cells stay
+          #   byte-identical; the `signals:` line prints every one, so it does not move either.
           if [ -n "${{ inputs.trace_weight }}" ]; then
             RANKING_ARG+=(--trace-weight "${{ inputs.trace_weight }}")
           fi
@@ -879,6 +868,11 @@ jobs:
                 case "${kv#labelpriorjurisdiction=}" in
                   everywhere|tail) RANKING_ARG+=(--label-prior-jurisdiction "${kv#labelpriorjurisdiction=}") ;;
                   *) echo "::error::anomaly_knobs: labelpriorjurisdiction takes everywhere or tail, got '${kv#labelpriorjurisdiction=}'"; exit 1 ;;
+                esac ;;
+              labelpriorheadpin=*)
+                case "${kv#labelpriorheadpin=}" in
+                  always|corroborated) RANKING_ARG+=(--label-prior-head-pin "${kv#labelpriorheadpin=}") ;;
+                  *) echo "::error::anomaly_knobs: labelpriorheadpin takes always or corroborated, got '${kv#labelpriorheadpin=}'"; exit 1 ;;
                 esac ;;
               *) echo "::error::anomaly_knobs: unknown key '$kv'"; exit 1 ;;
             esac
@@ -1192,18 +1186,14 @@ jobs:
             STABILITY_ARG=(--stability-weight "${{ inputs.stability_weight }}")
           fi
           RANKING_ARG=()
-          # The knobs BOTH runners accept, so a candidate on any of them can be measured on this
-          # benchmark without moving a default to do it — the golden half of the kill criterion.
-          # Every one is empty by default, so a PUSH passes no flag at all and the nine cells stay
-          # byte-identical; the guard that keeps that true is the same one that reads the accepted
-          # set out of each parser.
+          # The knobs BOTH runners accept: a candidate can be measured on this benchmark without
+          # moving a default. Every one is empty by default, so a PUSH passes no flag and the nine
+          # cells stay byte-identical; the guard reading the accepted set from each parser keeps it.
           if [ -n "${{ inputs.log_weight }}" ]; then
             RANKING_ARG+=(--log-weight "${{ inputs.log_weight }}")
           fi
-          #   The MODE travels with the weight: a weight is a claim about which lines count, so
-          #   asking for one without being able to name the other measures half a term. Both are
-          #   passed only when the dispatch input is non-empty, so the runner's default stays the
-          #   single source of truth for the shipped configuration.
+          #   The MODE travels with the weight: both are passed only when the dispatch input is
+          #   non-empty, so the runner's default stays the single source of truth.
           if [ -n "${{ inputs.log_signal_mode }}" ]; then
             RANKING_ARG+=(--log-signal-mode "${{ inputs.log_signal_mode }}")
           fi
@@ -1222,16 +1212,12 @@ jobs:
           if [ -n "${{ inputs.anomaly_normalize_threshold }}" ]; then
             RANKING_ARG+=(--anomaly-normalize-threshold "${{ inputs.anomaly_normalize_threshold }}")
           fi
-          #   The terms and switches the GOLDEN CLI always accepted, the engine options always carried and
-          #   the configuration line always NAMED — and that no dispatch could state. `UNDISPATCHABLE_ON_RCAEVAL`
-          #   in the dispatch-surface census is the register's inventory of exactly those, and this block is
-          #   what empties it: an option that is printed, forwarded and unreachable makes every artifact assert
-          #   a configuration nobody can ask for, and the kill criterion is an AND over two benchmarks, so a
-          #   knob only the FSE'26 half can vary has an undecidable golden half.
+          #   The terms the GOLDEN CLI accepted, the engine carried and the line NAMED but no dispatch
+          #   could state. `UNDISPATCHABLE_ON_RCAEVAL` is that inventory; this block empties it — an
+          #   option printed, forwarded and unreachable asserts a configuration nobody can ask for.
           #
-          #   All eight are empty by default, so a PUSH passes no flag at all and the nine cells stay
-          #   byte-identical — and the `signals:` line already prints every one of them, so it does not move
-          #   either. That is what makes this block's acceptance exact rather than argued.
+          #   All eight are empty by default, so a PUSH passes no flag and the nine cells stay
+          #   byte-identical; the `signals:` line prints every one, so it does not move either.
           if [ -n "${{ inputs.trace_weight }}" ]; then
             RANKING_ARG+=(--trace-weight "${{ inputs.trace_weight }}")
           fi
@@ -1423,6 +1409,11 @@ jobs:
                 case "${kv#labelpriorjurisdiction=}" in
                   everywhere|tail) RANKING_ARG+=(--label-prior-jurisdiction "${kv#labelpriorjurisdiction=}") ;;
                   *) echo "::error::anomaly_knobs: labelpriorjurisdiction takes everywhere or tail, got '${kv#labelpriorjurisdiction=}'"; exit 1 ;;
+                esac ;;
+              labelpriorheadpin=*)
+                case "${kv#labelpriorheadpin=}" in
+                  always|corroborated) RANKING_ARG+=(--label-prior-head-pin "${kv#labelpriorheadpin=}") ;;
+                  *) echo "::error::anomaly_knobs: labelpriorheadpin takes always or corroborated, got '${kv#labelpriorheadpin=}'"; exit 1 ;;
                 esac ;;
               *) echo "::error::anomaly_knobs: unknown key '$kv'"; exit 1 ;;
             esac
@@ -1544,18 +1535,14 @@ jobs:
             STABILITY_ARG=(--stability-weight "${{ inputs.stability_weight }}")
           fi
           RANKING_ARG=()
-          # The knobs BOTH runners accept, so a candidate on any of them can be measured on this
-          # benchmark without moving a default to do it — the golden half of the kill criterion.
-          # Every one is empty by default, so a PUSH passes no flag at all and the nine cells stay
-          # byte-identical; the guard that keeps that true is the same one that reads the accepted
-          # set out of each parser.
+          # The knobs BOTH runners accept: a candidate can be measured on this benchmark without
+          # moving a default. Every one is empty by default, so a PUSH passes no flag and the nine
+          # cells stay byte-identical; the guard reading the accepted set from each parser keeps it.
           if [ -n "${{ inputs.log_weight }}" ]; then
             RANKING_ARG+=(--log-weight "${{ inputs.log_weight }}")
           fi
-          #   The MODE travels with the weight: a weight is a claim about which lines count, so
-          #   asking for one without being able to name the other measures half a term. Both are
-          #   passed only when the dispatch input is non-empty, so the runner's default stays the
-          #   single source of truth for the shipped configuration.
+          #   The MODE travels with the weight: both are passed only when the dispatch input is
+          #   non-empty, so the runner's default stays the single source of truth.
           if [ -n "${{ inputs.log_signal_mode }}" ]; then
             RANKING_ARG+=(--log-signal-mode "${{ inputs.log_signal_mode }}")
           fi
@@ -1574,16 +1561,12 @@ jobs:
           if [ -n "${{ inputs.anomaly_normalize_threshold }}" ]; then
             RANKING_ARG+=(--anomaly-normalize-threshold "${{ inputs.anomaly_normalize_threshold }}")
           fi
-          #   The terms and switches the GOLDEN CLI always accepted, the engine options always carried and
-          #   the configuration line always NAMED — and that no dispatch could state. `UNDISPATCHABLE_ON_RCAEVAL`
-          #   in the dispatch-surface census is the register's inventory of exactly those, and this block is
-          #   what empties it: an option that is printed, forwarded and unreachable makes every artifact assert
-          #   a configuration nobody can ask for, and the kill criterion is an AND over two benchmarks, so a
-          #   knob only the FSE'26 half can vary has an undecidable golden half.
+          #   The terms the GOLDEN CLI accepted, the engine carried and the line NAMED but no dispatch
+          #   could state. `UNDISPATCHABLE_ON_RCAEVAL` is that inventory; this block empties it — an
+          #   option printed, forwarded and unreachable asserts a configuration nobody can ask for.
           #
-          #   All eight are empty by default, so a PUSH passes no flag at all and the nine cells stay
-          #   byte-identical — and the `signals:` line already prints every one of them, so it does not move
-          #   either. That is what makes this block's acceptance exact rather than argued.
+          #   All eight are empty by default, so a PUSH passes no flag and the nine cells stay
+          #   byte-identical; the `signals:` line prints every one, so it does not move either.
           if [ -n "${{ inputs.trace_weight }}" ]; then
             RANKING_ARG+=(--trace-weight "${{ inputs.trace_weight }}")
           fi
@@ -1775,6 +1758,11 @@ jobs:
                 case "${kv#labelpriorjurisdiction=}" in
                   everywhere|tail) RANKING_ARG+=(--label-prior-jurisdiction "${kv#labelpriorjurisdiction=}") ;;
                   *) echo "::error::anomaly_knobs: labelpriorjurisdiction takes everywhere or tail, got '${kv#labelpriorjurisdiction=}'"; exit 1 ;;
+                esac ;;
+              labelpriorheadpin=*)
+                case "${kv#labelpriorheadpin=}" in
+                  always|corroborated) RANKING_ARG+=(--label-prior-head-pin "${kv#labelpriorheadpin=}") ;;
+                  *) echo "::error::anomaly_knobs: labelpriorheadpin takes always or corroborated, got '${kv#labelpriorheadpin=}'"; exit 1 ;;
                 esac ;;
               *) echo "::error::anomaly_knobs: unknown key '$kv'"; exit 1 ;;
             esac
@@ -1914,18 +1902,14 @@ jobs:
             STABILITY_ARG=(--stability-weight "${{ inputs.stability_weight }}")
           fi
           RANKING_ARG=()
-          # The knobs BOTH runners accept, so a candidate on any of them can be measured on this
-          # benchmark without moving a default to do it — the golden half of the kill criterion.
-          # Every one is empty by default, so a PUSH passes no flag at all and the nine cells stay
-          # byte-identical; the guard that keeps that true is the same one that reads the accepted
-          # set out of each parser.
+          # The knobs BOTH runners accept: a candidate can be measured on this benchmark without
+          # moving a default. Every one is empty by default, so a PUSH passes no flag and the nine
+          # cells stay byte-identical; the guard reading the accepted set from each parser keeps it.
           if [ -n "${{ inputs.log_weight }}" ]; then
             RANKING_ARG+=(--log-weight "${{ inputs.log_weight }}")
           fi
-          #   The MODE travels with the weight: a weight is a claim about which lines count, so
-          #   asking for one without being able to name the other measures half a term. Both are
-          #   passed only when the dispatch input is non-empty, so the runner's default stays the
-          #   single source of truth for the shipped configuration.
+          #   The MODE travels with the weight: both are passed only when the dispatch input is
+          #   non-empty, so the runner's default stays the single source of truth.
           if [ -n "${{ inputs.log_signal_mode }}" ]; then
             RANKING_ARG+=(--log-signal-mode "${{ inputs.log_signal_mode }}")
           fi
@@ -1944,16 +1928,12 @@ jobs:
           if [ -n "${{ inputs.anomaly_normalize_threshold }}" ]; then
             RANKING_ARG+=(--anomaly-normalize-threshold "${{ inputs.anomaly_normalize_threshold }}")
           fi
-          #   The terms and switches the GOLDEN CLI always accepted, the engine options always carried and
-          #   the configuration line always NAMED — and that no dispatch could state. `UNDISPATCHABLE_ON_RCAEVAL`
-          #   in the dispatch-surface census is the register's inventory of exactly those, and this block is
-          #   what empties it: an option that is printed, forwarded and unreachable makes every artifact assert
-          #   a configuration nobody can ask for, and the kill criterion is an AND over two benchmarks, so a
-          #   knob only the FSE'26 half can vary has an undecidable golden half.
+          #   The terms the GOLDEN CLI accepted, the engine carried and the line NAMED but no dispatch
+          #   could state. `UNDISPATCHABLE_ON_RCAEVAL` is that inventory; this block empties it — an
+          #   option printed, forwarded and unreachable asserts a configuration nobody can ask for.
           #
-          #   All eight are empty by default, so a PUSH passes no flag at all and the nine cells stay
-          #   byte-identical — and the `signals:` line already prints every one of them, so it does not move
-          #   either. That is what makes this block's acceptance exact rather than argued.
+          #   All eight are empty by default, so a PUSH passes no flag and the nine cells stay
+          #   byte-identical; the `signals:` line prints every one, so it does not move either.
           if [ -n "${{ inputs.trace_weight }}" ]; then
             RANKING_ARG+=(--trace-weight "${{ inputs.trace_weight }}")
           fi
@@ -2151,6 +2131,11 @@ jobs:
                   everywhere|tail) RANKING_ARG+=(--label-prior-jurisdiction "${kv#labelpriorjurisdiction=}") ;;
                   *) echo "::error::anomaly_knobs: labelpriorjurisdiction takes everywhere or tail, got '${kv#labelpriorjurisdiction=}'"; exit 1 ;;
                 esac ;;
+              labelpriorheadpin=*)
+                case "${kv#labelpriorheadpin=}" in
+                  always|corroborated) RANKING_ARG+=(--label-prior-head-pin "${kv#labelpriorheadpin=}") ;;
+                  *) echo "::error::anomaly_knobs: labelpriorheadpin takes always or corroborated, got '${kv#labelpriorheadpin=}'"; exit 1 ;;
+                esac ;;
               *) echo "::error::anomaly_knobs: unknown key '$kv'"; exit 1 ;;
             esac
           done
@@ -2263,18 +2248,14 @@ jobs:
             STABILITY_ARG=(--stability-weight "${{ inputs.stability_weight }}")
           fi
           RANKING_ARG=()
-          # The knobs BOTH runners accept, so a candidate on any of them can be measured on this
-          # benchmark without moving a default to do it — the golden half of the kill criterion.
-          # Every one is empty by default, so a PUSH passes no flag at all and the nine cells stay
-          # byte-identical; the guard that keeps that true is the same one that reads the accepted
-          # set out of each parser.
+          # The knobs BOTH runners accept: a candidate can be measured on this benchmark without
+          # moving a default. Every one is empty by default, so a PUSH passes no flag and the nine
+          # cells stay byte-identical; the guard reading the accepted set from each parser keeps it.
           if [ -n "${{ inputs.log_weight }}" ]; then
             RANKING_ARG+=(--log-weight "${{ inputs.log_weight }}")
           fi
-          #   The MODE travels with the weight: a weight is a claim about which lines count, so
-          #   asking for one without being able to name the other measures half a term. Both are
-          #   passed only when the dispatch input is non-empty, so the runner's default stays the
-          #   single source of truth for the shipped configuration.
+          #   The MODE travels with the weight: both are passed only when the dispatch input is
+          #   non-empty, so the runner's default stays the single source of truth.
           if [ -n "${{ inputs.log_signal_mode }}" ]; then
             RANKING_ARG+=(--log-signal-mode "${{ inputs.log_signal_mode }}")
           fi
@@ -2293,16 +2274,12 @@ jobs:
           if [ -n "${{ inputs.anomaly_normalize_threshold }}" ]; then
             RANKING_ARG+=(--anomaly-normalize-threshold "${{ inputs.anomaly_normalize_threshold }}")
           fi
-          #   The terms and switches the GOLDEN CLI always accepted, the engine options always carried and
-          #   the configuration line always NAMED — and that no dispatch could state. `UNDISPATCHABLE_ON_RCAEVAL`
-          #   in the dispatch-surface census is the register's inventory of exactly those, and this block is
-          #   what empties it: an option that is printed, forwarded and unreachable makes every artifact assert
-          #   a configuration nobody can ask for, and the kill criterion is an AND over two benchmarks, so a
-          #   knob only the FSE'26 half can vary has an undecidable golden half.
+          #   The terms the GOLDEN CLI accepted, the engine carried and the line NAMED but no dispatch
+          #   could state. `UNDISPATCHABLE_ON_RCAEVAL` is that inventory; this block empties it — an
+          #   option printed, forwarded and unreachable asserts a configuration nobody can ask for.
           #
-          #   All eight are empty by default, so a PUSH passes no flag at all and the nine cells stay
-          #   byte-identical — and the `signals:` line already prints every one of them, so it does not move
-          #   either. That is what makes this block's acceptance exact rather than argued.
+          #   All eight are empty by default, so a PUSH passes no flag and the nine cells stay
+          #   byte-identical; the `signals:` line prints every one, so it does not move either.
           if [ -n "${{ inputs.trace_weight }}" ]; then
             RANKING_ARG+=(--trace-weight "${{ inputs.trace_weight }}")
           fi
@@ -2494,6 +2471,11 @@ jobs:
                 case "${kv#labelpriorjurisdiction=}" in
                   everywhere|tail) RANKING_ARG+=(--label-prior-jurisdiction "${kv#labelpriorjurisdiction=}") ;;
                   *) echo "::error::anomaly_knobs: labelpriorjurisdiction takes everywhere or tail, got '${kv#labelpriorjurisdiction=}'"; exit 1 ;;
+                esac ;;
+              labelpriorheadpin=*)
+                case "${kv#labelpriorheadpin=}" in
+                  always|corroborated) RANKING_ARG+=(--label-prior-head-pin "${kv#labelpriorheadpin=}") ;;
+                  *) echo "::error::anomaly_knobs: labelpriorheadpin takes always or corroborated, got '${kv#labelpriorheadpin=}'"; exit 1 ;;
                 esac ;;
               *) echo "::error::anomaly_knobs: unknown key '$kv'"; exit 1 ;;
             esac
@@ -2607,11 +2589,9 @@ jobs:
             STABILITY_ARG=(--stability-weight "${{ inputs.stability_weight }}")
           fi
           RANKING_ARG=()
-          # The knobs BOTH runners accept, so a candidate on any of them can be measured on this
-          # benchmark without moving a default to do it — the golden half of the kill criterion.
-          # Every one is empty by default, so a PUSH passes no flag at all and the nine cells stay
-          # byte-identical; the guard that keeps that true is the same one that reads the accepted
-          # set out of each parser.
+          # The knobs BOTH runners accept: a candidate can be measured on this benchmark without
+          # moving a default. Every one is empty by default, so a PUSH passes no flag and the nine
+          # cells stay byte-identical; the guard reading the accepted set from each parser keeps it.
           if [ -n "${{ inputs.log_weight }}" ]; then
             RANKING_ARG+=(--log-weight "${{ inputs.log_weight }}")
           fi
@@ -2638,16 +2618,12 @@ jobs:
           if [ -n "${{ inputs.anomaly_normalize_threshold }}" ]; then
             RANKING_ARG+=(--anomaly-normalize-threshold "${{ inputs.anomaly_normalize_threshold }}")
           fi
-          #   The terms and switches the GOLDEN CLI always accepted, the engine options always carried and
-          #   the configuration line always NAMED — and that no dispatch could state. `UNDISPATCHABLE_ON_RCAEVAL`
-          #   in the dispatch-surface census is the register's inventory of exactly those, and this block is
-          #   what empties it: an option that is printed, forwarded and unreachable makes every artifact assert
-          #   a configuration nobody can ask for, and the kill criterion is an AND over two benchmarks, so a
-          #   knob only the FSE'26 half can vary has an undecidable golden half.
+          #   The terms the GOLDEN CLI accepted, the engine carried and the line NAMED but no dispatch
+          #   could state. `UNDISPATCHABLE_ON_RCAEVAL` is that inventory; this block empties it — an
+          #   option printed, forwarded and unreachable asserts a configuration nobody can ask for.
           #
-          #   All eight are empty by default, so a PUSH passes no flag at all and the nine cells stay
-          #   byte-identical — and the `signals:` line already prints every one of them, so it does not move
-          #   either. That is what makes this block's acceptance exact rather than argued.
+          #   All eight are empty by default, so a PUSH passes no flag and the nine cells stay
+          #   byte-identical; the `signals:` line prints every one, so it does not move either.
           if [ -n "${{ inputs.trace_weight }}" ]; then
             RANKING_ARG+=(--trace-weight "${{ inputs.trace_weight }}")
           fi
@@ -2839,6 +2815,11 @@ jobs:
                 case "${kv#labelpriorjurisdiction=}" in
                   everywhere|tail) RANKING_ARG+=(--label-prior-jurisdiction "${kv#labelpriorjurisdiction=}") ;;
                   *) echo "::error::anomaly_knobs: labelpriorjurisdiction takes everywhere or tail, got '${kv#labelpriorjurisdiction=}'"; exit 1 ;;
+                esac ;;
+              labelpriorheadpin=*)
+                case "${kv#labelpriorheadpin=}" in
+                  always|corroborated) RANKING_ARG+=(--label-prior-head-pin "${kv#labelpriorheadpin=}") ;;
+                  *) echo "::error::anomaly_knobs: labelpriorheadpin takes always or corroborated, got '${kv#labelpriorheadpin=}'"; exit 1 ;;
                 esac ;;
               *) echo "::error::anomaly_knobs: unknown key '$kv'"; exit 1 ;;
             esac

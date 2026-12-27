@@ -266,7 +266,7 @@ async function main(): Promise<void> {
     `dual-family gate            ${shown(args.dualFamilyGate !== undefined, engineOptions.signals.dualFamilyGate)} / ${engineOptions.signals.dualFamilyGateMode}\n`,
   );
   process.stdout.write(
-    `label prior                 ${shown(args.labelPriorWeight !== undefined, engineOptions.signals.labelPriorWeight)} / gate ${engineOptions.signals.labelPriorMarginGate} / ${engineOptions.signals.labelPriorJurisdiction}${priorArmed ? '' : ' — no history built (the ablation)'}\n`,
+    `label prior                 ${shown(args.labelPriorWeight !== undefined, engineOptions.signals.labelPriorWeight)} / gate ${engineOptions.signals.labelPriorMarginGate} / ${engineOptions.signals.labelPriorJurisdiction} / pin ${engineOptions.signals.labelPriorHeadPin}${priorArmed ? '' : ' — no history built (the ablation)'}\n`,
   );
   // The prior's own census, printed beside its price: a term whose input is a history has to say how big that
   // history was and how many candidates it could speak about, or a reader cannot tell "the arm did nothing" from
@@ -298,6 +298,10 @@ async function main(): Promise<void> {
         weight: engineOptions.signals.labelPriorWeight,
         gate: engineOptions.signals.labelPriorMarginGate,
         jurisdiction: engineOptions.signals.labelPriorJurisdiction,
+        // The pin's release policy travels with the reading for the same reason as the dual-family triple: in 535
+        // the shipped release moved from `always` to `corroborated` and the tail arms with it, so `tail` alone no
+        // longer names the configuration that produced the counts.
+        labelPriorHeadPin: engineOptions.signals.labelPriorHeadPin,
         // The dual-family triple travels with the reading for the same reason: iteration 531 moved the mode default
         // from `channel` to `channel-rise` and every arm here moved 80 → 84 at the head with it.
         dualFamilyWeight: engineOptions.signals.dualFamilyWeight,
@@ -347,6 +351,7 @@ async function main(): Promise<void> {
           labelPriorWeight: engineOptions.signals.labelPriorWeight,
           labelPriorMarginGate: engineOptions.signals.labelPriorMarginGate,
           labelPriorJurisdiction: engineOptions.signals.labelPriorJurisdiction,
+          labelPriorHeadPin: engineOptions.signals.labelPriorHeadPin,
           labelPriorHistoryBuilt: priorArmed,
           withLogs: args.withLogs,
           logSignalMode: engineOptions.signals.logSignalMode,
