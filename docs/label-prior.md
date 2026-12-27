@@ -280,12 +280,17 @@ only one of the two whose head cost is **provably** zero.
 
 ## 8. The corroborated head-pin release
 
-The `tail` jurisdiction's pin (Claim 2 above) is unconditional in the engine (`labelPriorHeadPin = 'always'`),
-which is what makes its head cost zero. Iteration 520 adds the one release that the 519-ship residual census
-supported: when the fused order's head carries a saturated entrance-scope term (`ingressAbort` or `fanout`
-at share 1, `HEAD_PIN_CORROBORATION_TERMS`), the pin steps aside and the fused order is reported
-(`labelPriorHeadPin = 'corroborated'`, FSE'26 runner default). The condition is the case's own evidence
-naming the entrance the prior promoted, not the prior's preference; a blanket `everywhere` release measured
-+7 / −6 and stays refused. Full-panel readback: Top@1 1 392 → 1 399 (+7 / −0), Top@3/Top@5 unchanged,
-residuals 30 → 23; the `always` arm is byte-identical to the 519 ship. The verdict, mechanism and disclosures
-are in `docs/label-prior-corroborated-pin.md`.
+The `tail` jurisdiction's pin (Claim 2 above) is unconditional under `labelPriorHeadPin = 'always'`, which is
+what makes its head cost zero. Iteration 520 added the first corroborated release: when the fused order's head
+carries a saturated entrance-scope term (`ingressAbort` or `fanout` at share 1, `HEAD_PIN_CORROBORATION_TERMS`),
+the pin steps aside and the fused order is reported. Iteration 535 shipped that policy as the engine default
+(`labelPriorHeadPin = 'corroborated'`) and added its second, bounded witness: the pinned silent head is unseen
+by the labelled history (`count === 0`) AND the fused order still ranks it inside its top-10 head window
+(`HEAD_PIN_UNSEEN_RELEASE_WINDOW = 10`); an unseen silent head buried deeper than the window keeps its pin. The
+union is what separates the accepted release from iteration 533's refused symmetric `unseen` release, which
+dropped an unseen silent head the fused order had buried at rank 18 on Cloud-OpsBench (its truth there) and
+cost Top@5. A blanket `everywhere` release measured +7 / −6 and stays refused. Readbacks: FSE'26 stays
+1 395 / 1 409 / 1 416 (its 7 triggers are all entrance-credit releases; the unseen route fires 0 times); the
+strict nine cells read 669 → 695 (+26 Top@1, every cell up or level at every depth, §0p-xiv); Cloud-OpsBench's
+three `tail` arms gain one Top@1 each with no loss at Top@3/Top@5; the `always` arm is byte-identical to the
+519 ship. The verdict, mechanism and disclosures are in `docs/label-prior-corroborated-pin.md`.

@@ -147,7 +147,9 @@ const RETIRED = [
   '87.21',
   '330/375',
   '88.00',
-  '83/90',
+  // `83/90` is NOT retired: the token once named the boundary-gate RE1:OnlineBoutique reading, and it now
+  // legitimately names the anchored RE2:TrainTicket cell (iteration 535). A token has to be unique to the
+  // reading being retired; a retired fraction whose spelling is reused by a current cell is named in §0p instead.
   '246/270',
   '65/90',
   '18/30',
@@ -165,9 +167,9 @@ const RETIRED = [
   '88.9',
   '85/90',
   '240/270',
-  // RE1-SockShop, count and percentage.
-  '116',
-  '92.8',
+  // RE1-SockShop's boundary-gate reading was `116` and `92.8`; NEITHER is retired as a token now, because the
+  // iteration-535 anchor legitimately prints `116` as RE1:OnlineBoutique's count and `92.8` as its rate. The
+  // collision is named in §0p-xiv, and the cells' old fractions (`112/125`, `119/125` lineage) carry the retirement.
   // FSE'26, both forms.
   '798/1422',
   '56.12',
@@ -226,6 +228,19 @@ const RETIRED = [
   '345/375',
   '72/90',
   '22/30',
+  // ── Retired by the corroborated head-pin enrolment and re-anchor of §0p-xiv (iteration 535): the `tail` pin
+  // now releases on saturated entrance credit or a bounded unseen silent head. The strict battery moved the
+  // total, the three suites, five of the nine cells, and the two conventions the document prints beside them.
+  '669/735',
+  '91.02',
+  '346/375',
+  '249/270',
+  '74/90',
+  '113/125',
+  '119/125',
+  '114/125',
+  '76/90',
+  '24/30',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {
@@ -328,8 +343,8 @@ describe('the standing document is anchored to one battery', () => {
     // Non-vacuity: five tables, and each one carries at least one of our own readings.
     const totalFraction = `${byKey('TOTAL').correct}/${byKey('TOTAL').total}`;
     expect(current).toContain(totalFraction);
-    expect(current).toContain('346/375');
-    expect(current).toContain('76/90');
+    expect(current).toContain('361/375');
+    expect(current).toContain('83/90');
     // The two directions of the same fact. Above: no table prints a retired reading. Below: \u00a70p names every
     // reading it retires, so the list cannot grow past the correction or the correction past the list.
     const correction = section('### 0p. THE ANCHOR', '### 0a.');
@@ -446,8 +461,8 @@ describe('the standing document is anchored to one battery', () => {
     // The specific sentence the correction exists for. Asserted on the FRACTION because `73.3%` and `71.1%` are
     // numbers this document uses for three different populations; `76/90` is not.
     const gala = section('### 2b-ii. GALA+', '**What is NOT claimed');
-    expect(gala).toContain('84.4%');
-    expect(gala).toContain('+11.1pp');
+    expect(gala).toContain('92.2%');
+    expect(gala).toContain('+18.9pp');
     expect(gala, 'the retraction of the "exact closure" is stated rather than deleted').toMatch(
       /RETRACTED/,
     );

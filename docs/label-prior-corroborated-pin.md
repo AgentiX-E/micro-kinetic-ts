@@ -1,6 +1,6 @@
 # The corroborated head-pin release — verdict
 
-**Status: shipped on the FSE'26 runner at `labelPriorHeadPin = corroborated` (engine default `always`).**
+**Status: shipped as the engine default since iteration 535 at `labelPriorHeadPin = corroborated`.**
 Pre-registered in `docs-repository:PREREGISTRATION_520.md` (written before the readback).
 
 ## Mechanism
@@ -16,22 +16,28 @@ The new option `labelPriorHeadPin: 'always' | 'corroborated'` (`LABEL_PRIOR_HEAD
 
 ```
   liveHead      = liveOrder[0].serviceId
-  corroborated  = labelPriorHeadPin === 'corroborated'
-                  && liveHead has a term in HEAD_PIN_CORROBORATION_TERMS = ['ingressAbort', 'fanout']
-                     with weight > 0 && slope >= 1
-  reported      = corroborated ? liveOrder : pinHeadFirst(liveOrder, silentOrder[0].serviceId)
+  silentHead    = silentOrder[0].serviceId
+  entranceCredit = liveHead has a term in HEAD_PIN_CORROBORATION_TERMS = ['ingressAbort', 'fanout']
+                   with weight > 0 && slope >= 1
+  unseenWindow   = isUnseenHead(labelPrior, silentHead)          // count === 0 in the labelled history
+                   && 0 <= indexOf(liveOrder, silentHead) < HEAD_PIN_UNSEEN_RELEASE_WINDOW (10)
+  released       = labelPriorHeadPin === 'corroborated' && (entranceCredit || unseenWindow)
+  reported       = released ? liveOrder : pinHeadFirst(liveOrder, silentHead)
 ```
 
-* `always` — the 519 behaviour; engine default (`DEFAULT_LABEL_PRIOR_HEAD_PIN = 'always'`).
-* `corroborated` — FSE'26 runner default (`DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN = 'corroborated'`), flag
-  `--label-prior-head-pin`, report field `labelPriorHeadPin`, workflow knob `label_prior_head_pin`.
+* `always` — the 519 behaviour; reachable as the pre-535 ablation (`--label-prior-head-pin always`).
+* `corroborated` — the engine default since iteration 535 (`DEFAULT_LABEL_PRIOR_HEAD_PIN = 'corroborated'`), flag
+  `--label-prior-head-pin`, report field `labelPriorHeadPin`, `signals:` token `labelPriorHeadPin=corroborated`,
+  workflow knob `labelpriorheadpin` in the packed `anomaly_knobs` block (RCAEval) and `label_prior_head_pin` input
+  (FSE'26).
 
 Both corroboration terms are **entrance-scope**: `fanout` credits only nodes with a source inbound edge and
 `ingressAbort` fires on the ingress's own abort evidence. A saturated share (1.0) on either says the fused
 head is the entry the case's telemetry points at, not just the label distribution's favourite. The corridor
 reads the existing term ledger: `DECLARED_TERMS` stays 25, no `SCORE_TERMS` entry, no contract change. The
-golden RCAEval runner does not forward the option and reads the engine default `always`, so the nine-cell
-anchor is unchanged by construction.
+golden RCAEval runner forwards the option and prints `labelPriorHeadPin=` on its `signals:` line; the
+configuration digest moved `2e63c55259e4 → 4bcbb9b5d30a` when `corroborated` became the engine default in
+iteration 535.
 
 ## Why the release is corroborated rather than blanket
 
@@ -96,4 +102,19 @@ Every clause of the decision rule holds, so the change is accepted and shipped w
 2. 500-case subset loses no case at any cut (485 → 487 at Top@1, 492 and 496 unchanged).
 3. Every case that changes its ranked top 5 is one of the seven; the set is exact.
 4. The `--label-prior-head-pin always` arm's per-case artifact is **byte-identical** to the 519 ship
-   (`md5 1aeb9428105f215ae542394150affefc`, all 1 422 rows); the engine default stays `always`.
+   (`md5 1aeb9428105f215ae542394150affefc`, all 1 422 rows).
+
+## Iteration 535 — the bounded unseen witness, and the shipped default
+
+Iteration 533 pre-registered a symmetric `unseen` release (release whenever the silent head is unseen) and
+**refused** it in full: it lost 7 Top@1 on FSE'26 because the vocabulary replacement turned `corroborated` off,
+and it lost Top@5 on Cloud-OpsBench because it released an unseen silent head the fused order had buried at
+rank 18 (`trainticket_performance_17`, whose truth is that head). Iteration 535 keeps the vocabulary and the
+entrance-credit route, adds the unseen route **only inside the fused top-10 head window** (zero-based rank < 10,
+`HEAD_PIN_UNSEEN_RELEASE_WINDOW`), and ships `corroborated` as the engine default. Measured readbacks:
+the strict semantic nine cells (battery `52077448945` at `a19e97da`) read **695/735 = 94.56%** against
+`always` 669/735 = 91.02%, every cell up or level at every depth; the FSE'26 panel stays **1 395 / 1 409 /
+1 416** (its 7 triggers are entrance-credit releases, the unseen route fires 0 times); the three Cloud-OpsBench
+`tail` arms gain one Top@1 each (`enrolled 84 → 85`, `logs-side-channel 84 → 85`, `logs-count 83 → 84`) with no
+loss at Top@3/Top@5; and the weight-0, `everywhere` and `gate` arms are unchanged. `always` stays reachable for
+ablation, and every artifact's `signals:` line names the policy (`labelPriorHeadPin=corroborated`).

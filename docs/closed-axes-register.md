@@ -14583,3 +14583,29 @@ readback recorded at §471 (control `channel` 667 → treated `channel-rise` 670
 one-case strict offset is the strict-semantic case already noted there). Retired tokens: `666/735`, `90.61`,
 `345/375`, `72/90`, `22/30`. No default, signal or digest moved; the change is a baseline and anchor roll with
 its evidence. Not claimed: any further gain from `channel-rise` beyond the three cases the strict battery reads.
+
+## §475 — Iteration 535: the corroborated label-prior head pin enrolled — entrance credit ∪ bounded unseen silent head (nine cells 669 → 695)
+
+`DEFAULT_LABEL_PRIOR_HEAD_PIN` moved from `always` to `corroborated`; the vocabulary stays `always |
+corroborated`. Under `corroborated` the `tail` pin is released by either of two case-level witnesses: (1) the
+fused head's own ledger carries a saturated entrance-scope term (`ingressAbort` / `fanout`, weight > 0 and
+slope >= 1), iteration 520's credit; or (2) the pinned silent head is unseen by the labelled history
+(`count === 0`) AND the fused order still ranks it inside the top-10 head window (zero-based rank < 10,
+`HEAD_PIN_UNSEEN_RELEASE_WINDOW = 10`). The second route is bounded precisely to repair iteration 533's refused
+symmetric `unseen` release (§473), which lost Cloud-OpsBench Top@5 by dropping a truth at fused rank 18
+(`trainticket_performance_17`). The full-panel FSE'26 readback stays 1 395 / 1 409 / 1 416 (its 7 triggers are
+all entrance-credit releases, the unseen route fires 0 times); Cloud-OpsBench's three `tail` arms gain one
+Top@1 each (`enrolled 84 → 85`, `logs-side-channel 84 → 85`, `logs-count 83 → 84`) with no Top@3 / Top@5 loss;
+the weight-0, `everywhere` and gate arms are inert by construction.
+
+The golden runner now forwards `--label-prior-head-pin`, prints `labelPriorHeadPin=corroborated` on the
+`signals:` line (configuration digest `2e63c55259e4 → 4bcbb9b5d30a`), packs `labelpriorheadpin=` in the
+`anomaly_knobs` block; the Cloud-OpsBench arm baseline records the pin on every arm. Strict semantic nine
+cells, battery `52077448945` at `a19e97da` (config `4bcbb9b5d30a`): RE1 `116 / 122 / 123` (`361/375`), RE2
+`84 / 89 / 83` (`256/270`), RE3 `26 / 26 / 26` (`78/90`), `TOTAL 695/735 = 94.56%` against `always` 669/735 =
+91.02%: +26 Top@1 with no cell down (`RE1:OnlineBoutique +3`, `RE1:SockShop +3`, `RE1:TrainTicket +9`,
+`RE2:TrainTicket +7`, `RE3:SockShop +2`, `RE3:TrainTicket +2`; `RE2:OnlineBoutique 84`, `RE2:SockShop 89`,
+`RE3:OnlineBoutique 26` unchanged). Anchor and baseline rolled to that battery; §0p-xiv records the retired
+tokens and the token collisions (`83/90`, `116`, `92.8` now name current readings). Not claimed: any default
+change on the FSE'26 runner (it already defaulted `corroborated`); any reopening of the prior's weight, gate,
+jurisdiction or other ranking axes.
