@@ -14647,3 +14647,54 @@ and moves no other standing panel. Anchor and baseline rolled to that battery; r
 the new anchor still prints (`docs/sota-comparison.md` §0p-xv). Not claimed: any movement on FSE'26 or
 Cloud-OpsBench, any recovery of the `RE3:TrainTicket` error-value cases, any closure of the direction channel,
 or any reopening of the prior, topo or dual-family axes.
+
+## §479 — Iteration 537: the transient guard's level shift read at a second scale (start-level permanence) — REFUSED on the golden nine cells (four arms; Top@1 flat or down, Top@5 −3)
+
+Pre-registered in `docs-repository:PREREGISTRATION_537.md` (after the exploratory pre-screen, before the RE2 arm-H
+reading and before any FSE'26 / Cloud-OpsBench run); full audit in `docs-repository:ITERATION_537_AUDIT.md`.
+
+**Axis.** The transient-return guard drops a channel whose `permanence < TRANSIENT_RETURN_THRESHOLD = 0.3`, and
+all three permanence statistics divide a difference by the channel's own RANGE (`max − min`). On the `loss`
+family the truth's channel rises far above a low operating level while a start-of-window spike inflates the
+range, so the range-scaled ratio falls under 0.3 and the channel is dropped as `transient-return`
+(`re2tt_ts-order-service_loss_1/2/3` latency-90 pre ≈ 0.023 s → post ≈ 0.53–0.56 s, ratio 0.02–0.03;
+`re3tt_ts-route-service_f2_2/f3_2/f4_1/f4_3` cpu 2.8 → 6.2–6.8, ratio 0.08–0.13). Four arms on one parameter
+family were run in worktrees against the 536 commit (`043ae966`, clean): **S** all three statistics divided by
+the starting level, **L** the level statistic alone, **H** the two-scale hump (`humpAdmitted := trimmed < 0.3 AND
+max(levelRange, levelStart) ≥ 0.3`, the pre-registered arm), **H+L** the union also used by `level-window`.
+
+**Golden 735 (local TF-IDF, snapshot reproducing the strict battery cells: base RE1 361/369/375 · RE2
+256/262/266 · RE3 80/84/87 at Top@1/3/5; cells 116/122/123 · 84/89/83 · 26/28/26 = 697).**
+
+| arm | RE1 T1/T3/T5 | RE2 T1/T3/T5 | RE3 T1/T3/T5 | total Top@1 | Top@3 | Top@5 |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| base (shipped) | 361/369/375 | 256/262/266 | 80/84/87 | **697** | 715 | 728 |
+| S (start scale ×3) | 352/361/366 | 254/263/264 | 80/82/83 | 686 (−11) | 706 | 713 |
+| L (level only) | 352/361/366 | not run | 81/83/86 | — | — | — |
+| H (two-scale hump) | 361/369/375 | 255/263/264 | 81/83/86 | 697 (flat) | 715 | 725 (−3) |
+| H+L (level-window too) | 357/370/375 | not run | not run | — | — | — |
+
+**Why each arm fails.** (1) S and L destroy the flat-channel reading: a channel with no excursion reads
+`|head − tail| / |head| ≈ 0 < 0.3` under a start denominator where the range denominator kept it
+(`rangeIsMeasurable` false → 1, or the ratio is not small); on `re1ob_adservice_loss_2/3/4` arm S leaves **zero
+candidates** (all channels `transient-return`) and L reaches the same state through hump admission. (2) The union
+H keeps every shipped admission and adds only relative-level admissions; it fixes `re2tt_ts-order-service_loss_
+1/2/3` (4/3/5 → 1) and `re3ss_carts_f4_3` (2 → 1), `re3tt_ts-route-service_f2_2` (2 → 1), `re3ob_currencyservice_
+f1_1` (absent → 5), but the relative shift is large on CALLER latency channels by construction (τ propagation
+multiplies along the path), so the symptom overtakes the truth: on `re3ss_front-end_f3_1` (rank 1 → absent from
+Top@5) shipping scores 1.090 → 2.179, orders 1.054 → 1.999, carts 0.988 → 1.689 against truth front-end 1.599 →
+1.437; on `re2ss_orders_delay_2/3` (rank 1 → absent) payment crosses orders (2.219 → 2.269 vs 2.260) and
+`containmentOrder=true` removes the caller from the pool. (3) H leaves RE1 byte-identical (0 of 375 cases differ
+in score or order) because a metrics-only case resolves `hump → level-window` (lines 2401–2402) — the `hump`
+branch H edits is never executed on RE1; the total stays 697 (flat) and Top@5 falls 728 → 725 with two RE2 cells
+down at Top@1 (`RE2:OnlineBoutique 84 → 83`, `RE2:SockShop 89 → 87`).
+
+**Verdict — refused per pre-registration §4.** Top@1 is not strictly above 697 for any arm, Top@5 is down for H,
+and S/L/H+L lose Top@1 on RE1. Clauses 2–3 (FSE'26, Cloud-OpsBench) were never run: the axis failed on the
+golden panel first. No engine code ships — no new `transientGuardTest` word, no default or digest move (still
+`4bcbb9b5d30a`), no baseline/anchor move; the working tree is `043ae966` (clean). Archived under
+`/root/rcabench/an537/` (`base/`, `exp_rel/`, `exp_lvl/`, `exp_humpmax/`, `exp_u4/`, `compare_terms.py`); diagnose
+pairs `/tmp/dv0` vs `/tmp/dv3` and `/tmp/dqv0` vs `/tmp/dqv3`. Not claimed: that no guard-based `loss` recovery
+exists (only this denominator family was tested); any per-case equality of the local TF-IDF reading with the
+semantic API battery (only the cell counts and total agree); any FSE'26 or Cloud-OpsBench reading for these
+arms; any reopening of the guard's range-scaled statistics without a source-local (shape) coordinate.
