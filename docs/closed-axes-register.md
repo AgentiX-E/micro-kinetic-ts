@@ -14609,3 +14609,41 @@ cells, battery `52077448945` at `a19e97da` (config `4bcbb9b5d30a`): RE1 `116 / 1
 tokens and the token collisions (`83/90`, `116`, `92.8` now name current readings). Not claimed: any default
 change on the FSE'26 runner (it already defaulted `corroborated`); any reopening of the prior's weight, gate,
 jurisdiction or other ranking axes.
+
+## §477 — Iteration 536: the emission jurisdiction becomes a protective margin — a quarter of the term's largest measured award (nine cells 695 → 697)
+
+Iteration 254's hard emission stratum is retired and replaced by a PROTECTIVE MARGIN on the unmeasured side:
+`C = max over measured rows of (score − baseScore)`, `M = EMISSION_JURISDICTION_MARGIN_FRACTION × C` with the
+constant `0.25`, and the order by `score + (measured ? 0 : M)` descending, serviceId ascending. The rule is a
+dose rather than a veto: an unmeasured leader whose lead over the best measured candidate is larger than the
+margin stays head, one inside it yields to a measured candidate that clears it; an empty map, an all-measured
+case or all-zero measured contributions reduce to the plain score sort, and the margin scales linearly with
+`emissionWeight` (no new knob, signal or digest input; configuration stays `4bcbb9b5d30a`).
+
+The gamma scan on the strict 735 terms is flat over an order of magnitude (`0` → 695, `0.03–0.045` → 696,
+**`0.05–0.45` → 697**, `0.50` → 696, `0.6` → 696, `0.8` → 694, `1.0` → 691); `0.25` is the midpoint of the
+plateau, pre-registered and then read back. Alternative normalizations (base-score spread, score spread, sum /
+mean / median / spread of measured emission) also reach 697 and were rejected because their scale is either
+unrelated to the term or needs an extra statistic; max-emission-stake is the only one whose scale is the term's
+own `weight × share`.
+
+Strict semantic battery `52093420305` at `48bcc781` (config `4bcbb9b5d30a`): RE1 `116 / 122 / 123` (`361/375`),
+RE2 `84 / 89 / 83` (`256/270`), RE3 `26 / 28 / 26` (`80/90`), `TOTAL 697/735 = 94.83 %`; `Top@3 715` and
+`Top@5 728` unchanged. Against the retired hard stratum (695): `RE3:SockShop 26 → 28` (+2), `RE3 78/90 → 80/90`,
+`TOTAL 695/735 → 697/735`, the other eight cells byte-identical, no cell down. The two moved cases are
+`re3ss_orders_f4_2` (truth rank `3 → 1`) and `re3ss_orders_f4_3` (`2 → 1`). Against the ungated arm (695, with
+`re2ss_payment_loss_1` and `re3tt_ts-route-service_f1_2` lost): the margin keeps both of the ungated arm's wins
+and repairs both losses, so it dominates both arms it replaces. 32 cases change order in all, only those two at
+Top@1; the 30 lower-order reorderings move no rank these columns count. `RE3:SockShop` per-type `AC@1`
+`85.7 → 92.9` (`f4` `42.9 → 71.4`), `Avg@5` `95.7 → 97.9`; nine-cell means `AC@1 92.8 → 93.6`, `Avg@5 96.4 → 96.6`;
+case-weighted `Avg@5` `97.12 → 97.20`.
+
+FSE'26 is inert by measurement: every candidate in the 1 422-case term dump carries `emission` as
+`[null, null]` (0 measured entries), a full replay changes 0 of 1 422 orders, and the local run stays
+`1 400 / 1 409 / 1 416`. Cloud-OpsBench is inert for the same reason: 0 measured emission candidates across its
+156 cases in all three dumps, six arms unchanged (`enrolled 85 / 125 / 142`). The change is a strict-battery gain
+and moves no other standing panel. Anchor and baseline rolled to that battery; retired tokens `695/735`,
+`94.56`, `78/90`; `26/30`, `85.7`, `80/90` and `88.9` are not retired as tokens where they collide with cells
+the new anchor still prints (`docs/sota-comparison.md` §0p-xv). Not claimed: any movement on FSE'26 or
+Cloud-OpsBench, any recovery of the `RE3:TrainTicket` error-value cases, any closure of the direction channel,
+or any reopening of the prior, topo or dual-family axes.

@@ -163,8 +163,8 @@ const RETIRED = [
   '327/375',
   '87.20',
   // RE2: the OnlineBoutique cell, the SockShop cell and the suite total it summed to.
-  '80/90',
-  '88.9',
+  // `80/90` and `88.9` are NOT retired as tokens: the iteration-536 anchor reads `80/90 = 88.9 %` as the RE3
+  // suite (§0p-xv), the same spelling the boundary-gate RE2:OnlineBoutique cell used; the collision is named there.
   '85/90',
   '240/270',
   // RE1-SockShop's boundary-gate reading was `116` and `92.8`; NEITHER is retired as a token now, because the
@@ -241,6 +241,12 @@ const RETIRED = [
   '114/125',
   '76/90',
   '24/30',
+  // ── Retired by the protective-margin jurisdiction and re-anchor of §0p-xv (iteration 536): the hard emission
+  // stratum moved two RE3:SockShop cases, the RE3 suite and the total; the cell's old fraction `26/30` and its
+  // per-type `85.7` are NOT tokens because RE3:OnlineBoutique / RE3:TrainTicket still print `26/30` and `86.7`.
+  '695/735',
+  '94.56',
+  '78/90',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {

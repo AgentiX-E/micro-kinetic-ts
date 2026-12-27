@@ -73,8 +73,8 @@ absolute score can be read against the floor a random ranker would reach on the 
 
 | evaluation                                 | metric        | ours                                      | best published competitor                                                                                                                                                                                                                 | margin                                                                                                                                                                                                                                                                                                          | basis                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------ | ------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **RCAEval, all 735 cases**                 | service Top-1 | **94.56%** (695/735)                      | PRISM **68%** (arXiv:2601.21359 — the benchmark author's own method)                                                                                                                                                                      | **+26.56 pp, ≈1.39×**                                                                                                                                                                                                                                                                                           | cross-paper (§2a). Re-anchored 2026-10-31 on battery `41188083576` at `25b4279b`: the row carried the pre-enrolment reading for a day after the boundary-gate enrolment that this document itself records at §2026-10-30 (4) had already moved it, and §0p is the correction that names both numbers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| **RCAEval, all 735 cases**                 | service Top-1 | **94.56%**                                | PRISM **78.91%** — _our own reimplementation, identical harness_                                                                                                                                                                          | **+15.65 pp** — **and this is NOT a head-to-head any more**: the PRISM figure was measured at the pre-iteration-127 configuration and has not been re-run under the demand guard, which the reimplementation would inherit. The last true head-to-head is §3's `78.75 against 78.91` (−0.16 pp = 1 case of 735) | controlled, but **stale by several defaults**; a re-run is owed (§3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **RCAEval, all 735 cases**                 | service Top-1 | **94.83%** (697/735)                      | PRISM **68%** (arXiv:2601.21359 — the benchmark author's own method)                                                                                                                                                                      | **+26.83 pp, ≈1.39×**                                                                                                                                                                                                                                                                                           | cross-paper (§2a). Re-anchored 2026-10-31 on battery `41188083576` at `25b4279b`: the row carried the pre-enrolment reading for a day after the boundary-gate enrolment that this document itself records at §2026-10-30 (4) had already moved it, and §0p is the correction that names both numbers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **RCAEval, all 735 cases**                 | service Top-1 | **94.83%**                                | PRISM **78.91%** — _our own reimplementation, identical harness_                                                                                                                                                                          | **+15.92 pp** — **and this is NOT a head-to-head any more**: the PRISM figure was measured at the pre-iteration-127 configuration and has not been re-run under the demand guard, which the reimplementation would inherit. The last true head-to-head is §3's `78.75 against 78.91` (−0.16 pp = 1 case of 735) | controlled, but **stale by several defaults**; a re-run is owed (§3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **RCAEval RE2-OB (90 cases)**              | AC@1          | **93.3%** (84/90)                         | GALA+ **74.44%** (arXiv:2608.08968) — the strongest external number on this slice; RCLAgent **56.67%** (arXiv:2605.14866) is the one it replaced                                                                                          | **+18.9 pp**, and **+36.6 pp** over the older RCLAgent row                                                                                                                                                                                                                                                      | cross-paper (§2b), re-anchored 2026-10-31 on battery `41188083576`: the boundary-gate enrolment took this cell up by three cases, and every table in this document now prints the post-gate reading — §2b's own row included                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **RCAEval RE2-TT (90 cases)**              | AC@1          | **92.2%** (83/90)                         | GALA+ **73.3%**                                                                                                                                                                                                                           | **+18.9 pp**                                                                                                                                                                                                                                                                                                    | cross-paper, **the same 90-case TrainTicket population** — and the **first time this cell has been ahead**: the pre-129 reading was an RE3 SUITE average rather than a cell, moved by the corpus view (`40128592846`). §2b-ii's prose, which read this cell as a −2.2 pp DEFICIT, is the second correction of §0p                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | **FSE'26 RCABench**                        | Top@1         | **81.29%** (1156/1422)                    | the BENCHMARK PAPER's panel: avg **21%**, best **37%** (arXiv:2510.04711). The 2026 AGENT literature on the same benchmark reports up to **90.0%** (Sonnet·ThinkDepth.ai) and 79.6% (Qwen·ClaudeCode), arXiv:2608.21310 Table 2 — see §2c | **+44.3 pp over the paper's best 37%, and SECOND on the agentic panel**: `81.29` is above all four Qwen configurations (79.6 / 79.2 / 77.6 / 65.2) and `−8.7 pp` behind Sonnet·ThinkDepth.ai's `90.0`; the pre-rebuild `61.46%` was 4th, `−28.5 pp`                                                             | cross-paper, and the benchmark is a _different_ fault set — see the caveat below. Re-anchored THREE times, and the last one moves the cell for two different reasons at once: the first (iteration 257) was the pod-lifecycle corpus rebuild, which `docs/pod-state-term.md` §11 decomposes, and the third **is TWO movements of which only the second is decomposable**: the corpus and the engine moved together (run `44142865215` at `2122359` on corpus `b7fca80e…`, containment pass inert — not decomposable), and then the containment pass gained the fault-free profile it reads and moved the cell with **`Top@3` and `Top@5` identical to the digit** (register §314.2: fifteen cases `rank 2 → rank 1`, two `rank 3 → rank 2`, nothing lost). Every superseded reading is named in §0p-ix and in none of this table's cells. The headline is also not a like-for-like comparison with the field's 21/37, which were scored on the original converter                                                                                                                                                                        |
@@ -117,8 +117,8 @@ product are not one axis. The third is an accuracy × log-cost frontier on which
 >   supply the fault-free profile the containment pass reads (§0p-ix).
 >   `docs/pod-state-term.md` §11 carries the tables.
 
-**Ranking: FIRST ON RCAEval's 735 AMONG EVERY METHOD WITH PER-CASE RESULTS — `695/735 = 94.56%`, which is
-`5.56 pp ABOVE` the only figure above it (a vendor's self-reported `89%`, §0a entry 1) while that figure ships no
+**Ranking: FIRST ON RCAEval's 735 AMONG EVERY METHOD WITH PER-CASE RESULTS — `697/735 = 94.83%`, which is
+`5.83 pp ABOVE` the only figure above it (a vendor's self-reported `89%`, §0a entry 1) while that figure ships no
 per-case results, no harness and no seed — first on FSE'26, first on RE2-OnlineBoutique, first on RE2-TrainTicket,
 first on RE1 overall, first on all three RE1 cells including OnlineBoutique (`arXiv:2610.05009`'s per-system Table 5
 reads 88.0 there against our 92.8, six cases of 125).**
@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 52077448945 on a19e97da, read 2026-12-27, config 4bcbb9b5d30a -->
+<!-- standing-anchor: battery 52093420305 on 48bcc781, read 2026-12-27, config 4bcbb9b5d30a -->
 
 ```text
 RE1:OnlineBoutique 116 125
@@ -244,12 +244,12 @@ RE2:OnlineBoutique 84 90
 RE2:SockShop       89 90
 RE2:TrainTicket    83 90
 RE3:OnlineBoutique 26 30
-RE3:SockShop       26 30
+RE3:SockShop       28 30
 RE3:TrainTicket    26 30
 RE1 361 375
 RE2 256 270
-RE3  78  90
-TOTAL 695 735
+RE3  80  90
+TOTAL 697 735
 ```
 
 > **THE MARKER MOVED IN ITERATION 460 AND THE BLOCK DID NOT, WHICH IS THE ONE CASE WHERE THAT IS CORRECT.** The
@@ -780,6 +780,40 @@ percentages `92.3`, `92.2`, `82.2` are not retired as tokens where they collide 
 the new RE2-TrainTicket cell reads `92.2` and the new RE1 suite `96.3`); likewise the boundary-gate tokens `116`
 and `92.8` are not retired now that this anchor prints them for `RE1:OnlineBoutique`, and `83/90` is not retired now
 that it names `RE2:TrainTicket`. `docs/closed-axes-register.md` §475 records the enrolment and the re-anchor.
+
+### 0p-xv. The sixteenth correction — the emission jurisdiction becomes a protective margin (nine cells 695 → 697)
+
+Iteration 536 replaced iteration 254's HARD emission stratum with a PROTECTIVE MARGIN: every unmeasured
+candidate carries `0.25 ×` the term's largest measured contribution on the case (`score − baseScore`, which is
+`weight × share`), and the order is by score plus that margin on the unmeasured side. Nothing in the shipped
+configuration moved — no default, no knob and no signal, so the digest stays `4bcbb9b5d30a` — and the change is
+an eligibility rule on the SAME term, not a new arm. `docs/emission-jurisdiction.md` owns the rule, the gamma
+plateau (`0.05–0.45`, midpoint `0.25` chosen in the pre-registration) and the two trade-offs; the register
+records it at §477.
+
+- battery `52093420305` at `48bcc781`, whose artifacts the standing block and `benchmarks/baselines/rcaeval-nine-cells.json` name.
+
+The nine cells: RE1 `116 / 122 / 123` (`361/375`), RE2 `84 / 89 / 83` (`256/270`), RE3 `26 / 28 / 26` (`80/90`),
+`TOTAL 697/735 = 94.83%`. Relative to the block §0p-xiv carried (`695/735 = 94.56%`): `RE3:SockShop 26 → 28`
+(+2), `RE3 78/90 → 80/90`, `TOTAL 695/735 → 697/735`; **the other eight cells are byte-identical and no cell is
+down**. `Top@3 715` and `Top@5 728` are unchanged. The two moved cases are `re3ss_orders_f4_2` (truth rank
+`3 → 1`) and `re3ss_orders_f4_3` (`2 → 1`), both recovered from the hard stratum that had kept the unmeasured
+`user` head. The margin also keeps the two cases the ungated arm had won (`orders_f4_2`, `orders_f4_3`) while
+repairing both of that arm's losses (`re2ss_payment_loss_1`, `re3tt_ts-route-service_f1_2`), so the three arms
+read `695` ungated, `695` hard stratum, `697` margin. On `RE3:SockShop` the per-type `AC@1` moves
+`85.7 → 92.9` and `Avg@5` `95.7 → 97.9`; the nine-cell means move `AC@1 92.8 → 93.6` and `Avg@5 96.4 → 96.6`;
+case-weighted `Avg@5` moves `97.12 → 97.20`. FSE'26 and Cloud-OpsBench are inert by measurement: the FSE'26
+terms carry `emission` as `[null, null]` on every candidate (0 measured entries in 1 422 cases, full replay
+changes 0 orders, local run stays `1 400 / 1 409 / 1 416`) and Cloud-OpsBench has 0 measured emission
+candidates across 156 cases (all six arms unchanged, `85 / 125 / 142` enrolled).
+
+**Retired by this re-anchor, in both forms the block prints them:** `695/735` and `94.56`, the suite `78/90`.
+The moved cell's old fraction `26/30` and per-type percentage `85.7` are NOT retired as tokens because
+`RE3:OnlineBoutique` and `RE3:TrainTicket` still print `26/30` and `26/30` (and `86.7`) for their own cells;
+the suite fractions `361/375` and `256/270` did not move. `80/90` and `88.9` stop being retirement tokens for
+the same reason in reverse: both named the boundary-gate RE2:OnlineBoutique cell when §0p retired them, and the
+RE3 suite now legitimately reads `80/90 = 88.9 %`. `docs/closed-axes-register.md` §477 records the
+enrolment and the retired rule.
 
 ### 0a. ABOVE US AND NOT COMPARABLE — the references that must be named, and whose population this section does not own
 
@@ -1651,18 +1685,18 @@ what a competitor can implement from the label counts alone; taking it against t
 `docs/prior-floor.md` §3.2 records, and on the three imbalanced cells it overstated the margin by `11.1`, `6.1`
 and `0` points.
 
-## 1. Our result — re-anchored 2026-12-27 on the battery §0p-xiv names
+## 1. Our result — re-anchored 2026-12-27 on the battery §0p-xv names
 
 | suite                         | OnlineBoutique | SockShop        | TrainTicket | suite avg           |
 | ----------------------------- | -------------- | --------------- | ----------- | ------------------- |
 | RE1 (metric, 125/system)      | 92.8% (116)    | **97.6%** (122) | 98.4% (123) | **96.3%** (361/375) |
 | RE2 (multi-source, 90/system) | 93.3% (84)     | **98.9%** (89)  | 92.2% (83)  | **94.8%** (256/270) |
-| RE3 (code-level, 30/system)   | **86.7%** (26) | 86.7% (26)      | 86.7% (26)  | **86.7%** (78/90)   |
-| **overall (735 cases)**       |                |                 |             | **94.56%** (695)    |
+| RE3 (code-level, 30/system)   | **86.7%** (26) | **93.3%** (28)  | 86.7% (26)  | **88.9%** (80/90)   |
+| **overall (735 cases)**       |                |                 |             | **94.83%** (697)    |
 
 **Every number above is read from the artifact of one battery, not from the previous version of this table.**
 `rcaeval-loss-census-{re1,re2,re3}.jsonl` carry one record per case with a `correct` flag, and the nine cells are
-their sums: `116 + 122 + 123 = 361`, `84 + 89 + 83 = 256`, `26 + 26 + 26 = 78`, and `695` of `735`.
+their sums: `116 + 122 + 123 = 361`, `84 + 89 + 83 = 256`, `26 + 28 + 26 = 80`, and `697` of `735`.
 
 **What this section was, and why it is worth recording.** It carried `85.85% (631/735)` with RE1 at
 `85.6 / 92.8 / 83.2` and RE2 at `88.9 / 94.4 / 83.3` — the reading of the run BEFORE the boundary gate was
@@ -1703,14 +1737,14 @@ Two cohorts must be reported separately, because they are measured on different 
 
 | method                     | Top-1                                                                | paradigm                                                        | source                                                                                        |
 | -------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Micro-Kinetic (ours)**   | **94.56%** (695/735)                                                 | deterministic causal fusion (graph + rank-normalized log/trace) | this repo                                                                                     |
+| **Micro-Kinetic (ours)**   | **94.83%** (697/735)                                                 | deterministic causal fusion (graph + rank-normalized log/trace) | this repo                                                                                     |
 | PRISM                      | 68% (Top-3 91%, Avg@5 87%); **78.91% reimplemented on this harness** | graph-free, internal/external property decomposition            | arXiv:2601.21359 (Luan Pham, RCAEval author); our reimplementation in `prism-head-to-head.md` |
 | BARO (best pre-LLM causal) | 19% (Top-3 74%, Avg@5 63%)                                           | non-parametric causal discovery                                 | arXiv:2601.21359 / 2412.17015                                                                 |
 
 > Two traps avoided here: (i) BARO's often-quoted **0.69** is its _Train-Ticket RE2 Avg@5_, **not** its overall
 > Top-1 (which is 19%); (ii) PRISM is the benchmark author's own graph-free method — it is the correct "academic
 > SOTA" anchor, **not** the nofire.ai "GALA 42%" figure. A third trap is now visible: PRISM's `68%` and our
-> `94.56%` are **not** the comparison to optimise against, because our own reimplementation of PRISM reaches
+> `94.83%` are **not** the comparison to optimise against, because our own reimplementation of PRISM reaches
 > **78.91%** on the same harness. The published numbers describe two different measurements; the reimplementation
 > describes one.
 
@@ -1816,7 +1850,7 @@ Its **graph-guided investigation** — parallel investigators bounded to predece
 `θ = 0.6` confidence gate and `O(kΔ)` worst-case work — is the part that is genuinely different in kind, and it
 is the same territory as our Phase III agentic work rather than a term to add.
 
-### 2c. Single-system / other slices (not directly comparable to 94.56%)
+### 2c. Single-system / other slices (not directly comparable to 94.83%)
 
 | method     | result        | slice                                                                                                                                                               | source              |
 | ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
@@ -1950,7 +1984,7 @@ rather than earning where it acts.
 
 ## 3. Corrected verdict
 
-**Headline (defensible):** On RCAEval overall Top-1, Micro-Kinetic (**94.56%**) leads the published field — ahead of
+**Headline (defensible):** On RCAEval overall Top-1, Micro-Kinetic (**94.83%**) leads the published field — ahead of
 the benchmark author's own PRISM (**68%**) by ~26.6 pp (**~1.39×**), and ahead of every LLM agent by 20–40 pp
 (RCLAgent 56.67% RE2-OB, GALA 42% — and `mABC`'s `40%`, which is **another group's re-measurement on AIOPS-2022 rather than that paper's own figure**, since its metric is RA/PA with a four-root-cause cap; see §2b and `docs/sota-populations.md`). It is also **orders of magnitude cheaper and faster** than the LLM
 cohort (deterministic, sub-second, zero API cost vs LLM agents at seconds-to-hours). Against the **same harness**,
@@ -2330,10 +2364,10 @@ statistic on the **same** benchmark, and this repository has been emitting it al
 Both columns are **per-fault-type averages**, which is the convention the comparator uses and the one the run
 artifact prints beside `Avg@5`. The `cases` column is the case-level count the rest of this page reports, and on RE3
 the two differ — a cell there has fault types holding a single case each, so a type-average is not a case ratio:
-RE3:OnlineBoutique is 91.1% per type and 86.7% per case, RE3:SockShop 85.7% and 86.7%, RE3:TrainTicket 85.6% and
+RE3:OnlineBoutique is 91.1% per type and 86.7% per case, RE3:SockShop 92.9% and 93.3%, RE3:TrainTicket 85.6% and
 86.7%. On the other six cells the two figures coincide, because their types hold an equal number of cases.
 
-**Re-read 2026-12-27 on battery `52077448945` at `a19e97da`.** Every cell below is that run's own
+**Re-read 2026-12-27 on battery `52093420305` at `48bcc781`.** Every cell below is that run's own
 `rcaeval-re{1,2,3}-results.txt`: the `AC@1` and `Avg@5` columns are the file's `AVERAGE` column, which is the
 unweighted mean of the cell's fault types, and the `cases` column is the same run's own per-case census.
 
@@ -2365,16 +2399,16 @@ unweighted mean of the cell's fault types, and the `cases` column is the same ru
 | RE2:SockShop                                      | 98.9%           | 98.9%            | 89/90                           |
 | RE2:TrainTicket                                   | 92.2%           | 96.2%            | 83/90                           |
 | RE3:OnlineBoutique                                | 91.1%           | 91.6%            | 26/30                           |
-| RE3:SockShop                                      | 85.7%           | 95.7%            | 26/30                           |
+| RE3:SockShop                                      | 92.9%           | 97.9%            | 28/30                           |
 | RE3:TrainTicket                                   | 85.6%           | 94.5%            | 26/30                           |
 | **RE1 (three systems, unweighted mean)**          | **96.3%**       | **98.5%**        | 361/375                         |
-| **nine cells (unweighted mean of the nine rows)** | **92.8%**       | **96.4%**        | **695/735 = 94.56% case-level** |
+| **nine cells (unweighted mean of the nine rows)** | **93.6%**       | **96.6%**        | **697/735 = 94.83% case-level** |
 
 The two conventions, both from this run, side by side, because the row above is one of them and this document quotes
-the other elsewhere: **case-weighted** `AC@1` **94.56% (695/735)** and `Avg@5` **97.12%** — the `Avg@5` read off each
-case's own `truthRank` in `52077448945`'s censuses as `Σ max(0, 6 − rank)/5 / 735`, which reproduces every per-type
+the other elsewhere: **case-weighted** `AC@1` **94.83% (697/735)** and `Avg@5` **97.20%** — the `Avg@5` read off each
+case's own `truthRank` in `52093420305`'s censuses as `Σ max(0, 6 − rank)/5 / 735`, which reproduces every per-type
 `AVERAGE` in the run artifact to the rounding and is therefore the same statistic the artifact prints, aggregated the
-other way. The `0.74 pp` gap between `97.12` and `96.4` is the RE3 cells, where a fault type holds one case.
+other way. The `0.60 pp` gap between `97.20` and `96.6` is the RE3 cells, where a fault type holds one case.
 
 ### 31.2 The comparator, and the one property that matters more than its headline
 

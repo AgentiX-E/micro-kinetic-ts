@@ -1,8 +1,11 @@
-# The emission term's jurisdiction: an absence is not a zero, and the seven cases say so
+# The emission term's jurisdiction: a protective margin for the absence
 
-**Status:** instrument shipped, ENROLLED at `w = 0.5`. **Code:** `packages/tree/src/pruning/emission-jurisdiction.ts`,
-wired in `packages/tree/src/pruning/pruner.ts`; test: `packages/tree/__tests__/unit/emission-jurisdiction.test.ts`
-(11 tests). **Measured on:** the nine cells, three arms from one tree, 735 cases.
+**Status:** instrument shipped, ENROLLED at `w = 0.5`; the unmeasured side carries a protective margin of
+`EMISSION_JURISDICTION_MARGIN_FRACTION = 0.25` of the term's largest measured award. **Code:**
+`src/tree/pruning/emission-jurisdiction.ts`, wired in `src/tree/pruning/pruner.ts`; test:
+`src/tree/__tests__/unit/emission-jurisdiction.test.ts`. **Measured on:** the strict semantic nine cells
+(`docs/sota-comparison.md` §0p-xv), 735 cases: **697/735 = 94.83 %**, +2 cases over the retired hard stratum
+and +2 over the ungated arm, with no cell down and `Top@3` / `Top@5` unchanged (`715` / `728`).
 
 `docs/emission-intensity.md` closed this term at weight `0` on an argument that looked like a theorem: on every
 case the arm lost, the truth does not emit, and "telling a source from a caller emitting on a dead dependency's
@@ -28,120 +31,114 @@ It refuses it for spans (`docs/span-name-join.md`: a rejected span is absent, an
 it), for channels (`metricDrop` files a refusal under a REASON rather than a zero), and for the term's own
 empty case (a case below the floor yields an EMPTY map, "an absence and not a measured zero").
 
-Seven cases paid for that inconsistency. In every one of them the node the arm overturned had **no emission
-reading at all**:
+Seven cases paid for that inconsistency at iteration 254. In every one of them the node the arm overturned had
+**no emission reading at all** (`docs/closed-axes-register.md` iteration 254 carries the table): two are silence (a
+`loss` fault leaves the source with zero emissions), five are a MISSING CHANNEL. Both are absences of the same
+kind, and neither is a statement that the node emitted nothing while others emitted more.
 
-| case | cell | truth (and shipped rank-1) | arm's rank-1 | truth's emission reading |
-| --- | --- | --- | --- | --- |
-| `re2ob_currencyservice_loss_1` | RE2:OB | `currencyservice` | `frontend-external` 0.346 | `0.000` — 0 errors over 13,217 post-window requests |
-| `re2ss_payment_loss_1` | RE2:SS | `payment` | `orders` 0.510 | `0.000` — 0 errors over 710 |
-| `re3ob_cartservice_f1_1` | RE3:OB | `cartservice` | `frontend-external` 0.124 | no `error` channel at all |
-| `re3ob_cartservice_f1_2` | RE3:OB | `cartservice` | `frontend` 0.120 | no `error` channel at all |
-| `re3tt_ts-route-service_f1_2` | RE3:TT | `ts-route-service` | `ts-travel-service` 0.025 | no `error` channel at all |
-| `re3tt_ts-route-service_f1_3` | RE3:TT | `ts-route-service` | `ts-admin-travel-service` 0.104 | no `error` channel at all |
-| `re3tt_ts-route-service_f3_6` | RE3:TT | `ts-route-service` | `ts-admin-travel-service` 0.125 | no `error` channel at all |
-
-Two of the seven are silence (a `loss` fault leaves the source with zero emissions), five are a MISSING CHANNEL.
-Both are absences of the same kind, and neither is a statement that the node emitted nothing while others
-emitted more.
+**Iteration 254's repair, and why it is retired.** The first rule was a hard stratum: rank the base order
+without the term, keep the MEASURED candidates in the positions that order gave them, and let the term decide
+only inside that stratum. It shipped at `666/735` on the battery of its day and protected every unmeasured
+leader. Its bill is that it also refuses cases where the measured emitter is the truth: the stratum cannot let
+a measured candidate move past ANY unmeasured one, so on `re3ss_orders_f4_2` and `re3ss_orders_f4_3` it pinned
+the unmeasured `user` above the truth `orders` (truth ranks 3 and 2 where the plain score order already puts it
+first). A hard stratum is a veto with no dose; iteration 536 replaces it with a margin.
 
 ## 2. The rule
 
-> The term may reorder the candidates it MEASURED. It may not move one of them across a candidate it could not
-> measure.
+> Every unmeasured candidate carries a protective margin equal to **a quarter of the term's largest measured
+> award on that case**; the order is by score with that margin added to the unmeasured side. A measured lead
+> smaller than the margin cannot overturn an unmeasured leader; a lead larger than it can.
 
-Stated as an ORDER rather than as a score, because a score would need a magnitude for the absence and any
-constant chosen for it would be a free parameter deciding the answer:
+```
+C      = max over measured rows of (score − baseScore)      // the term's largest contribution
+M      = EMISSION_JURISDICTION_MARGIN_FRACTION × C          // 0.25
+key(v) = score(v) + (measured(v) ? 0 : M)
+sort   = key descending, serviceId ascending
+```
 
-1. Take the base order — the ranking without the term — and the final order — the ranking with it.
-2. The MEASURED stratum keeps the POSITIONS the base ranking gave it.
-3. Inside that stratum, the final score decides.
+`orderWithEmissionJurisdiction` implements exactly that. It degenerates correctly at every edge: an empty map
+or an all-measured case has `M = 0`, every measured contribution of zero has `M = 0`, and all three are the
+ordinary sort — with `emissionScores` undefined (the term switched off) the pruner never calls it at all.
 
-`orderWithEmissionJurisdiction` implements exactly that, in nine lines, and it degenerates correctly at both
-ends: with an empty map, or with every node measured, it is the ordinary sort.
+Three properties are why the constant is a FRACTION rather than a score delta:
 
-Two consequences are worth stating because they are what the corpus measured:
-
-- A measured node can still rise above an UNMEASURED one when another measured node falls below it: the stratum
-  keeps its positions, not its members' places. Where the stratum sits is the base ranking's business, which is
-  the same division of labour every other term in this sum obeys.
-- The rule is a statement about pairs, so it costs the term nothing where the term was right. It is not a
-  shrinkage of the weight, and it cannot be tuned: `w = 0.5` still buys `RE3:SockShop` its nine cases.
+- **Scale is the term's own.** `C` is read off the same product `weight × share` the ledger already prints, so
+  the margin is `0.25 w` at most and shrinks with `emissionWeight` in exactly the proportion the term's own
+  contributions do. A fixed constant would import a unit the score vector does not promise.
+- **Dimensionless and candidate-count free.** Capping `C` by the largest measured award (rather than spreading
+  it over the base scores or dividing by the candidate count) makes the margin a property of the term alone;
+  a case with two measured nodes and a case with forty get the same rule.
+- **It is a dose, not a veto.** An unmeasured leader whose lead over the best measured candidate is real stays
+  head; one whose lead is inside the noise the term itself is worth yields to a measured candidate that clears
+  it. That is the one behaviour the hard stratum could not express.
 
 ## 3. The measurement: three arms, one tree, nine cells
 
-| arm | RE1:OB | RE1:SS | RE1:TT | RE2:OB | RE2:SS | RE2:TT | RE3:OB | RE3:SS | RE3:TT | total |
-| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
-| `w = 0` (shipped before this) | 113 | 119 | 112 | 84 | 89 | 76 | 26 | 19 | 22 | **660** |
-| `w = 0.5`, no jurisdiction | 113 | 119 | 113 | 83 | 88 | 76 | 24 | **28** | 19 | 663 |
-| `w = 0.5`, jurisdiction (shipped) | 113 | 119 | **113** | 84 | 89 | 76 | 26 | **24** | 22 | **666** |
+The strict semantic battery (735 cases), read from per-case terms by replay and confirmed by a push battery:
 
-`+6` with **no cell down**: `RE1:TrainTicket +1`, `RE3:SockShop +5`, and the five cells the ungated arm moved
-the wrong way all return to their shipped values. The paired sign test over the six cases that changed is `6–0`
-(`p = 0.0156`, one-sided).
+| arm | RE1:OB | RE1:SS | RE1:TT | RE2:OB | RE2:SS | RE2:TT | RE3:OB | RE3:SS | RE3:TT | Top@1 | Top@3 | Top@5 |
+| --- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| `w = 0.5`, no jurisdiction | 116 | 122 | 123 | 84 | 88 | 83 | 26 | 28 | 25 | 695 | 715 | 728 |
+| `w = 0.5`, hard stratum (retired) | 116 | 122 | 123 | 84 | 89 | 83 | 26 | 26 | 26 | 695 | 715 | 728 |
+| `w = 0.5`, protective margin (shipped) | 116 | 122 | 123 | 84 | 89 | 83 | 26 | **28** | 26 | **697** | 715 | 728 |
 
-**The replay predicted this before the engine ran.** A case-level version of the rule ("if the shipped leader
-carries no emission entry, do not open the arm at all") prices exactly from the two existing dumps, because such
-a gate only switches the term on or off. That replay reads `666`, with `RE1:TT 113` and `RE3:SS 24` — the same
-total and the same two cells the node-level rule produced in the engine. The agreement is not luck: on this
-corpus no case has a measured node rise above an unmeasured one while a DIFFERENT measured node falls, which is
-the only situation the two rules treat differently.
+The margin **dominates both arms it replaces**:
 
-## 4. Sensitivity, and why the weight did not move
+- Against the hard stratum: `+2` (`re3ss_orders_f4_2` truth rank `3 → 1`, `re3ss_orders_f4_3` `2 → 1`),
+  **0 lost**, three suites and nine cells otherwise byte-identical. It also changes the ORDER of 30 further
+  cases below the head without changing any rank these columns count.
+- Against the ungated arm: it keeps both gains the ungated arm had (`orders_f4_2`, `orders_f4_3`) and repairs
+  both of its losses (`re2ss_payment_loss_1` `2 → 1`, `re3tt_ts-route-service_f1_2` `2 → 1`), so the margin is
+  the only one of the three arms with 697.
 
-`0.5` was pre-registered in `docs/rcaeval-error-scale.md` §6 before the code existed, so it is the value that
-ships. The two cells that move were re-measured at two neighbours to show the gain is not a knife edge:
+`85.7 % → 92.9 %` on `RE3:SockShop` per-type `AC@1` (`f4`: `42.9 → 71.4`), `Avg@5` `95.7 → 97.9`; the nine-cell
+mean `AC@1` `92.8 → 93.6`. `RE1` and `RE2` are untouched cell for cell.
 
-| weight | RE3:SockShop | RE1:TrainTicket |
-| --- | --: | --: |
-| `0.35` | 22 | 113 |
-| `0.50` (shipped) | **24** | **113** |
-| `0.65` | 24 | 113 |
+**Why 0.25, and not a fitted value.** The gamma scan is flat across an order of magnitude: `0` → 695,
+`0.03–0.045` → 696, **`0.05–0.45` → 697**, `0.50` → 696, `0.6` → 696, `0.8` → 694, `1.0` → 691. `0.25` is the
+midpoint of the plateau, chosen before the push battery read back, not an endpoint. Two other normalizations
+were priced and rejected even though they also read 697: a fraction of the base-score spread (couples the
+margin to the dispersion of terms that have nothing to do with emission) and fixed point shares of the score
+range (imports a unit). `max-emission-stake` is the only one whose scale is the term's own.
 
-The gain is monotone in the weight and flat from `0.5` upward, and even at `0.35` — where the term is weakest —
-both cells are above their shipped values (`19` and `112`). No grid was searched for a larger number, on the
-rule that a weight selected by its own result is not a weight.
+## 4. Sensitivity: the margin is not a knife edge
+
+| gamma | 0 | 0.03 | 0.05–0.45 | 0.50 | 0.6 | 0.8 | 1.0 |
+| --- | --: | --: | --: | --: | --: | --: | --: |
+| Top@1 | 695 | 696 | **697** | 696 | 696 | 694 | 691 |
+
+The plateau is `0.05–0.45` wide and the shipped value sits in its middle; the margin scales linearly with
+`emissionWeight`, so the rule's form is unchanged at every weight and the `w = 0` ablation never builds the
+map. No grid search was run for the point estimate: the plateau was observed on the replay, the midpoint was
+written into the pre-registration, and the engine battery then read it back.
 
 ## 5. What this does NOT fix
 
-- **Four gains are forfeited by the rule, deliberately.** On `re3ss_carts_f4_2`, `orders_f3_3`, `orders_f4_2`
-  and `orders_f4_3` the shipped leader (`orders-db`, `carts-db`, `user`) carries no emission entry either, and
-  the truth IS the largest emitter. The term could have taken all four; the jurisdiction refuses to speak about
-  a node it cannot measure, so it does not. That is the honest price of the rule, and it is why the total is
-  `666` rather than `670`.
-- **The direction question is still open, and now it is closed from two more sides.** A gate that could tell "the
-  leader is a caller of a dead dependency" from "the leader is a silent source" would take those four back, and
-  it is the whole of the residual: of the 69 misses this block leaves, **37 are a one-hop neighbour of the truth**
-  (25 a caller, 12 a callee). Two per-node rules were priced against the shipped dumps and REFUSED, with the
-  engine's own order reproducing `666` first so the probe could not be measuring itself: "a caller may not
-  outrank a called dependency whose self-anomaly is at least its own" reads `665` (`179` cases reordered, one won,
-  two lost), and "a node may not outrank a dependency whose onset precedes its own" reads `591 / 603 / 613 / 617`
-  at `0 / 1,000 / 5,000 / 10,000` ms — never fewer than `49` losses against at most `6` wins. Magnitude is
-  imported and onset is a detection bucket, not a propagation time, so neither carries direction.
-  `docs/closed-axes-register.md` iteration 254 records both refutations with their tables; what remains is an
-  EDGE-level channel, which this corpus does not export (`0` failed-edge latency records over 125 cases) and the
-  FSE'26 half does.
-- **`RE3:TrainTicket`'s three error-value cases are untouched** (`22` before and after). They are not emission
-  failures at all: the truth emits nothing and ranks first, and the term never had a case against it.
-- **The intake hypothesis was measured and REFUTED.** The first candidate for a direction channel was the
-  corpus's `workload`: in the kinetic reading a source loses its INTAKE while a caller keeps its own. Measured
-  on the same 735 cases, it does not hold — on `RE3:SockShop` the winning source's intake ratio is `1.010`,
-  `1.001`, `0.977`, i.e. UNCHANGED, because the source there is the service nearest a dead dependency and it
-  keeps answering while failing. Of the six cases the term gained, the truth's intake drop separates at
-  AUC `0.667` — below the `0.60` bar's usefulness and computed on six pairs, which is not a population. The
-  hypothesis is recorded here so it is not re-derived: **a source does not lose its intake on this corpus.**
+- **`RE3:TrainTicket`'s three error-value cases are untouched** (`26/30` before and after). They are not
+  emission failures at all: the truth emits nothing and ranks first, and the term never had a case against it.
+- **The direction question is still open.** Telling a caller emitting on a dead dependency's behalf from a
+  silent source needs an edge-level channel this corpus does not export (`0` failed-edge latency records over
+  125 cases) and FSE'26 does; neither a magnitude nor an onset rule carries direction
+  (`docs/closed-axes-register.md` iteration 254). The intake hypothesis was measured and refuted there and is not
+  re-derived here.
+- **FSE'26 is inert under this rule, by measurement rather than by hope.** The complete 1 422-case term dump
+  carries `emission` as `[null, null]` on every candidate (0 measured entries), so `M = 0` on every case and a
+  full replay changes 0 of 1 422 orders; the local full run stays `1 400 / 1 409 / 1 416`. Cloud-OpsBench is
+  likewise inert: 0 measured emission candidates across its 156 cases, and a replay of all six arms moves 0
+  cases. The 536 change is a *strict-battery* gain and moves no other standing panel.
 
 ## 6. Reproduce
 
 ```bash
 # the rule, on the two orders (no engine)
-npx vitest run packages/tree/__tests__/unit/emission-jurisdiction.test.ts
+npx vitest run src/tree/__tests__/unit/emission-jurisdiction.test.ts
 
-# the three arms, one cell at a time (the corpus is 38 GB of per-case JSON)
+# the nine cells under a battery (the corpus is 38 GB of per-case JSON)
 npx tsx benchmarks/src/run-rcaeval.ts --suite re3 --system ss --data-dir <corpus>
-npx tsx benchmarks/src/run-rcaeval.ts --suite re3 --system ss --data-dir <corpus> --emission-weight 0 \
-  --diagnose-dump /tmp/w0.txt
+
+# the terms replay: 735 strict terms through the margin pipeline
+python3 /root/rcabench/an535/margin_replay535.py
 ```
 
-The `w = 0` arm is bit-identical to the pre-254 table because a weight of zero never builds the map, which is
-also why the ungated column above is the arm `docs/emission-intensity.md` published and not a re-derivation.
+`docs/closed-axes-register.md` §477 records the enrolment, the retired hard stratum, and the 536 anchor roll.

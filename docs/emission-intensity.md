@@ -209,12 +209,14 @@ the weight. The seven cases the arm lost have one property that §6.3's table al
 every one of them the node the arm overturned carries **no emission entry at all** (two are silent, five have no
 `error` channel). The term read that absence as a measured zero, and a zero share loses to everything.
 
-`docs/emission-jurisdiction.md` states the repair as an ORDER — the term permutes the candidates it measured and
-may not move one across a candidate it could not measure — and measures it on the same nine cells, from the same
-tree, three arms: `660` (shipped), `663` (the weight alone, four cells down), **`666`** (the weight under the
-jurisdiction, no cell down). The weight is the one pre-registered here, `0.5`, and §4's sweep is unchanged: what
-moved is not the number but what the number is allowed to touch.
+`docs/emission-jurisdiction.md` states the repair — iteration 254's ORDER rule, and iteration 536's protective
+margin that superseded it — and measures it on the same nine cells, from the same tree. The first rule read
+`660` (shipped), `663` (the weight alone, four cells down), **`666`** (the weight under the hard stratum, no cell
+down); iteration 536 replaced the stratum with a margin of a quarter of the term's largest measured award and
+the strict battery reads **697/735 = 94.83 %** (`docs/emission-jurisdiction.md` §3). The weight is the one
+pre-registered here, `0.5`, and §4's sweep is unchanged: what moved is not the number but what the number is
+allowed to touch.
 
 §6.1 and §6.3 stay in force as measurements: this corpus carries 26 direction records in 23,105 node-reads, so a
-conjunction with the failed-call ledger still admits nothing, and the four gains the jurisdiction forfeits are
-exactly the cases that channel would have recovered.
+conjunction with the failed-call ledger still admits nothing. The margin recovers two of the cases the hard
+stratum forfeited; the direction channel remains the only route to the rest.
