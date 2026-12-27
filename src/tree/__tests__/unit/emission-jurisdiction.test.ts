@@ -1,9 +1,10 @@
 /**
  * The emission term's jurisdiction, measured two ways: on the order it produces, and on the engine.
  *
- * The unit half pins the ORDER with fixtures small enough that every position can be argued for. The engine half
- * runs the two corpus cases the arm lost, in miniature, and asserts the pair of properties that matter: a node
- * the map cannot measure is not overtaken, and a node it CAN measure still is.
+ * The unit half pins the ORDER with fixtures small enough that every position can be argued for: the margin is a
+ * quarter of the term's largest measured contribution, it protects an unmeasured leader inside it, and a measured
+ * lead beyond it still takes the head. The engine half runs the corpus shape in miniature and asserts the same two
+ * properties through `TreePruner`.
  *
  * @module __tests__/unit/emission-jurisdiction
  */
@@ -12,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import type { CallEdge, MetricMap, ServiceNode, TimeSeries } from '../../../core/index.js';
 import {
   DEFAULT_EMISSION_WEIGHT,
+  EMISSION_JURISDICTION_MARGIN_FRACTION,
   orderWithEmissionJurisdiction,
   TreePruner,
   type EmissionJurisdictionRow,
@@ -39,7 +41,7 @@ describe('orderWithEmissionJurisdiction', () => {
 
   it('leaves the base order alone when no candidate is measured', () => {
     // An inert term must cost nothing: the map is empty, so every `score` equals its `baseScore` and the answer
-    // is the base ranking.
+    // is the score ranking.
     const ordered = orderWithEmissionJurisdiction([
       row('b', 1.5, 1.5, false),
       row('a', 2.0, 2.0, false),
@@ -48,31 +50,59 @@ describe('orderWithEmissionJurisdiction', () => {
     expect(ids(ordered)).toEqual(['a', 'b', 'c']);
   });
 
-  it('does not let a measured node overtake the only unmeasured node above it', () => {
-    // `re3ob_cartservice_f1_1`: the truth carries no `error` channel, `frontend` does, and the additive term
-    // handed the case to `frontend`. The term's contribution is 9.0 here — far larger than the base gap — so a
-    // score-only rule would invert the pair; the jurisdiction does not.
+  it('protects an unmeasured leader while the measured lead is inside the margin', () => {
+    // `front-end` is measured and carries 0.5 of emission; the margin is a quarter of that, 0.125. `cartservice`
+    // is unmeasured at 2.4, so its key is 2.525 against `front-end`'s 2.5: the lead is inside the margin and the
+    // absence is not overturned.
     const ordered = orderWithEmissionJurisdiction([
-      row('cartservice', 2.0, 2.0, false),
-      row('frontend', 11.0, 2.0, true),
+      row('cartservice', 2.4, 2.4, false),
+      row('front-end', 2.5, 2.0, true),
     ]);
-    expect(ids(ordered)).toEqual(['cartservice', 'frontend']);
+    expect(ids(ordered)).toEqual(['cartservice', 'front-end']);
   });
 
-  it('keeps the stratum boundary and permutes inside it', () => {
-    // Base: A(u) 5.0, B(m) 4.0, C(u) 3.0, D(m) 2.0. The term lifts D above B. The measured nodes may only
-    // occupy the slots the base ranking gave them — positions 1 and 3 — so the answer is A, D, C, B and never
-    // D, A, B, C.
+  it('lets a measured node pass an unmeasured leader once its lead clears the margin', () => {
+    // Same pair, one hundredth lower on the unmeasured side: its key is 2.475 against 2.5, so the measured
+    // lead clears the margin and the term decides. The boundary is a property of scores, not of which rule won.
     const ordered = orderWithEmissionJurisdiction([
-      row('A', 5.0, 5.0, false),
-      row('B', 4.0, 4.0, true),
-      row('C', 3.0, 3.0, false),
-      row('D', 9.0, 2.0, true),
+      row('cartservice', 2.35, 2.35, false),
+      row('front-end', 2.5, 2.0, true),
     ]);
-    expect(ids(ordered)).toEqual(['A', 'D', 'C', 'B']);
+    expect(ids(ordered)).toEqual(['front-end', 'cartservice']);
   });
 
-  it('reads the base order from the base score, not from the caller’s array order', () => {
+  it('reads the margin from the LARGEST measured contribution, not from the nearest rival', () => {
+    // `m2` awarded 4.0, so the margin is 1.0 (a quarter of it) even though `m1` awarded only 1.0. The unmeasured
+    // `u` at 5.0 gets key 6.0: it stays above `m1` at 5.5. A rule that priced the margin from `m1` would read
+    // 0.25 and let `m1` overtake `u`; the term's own largest stake is the scale.
+    const ordered = orderWithEmissionJurisdiction([
+      row('u', 5.0, 5.0, false),
+      row('m1', 5.5, 4.5, true),
+      row('m2', 5.0, 1.0, true),
+    ]);
+    expect(ids(ordered)).toEqual(['u', 'm1', 'm2']);
+  });
+
+  it('degenerates to the score order when the measured contribution is zero', () => {
+    // A measured ZERO is still membership, but it awards nothing: the largest contribution is 0, the margin is
+    // 0, and every row is ordered by score exactly as if the map were empty.
+    const ordered = orderWithEmissionJurisdiction([
+      row('b', 1.0, 1.0, true),
+      row('a', 2.0, 2.0, false),
+      row('c', 0.5, 0.5, true),
+    ]);
+    expect(ids(ordered)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('breaks a key tie by service id, including at the exact margin boundary', () => {
+    // `b` is measured and awarded 4.0 (margin 1.0), so its key is 3.0; `a` is unmeasured at 2.0 with the same
+    // key 3.0. The comparator's second key decides: `a` first regardless of the order the array arrives in.
+    const rows = [row('b', 3.0, -1.0, true), row('a', 2.0, 2.0, false)];
+    expect(ids(orderWithEmissionJurisdiction(rows))).toEqual(['a', 'b']);
+    expect(ids(orderWithEmissionJurisdiction([...rows].reverse()))).toEqual(['a', 'b']);
+  });
+
+  it('is independent of the caller’s array order', () => {
     // The same candidates handed over in a different array order must produce the same answer, because a slice's
     // iteration order is not a ranking.
     const rows = [
@@ -81,19 +111,9 @@ describe('orderWithEmissionJurisdiction', () => {
       row('B', 4.0, 4.0, true),
       row('A', 5.0, 5.0, false),
     ];
-    expect(ids(orderWithEmissionJurisdiction(rows))).toEqual(['A', 'D', 'C', 'B']);
-    expect(ids(orderWithEmissionJurisdiction([...rows].reverse()))).toEqual(['A', 'D', 'C', 'B']);
-  });
-
-  it('breaks ties by id on both orders', () => {
-    // Two nodes with the same base score and the same final score: the comparator's tie-break is the id, so the
-    // answer is deterministic rather than dependent on insertion order.
-    const ordered = orderWithEmissionJurisdiction([
-      row('zeta', 1.0, 1.0, true),
-      row('alpha', 1.0, 1.0, true),
-      row('mike', 1.0, 1.0, false),
-    ]);
-    expect(ids(ordered)).toEqual(['alpha', 'mike', 'zeta']);
+    expect(ids(orderWithEmissionJurisdiction(rows))).toEqual(
+      ids(orderWithEmissionJurisdiction([...rows].reverse())),
+    );
   });
 
   it('is a permutation: same members, same length', () => {
@@ -108,8 +128,19 @@ describe('orderWithEmissionJurisdiction', () => {
     expect(new Set(ids(ordered))).toEqual(new Set(ids(rows)));
   });
 
-  it('returns an empty answer for an empty input', () => {
+  it('keeps duplicate ids distinct and returns the empty input untouched', () => {
+    // A comparator on `(key, id)` has three outcomes; the third (`equal ids`) is reachable when two rows name the
+    // same node, and the sort must not lose one of them.
+    const duplicate = orderWithEmissionJurisdiction([
+      row('same', 1.0, 1.0, false),
+      row('same', 1.0, 1.0, false),
+    ]);
+    expect(ids(duplicate)).toEqual(['same', 'same']);
     expect(orderWithEmissionJurisdiction([])).toEqual([]);
+  });
+
+  it('ships the margin at the midpoint of its measured flat window', () => {
+    expect(EMISSION_JURISDICTION_MARGIN_FRACTION).toBe(0.25);
   });
 });
 
@@ -149,9 +180,9 @@ const INJECT = 180_000;
  */
 function graphMetrics(extra: Record<string, readonly TimeSeries[]>): MetricMap {
   const map = new Map<string, readonly TimeSeries[]>();
-  // `front-end` carries the LARGER cpu step, so it wins the base ranking — measured: 0.849 against 0.442. That
+  // `front-end` carries the LARGER cpu step, so it wins the base ranking — measured: 0.843 against 0.442. That
   // is the shape the corpus arm lost: the truth is ahead before the term speaks, and the term is what moves it.
-  map.set('front-end', [ts('cpu', step(1, 4.0)), ...(extra['front-end'] ?? [])]);
+  map.set('front-end', [ts('cpu', step(1, 12.0)), ...(extra['front-end'] ?? [])]);
   map.set('carts', [ts('cpu', step(1, 1.2)), ...(extra['carts'] ?? [])]);
   return map;
 }
@@ -192,10 +223,12 @@ describe('TreePruner under the emission term', () => {
     expect(results[0]!.serviceId).toBe('carts');
   });
 
-  it('does not overturn a leader the map cannot measure', () => {
+  it('does not overturn a leader the map cannot measure while the lead is inside the margin', () => {
     // The only difference from the test above: `front-end` has no `error` channel, which is `cartservice`'s
-    // situation in `re3ob_cartservice_f1_1`. The identical weight must now leave the ranking alone.
-    const pruner = new TreePruner({ emissionWeight: 50 });
+    // situation in `re3ob_cartservice_f1_1`. At the shipped weight the term's largest award is `carts`'s 0.5, so
+    // the margin is 0.125; `front-end` (`0.843` base + `0.125` = `0.968`) still leads `carts` (`0.442` base +
+    // `0.5` = `0.942`) and the ranking is left alone.
+    const pruner = new TreePruner();
     const graph = pruner.buildFaultGraph(callGraph, graphMetrics(cartsEmits), {
       injectTimeMs: INJECT,
     });
@@ -207,6 +240,18 @@ describe('TreePruner under the emission term', () => {
     const frontEnd = results.find((r) => r.serviceId === 'front-end')!;
     expect(carts.terms?.find((t) => t.name === 'emission')?.contribution).toBeGreaterThan(0);
     expect(frontEnd.terms?.find((t) => t.name === 'emission')?.cause).toBe('INPUT_ENTRY_ABSENT');
+  });
+
+  it('lets a measured emitter take the head when its stake clears the unmeasured leader’s margin', () => {
+    // The other side of the boundary, on the same graph: at a large weight (`50`) `carts` is awarded 50 while
+    // the margin is a quarter of that (`12.5`), so `front-end`'s `0.843 + 12.5 = 13.343` no longer holds back
+    // `carts`'s `0.442 + 50`. The margin is proportional to the term's own stake, not a fixed veto.
+    const pruner = new TreePruner({ emissionWeight: 50 });
+    const graph = pruner.buildFaultGraph(callGraph, graphMetrics(cartsEmits), {
+      injectTimeMs: INJECT,
+    });
+    const results = pruner.analyze(graph, 2);
+    expect(results[0]!.serviceId).toBe('carts');
   });
 
   it('breaks a tie between equal scores by service id, on the shipped configuration', () => {

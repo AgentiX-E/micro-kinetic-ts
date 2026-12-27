@@ -191,7 +191,10 @@ export {
 } from './pruning/contribution.js';
 export type { DecayParams, EdgeWeightMap } from './pruning/contribution.js';
 
-export { orderWithEmissionJurisdiction } from './pruning/emission-jurisdiction.js';
+export {
+  EMISSION_JURISDICTION_MARGIN_FRACTION,
+  orderWithEmissionJurisdiction,
+} from './pruning/emission-jurisdiction.js';
 export type { EmissionJurisdictionRow } from './pruning/emission-jurisdiction.js';
 
 export { orderFailedEdgeFirst, partitionFirst } from './pruning/failed-edge-order.js';

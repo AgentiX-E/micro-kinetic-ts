@@ -5294,9 +5294,11 @@ function performTreeRCA(
     // entry is an ABSENCE and never a measured zero. An additive term cannot tell the two apart: a lookup that
     // misses yields the neutral 0, and a share of 0 loses to every node the term could measure. The corpus says
     // what that costs (`docs/emission-jurisdiction.md`): in all seven cases the arm moved the wrong way, the node
-    // it overturned carried NO emission reading. So the term reorders the stratum it MEASURED and leaves every
-    // other position where the base ranking put it. With `emissionScores` undefined — the shipped configuration —
-    // this is the plain score sort, unchanged to the last comparison.
+    // it overturned carried NO emission reading. `orderWithEmissionJurisdiction` grants every unmeasured
+    // candidate a protective margin — a quarter of the term's largest measured contribution in the case — and
+    // orders by score with that margin added: an unmeasured leader inside the margin is left alone, a measured
+    // lead beyond it takes the head. With `emissionScores` undefined — the term switched off — this is the plain
+    // score sort, unchanged to the last comparison.
     const baseRankedNodes =
       emissionScores === undefined
         ? [...scoredNodes].sort(byScore(scoreOf))

@@ -45,21 +45,21 @@ describe('reconstructOrder — the two jurisdictions, rebuilt from the dump', ()
     expect(result.value.jurisdictionMoves).toBe(true);
   });
 
-  it('keeps an unmeasured node in its slot while the measured stratum permutes', () => {
-    // The jurisdiction's slots are the ranking WITHOUT the term (`score − emission`), and only the measured ones
-    // are refilled in score order. `c` emits 1.5 per request and so leads on score (2.5 against `a`'s 2.0), while
-    // `a` leads without it (2.0 against `c`'s 1.0); `b` measures nothing, so it keeps slot 1 and `a` falls to
-    // third — a position `a` would not hold under a plain score sort.
+  it('protects an unmeasured node inside the margin while the measured nodes order by score', () => {
+    // The margin is a quarter of the largest emission contribution in the case. `c` awarded 2.0 (emission 1 ×
+    // slope 2), so the margin is 0.5: the unmeasured `b` at 1.6 reads 2.1 and keeps second place ahead of the
+    // measured `a` at 2.0, whose own emission triple is a measured zero. Without the margin a score sort would
+    // put `a` above `b`; the protection is exactly the unmeasured node's key.
     const result = reconstructOrder([
       candidate('a', 2, [
         ['selfAnomalyLog1p', 1, 2],
         ['emission', 0.5, 0],
       ]),
-      candidate('c', 2.5, [
+      candidate('c', 3, [
         ['selfAnomalyLog1p', 1, 1],
-        ['emission', 0.5, 3],
+        ['emission', 1, 2],
       ]),
-      candidate('b', 1.5, [['selfAnomalyLog1p', 1, 1.5]]),
+      candidate('b', 1.6, [['selfAnomalyLog1p', 1, 1.6]]),
     ]);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -67,53 +67,63 @@ describe('reconstructOrder — the two jurisdictions, rebuilt from the dump', ()
     expect(result.value.scoreHead).toBe('c');
   });
 
-  it('reads membership from the emission triple, so a measured ZERO still joins the stratum', () => {
-    // `x` measures zero and `y` measures 1.5; both are measured, so the stratum is slots {0, 2} and `y` takes the
-    // head. With `x`'s triple absent instead the stratum is slot {2} alone, nothing permutes, and `x` keeps the
-    // head. The two answers differ only in whether the triple carried factors — the membership the engine reads.
+  it('reads membership from the emission triple, so a measured ZERO still joins the measured side', () => {
+    // `x` measures zero and `y` measures 2.0; both are measured, so neither carries the 0.5 margin and `x` at
+    // 2.2 sorts below `z` at 2.35. With `x`'s triple absent instead `x` is UNMEASURED: its key becomes 2.7 and
+    // it rises above `z`. The two answers differ only in whether the triple carried factors — the membership
+    // the engine reads.
     const both = reconstructOrder([
-      candidate('x', 2, [
-        ['selfAnomalyLog1p', 1, 2],
+      candidate('x', 2.2, [
+        ['selfAnomalyLog1p', 1, 2.2],
         ['emission', 0.5, 0],
       ]),
-      candidate('y', 2.5, [
+      candidate('y', 3, [
         ['selfAnomalyLog1p', 1, 1],
-        ['emission', 0.5, 3],
+        ['emission', 0.5, 4],
       ]),
-      candidate('z', 1.5, [['selfAnomalyLog1p', 1, 1.5]]),
+      candidate('z', 2.35, [
+        ['selfAnomalyLog1p', 1, 2.35],
+        ['emission', 0.5, 0],
+      ]),
     ]);
     expect(both.ok).toBe(true);
     if (!both.ok) return;
     expect(both.value.order).toEqual(['y', 'z', 'x']);
 
     const xAbsent = reconstructOrder([
-      candidate('x', 2, [['selfAnomalyLog1p', 1, 2]]),
-      candidate('y', 2.5, [
+      candidate('x', 2.2, [['selfAnomalyLog1p', 1, 2.2]]),
+      candidate('y', 3, [
         ['selfAnomalyLog1p', 1, 1],
-        ['emission', 0.5, 3],
+        ['emission', 0.5, 4],
       ]),
-      candidate('z', 1.5, [['selfAnomalyLog1p', 1, 1.5]]),
+      candidate('z', 2.35, [
+        ['selfAnomalyLog1p', 1, 2.35],
+        ['emission', 0.5, 0],
+      ]),
     ]);
     expect(xAbsent.ok).toBe(true);
     if (!xAbsent.ok) return;
-    expect(xAbsent.value.order).toEqual(['x', 'z', 'y']);
+    expect(xAbsent.value.order).toEqual(['y', 'x', 'z']);
   });
 
   it('treats the writer’s absent triple as unmeasured, the same as no triple at all', () => {
     // `terms-dump.ts` writes `[name, null, null]` for a source that did not carry the candidate — the shape a
-    // recorded dump actually uses. It must read as absence, not as a measured zero, or every node in a case with
-    // no emission channel would join a stratum it was never measured in.
+    // recorded dump actually uses. It must read as absence, not as a measured zero, or the node would be denied
+    // the margin on every case with no emission channel.
     const result = reconstructOrder([
-      candidate('x', 2, [['selfAnomalyLog1p', 1, 2], NO_EMISSION]),
-      candidate('y', 2.5, [
+      candidate('x', 2.2, [['selfAnomalyLog1p', 1, 2.2], NO_EMISSION]),
+      candidate('y', 3, [
         ['selfAnomalyLog1p', 1, 1],
-        ['emission', 0.5, 3],
+        ['emission', 0.5, 4],
       ]),
-      candidate('z', 1.5, [['selfAnomalyLog1p', 1, 1.5]]),
+      candidate('z', 2.35, [
+        ['selfAnomalyLog1p', 1, 2.35],
+        ['emission', 0.5, 0],
+      ]),
     ]);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value.order).toEqual(['x', 'z', 'y']);
+    expect(result.value.order).toEqual(['y', 'x', 'z']);
   });
 
   it('sums a term that appears twice rather than keeping the last, as the score does', () => {

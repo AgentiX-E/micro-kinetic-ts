@@ -12,11 +12,13 @@
  * can act at all, and a re-sort that disagrees with a run whose passes are inert is a re-sort that is reading the
  * wrong function.
  *
- * It was reading `sort(score)`. The engine publishes `pin(stratify(score))`:
+ * It was reading `sort(score)`. The engine publishes `pin(margin(score))`:
  *
- * 1. **The emission term's jurisdiction** (`orderWithEmissionJurisdiction`) — the measured candidates keep the
- *    slots the base order gave to measured candidates, and permute only among themselves. A node the case cannot
- *    measure therefore keeps its position even when a measured node out-scores it.
+ * 1. **The emission term's jurisdiction** (`orderWithEmissionJurisdiction`) — every candidate the emission map
+ *    could not measure carries a protective margin, a quarter of the term's largest measured contribution in
+ *    the case; candidates are then ordered by score plus that margin, ties by id. An unmeasured node inside the
+ *    margin keeps its lead even when a measured node outscores it, while a measured lead beyond the margin
+ *    still takes the head.
  * 2. **The label prior's `tail` jurisdiction** (`pinHeadFirst`) — the head of the order the prior would have
  *    produced had it been SILENT is clamped to position 1, which is how `Top@1` invariance under the prior is a
  *    construction rather than a hope.
@@ -114,7 +116,7 @@ interface CandidateArithmetic {
   readonly baseTotal: number;
   /** The emission term's own contribution, or `undefined` when the case could not measure this node. */
   readonly emission: number | undefined;
-  /** Whether the emission map carried this node at all — the stratum the jurisdiction preserves. */
+  /** Whether the emission map carried this node at all — the distinction the margin jurisdiction reads. */
   readonly measured: boolean;
 }
 
