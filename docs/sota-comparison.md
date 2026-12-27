@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 52093420305 on 48bcc781, read 2026-12-27, config 4bcbb9b5d30a -->
+<!-- standing-anchor: battery 52093420305 on 48bcc781, read 2026-12-27, config 493e19080e44 -->
 
 ```text
 RE1:OnlineBoutique 116 125
@@ -814,6 +814,24 @@ the suite fractions `361/375` and `256/270` did not move. `80/90` and `88.9` sto
 the same reason in reverse: both named the boundary-gate RE2:OnlineBoutique cell when §0p retired them, and the
 RE3 suite now legitimately reads `80/90 = 88.9 %`. `docs/closed-axes-register.md` §477 records the
 enrolment and the retired rule.
+
+### 0p-xvi. The seventeenth correction — the candidate pool admits positive log evidence (nine cells 697 → 698; marker rolled ahead of the re-anchor)
+
+Iteration 538 enrolled `DEFAULT_POOL_ADMISSION = 'log-evidence'` (`docs/pool-admission.md` §11): the candidate
+pool is `{v : selfScore(v) > 0}` union `{v : logScores[v] > 0}`, where `logScores` is the `log` term's own
+slope (`weight 1`, the largest prior in the ranking) — so a node whose whole metric anomaly a callee explains
+(the operator's `0`) and that the log channel still names is ADMITTED at its log score instead of being deleted
+from the ranking. It is a strict superset of `positive` and a subset of `graph`; on a case with no logs it is
+the identity. The enrolment rests on four pre-registered clauses that all passed: the golden nine cells read
+**698/735 = 94.97 %** (RE1 `116 / 122 / 123` = `361/375`, unchanged; RE2 `84 / 89 / 83` = `256/270`, unchanged;
+RE3 `26 / 28 / 27` = `81/90`, `RE3:OnlineBoutique 26 → 27`), `Top@3 716` and `Top@5 729`, **no cell down**;
+FSE'26 is the identity (`1 395 / 1 409 / 1 416`, 0 orders changed); Cloud-OpsBench's six committed arms are
+byte-identical (enrolled `85 / 125 / 142`, CA@1 `0.5449`); tests ≥ 95 % coverage, no mock, `pnpm verify` green.
+
+The digest moves **`4bcbb9b5d30a → 493e19080e44`**, because `poolAdmission` is printed on the `signals:` line.
+The marker and `benchmarks/baselines/rcaeval-nine-cells.json` roll to that digest in the enrolment commit and
+the block is re-anchored by the push battery of the new configuration; the nine cells above are the local
+paired readback that passed the pre-registration, not a CI battery.
 
 ### 0a. ABOVE US AND NOT COMPARABLE — the references that must be named, and whose population this section does not own
 

@@ -14698,3 +14698,72 @@ pairs `/tmp/dv0` vs `/tmp/dv3` and `/tmp/dqv0` vs `/tmp/dqv3`. Not claimed: that
 exists (only this denominator family was tested); any per-case equality of the local TF-IDF reading with the
 semantic API battery (only the cell counts and total agree); any FSE'26 or Cloud-OpsBench reading for these
 arms; any reopening of the guard's range-scaled statistics without a source-local (shape) coordinate.
+
+## §480 — Iteration 538: the candidate pool admits positive log evidence — `DEFAULT_POOL_ADMISSION = 'log-evidence'` (nine cells 697 → 698, no cell down; FSE'26 and all six Cloud-OpsBench arms the identity)
+
+Pre-registered in `docs-repository:PREREGISTRATION_538.md` (after the exploratory pre-screen, before the arms
+were run); full audit in `docs-repository:ITERATION_538_AUDIT.md`.
+
+**Axis.** The candidate pool was `{v : selfScore(v) > 0}` — a node whose whole metric anomaly a callee explains
+in full reads `0` under the deduction and is **deleted** from the ranking even when the `log` channel (the
+highest-weighted prior, `logWeight = 1`) names it. Iteration 538 adds a THIRD `PoolAdmission` word, `log-evidence`:
+
+```ts
+admit(v) := selfScore(v) > 0 || logScores[v] > 0   // logScores = computeLogScores, the log term's own slope
+```
+
+No coefficient, weight, gate or cancellation set changes; the node that is admitted enters at its own score
+(`logWeight·slope` plus whatever priors carry it) and is not promoted. `log-evidence` is a strict superset of
+`positive` and a strict subset of `graph`; on a case with no logs (`logScores` absent or all zero) it is the
+identity (bit for bit). `DEFAULT_POOL_ADMISSION` moves `positive → log-evidence`; the `signals:` line carries
+the word, so the configuration digest moves `4bcbb9b5d30a → 493e19080e44`.
+
+**The isolation arm (`graph`).** Run on the same snapshot: RE1 `360` (one loss: `re1ss_payment_loss_1`, truth
+`payment` replaced by `orders`, admitted with `dualFamily 0.25` = `0.099`, whose own `log` slope is **0** — a
+node with NO positive evidence that a whole-graph pool lets in), RE3 `81` (+1), RE2 `256` (flat) → net 697 with
+a loss. The loss is exactly the node `log-evidence` excludes and the gain is exactly the node it keeps: the
+contrast IS the admission test being justified rather than inferred.
+
+**Reading (local TF-IDF snapshot reproducing the strict cells).**
+
+| panel | `positive` (shipped) | `log-evidence` | delta |
+| --- | --- | --- | --- |
+| RE1 Top@1 / 3 / 5 (375) | 361 / 369 / 375 | 361 / 369 / 375 | 0 / 0 / 0 |
+| RE2 Top@1 / 3 / 5 (270) | 256 / 262 / 266 | 256 / 262 / 266 | 0 / 0 / 0 |
+| RE3 Top@1 / 3 / 5 (90) | 80 / 84 / 87 | **81 / 85 / 88** | **+1 / +1 / +1** |
+| **total (735)** | 697 | **698** | **+1** |
+| FSE'26 Top@1 / 3 / 5 (1 422) | 1 395 / 1 409 / 1 416 | 1 395 / 1 409 / 1 416 | 0 / 0 / 0 |
+| Cloud-OpsBench six arms (156) | see baseline | all six byte-identical | 0 |
+
+The nine cells: RE1 `116 / 122 / 123` (`361/375`), RE2 `84 / 89 / 83` (`256/270`), RE3 `26 / 28 / 27` (`81/90`),
+`TOTAL 698/735 = 94.97 %`, `Top@3 716`, `Top@5 729`, **no cell down**. The one moved case is
+`re3ob_cartservice_f1_3`: truth `cartservice` enters at `log 1×1.0 + dualFamily 0.25 + labelPrior −0.220 =
+1.030`, ahead of the shipped leader `frontend` at `0.931`. Two further RE3 cases change their list without
+moving the leader (`re3ss_orders_f1_2/f1_3` gain `front-end` `0.216` / `0.215`; truth `orders` stays `2.287` /
+`2.578`), one RE2 case changes its list without moving `user`; RE1 changes in **0 of 375** cases (its cases
+carry no log channel — the operator is the identity there by construction).
+
+FSE'26 is the identity by measurement (same artifact bytes, 0 orders changed, 0 candidates with zero self score
+and a positive log slope). Cloud-OpsBench's six committed arms are byte-identical to
+`benchmarks/baselines/cloudopsbench-arms.json`: shipped-before-enrolment `84 / 111 / 129`, enrolled
+`85 / 125 / 142` (CA@1 `0.5449`), gate-0.02-everywhere-0.1 `90 / 126 / 139`, gate-0.02-everywhere-0.05
+`91 / 119 / 133`, logs-side-channel `85 / 124 / 144`, logs-count `84 / 124 / 144` (the last two re-run
+serially at a 4 GB heap after the first pass died in a concurrent run, both exit 0).
+
+**Verdict — enrolled per pre-registration §4 (all four clauses).** Clause 1 (735 Top@1 > 697 with no cell down,
+Top@3 ≥ 715, Top@5 ≥ 728): 698 / 716 / 729 ✓. Clause 2 (FSE'26 1 422 with no Top@1/3/5 loss): identity ✓.
+Clause 3 (Cloud-OpsBench six arms, no loss at CA@1 / Top@3 / Top@5): all six unchanged ✓. Clause 4 (tests ≥ 95 %
+coverage per dimension, no mock, `pnpm verify` green): ✓. Default moved, digest and anchor marker rolled
+(`docs/sota-comparison.md` §0p-xvi), baseline nine cells rolled. `positive` and `graph` remain dispatchable arms
+and print themselves on the artifact. Archived under `/root/rcabench/an538/`.
+
+**Also measured and recorded, not enrolled this iteration:** the Cloud-OpsBench τ sweep re-read under
+`channel-rise` (eight arms, `cob_b{0.05,0.10}_t{0.005,0.010,0.015,0.020}`): the old `channel`-era plateau does not
+hold — β=0.05 peaks at τ=0.015 (CA@1 `0.5897`, TT `0.6596`, CD `0.5114`, BP `0.7619`) and τ=0.020 gives
+`0.5833` (Top@3 `0.7628`, Top@5 `0.8526`); β=0.10 peaks at τ=0.015 CA@1 `0.5833` (Top@3 `0.8205`, Top@5 `0.9038`,
+BP `0.7143` down against shipped `0.8095`) and `0.010` gives `0.5385` (`0.8013` / `0.9103`); the shipped pair
+`0.10 / 0.005` is not the sweep's highest and every moved arm is a trade the enrolment gate must price.
+
+**Not claimed.** Any RE1/RE2 movement; any FSE'26 or Cloud-OpsBench gain; statistical significance of one case
+against a ~1.2 pp binomial standard error (the claim is the pre-registered strict domination across the three
+gates with the mechanism named); any reopening of `graph` or of the 537 refusal.

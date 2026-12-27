@@ -66,14 +66,15 @@ const SILENT = [10, 10, 10, 10, 10];
 const MOVED = [10, 10, 10, 10, 90];
 
 describe('pool admission: the set the ranking covers is a named decision', () => {
-  it('ships `positive`, so a bare engine is bit-identical to every published number', () => {
-    expect(DEFAULT_POOL_ADMISSION).toBe('positive');
+  it('ships `log-evidence`, so a bare engine runs the admission the nine cells were measured under', () => {
+    expect(DEFAULT_POOL_ADMISSION).toBe('log-evidence');
     expect(POOL_ADMISSIONS[DEFAULT_POOL_ADMISSION]).toBe(true);
   });
 
-  it('recognises exactly the two admissions', () => {
+  it('recognises exactly the reachable admissions', () => {
     expect(isPoolAdmission('positive')).toBe(true);
     expect(isPoolAdmission('graph')).toBe(true);
+    expect(isPoolAdmission('log-evidence')).toBe(true);
     expect(isPoolAdmission('all')).toBe(false);
     expect(isPoolAdmission('')).toBe(false);
   });
@@ -130,6 +131,113 @@ describe('pool admission: the set the ranking covers is a named decision', () =>
     );
     expect(wide.map((r) => r.serviceId)).toEqual(shipped.map((r) => r.serviceId));
     expect(wide.map((r) => r.finalScore)).toEqual(shipped.map((r) => r.finalScore));
+  });
+
+  // ── log-evidence: the shipped filter plus any node that carries POSITIVE LOG EVIDENCE ────────────────
+  // The pool test reads only the metric self-anomaly, so a node whose anomaly a callee explains in full
+  // reads 0 and is dropped even when the log channel — the highest-weighted prior — names it. The arm
+  // admits that node and leaves every other admission test as shipped.
+
+  const LOG_ON_EDGE = [{ timestamp: 0, service: 'edge', level: 'ERROR', isLogicException: true }];
+
+  function starGraph(): ReturnType<TreePruner['buildFaultGraph']> {
+    return new TreePruner().buildFaultGraph(
+      makeCallGraph(
+        ['edge', 'svc-b', 'svc-c'],
+        [
+          ['edge', 'svc-b'],
+          ['edge', 'svc-c'],
+        ],
+      ),
+      makeMetrics({ edge: SILENT, 'svc-b': MOVED, 'svc-c': MOVED }),
+    );
+  }
+
+  it('admits a zero-self-score node that carries positive log evidence', () => {
+    const pruner = new TreePruner({ poolAdmission: 'log-evidence' });
+    const graph = pruner.buildFaultGraph(
+      makeCallGraph(
+        ['edge', 'svc-b', 'svc-c'],
+        [
+          ['edge', 'svc-b'],
+          ['edge', 'svc-c'],
+        ],
+      ),
+      makeMetrics({ edge: SILENT, 'svc-b': MOVED, 'svc-c': MOVED }),
+      { logs: LOG_ON_EDGE },
+    );
+    const results = pruner.analyze(graph, 10);
+    const admitted = results.find((r) => r.serviceId === 'edge');
+    expect(admitted).toBeDefined();
+    // The admission is not itself a promotion: the node enters on the evidence the shipped pool threw
+    // away, and its score is the log term's own (weight 1.0, the one-line maximum) — not a bonus.
+    expect(admitted!.finalScore).toBeGreaterThan(0);
+  });
+
+  it('leaves the `positive` arm exactly as it was when the logs name the dropped node', () => {
+    const pruner = new TreePruner({ poolAdmission: 'positive' });
+    const graph = pruner.buildFaultGraph(
+      makeCallGraph(
+        ['edge', 'svc-b', 'svc-c'],
+        [
+          ['edge', 'svc-b'],
+          ['edge', 'svc-c'],
+        ],
+      ),
+      makeMetrics({ edge: SILENT, 'svc-b': MOVED, 'svc-c': MOVED }),
+      { logs: LOG_ON_EDGE },
+    );
+    const results = pruner.analyze(graph, 10);
+    expect(results.some((r) => r.serviceId === 'edge')).toBe(false);
+  });
+
+  it('is the identity on a case with no logs (logScores absent)', async () => {
+    const callGraph = makeCallGraph(['edge', 'svc-b'], [['edge', 'svc-b']]);
+    const metrics = makeMetrics({ edge: MOVED, 'svc-b': MOVED });
+    const shipped = new TreePruner().analyze(
+      new TreePruner().buildFaultGraph(callGraph, metrics),
+      10,
+    );
+    const arm = new TreePruner({ poolAdmission: 'log-evidence' });
+    const widened = arm.analyze(arm.buildFaultGraph(callGraph, metrics), 10);
+    expect(widened.map((r) => r.serviceId)).toEqual(shipped.map((r) => r.serviceId));
+    expect(widened.map((r) => r.finalScore)).toEqual(shipped.map((r) => r.finalScore));
+  });
+
+  it('is the identity when the log map is present but carries no positive evidence for any node', async () => {
+    const callGraph = makeCallGraph(['edge', 'svc-b'], [['edge', 'svc-b']]);
+    const metrics = makeMetrics({ edge: MOVED, 'svc-b': MOVED });
+    const shipped = new TreePruner().analyze(
+      new TreePruner().buildFaultGraph(callGraph, metrics, { logs: [] }),
+      10,
+    );
+    const arm = new TreePruner({ poolAdmission: 'log-evidence' });
+    const widened = arm.analyze(arm.buildFaultGraph(callGraph, metrics, { logs: [] }), 10);
+    expect(widened.map((r) => r.serviceId)).toEqual(shipped.map((r) => r.serviceId));
+  });
+
+  it('never admits more than `graph` and never fewer than `positive`', () => {
+    const callGraph = makeCallGraph(
+      ['edge', 'svc-b', 'svc-c', 'quiet'],
+      [
+        ['edge', 'svc-b'],
+        ['edge', 'svc-c'],
+      ],
+    );
+    const metrics = makeMetrics({ edge: SILENT, 'svc-b': MOVED, 'svc-c': MOVED, quiet: SILENT });
+    const ids = (admission: 'positive' | 'graph' | 'log-evidence'): string[] => {
+      const p = new TreePruner({ poolAdmission: admission });
+      return p
+        .analyze(p.buildFaultGraph(callGraph, metrics, { logs: LOG_ON_EDGE }), 10)
+        .map((r) => r.serviceId);
+    };
+    const shipped = new Set(ids('positive'));
+    const arm = new Set(ids('log-evidence'));
+    const graph = new Set(ids('graph'));
+    for (const id of shipped) expect(arm.has(id)).toBe(true);
+    for (const id of arm) expect(graph.has(id)).toBe(true);
+    expect(arm.size).toBeGreaterThan(shipped.size);
+    expect(arm.size).toBeLessThan(graph.size);
   });
 
   it('keeps the deduction’s deletions out of the ranking it was already out of', async () => {

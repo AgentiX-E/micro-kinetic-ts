@@ -1,7 +1,7 @@
 {
   "battery": "52093420305",
   "revision": "48bcc781",
-  "configuration": "4bcbb9b5d30a",
+  "configuration": "493e19080e44",
   "cells": {
     "RE1:OnlineBoutique": 116,
     "RE1:SockShop": 122,
@@ -9,9 +9,9 @@
     "RE2:OnlineBoutique": 84,
     "RE2:SockShop": 89,
     "RE2:TrainTicket": 83,
-    "RE3:OnlineBoutique": 26,
+    "RE3:OnlineBoutique": 27,
     "RE3:SockShop": 28,
     "RE3:TrainTicket": 26
   },
-  "total": 697
+  "total": 698
 }

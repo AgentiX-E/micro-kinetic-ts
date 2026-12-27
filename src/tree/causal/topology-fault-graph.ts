@@ -2180,32 +2180,40 @@ export function isTopoDiscountScope(value: string): value is TopoDiscountScope {
  * being ranked last (`docs/topo-discount-scope.md` §7.4). Twelve of the 94 misses in the published arm are a
  * truth of exactly that shape.
  *
- * - `positive` (default): the shipped filter, and the set every published number was measured on.
+ * - `positive`: the original filter, the set every published number up to iteration 536 was measured on.
  * - `graph`: every node of the fault graph, each ranked by its own score. Admission is not promotion — a
  *   node with no deviation of its own enters at the bottom unless a prior carries it, and whether a prior
  *   does is the measurement.
+ * - `log-evidence` (default): `positive` plus every node that carries POSITIVE LOG EVIDENCE (the `log` term's
+ *   own slope, the highest-weighted ranking prior). The pool test reads only the metric self-anomaly, so a
+ *   node whose metric anomaly a callee explains in full reads 0 and is dropped even when the log channel names
+ *   it — the one candidate the largest prior can still rank. Enrolled in iteration 538 after reading 698/735
+ *   on the nine cells, byte-identical on FSE'26 and on all six Cloud-OpsBench arms.
  */
-export type PoolAdmission = 'positive' | 'graph';
+export type PoolAdmission = 'positive' | 'graph' | 'log-evidence';
 
-/** The reachable values of {@link PoolAdmission}, as a lookup so a parser cannot invent a third. */
+/** The reachable values of {@link PoolAdmission}, as a lookup so a parser cannot invent a fourth. */
 export const POOL_ADMISSIONS: Readonly<Record<PoolAdmission, true>> = {
   positive: true,
   graph: true,
+  'log-evidence': true,
 };
 
 /**
  * The shipped {@link PoolAdmission}.
  *
- * `positive`, because it is what the nine published cells and the 641/735 golden figure were measured under.
- * The other value is an arm that must name itself on the artifact, on the rule every coefficient here follows.
+ * `log-evidence`, enrolled in iteration 538: the nine cells read 698/735 under it (697 under `positive`, no
+ * cell down), FSE'26 is the identity on all 1 422 cases, and the six Cloud-OpsBench arms are byte-identical.
+ * Every arm that differs from this value must name itself on the artifact, on the rule every coefficient
+ * here follows.
  */
-export const DEFAULT_POOL_ADMISSION: PoolAdmission = 'positive';
+export const DEFAULT_POOL_ADMISSION: PoolAdmission = 'log-evidence';
 
 /**
  * Whether a string names a {@link PoolAdmission}.
  *
  * @param value - Candidate value, as a CLI or a workflow input would carry it.
- * @returns Whether it is one of the two admissions.
+ * @returns Whether it is one of the reachable admissions.
  */
 export function isPoolAdmission(value: string): value is PoolAdmission {
   return Object.prototype.hasOwnProperty.call(POOL_ADMISSIONS, value);

@@ -698,9 +698,11 @@ describe('the RCAEval configuration line carries the configuration that produced
         'topoClosure=max ' +
         // Iteration 167 appended the SET the ranking covers, and it is the one field on this line that is not a
         // property of the deduction: the filter applies at every weight, so it sits outside that family and is
-        // printed even at `topoDiscount = 0`. `positive` is a value the published corpus ran under, and a line
-        // that omitted it on the default would render a widened pool and the published run identically.
-        'poolAdmission=positive ' +
+        // printed even at `topoDiscount = 0`. The shipped word was `positive` until iteration 538 enrolled
+        // `log-evidence` (the nine cells 697 -> 698, FSE'26 and all six Cloud-OpsBench arms the identity); the
+        // field is still printed because `positive` remains a dispatchable arm and an omitted-when-default field
+        // would render it and the shipped run byte-identically.
+        'poolAdmission=log-evidence ' +
         // Iteration 213 appended the deduction's fourth question, and it is printed at its shipped `off` on the
         // rule `topoClosure` follows one field above: the arm this exists to make distinguishable is `onset`,
         // and a field omitted at its default would render that arm and the shipped run byte-identically — on the

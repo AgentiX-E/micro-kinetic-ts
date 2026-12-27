@@ -343,3 +343,77 @@ the explainer and 6 ties, and the decisive column is the median — the truth's 
 explainer's rose 1.03×–1.67×. Each node's anomaly is a MAXIMUM over its channels, so the two sides of
 `min(a_v, e_v)` land on different order statistics and the charge compares a tail with a body. That is a
 composition defect, not an admission one, and `pool-absence-ledger.md` §11–§12 is where it is now measured.
+
+## 11. The enrolment (iteration 538): admit positive LOG EVIDENCE — `DEFAULT_POOL_ADMISSION = 'log-evidence'`
+
+§9 closed the pool question on the SET, not on the pool as a whole: it showed that admitting the whole graph
+moves nothing (+1 of 735, the single case already carried by `graph`'s first arm) while widening every pool by
+two to five nodes. It left a narrower hypothesis unmeasured — **a node the operator deleted because a callee
+explained its metric anomaly in full can still carry EVIDENCE of its own on another channel, and the strongest
+channel in the ranking is the `log` prior (`weight 1`, one line higher than every other prior).** The pool test
+reads only the metric self-anomaly, so that node reads `selfScore = 0`, is absent from the ranking, and the
+`log` term is never allowed to rank the one candidate it has already named.
+
+### The operator
+
+`PoolAdmission = 'positive' | 'graph' | 'log-evidence'`; `log-evidence` admits
+
+```ts
+admit(v) := selfScore(v) > 0 || logScores[v] > 0
+```
+
+where `logScores` is the map `computeLogScores` already returns to `performTreeRCA` and is the same number the
+`log` term is paid from (`ln(1 + logWeight·slope)`'s slope side). Admission is not promotion: the node enters at
+its own score, `logWeight · slope` plus whatever priors carry it, and no weight or coefficient changes. The
+operator is a strict superset of `positive` and a strict subset of `graph`; on a case with no logs (`logScores`
+absent or all zero) it is **the identity**, bit for bit.
+
+### Why it is `log-evidence` and not `graph`
+
+`graph` was measured too, on the same snapshot: RE1 `360` (`re1ss_payment_loss_1` lost — its truth is replaced
+by `orders`, admitted with `dualFamily 0.25` for `0.099`, and `orders`'s own `log` slope is **0**, so it is a
+node with NO positive evidence a whole-graph pool lets in), RE3 `81` (+1), RE2 `256` (flat): net 697, with a
+loss. The loss is exactly what `log-evidence` excludes — a zero-self-score node with no log evidence — and the
+gain is exactly what it keeps. That contrast is the mechanism's own control, and it is why the shipped word
+names the evidence rather than the graph.
+
+### The reading (local TF-IDF snapshot; the strict cells' snapshot)
+
+| panel | baseline (`positive`) | `log-evidence` | delta |
+| --- | --- | --- | --- |
+| RE1 Top@1 / 3 / 5 (375) | 361 / 369 / 375 | 361 / 369 / 375 | 0 / 0 / 0 |
+| RE2 Top@1 / 3 / 5 (270) | 256 / 262 / 266 | 256 / 262 / 266 | 0 / 0 / 0 |
+| RE3 Top@1 / 3 / 5 (90) | 80 / 84 / 87 | **81 / 85 / 88** | **+1 / +1 / +1** |
+| **total (735)** | 697 | **698** | **+1** |
+| FSE'26 Top@1 / 3 / 5 (1422) | 1 395 / 1 409 / 1 416 | 1 395 / 1 409 / 1 416 | 0 / 0 / 0 |
+| Cloud-OpsBench six arms (156) | enrolled 85 / 125 / 142 | 85 / 125 / 142 | 0 / 0 / 0 |
+
+The nine cells: RE1 `116 / 122 / 123` (`361/375`), RE2 `84 / 89 / 83` (`256/270`), RE3 `26 / 28 / 27`
+(`81/90`), `TOTAL 698/735 = 94.97 %`; `Top@3 716`, `Top@5 729`; **no cell down**. The one moved case is
+`re3ob_cartservice_f1_3`: truth `cartservice` enters on `log` `1×1.0` + `dualFamily 0.25` + `labelPrior
+−0.220` = `1.030`, ahead of the shipped leader `frontend` at `0.931` (`selfAnomaly 1.229`, `emission 0.5`,
+`labelPrior −0.799`). Two further RE3 cases change their candidate list without moving the leader
+(`re3ss_orders_f1_2` and `f1_3` gain `front-end` at `0.216` / `0.215` from `log 0.5`; truth `orders` stays
+`2.287` / `2.578`), and one RE2 case changes its list without moving `user`. RE1 changes in **0 of 375**
+cases: its cases carry no log channel (`docs/log-channel-mechanism.md`), so the operator is the identity there
+by construction.
+
+FSE'26 is the identity by measurement (same artifact bytes on all 1 422 cases; zero candidates have zero self
+score with positive log evidence). Cloud-OpsBench's six arms are byte-identical to the committed baseline
+(`benchmarks/baselines/cloudopsbench-arms.json`): shipped-before-enrolment `84 / 111 / 129`, enrolled
+`85 / 125 / 142` (CA@1 `0.5449`), gate-0.02-everywhere-0.1 `90 / 126 / 139`, gate-0.02-everywhere-0.05
+`91 / 119 / 133`, logs-side-channel `85 / 124 / 144`, logs-count `84 / 124 / 144`.
+
+### What moves with it
+
+`DEFAULT_POOL_ADMISSION` becomes `log-evidence`; the `signals:` line carries it, so the configuration digest moves
+`4bcbb9b5d30a → 493e19080e44`; `benchmarks/baselines/rcaeval-nine-cells.json` and the anchor marker roll with
+it. `positive` and `graph` remain dispatchable arms and must name themselves on the artifact. The gate is stated
+rather than hidden: `log-evidence` is a strict superset of the operated pool, and the claim is the 735-panel
+enrolment (accounting for the `log` term's own ranking power), not a claim that every zero-self-score node with
+a log line should be ranked — in Cloud-OpsBench's internal `logs` arms the word was measured and moved nothing.
+
+**Not claimed.** Any RE1 or RE2 movement; any FSE'26 or Cloud-OpsBench gain (both identity); statistical
+significance above a binomial standard error of ~1.2 pp for a single case (the claim is the pre-registered strict
+domination across the three gates, with the mechanism named); any reopening of `graph` or of the `positive`
+arm's history. Full numbers: `docs/closed-axes-register.md` §480, `docs/sota-comparison.md` §0p-xvi.

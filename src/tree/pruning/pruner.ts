@@ -605,7 +605,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * node the engine was handed. Read only where the ranking is built, so a `graph` run differs from a
    * `positive` run in the pool and nowhere else.
    *
-   * Default {@link DEFAULT_POOL_ADMISSION} = **positive**.
+   * Default {@link DEFAULT_POOL_ADMISSION} = **log-evidence**.
    */
   readonly poolAdmission: PoolAdmission;
   /**
@@ -4763,7 +4763,13 @@ function performTreeRCA(
     // so it is absent from the ranking rather than last in it — and an absent truth and a low-ranked truth are
     // different failures with different owners (see `docs/topo-discount-scope.md` §7.4). `poolAdmission`
     // names the decision so it can be measured; `graph` admits every node, each still ranked by its own score.
-    if (selfScore > 0 || options.poolAdmission === 'graph') {
+    // `log-evidence` adds a second admission test to the shipped one: a node with positive log evidence has
+    // evidence of its own even when the metric anomaly a callee explains in full zeroed its self score. The
+    // log scores are the already-computed `logScores` map (absent when the case carries no logs), so the arm
+    // reads the same number the `log` term is paid from and cannot disagree with it.
+    const logEvidence =
+      options.poolAdmission === 'log-evidence' && (logScores?.get(nodeId) ?? 0) > 0;
+    if (selfScore > 0 || options.poolAdmission === 'graph' || logEvidence) {
       scoredNodes.push({ serviceId: nodeId, score: selfScore, depth });
     }
   }
