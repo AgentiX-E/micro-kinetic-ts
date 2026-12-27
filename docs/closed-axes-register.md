@@ -14490,3 +14490,80 @@ the ablation/enrolled pair is not significant at n = 156 (`p = 0.125`). The wide
 (`docs/label-prior.md` §2/§6, `docs/cloud-opsbench-connection.md` §11) were not re-run and remain `channel`-era
 readings; only the six committed arms were rolled. Full account: `docs/cloud-opsbench-connection.md` §13 and
 `docs-repository:ITERATION_532_AUDIT.md`.
+
+## §473 — Iteration 533: the `tail` head pin released on an UNSEEN head — REFUSED on Cloud-OpsBench (three arms lose Top@5; default stays `always`, patch reverted)
+
+Pre-registered in `docs-repository:PREREGISTRATION_533.md`; full audit in `docs-repository:ITERATION_533_AUDIT.md`.
+Axis: `labelPriorJurisdiction = 'tail'` pins the silent order's head at position 1 and lets the prior reorder
+positions 2..n. The prior is `finalScore(v) += labelPriorWeight × log p(v)` with `p(v) = (count(v) + 1/V) /
+(labelled + 1)`, so a service the deployment's history never named (`count = 0`) reads the floor — the SAME value
+for every unseen candidate, no opinion. On the 735 golden cases, 44 cases have a silent head at that floor while
+the fused head is a SEEN service the prior promoted. The proposed word `labelPriorHeadPin = 'unseen'` released
+the clamp when `isUnseenHead(labelPrior, silentHead)` (`counts.get(silentHead) ?? 0 === 0`), returning the fused
+`liveOrder`; `always` kept the 519 clamp and `corroborated` (520) read the LIVE head's entrance ledger instead.
+No new term, weight, floor or denominator (`DECLARED_TERMS` stays 25); the gate, jurisdiction and prior arithmetic
+were untouched.
+
+**735 RCAEval golden — passed, at the top of its prediction.** Paired engine arms (`run-rcaeval.ts`,
+`/root/RCAEval-json-735`, local TF-IDF): `always` reproduced 532 to the digit
+**670 / 702 / 711 / 726 / 728** and cells RE1 114/119/114, RE2 84/89/76, RE3 26/24/24; `unseen` read
+**695 / 709 / 715 / 728 / 728** (+25 / −0 at Top@1, +7 / −0 at Top@2, +4 / −0 at Top@3, +2 / −0 at Top@5),
+cells RE1 116/122/123, RE2 84/89/83, RE3 26/26/26 — every cell at every depth level or up. 44 cases triggered;
+41 changed their truth's rank and **all 41 improved it** (3 more are absent from their candidate pool:
+`re2ss_orders_delay_1`, `re3ob_currencyservice_f1_1`, `re3ob_currencyservice_f1_2`). Fault families of the 41:
+loss 21, delay 7, f4 6, f3 3, f2 2, mem 1, socket 1; RE1 Top@1 misses fell 28 → 14. The no-pin control
+`everywhere` reads 689 on the same terms, so the pin still protects seen heads.
+
+**FSE'26 — the gate failed a SECOND time, and the cause is the vocabulary, not the floor.** The 1 422-incident
+history labels every service that reaches a head: in all 31 head-differing cases the silent head is SEEN, so the
+`unseen` condition itself fires 0 times (offline screen). But the pre-registered treated arm
+`--label-prior-head-pin unseen` read **1 388 / 1 409 / 1 416** (97.61 / 99.09 / 99.58 %) against the shipped
+`corroborated` control's **1 395 / 1 409 / 1 416** — **−7 Top@1**, Top@3 and Top@5 unchanged. The seven losses are
+exactly 520's corroborated seven by fault type (HTTPRequestAbort 1, HTTPResponseAbort 2, NetworkCorrupt 1,
+NetworkLoss 1, NetworkPartition 2): the pruner evaluates `corroboratedHead = labelPriorHeadPin === 'corroborated'
+&& …`, so selecting the word `unseen` turns the corroborated release OFF instead of adding to it, reverting those
+seven rank 2 → 1 promotions to rank 2. The pre-registered prediction ("identical; 0 triggers") treated `unseen`
+as a union with `corroborated`; the vocabulary is a choice among words. Clause 2 ("no loss at Top@1, Top@3 or
+Top@5") therefore also fails, independently of the Cloud-OpsBench failure below.
+
+**Cloud-OpsBench — the pre-registered gate failed.** The six committed arms at the engine default `unseen`
+(corpus revision `ec1d4f38`, workflow flags; dumps under `/root/rcabench/an533/cob/`):
+
+| arm | 532 baseline (`always`) | 533 `unseen` | paired at `CA@1` / `Top@3` / `Top@5` |
+| --- | --- | --- | --- |
+| `shipped-before-enrolment` (weight 0) | 84 / 111 / 129 | 84 / 111 / 129 | identical — release unreachable |
+| `enrolled` (0.1 / 0 / `tail`) | 84 / 125 / 142 | 84 / **126** / **141** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
+| `gate-0.02-everywhere-0.1` | 90 / 126 / 139 | 90 / 126 / 139 | identical — jurisdiction `everywhere` |
+| `gate-0.02-everywhere-0.05` | 91 / 119 / 133 | 91 / 119 / 133 | identical — jurisdiction `everywhere` |
+| `logs-side-channel` | 84 / 124 / 144 | 84 / **125** / **143** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
+| `logs-count` | 83 / 124 / 144 | 83 / **125** / **143** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
+
+The three prior-armed `tail` arms each LOSE one case at `Top@5`, violating acceptance clause 3 ("no loss at
+`CA@1`, `Top@3` or `Top@5` on any of the six arms"). The paired head counts are equal only because they trade
+2 gained for 2 lost: `boutique_codedefect_60` and `_61` (truth `frontend`) move 2 → 1, while
+`boutique_performance_10` (truth `redis-cart`) moves 1 → 3 and `trainticket_performance_17` (truth
+`ts-assurance-service`) collapses **1 → 18**. Depth moves: `trainticket_performance_38` (truth
+`ts-inside-payment-service`) 4 → 3, `_46` (truth `ts-travel-service`) 4 → 3; the logs arms also move `_34`
+(truth `ts-user-service`) 4 → 3, and `_38` from 5 → 4; enrolled moves `_29` (truth `ts-seat-service`) 5 → 4.
+No case enters `Top@5` from outside, while `_17` leaves it — hence the −1.
+
+**Why the release is symmetric and the 735 panel hid the other half.** The release fires when the SILENT head
+is unseen, so it gambles on that head being a decoy. On the 735 the gamble is 41-for-41: the truth of every
+triggered case is the SEEN service the prior promoted. On Cloud-OpsBench the same operator meets cases where the
+TRUTH is the unseen silent head: the prior's promotion displaces it (1 → 3, 1 → 18). A release condition needs
+a case statistic that separates "unseen silent head is truth" from "unseen silent head is decoy"; the prior
+carries none, and none was tested that does. The 735 gain is real but corpus-conditional, not a property of the
+mechanism.
+
+**Verdict — refused per pre-registration §5.** Two acceptance clauses fail: clause 2 on FSE'26 (the treated arm
+loses 7 Top@1 because `unseen` replaces `corroborated`) and clause 3 on Cloud-OpsBench (three `tail` arms lose one
+Top@5 each, trading head cases including a 1 → 18 collapse). The engine default stays `always`
+(`DEFAULT_LABEL_PRIOR_HEAD_PIN` unchanged); the entire patch is reverted (no `unseen` word, no
+`--label-prior-head-pin` runner flag, no `labelPriorHeadPin` signal or digest move — the anchor stays
+`2e63c55259e4`, the nine cells and `benchmarks/baselines/cloudopsbench-arms.json` unchanged, `DECLARED_TERMS` 25,
+tests untouched). The 893-line diff, pre-registration, six COB dumps and paired tables, the FSE'26 dump and the
+735 arm logs are archived under `/root/rcabench/an533/refused_533/`. Not claimed: that the 735 gains would not
+replicate on another corpus (they were measured); that no guarded release could pass (none was pre-registered);
+that the `corroborated` release is wrong (it was turned off accidentally by the word, not measured against
+itself); any reopening of the prior's weight, gate, jurisdiction, `corroborated` pin or the dual-family/topo
+knobs.
