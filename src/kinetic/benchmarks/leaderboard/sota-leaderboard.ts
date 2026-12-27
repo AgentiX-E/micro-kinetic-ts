@@ -369,12 +369,12 @@ export function marginTo(a: LeaderboardEntry, b: LeaderboardEntry): EntryMargin 
  * the stale side was the one a reader of the CODE would quote — twelve points low, in our own disfavour, on the
  * two cells every other entry in the file is positioned against.
  *
- * `48bcc781` is the revision of the battery that reproduced `697/735` under the protective-margin
- * emission jurisdiction (iteration 536, docs §0p-xv). The fractions are written as divisions
+ * `dca0fa8f` is the revision of the battery that reproduced `698/735` under the pool admission
+ * `log-evidence` (iteration 538, docs §0p-xvi). The fractions are written as divisions
  * rather than as decimals so that the arithmetic is checkable at the definition instead of at
  * the rendering.
  */
-const OUR_COMMIT = '48bcc781';
+const OUR_COMMIT = 'dca0fa8f';
 
 /** Micro-Kinetic's own cells, measured in this repository. */
 function oursEntries(): readonly LeaderboardEntry[] {
@@ -382,11 +382,11 @@ function oursEntries(): readonly LeaderboardEntry[] {
     {
       method: 'Micro-Kinetic',
       paradigm: 'deterministic-causal',
-      result: 697 / 735,
+      result: 698 / 735,
       cohort: 'rcaeval-full',
       metric: 'Top-1',
       suite: 'overall',
-      note: '735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 697/735, re-anchored in iteration 536 (protective emission margin, docs §0p-xv)',
+      note: '735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 698/735, re-anchored in iteration 538 (pool admission admits positive log evidence, docs §0p-xvi)',
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
     },
     {

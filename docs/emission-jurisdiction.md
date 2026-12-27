@@ -5,7 +5,10 @@
 `src/tree/pruning/emission-jurisdiction.ts`, wired in `src/tree/pruning/pruner.ts`; test:
 `src/tree/__tests__/unit/emission-jurisdiction.test.ts`. **Measured on:** the strict semantic nine cells
 (`docs/sota-comparison.md` §0p-xv), 735 cases: **697/735 = 94.83 %**, +2 cases over the retired hard stratum
-and +2 over the ungated arm, with no cell down and `Top@3` / `Top@5` unchanged (`715` / `728`).
+and +2 over the ungated arm, with no cell down and `Top@3` / `Top@5` unchanged (`715` / `728`). *(Iteration 538
+moved the shipped default to `poolAdmission = log-evidence`; the strict nine cells now read **698/735 = 94.97 %**
+(`docs/sota-comparison.md` §0p-xvi). The gamma table below was measured before that enrolment and has not been
+re-read under the new default.)*
 
 `docs/emission-intensity.md` closed this term at weight `0` on an argument that looked like a theorem: on every
 case the arm lost, the truth does not emit, and "telling a source from a caller emitting on a dead dependency's

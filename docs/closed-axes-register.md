@@ -14767,3 +14767,18 @@ BP `0.7143` down against shipped `0.8095`) and `0.010` gives `0.5385` (`0.8013` 
 **Not claimed.** Any RE1/RE2 movement; any FSE'26 or Cloud-OpsBench gain; statistical significance of one case
 against a ~1.2 pp binomial standard error (the claim is the pre-registered strict domination across the three
 gates with the mechanism named); any reopening of `graph` or of the 537 refusal.
+
+## §481 — Iteration 538 re-anchor: the strict semantic battery reproduces nine cells 697 → 698 under `poolAdmission = log-evidence` (config `493e19080e44`, battery `52143540668` at `dca0fa8f`)
+
+Battery `52143540668` at `dca0fa8f` on config `493e19080e44` reproduces the local paired readback of §480:
+RE1 `116 / 122 / 123` (`361/375`), RE2 `84 / 89 / 83` (`256/270`), RE3 `26 / 28 / 27` (`81/90`),
+`TOTAL 698/735 = 94.97 %`, `Top@3 716`, `Top@5 729`, no cell down. Relative to battery `52093420305` at
+`48bcc781` (§477, config `4bcbb9b5d30a`): `RE3:OnlineBoutique 26 → 27` (+1), `RE3 80/90 → 81/90`, total
+`697 → 698`, Top@3 `715 → 716`, Top@5 `728 → 729`; the other eight cells byte-identical. `RE3:OnlineBoutique`
+per-type `AC@1 91.1 → 93.3` (`f1 55.6 → 66.7`), `Avg@5 91.6 → 93.8`; nine-cell means `AC@1 93.6 → 93.9`,
+`Avg@5 96.6 → 96.9`; case-weighted `Avg@5 97.20 → 97.33`. The anchor and its marker, `docs/sota-comparison.md`
+(§0p-xvi / §1 / §2a / §31.1), `src/kinetic/benchmarks/leaderboard/sota-leaderboard.ts` and
+`benchmarks/baselines/rcaeval-nine-cells.json` roll to this battery; retired tokens `697/735`, `94.83`, `80/90`
+(`26/30` is NOT retired as a token because `RE3:TrainTicket` still prints it). §0p-xv keeps the 536 record as
+the historical transcript; `docs/emission-jurisdiction.md`'s gamma table is noted in place as measured under
+pool `positive`, not re-measured under the new default.

@@ -247,6 +247,12 @@ const RETIRED = [
   '695/735',
   '94.56',
   '78/90',
+  // ── Retired by the pool-admission enrolment and re-anchor of §0p-xvi (iteration 538): `DEFAULT_POOL_ADMISSION`
+  // moved to `log-evidence`, admitting a zero-self-score truth the log channel names. One RE3:OnlineBoutique case
+  // moved; the total, the RE3 suite and the four readings the block prints are retired, both forms.
+  '697/735',
+  '94.83',
+  '80/90',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {

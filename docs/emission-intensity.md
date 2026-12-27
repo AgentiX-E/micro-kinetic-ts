@@ -213,7 +213,8 @@ every one of them the node the arm overturned carries **no emission entry at all
 margin that superseded it — and measures it on the same nine cells, from the same tree. The first rule read
 `660` (shipped), `663` (the weight alone, four cells down), **`666`** (the weight under the hard stratum, no cell
 down); iteration 536 replaced the stratum with a margin of a quarter of the term's largest measured award and
-the strict battery reads **697/735 = 94.83 %** (`docs/emission-jurisdiction.md` §3). The weight is the one
+the strict battery read **697/735 = 94.83 %** at that battery (`docs/emission-jurisdiction.md` §3); after
+iteration 538's pool enrolment it reads **698/735 = 94.97 %** (`docs/sota-comparison.md` §0p-xvi). The weight is the one
 pre-registered here, `0.5`, and §4's sweep is unchanged: what moved is not the number but what the number is
 allowed to touch.
 
