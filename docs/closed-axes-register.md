@@ -14567,3 +14567,19 @@ replicate on another corpus (they were measured); that no guarded release could 
 that the `corroborated` release is wrong (it was turned off accidentally by the word, not measured against
 itself); any reopening of the prior's weight, gate, jurisdiction, `corroborated` pin or the dual-family/topo
 knobs.
+
+## §474 — Iteration 534: the strict re-anchor §0p-xii owed — `channel-rise` measured on the semantic API (nine cells 666 → 669, no default moved)
+
+Not a new axis and not an enrolment: the completion of the strict re-anchor that iteration 531's `channel-rise`
+enrolment (`§471`) left owed because the embedding provider's quota was exhausted, recorded in
+`docs/sota-comparison.md` §0p-xii and discharged in §0p-xiii. Two independent push-triggered batteries of the
+shipped configuration (`configuration 2e63c55259e4`, `topology: yaml-v2 + semantic(api)`, no `DEGRADED` line)
+read the same nine cells case for case: `52048412854` at `8edc26a6` (the enrolment commit) and `52051660202`
+at `9a766a66` (the anchor and `benchmarks/baselines/rcaeval-nine-cells.json` now name). Against the strict
+pre-enrolment block (`51332873075` at `5523599d`, `666/735`): **`RE1:TrainTicket 113 → 114` (+1)**,
+**`RE3:TrainTicket 22 → 24` (+2)**, RE1 `345/375 → 346/375`, RE3 `72/90 → 74/90`, `TOTAL 666/735 (90.61 %) →
+669/735 (91.02 %)`; the other seven cells are byte-identical and no cell is down. This matches the paired local
+readback recorded at §471 (control `channel` 667 → treated `channel-rise` 670, the same +1/+2 cell movement; the
+one-case strict offset is the strict-semantic case already noted there). Retired tokens: `666/735`, `90.61`,
+`345/375`, `72/90`, `22/30`. No default, signal or digest moved; the change is a baseline and anchor roll with
+its evidence. Not claimed: any further gain from `channel-rise` beyond the three cases the strict battery reads.

@@ -217,6 +217,15 @@ const RETIRED = [
   '344/375',
   '67/90',
   '19/30',
+  // ── Retired by the strict re-anchor of §0p-xiii (iteration 534): the pre-enrolment strict block of battery
+  // `51332873075` at `5523599d` was read under `channel` and was carried un-re-measured through the
+  // `channel-rise` enrolment (§0p-xii). The strict battery reads 669; the total, both forms, the two suites it
+  // moved, and the one cell fraction that is unique to the move.
+  '666/735',
+  '90.61',
+  '345/375',
+  '72/90',
+  '22/30',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {
@@ -319,7 +328,7 @@ describe('the standing document is anchored to one battery', () => {
     // Non-vacuity: five tables, and each one carries at least one of our own readings.
     const totalFraction = `${byKey('TOTAL').correct}/${byKey('TOTAL').total}`;
     expect(current).toContain(totalFraction);
-    expect(current).toContain('345/375');
+    expect(current).toContain('346/375');
     expect(current).toContain('76/90');
     // The two directions of the same fact. Above: no table prints a retired reading. Below: \u00a70p names every
     // reading it retires, so the list cannot grow past the correction or the correction past the list.

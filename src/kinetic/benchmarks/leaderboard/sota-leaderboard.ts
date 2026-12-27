@@ -369,11 +369,11 @@ export function marginTo(a: LeaderboardEntry, b: LeaderboardEntry): EntryMargin 
  * the stale side was the one a reader of the CODE would quote — twelve points low, in our own disfavour, on the
  * two cells every other entry in the file is positioned against.
  *
- * `3499888` is the anchor the RCAEval battery last reproduced `666/735` on (run `44018110532`), and the nine cells
- * have been byte-identical across every dispatch since. The fractions are written as divisions rather than as
+ * `9a766a66` is the revision of battery `52051660202` that reproduced `669/735` (run `52048412854` at
+ * `8edc26a6` read the same nine cells). The fractions are written as divisions rather than as
  * decimals so that the arithmetic is checkable at the definition instead of at the rendering.
  */
-const OUR_COMMIT = '3499888';
+const OUR_COMMIT = '9a766a66';
 
 /** Micro-Kinetic's own cells, measured in this repository. */
 function oursEntries(): readonly LeaderboardEntry[] {
@@ -381,11 +381,11 @@ function oursEntries(): readonly LeaderboardEntry[] {
     {
       method: 'Micro-Kinetic',
       paradigm: 'deterministic-causal',
-      result: 666 / 735,
+      result: 669 / 735,
       cohort: 'rcaeval-full',
       metric: 'Top-1',
       suite: 'overall',
-      note: '735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 666/735, re-anchored in iteration 300',
+      note: '735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 669/735, re-anchored in iteration 534 (strict re-anchor, docs §0p-xiii)',
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
     },
     {
