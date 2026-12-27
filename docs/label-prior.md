@@ -112,6 +112,11 @@ bit-identical shipped ranking, because at weight 0 the profile is neither read n
 
 ## 6. Acceptance, and what is still open
 
+*Reading era: the Cloud-OpsBench tables in §2 and the τ sweep below were measured under
+`dual-familyGateMode = channel`, the engine default before iteration 531. The six committed arms were re-read under
+the enrolled `channel-rise` default in iteration 532 (`docs/cloud-opsbench-connection.md` §13), and that re-read is
+the table at the end of this section.*
+
 Cleared: the Cloud-OpsBench Hard bucket — `β = 0.05, τ = 0.02` at **0.5577 with zero cases lost** (one cell up
 7.96 pp, two bit-identical), `β = 0.1, τ = 0.02` at **0.5769 with 11 gained and 1 lost** (p = 0.0063, two disjoint
 halves both up).
@@ -199,22 +204,26 @@ enrols at `β = 0.1, τ = 0, tail` (§5, and §4.5 of the FSE'26 document for th
 **And the third corpus, once it could be stated again.** §371 of the register found that the enrolment had made the two
 arms above *unstatable* on Cloud-OpsBench: the shipped jurisdiction word moved `everywhere → tail` while that parser had
 no flag to name it, so the command line that produced `0.5577` and `0.5769` no longer reproduced them. With
-`--label-prior-jurisdiction` in place, both arms reproduce **exactly** (`0.5577` and `0.5769` over the same 156 cases),
-which converts that entry's open item (b) from a claim into a reading. The same instrument then priced the enrolled
-triple, and the result is the cleanest one this term has produced anywhere:
+`--label-prior-jurisdiction` in place, both arms reproduce **exactly** (`0.5577` and `0.5769` over the same 156 cases
+under the then-default `channel`), which converts that entry's open item (b) from a claim into a reading. The same
+instrument then priced the enrolled triple, and after iteration 531 moved the engine default to `channel-rise` the six
+committed arms were re-read in iteration 532. The current baseline is:
 
 | arm | `CA@1` | `Top@3` | `Top@5` | vs the ablation |
 | --- | ---: | ---: | ---: | --- |
-| `β = 0` (the ablation) | 0.5128 | 0.7051 | 0.8269 | — |
-| **`0.1 / 0 / tail` (shipped)** | **0.5128** | **0.7949** | **0.9038** | `CA@1` +0/−0, `Top@3` **+18/−4** (`p = 0.0043`), `Top@5` **+14/−2** (`p = 0.0042`) |
-| `0.1 / 0.02 / everywhere` (§11's arm) | **0.5769** | 0.7949 | 0.8846 | `CA@1` +1/−11 (`p = 0.0063` against it) |
+| `β = 0` (the ablation) | 0.5385 | 0.7115 | 0.8269 | — |
+| **`0.1 / 0 / tail` (shipped)** | **0.5385** | **0.8013** | **0.9103** | `CA@1` +0/−0, `Top@3` **+18/−4** (`p = 0.0043`), `Top@5` **+15/−2** (`p = 0.0023`) |
+| `0.1 / 0.02 / everywhere` (§11's arm) | **0.5769** | 0.8077 | 0.8910 | `CA@1` **+7/−1** (`p = 0.0703`), `Top@5` +1/−4 |
+| `0.05 / 0.02 / everywhere` (§11's zero-loss arm) | **0.5833** | 0.7628 | 0.8526 | `CA@1` **+7/−0** (`p = 0.0156`), `Top@5` +1/−10 (`p = 0.0117`) |
 
 So on this corpus the shipped triple is a **strict dominance** over the arm it replaced — the head does not move by one
-case (which is the pin's construction, verified rather than assumed) and both depths rise significantly. And the arm
-this document refused still reads the highest `CA@1` here, by 6.4 pp with `p = 0.0063`: **the three corpora disagree
-about the head, and the disagreement is measured rather than argued.** The reading is held to
-`benchmarks/baselines/cloudopsbench-arms.json`, which is the gate this corpus lacked until iteration 371; the full
-account is `docs/cloud-opsbench-connection.md` §12.
+case (which is the pin's construction, verified case for case: 156/156 identical top-1 picks) and both depths rise
+significantly. And the arms this document refused still read higher `CA@1` here — `0.5833` (`+7/−0`, `p = 0.0156`)
+and `0.5769` (`+7/−1`, `p = 0.0703`) against the shipped `0.5385` — each paying depth for it: `0.8526` and `0.8910` at
+`Top@5` against the shipped `0.9103`. **The three corpora disagree about the head, and the disagreement is measured
+rather than argued.** The reading is held to `benchmarks/baselines/cloudopsbench-arms.json`, which is the gate this
+corpus lacked until iteration 371; the full account is `docs/cloud-opsbench-connection.md` §12 (the `channel` era) and
+§13 (the `channel-rise` re-read and the arm-configuration fence).
 
 
 ## 7. Two admission mechanisms, and the condition that chooses between them

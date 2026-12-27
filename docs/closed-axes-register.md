@@ -14452,3 +14452,41 @@ with the enrolment's readings recorded in `docs/sota-comparison.md` §0p-xii. No
 `Sᵉ`, `computePrismScores` or `computeChannelSymmetry`; kill-class FSE faults whose root cause's internals
 fall; re-opening `dualFamilyWeight`, `dualFamilyGate`, the `min`/`channel` bars, the label prior or any
 topo/emission knob.
+
+## §472 — Iteration 532: the third corpus re-read after 531, and the arm record states the dual-family triple (roll, no default moved)
+
+**Trigger — the gate caught the enrolment's third-corpus movement.** Iteration 531 moved
+`DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to `channel-rise` and was accepted on the 735 RCAEval cases and the
+1 422 FSE'26 cases; the six Cloud-OpsBench arms were not re-read with it. The push triggered `Benchmark —
+Cloud-OpsBench arms` (run `52048412838`), which failed at arm `shipped-before-enrolment`: the run read
+`CA@1 84 / Top@3 111 / Top@5 129` against the committed `80 / 110 / 129` and left exit code 1.
+
+**Control.** On the same corpus revision `ec1d4f38`, same runner and same 156 scorable cases, forcing
+`--dual-family-gate-mode channel` reproduced all six committed readings to the digit (arms in baseline order:
+`80/110/129`, `80/124/141`, `90/124/138`, `87/119/132`, `81/124/144`, `80/124/144`) and exited 0 on every arm — the
+mode default is the sole cause of the movement.
+
+**The re-read at `channel-rise`** (workflow flags, shipped default): `shipped-before-enrolment` **84 / 111 / 129**;
+`enrolled` **84 / 125 / 142** (head +0/−0, pin exact 156/156 identical top-1 picks; vs ablation `Top@3` +18/−4
+`p = 0.0043`, `Top@5` +15/−2 `p = 0.0023`); `gate-0.02-everywhere-0.1` **90 / 126 / 139** (+7/−1 vs enrolled at the
+head, `p = 0.0703`; `Top@5` +1/−4); `gate-0.02-everywhere-0.05` **91 / 119 / 133** (highest `CA@1` 0.5833, +7/−0 at
+the head `p = 0.0156`, paying `Top@3` +2/−8 `p = 0.109` and `Top@5` +1/−10 `p = 0.0117`);
+`logs-side-channel` **84 / 124 / 144** and `logs-count` **83 / 124 / 144** (neither dominates `enrolled`; the channel
+still does not ship). Old→new paired, every arm: every threshold level or up, **zero cases lost** across all
+eighteen arm × threshold readings (`+4/−0` at the head of the ablation and enrolled, `p = 0.125` on 156; the
+`channel-rise` gains are a re-record, not a significance claim).
+
+**Schema fence.** `benchmarks/baselines/cloudopsbench-arms.json` now carries `dualFamilyWeight` (0.25),
+`dualFamilyGate` (0.25) and `dualFamilyGateMode` (`channel-rise`) on every arm — the engine default iteration 531
+moved was not part of the arm record that iteration 372 called "a configuration with a reading". `parseArmBaseline`
+requires the triple (refuses non-finite/negative weight, gate outside `[0, 1]`, empty mode);
+`compareArms` compares it before any count and throws on a mismatch; `run-cloudopsbench.ts` builds the reading from
+the resolved engine options. `benchmarks/baselines/label-prior-arms.json` mirrors the four Cloud-OpsBench rows at
+the new counts. Tests: `cloudopsbench-arm-baseline.test.ts` 48 tests (four parse refusals, three compare refusals,
+committed six-arm table, shared triple); ledger fence 29 tests; no mocks.
+
+**Not claimed.** No default moved in 532; no corpus or runner changed; no engine option added. The `+4/−0` head at
+the ablation/enrolled pair is not significant at n = 156 (`p = 0.125`). The wider Cloud-OpsBench sweeps
+(`docs/label-prior.md` §2/§6, `docs/cloud-opsbench-connection.md` §11) were not re-run and remain `channel`-era
+readings; only the six committed arms were rolled. Full account: `docs/cloud-opsbench-connection.md` §13 and
+`docs-repository:ITERATION_532_AUDIT.md`.

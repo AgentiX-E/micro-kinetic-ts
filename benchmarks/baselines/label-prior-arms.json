@@ -125,8 +125,8 @@
       "gate": 0,
       "jurisdiction": "tail",
       "cases": 156,
-      "head": 80,
-      "at3": 110,
+      "head": 84,
+      "at3": 111,
       "at5": 129,
       "shipped": false,
       "source": "cloudopsbench-arms.json -- the ablation, term priced at zero"
@@ -138,11 +138,11 @@
       "gate": 0,
       "jurisdiction": "tail",
       "cases": 156,
-      "head": 80,
-      "at3": 124,
-      "at5": 141,
+      "head": 84,
+      "at3": 125,
+      "at5": 142,
       "shipped": true,
-      "source": "cloudopsbench-arms.json -- the engine configuration; zero head cost, +11 depth"
+      "source": "cloudopsbench-arms.json -- the engine configuration at channel-rise; zero head cost, +14 Top@3 / +13 Top@5 against the ablation"
     },
     {
       "corpus": "cloud-opsbench",
@@ -152,10 +152,10 @@
       "jurisdiction": "everywhere",
       "cases": 156,
       "head": 90,
-      "at3": 124,
-      "at5": 138,
+      "at3": 126,
+      "at5": 139,
       "shipped": false,
-      "source": "cloudopsbench-arms.json -- the maximum CA@1 arm of the sweep: +10 at the head, -3 at Top@5"
+      "source": "cloudopsbench-arms.json -- the 0.1/0.02/everywhere arm: +6 at the head against enrolled (p 0.070), -3 at Top@5"
     },
     {
       "corpus": "cloud-opsbench",
@@ -164,11 +164,11 @@
       "gate": 0.02,
       "jurisdiction": "everywhere",
       "cases": 156,
-      "head": 87,
+      "head": 91,
       "at3": 119,
-      "at5": 132,
+      "at5": 133,
       "shipped": false,
-      "source": "cloudopsbench-arms.json -- the zero-cases-lost price of the same arm"
+      "source": "cloudopsbench-arms.json -- the 0.05/0.02/everywhere arm: max CA@1 at +7/-0 against enrolled (p 0.016), -8/-10 at Top@3/Top@5"
     }
   ]
 }

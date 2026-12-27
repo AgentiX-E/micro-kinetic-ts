@@ -10,6 +10,7 @@ import {
   renderArmComparison,
   strictDominance,
   type ArmBaseline,
+  type ArmLogs,
   type ArmReading,
 } from '../src/cloudopsbench-arm-baseline.js';
 
@@ -18,6 +19,9 @@ const reading = (over: Partial<ArmReading> = {}): ArmReading => ({
   weight: 0,
   gate: 0,
   jurisdiction: 'tail',
+  dualFamilyWeight: 0.25,
+  dualFamilyGate: 0.25,
+  dualFamilyGateMode: 'channel-rise',
   cases: 156,
   at1: 80,
   at3: 110,
@@ -35,18 +39,26 @@ const json = (arms: readonly ArmReading[]): string => JSON.stringify(baselineOf(
 
 describe('ranksToReading', () => {
   it('counts a null rank as outside every threshold, never as first', () => {
-    const one = ranksToReading('arm', { weight: 0.1, gate: 0, jurisdiction: 'tail' }, [
-      1,
-      3,
-      5,
-      6,
-      null,
-    ]);
+    const one = ranksToReading(
+      'arm',
+      {
+        weight: 0.1,
+        gate: 0,
+        jurisdiction: 'tail',
+        dualFamilyWeight: 0.25,
+        dualFamilyGate: 0.25,
+        dualFamilyGateMode: 'channel-rise',
+      },
+      [1, 3, 5, 6, null],
+    );
     expect(one).toEqual({
       arm: 'arm',
       weight: 0.1,
       gate: 0,
       jurisdiction: 'tail',
+      dualFamilyWeight: 0.25,
+      dualFamilyGate: 0.25,
+      dualFamilyGateMode: 'channel-rise',
       cases: 5,
       at1: 1,
       at3: 2,
@@ -57,7 +69,14 @@ describe('ranksToReading', () => {
   it('is monotone in the threshold, because the thresholds are nested', () => {
     const one = ranksToReading(
       'arm',
-      { weight: 1, gate: 0, jurisdiction: 'tail' },
+      {
+        weight: 1,
+        gate: 0,
+        jurisdiction: 'tail',
+        dualFamilyWeight: 0.25,
+        dualFamilyGate: 0.25,
+        dualFamilyGateMode: 'channel-rise',
+      },
       [2, 4, 7, 1, 2],
     );
     expect(one.at1).toBeLessThanOrEqual(one.at3);
@@ -66,7 +85,18 @@ describe('ranksToReading', () => {
   });
 
   it('reads an empty population as zero cases rather than refusing, so the caller decides', () => {
-    const one = ranksToReading('arm', { weight: 0, gate: 0, jurisdiction: 'tail' }, []);
+    const one = ranksToReading(
+      'arm',
+      {
+        weight: 0,
+        gate: 0,
+        jurisdiction: 'tail',
+        dualFamilyWeight: 0.25,
+        dualFamilyGate: 0.25,
+        dualFamilyGateMode: 'channel-rise',
+      },
+      [],
+    );
     expect(one.cases).toBe(0);
     expect(one.at1).toBe(0);
   });
@@ -74,10 +104,24 @@ describe('ranksToReading', () => {
   it('carries the RESOLVED configuration, not a copy of a flag', () => {
     const one = ranksToReading(
       'arm',
-      { weight: 0.05, gate: 0.02, jurisdiction: 'everywhere' },
+      {
+        weight: 0.05,
+        gate: 0.02,
+        jurisdiction: 'everywhere',
+        dualFamilyWeight: 0.4,
+        dualFamilyGate: 0.1,
+        dualFamilyGateMode: 'min',
+        logs: { weight: 1, mode: 'count' },
+      },
       [1],
     );
     expect([one.weight, one.gate, one.jurisdiction]).toEqual([0.05, 0.02, 'everywhere']);
+    expect([one.dualFamilyWeight, one.dualFamilyGate, one.dualFamilyGateMode]).toEqual([
+      0.4,
+      0.1,
+      'min',
+    ]);
+    expect(one.logs).toEqual({ weight: 1, mode: 'count' });
   });
 });
 
@@ -169,6 +213,13 @@ describe('parseArmBaseline', () => {
     expect(withLogs.arms[1]!.logs).toBeUndefined();
   });
 
+  it('refuses a log channel that is not an object, rather than reading a null as no artefact', () => {
+    // `null` serialises through JSON as a present key; treating it as "no log" would hide a corrupt baseline entry.
+    expect(() => parseArmBaseline(json([reading({ logs: null as unknown as ArmLogs })]))).toThrow(
+      /logs` is not an object/,
+    );
+  });
+
   it('refuses a log channel whose price is not a price', () => {
     for (const weight of [Number.NaN, Number.POSITIVE_INFINITY, -1]) {
       expect(() => parseArmBaseline(json([reading({ logs: { weight, mode: 'count' } })]))).toThrow(
@@ -180,6 +231,30 @@ describe('parseArmBaseline', () => {
   it('refuses a log channel with no mode, because the six modes are not interchangeable', () => {
     expect(() => parseArmBaseline(json([reading({ logs: { weight: 1, mode: '' } })]))).toThrow(
       /log mode/,
+    );
+  });
+
+  it('reads the dual-family triple an arm ran under, and refuses a reading that does not name it', () => {
+    // Added in iteration 532 after iteration 531 moved the gate mode default: every arm on this corpus moved with
+    // it, and the label prior's fields alone could not say which engine produced the reading.
+    const parsed = parseArmBaseline(json([reading()]));
+    expect([
+      parsed.arms[0]!.dualFamilyWeight,
+      parsed.arms[0]!.dualFamilyGate,
+      parsed.arms[0]!.dualFamilyGateMode,
+    ]).toEqual([0.25, 0.25, 'channel-rise']);
+    for (const dualFamilyWeight of [Number.NaN, Number.POSITIVE_INFINITY, -0.1]) {
+      expect(() => parseArmBaseline(json([reading({ dualFamilyWeight })]))).toThrow(
+        /dual-family weight/,
+      );
+    }
+    for (const dualFamilyGate of [Number.NaN, Number.POSITIVE_INFINITY, -0.01, 1.01]) {
+      expect(() => parseArmBaseline(json([reading({ dualFamilyGate })]))).toThrow(
+        /dual-family gate/,
+      );
+    }
+    expect(() => parseArmBaseline(json([reading({ dualFamilyGateMode: '' })]))).toThrow(
+      /dual-family gate mode/,
     );
   });
 
@@ -213,6 +288,22 @@ describe('compareArms', () => {
         reading({ logs: { weight: 1, mode: 'all' } }),
       ]),
     ).toThrow(/log channel/);
+    expect(() => compareArms(baseline, [reading({ weight: 0.1, dualFamilyWeight: 0.5 })])).toThrow(
+      /recorded dualFamilyWeight 0.25 and this run scored 0.5/,
+    );
+    // Both directions of the log-channel mismatch: recorded null vs actual present above, and the reverse here.
+    expect(() =>
+      compareArms(
+        parseArmBaseline(json([reading({ weight: 0.1, logs: { weight: 1, mode: 'count' } })])),
+        [reading({ weight: 0.1 })],
+      ),
+    ).toThrow(/recorded log channel/);
+    expect(() => compareArms(baseline, [reading({ weight: 0.1, dualFamilyGate: 0.1 })])).toThrow(
+      /recorded dualFamilyGate 0.25 and this run scored 0.1/,
+    );
+    expect(() =>
+      compareArms(baseline, [reading({ weight: 0.1, dualFamilyGateMode: 'channel' })]),
+    ).toThrow(/recorded dualFamilyGateMode channel-rise and this run scored channel/);
   });
 
   it('compares counts when the configuration is the same', () => {
@@ -341,17 +432,54 @@ describe('the committed reading of the third corpus', () => {
   });
 
   it('records the log channel as buying depth and NOT the head, which is why it is not shipped', () => {
-    // `logs-count` vs `enrolled`: the head is identical to the digit and the fifth place gains three cases. The exact
-    // paired counts are +3/-0 at `at5` (p = 0.25, not significant) and +2/-2 at `at1`; a gate that read this as a
-    // win would be reading a coin flip. `logs-side-channel` is the one arm whose head gains a case, and its `at1`
-    // is +3/-2 (p = 1.00) — also not a result. Both are recorded so the NEXT attempt starts from the mechanism
-    // (the log term displaces one correct head and the side-channel observation repairs one elsewhere) rather than
-    // from a claim that the channel works.
-    expect(arm('logs-count').at1).toBe(arm('enrolled').at1);
+    // Re-recorded in iteration 532 under the `channel-rise` default. `logs-side-channel` holds the head and trades
+    // depth: +2/-2 at `CA@1` (p 1.00), +4/-5 at `Top@3` (p 1.00), +2/-0 at `Top@5` (p 0.50) against `enrolled`.
+    // `logs-count` reads one head case LOWER: +2/-3 at `CA@1`, the same +4/-5 at `Top@3` and +2/-0 at `Top@5`.
+    // Neither dominates `enrolled`, so neither ships; the previous reading (81 at the head, and 80 for `logs-count`)
+    // was taken under `channel` and is preserved in `docs/cloud-opsbench-connection.md` §12, while §13 and the
+    // committed file carry the re-read.
+    expect(arm('logs-side-channel').at1).toBe(arm('enrolled').at1);
+    expect(arm('logs-count').at1).toBe(arm('enrolled').at1 - 1);
     expect(arm('logs-count').at5).toBe(144);
-    expect(arm('logs-side-channel').at1).toBe(81);
-    expect(strictDominance(arm('logs-count'), arm('enrolled'))).toBe(true);
-    expect(strictDominance(arm('logs-side-channel'), arm('enrolled'))).toBe(true);
+    expect(arm('logs-side-channel').at5).toBe(144);
+    expect(strictDominance(arm('logs-count'), arm('enrolled'))).toBe(false);
+    expect(strictDominance(arm('logs-side-channel'), arm('enrolled'))).toBe(false);
+  });
+
+  it('states the dual-family triple every recorded arm was read under', () => {
+    // Iteration 531 moved `DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to `channel-rise`; this file was re-read
+    // in 532 and the old reading reproduces exactly when `channel` is forced. A future default move must fail
+    // `compareArms` on these fields rather than quietly re-capturing the counts under the old name.
+    for (const one of recorded().arms) {
+      expect({
+        weight: one.dualFamilyWeight,
+        gate: one.dualFamilyGate,
+        mode: one.dualFamilyGateMode,
+      }).toEqual({ weight: 0.25, gate: 0.25, mode: 'channel-rise' });
+    }
+  });
+
+  it('records the channel-rise reading of all six arms', () => {
+    expect(
+      [
+        'shipped-before-enrolment',
+        'enrolled',
+        'gate-0.02-everywhere-0.1',
+        'gate-0.02-everywhere-0.05',
+        'logs-side-channel',
+        'logs-count',
+      ].map((name) => {
+        const one = arm(name);
+        return [one.at1, one.at3, one.at5];
+      }),
+    ).toEqual([
+      [84, 111, 129],
+      [84, 125, 142],
+      [90, 126, 139],
+      [91, 119, 133],
+      [84, 124, 144],
+      [83, 124, 144],
+    ]);
   });
 
   it('holds the pin to its contract: enrolling the prior moves the head by exactly zero', () => {

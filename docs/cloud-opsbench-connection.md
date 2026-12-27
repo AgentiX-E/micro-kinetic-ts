@@ -377,6 +377,11 @@ dispatch budget, and a green nine-cell A/B. That A/B is the next iteration's fir
 
 ## 12. Iteration 371: the enrolled triple runs here, and the corpus finally has a gate
 
+> **Reading era.** Every number in §12 was measured under `dual-familyGateMode = channel`, the default before
+> iteration 531. §13 is the re-read under the enrolled `channel-rise` default; the committed baseline
+> (`benchmarks/baselines/cloudopsbench-arms.json`) now carries §13's values, and §12's values reproduce exactly
+> when `--dual-family-gate-mode channel` is passed.
+
 §11.4 ended with a sentence that had to wait five iterations: *"shipping it needs a new engine term, a CLI flag, the
 25-input dispatch budget, and a green nine-cell A/B."* All of that happened, and the verdict was the opposite of the
 one §11 hoped for: the summed arms lost `Top@1` on the FSE'26 panel at every price, so iteration 369-370 enrolled the
@@ -438,8 +443,8 @@ that fails on any cell that moved, and Cloud-OpsBench had a table in a document.
 
 It now has both halves:
 
-- `benchmarks/baselines/cloudopsbench-arms.json` — the four arms above, on one population, at corpus revision
-  `ec1d4f38`.
+- `benchmarks/baselines/cloudopsbench-arms.json` — the four arms above (six since iteration 372's log arms), on
+  one population, at corpus revision `ec1d4f38`.
 - `benchmarks/src/cloudopsbench-arm-baseline.ts` — `ranksToReading`, `parseArmBaseline`, `compareArms`,
   `strictDominance`, `renderArmComparison`; no I/O, no engine, so the decision is testable and the entry point stays a
   rendering.
@@ -464,3 +469,101 @@ accuracy opportunity in this programme, and it is not in this iteration.
 
 The §11 `cell` scope (`0.5833`, zero losses) is still the ceiling and still not a configuration: the category is the
 label being predicted, so a prior scoped to it is the answer wearing a prior's clothes.
+
+## 13. Iteration 532: the third corpus re-read after `channel-rise`, and the arm becomes the configuration it claimed to be
+
+**What failed.** Iteration 531 moved `DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to `channel-rise` and was accepted
+on the 735 RCAEval cases and the 1 422 FSE'26 cases; the six Cloud-OpsBench arms were not re-read with it. The push
+triggered `Benchmark — Cloud-OpsBench arms` (run `52048412838`), which failed at the first arm:
+`shipped-before-enrolment` read `CA@1 84 / Top@3 111 / Top@5 129` against the recorded `80 / 110 / 129`
+(`at1: 80 -> 84 (+4)`, `at3: 110 -> 111 (+1)`), exit code 1. That is the gate doing its job — an engine default moved
+underneath a recorded reading — and it is the first time this gate has caught a real movement rather than an arm
+re-rotating its own configuration.
+
+### 13.1 Control: forcing `channel` reproduces the old baseline exactly
+
+Before rolling anything, the cause was isolated on the same corpus revision `ec1d4f38`, the same runner, the same 156
+scorable cases: every one of the six arms was replayed with `--dual-family-gate-mode channel`. All six reproduced the
+committed numbers to the digit and exited 0 (`every recorded arm reads the same`) — the corpus did not move, the runner
+did not change, and the 531 default is the single cause of the movement. Each arm was then run under the shipped
+`channel-rise` default (the workflow's own flags, nothing added), and the old→new pair is compared case by case with an
+exact McNemar test.
+
+| arm | `channel` (old baseline) `CA@1/Top@3/Top@5` | `channel-rise` (531) `CA@1/Top@3/Top@5` | Δ | paired `channel` → `channel-rise` (gained / lost, exact `p`) |
+| --- | --- | --- | --- | --- |
+| `shipped-before-enrolment` | 80 / 110 / 129 | **84 / 111 / 129** | +4 / +1 / 0 | `CA@1` +4/−0 (`p = 0.125`), `Top@3` +1/−0 (`1.000`), `Top@5` +0/−0 (`1.000`) |
+| `enrolled` | 80 / 124 / 141 | **84 / 125 / 142** | +4 / +1 / +1 | `CA@1` +4/−0 (`0.125`), `Top@3` +1/−0 (`1.000`), `Top@5` +1/−0 (`1.000`) |
+| `gate-0.02-everywhere-0.1` | 90 / 124 / 138 | **90 / 126 / 139** | 0 / +2 / +1 | `CA@1` +1/−1 (`1.000`), `Top@3` +2/−0 (`0.500`), `Top@5` +1/−0 (`1.000`) |
+| `gate-0.02-everywhere-0.05` | 87 / 119 / 132 | **91 / 119 / 133** | +4 / 0 / +1 | `CA@1` +4/−0 (`0.125`), `Top@3` +0/−0 (`1.000`), `Top@5` +1/−0 (`1.000`) |
+| `logs-side-channel` | 81 / 124 / 144 | **84 / 124 / 144** | +3 / 0 / 0 | `CA@1` +3/−0 (`0.250`), `Top@3` +0/−0 (`1.000`), `Top@5` +0/−0 (`1.000`) |
+| `logs-count` | 80 / 124 / 144 | **83 / 124 / 144** | +3 / 0 / 0 | `CA@1` +3/−0 (`0.250`), `Top@3` +0/−0 (`1.000`), `Top@5` +0/−0 (`1.000`) |
+
+Every threshold of every arm moves up or stays level; across all eighteen arm × threshold readings there is not one
+lost case. The `+4` at the head of the ablation/enrolled pair is four discordant cases, `p = 0.125` on 156 — a
+direction, not a significance claim. The control table is the evidence: `channel` and `channel-rise` are the only
+difference between the two columns.
+
+### 13.2 The six readings at the enrolled default
+
+| arm | `CA@1` | `Top@3` | `Top@5` | against `enrolled` (gained / lost, exact `p`) |
+| --- | ---: | ---: | ---: | --- |
+| `shipped-before-enrolment` (0 / 0 / `tail`) | 0.5385 | 0.7115 | 0.8269 | `CA@1` +0/−0 (`1.000`), `Top@3` +4/−18 (`0.0043`), `Top@5` +2/−15 (`0.0023`) |
+| **`enrolled` (0.1 / 0 / `tail`, shipped)** | **0.5385** | **0.8013** | **0.9103** | — |
+| `gate-0.02-everywhere-0.1` | 0.5769 | 0.8077 | 0.8910 | `CA@1` +7/−1 (`0.0703`), `Top@3` +4/−3 (`1.000`), `Top@5` +1/−4 (`0.3750`) |
+| `gate-0.02-everywhere-0.05` | **0.5833** | 0.7628 | 0.8526 | `CA@1` **+7/−0 (`0.0156`)**, `Top@3` +2/−8 (`0.1094`), `Top@5` +1/−10 (`0.0117`) |
+| `logs-side-channel` (log weight 0) | 0.5385 | 0.7949 | 0.9231 | `CA@1` +2/−2 (`1.000`), `Top@3` +4/−5 (`1.000`), `Top@5` +2/−0 (`0.500`) |
+| `logs-count` (log weight 1) | 0.5321 | 0.7949 | 0.9231 | `CA@1` +2/−3 (`1.000`), `Top@3` +4/−5 (`1.000`), `Top@5` +2/−0 (`0.500`) |
+
+**1. The pin still holds exactly, and now case for case.** `enrolled` and `shipped-before-enrolment` have **156 of 156
+identical top-1 picks**; the head movement `+0 / −0` is a property of the construction, not a coincidence. `enrolled`
+still strictly dominates the ablation at depth: `Top@3` **+18/−4** (`p = 0.0043`), `Top@5` **+15/−2** (`p = 0.0023`)
+(two cases better at `Top@5` than under `channel`, where it read `+14/−2`, `p = 0.0042`).
+
+**2. The board's maximum `CA@1` is now the 0.05-price arm, and it is not a free win.** `gate-0.02-everywhere-0.05`
+reads **91 / 156 = 0.5833**, one case above `gate-0.02-everywhere-0.1`'s 90 / 156 = 0.5769; against `enrolled` its
+head gain is **+7/−0 (`p = 0.0156`)**, but it pays at both depths (`+2/−8` at `Top@3`, `p = 0.109`; `+1/−10` at
+`Top@5`, `p = 0.0117`). `gate-0.02-everywhere-0.1` holds `0.5769` with a head gain of `+7/−1` (`p = 0.0703`, no longer
+below 0.05 at this n) and `0.8077` at `Top@3` — the highest `Top@3` of the six — against `0.8910` at `Top@5`. The
+corpus's head-versus-depth conflict recorded in §12.2 is unchanged in kind and slightly larger in degree; the shipped
+arm remains the only pin, not the board's `CA@1` leader.
+
+**3. The log channel still does not ship, and the refusal is now a trade rather than a dominance.** Under
+`channel-rise`, `logs-side-channel` **holds** the head (84 = enrolled) and trades one depth step for another:
+`+4/−5` at `Top@3` (`p = 1.000`), `+2/−0` at `Top@5` (`p = 0.500`); `logs-count` reads **one head case lower**
+(83, `+2/−3`, `p = 1.000`) with the same depth trade. Neither dominates `enrolled` on any threshold, so the refusal
+stands, and the earlier readings in §12 (81 at the head, 80 for `logs-count`) are the `channel`-era measurements.
+
+### 13.3 The arm is now the configuration it claimed to be
+
+Iteration 372 wrote *"a recorded arm is a CONFIGURATION with a reading, not a row of three numbers"* and made
+`compareArms` refuse a moved weight, gate, jurisdiction or log channel. It did not name the dual-family term's three
+values, which is the engine default iteration 531 moved — so the counts changed under a configuration the recorded
+schema could not state, and only the count gate noticed. That hole is closed:
+
+- `benchmarks/baselines/cloudopsbench-arms.json` carries, on every arm, `dualFamilyWeight` (0.25), `dualFamilyGate`
+  (0.25) and `dualFamilyGateMode` (`channel-rise`), beside the six re-read counts.
+- `parseArmBaseline` treats the three as required and refuses a missing/non-finite/negative weight, a gate outside
+  `[0, 1]` and an empty mode (four new tests, one per refusal class).
+- `compareArms` compares the triple as part of the arm's identity **before** it compares a count: a run under a
+  different family configuration now throws *"that is a different arm under the same name"* even if all three counts
+  happen to land on the recorded values (three new tests, one per field).
+- `run-cloudopsbench.ts` builds the reading from the RESOLVED engine options (`dualFamilyWeight`, `dualFamilyGate`,
+  `dualFamilyGateMode`), so the recorded triple is the configuration that actually ran.
+- `benchmarks/baselines/label-prior-arms.json` mirrors the four Cloud-OpsBench rows at the new counts; the arm
+  baseline test pins the six-arm table (`84/111/129`, `84/125/142`, `90/126/139`, `91/119/133`, `84/124/144`,
+  `83/124/144`) and the shared `channel-rise` triple.
+
+The workflow itself is unchanged: it still compares each arm's counts against the file and exits 1 on a movement.
+After this roll it is green again on the `channel-rise` reading, and any future engine default that moves these arms
+will fail it until that movement is inspected and re-recorded the same way.
+
+### 13.4 What this does NOT claim
+
+- Not a significance claim: the head movement (`+4/−0` ablation and enrolled, `p = 0.125` on 156) is a re-read of the
+  shipped default on a small corpus, not a new arm result; the paired tests are reported exactly for that reason.
+- Not a re-read of the wider sweeps in §11 or `label-prior.md` §6 (`0.05/0.015`, `0.2/0.05/cell`, half-splits, etc.):
+  those rows were measured under `channel`; only the six arms held by the committed baseline were re-run here.
+- No default moved in 532, no corpus or runner changed, no engine option was added; the fix is the roll plus the
+  configuration fence on the baseline.
+- No cross-corpus claim: the RCAEval/FSE'26 selection of iteration 531 is untouched; this is the third corpus
+  confirming that `channel-rise` costs it nothing on any of its six recorded arms.

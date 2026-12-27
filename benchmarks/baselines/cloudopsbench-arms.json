@@ -7,9 +7,12 @@
       "weight": 0,
       "gate": 0,
       "jurisdiction": "tail",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
       "cases": 156,
-      "at1": 80,
-      "at3": 110,
+      "at1": 84,
+      "at3": 111,
       "at5": 129
     },
     {
@@ -17,42 +20,54 @@
       "weight": 0.1,
       "gate": 0,
       "jurisdiction": "tail",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
       "cases": 156,
-      "at1": 80,
-      "at3": 124,
-      "at5": 141
+      "at1": 84,
+      "at3": 125,
+      "at5": 142
     },
     {
       "arm": "gate-0.02-everywhere-0.1",
       "weight": 0.1,
       "gate": 0.02,
       "jurisdiction": "everywhere",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
       "cases": 156,
       "at1": 90,
-      "at3": 124,
-      "at5": 138
+      "at3": 126,
+      "at5": 139
     },
     {
       "arm": "gate-0.02-everywhere-0.05",
       "weight": 0.05,
       "gate": 0.02,
       "jurisdiction": "everywhere",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
       "cases": 156,
-      "at1": 87,
+      "at1": 91,
       "at3": 119,
-      "at5": 132
+      "at5": 133
     },
     {
       "arm": "logs-side-channel",
       "weight": 0.1,
       "gate": 0,
       "jurisdiction": "tail",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
       "logs": {
         "weight": 0,
         "mode": "count"
       },
       "cases": 156,
-      "at1": 81,
+      "at1": 84,
       "at3": 124,
       "at5": 144
     },
@@ -61,12 +76,15 @@
       "weight": 0.1,
       "gate": 0,
       "jurisdiction": "tail",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
       "logs": {
         "weight": 1,
         "mode": "count"
       },
       "cases": 156,
-      "at1": 80,
+      "at1": 83,
       "at3": 124,
       "at5": 144
     }

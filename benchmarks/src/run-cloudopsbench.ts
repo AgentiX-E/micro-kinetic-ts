@@ -298,6 +298,11 @@ async function main(): Promise<void> {
         weight: engineOptions.signals.labelPriorWeight,
         gate: engineOptions.signals.labelPriorMarginGate,
         jurisdiction: engineOptions.signals.labelPriorJurisdiction,
+        // The dual-family triple travels with the reading for the same reason: iteration 531 moved the mode default
+        // from `channel` to `channel-rise` and every arm here moved 80 → 84 at the head with it.
+        dualFamilyWeight: engineOptions.signals.dualFamilyWeight,
+        dualFamilyGate: engineOptions.signals.dualFamilyGate,
+        dualFamilyGateMode: engineOptions.signals.dualFamilyGateMode,
         // The log channel travels with the reading, because an arm is a configuration: `weight: 0` means the artefact
         // was read and the term priced at nothing, which the engine does NOT treat as "no log" — the presence of the
         // entries flips `sideChannelObserved` in `buildFaultGraph`. Naming one of those runs after the other would be

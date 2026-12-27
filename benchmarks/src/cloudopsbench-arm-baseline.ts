@@ -54,6 +54,23 @@ export interface ArmReading {
   readonly gate: number;
   /** The jurisdiction word this arm ran at, `everywhere` or `tail`. */
   readonly jurisdiction: string;
+  /**
+   * The dual-family term's weight this arm ran at — a shipped default, an arm is rarely run to vary it, but the
+   * term is part of the engine configuration and a recorded reading must state the one that produced it.
+   */
+  readonly dualFamilyWeight: number;
+  /** The dual-family gate's share this arm ran at. */
+  readonly dualFamilyGate: number;
+  /**
+   * The fleet-relative comparison the dual-family gate applied — `min`, `channel` or `channel-rise`.
+   *
+   * Added in iteration 532, when iteration 531 moved `DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to
+   * `channel-rise` and every arm on this corpus moved with it: `shipped-before-enrolment` read `80/110/129`
+   * under `channel` and `84/111/129` under `channel-rise`. The label prior's four fields named a configuration
+   * that did not include the engine default deciding the membership, so the reading changed under a name that
+   * said it had not.
+   */
+  readonly dualFamilyGateMode: string;
   /** The log channel this arm ran with, or absent when it read no log artefact. */
   readonly logs?: ArmLogs;
   /** Scorable cases. Two readings of the same arm must share it, or they are different populations. */
@@ -100,7 +117,8 @@ export const ARM_METRICS = ['at1', 'at3', 'at5'] as const;
  * Build a reading from the ranks a run produced.
  *
  * @param arm - The arm's name.
- * @param config - The three values the arm ran at, taken from the RESOLVED engine options.
+ * @param config - The values the arm ran at, taken from the RESOLVED engine options: the label prior's three, the
+ *   dual-family term's three, and the log channel when one was attached.
  * @param ranks - Each case's `truthRank`, or `null` when the truth was not ranked at all.
  * @returns The reading.
  */
@@ -110,6 +128,9 @@ export function ranksToReading(
     readonly weight: number;
     readonly gate: number;
     readonly jurisdiction: string;
+    readonly dualFamilyWeight: number;
+    readonly dualFamilyGate: number;
+    readonly dualFamilyGateMode: string;
     readonly logs?: ArmLogs;
   },
   ranks: readonly (number | null)[],
@@ -121,6 +142,9 @@ export function ranksToReading(
     weight: config.weight,
     gate: config.gate,
     jurisdiction: config.jurisdiction,
+    dualFamilyWeight: config.dualFamilyWeight,
+    dualFamilyGate: config.dualFamilyGate,
+    dualFamilyGateMode: config.dualFamilyGateMode,
     // Absent stays absent: `logs: undefined` would serialise out of a JSON baseline and back as a missing key, and a
     // reader could not then tell "no artefact" from "a field that was dropped".
     ...(config.logs === undefined ? {} : { logs: config.logs }),
@@ -166,6 +190,30 @@ export function parseArmBaseline(text: string): ArmBaseline {
     }
     if (typeof arm.jurisdiction !== 'string' || arm.jurisdiction === '') {
       throw new Error(`arm-baseline: \`${arm.arm}\` names no jurisdiction`);
+    }
+    // The dual-family term's three values, required: a reading that does not state the engine default it ran under
+    // is a reading whose configuration cannot be recovered, and the counts cannot tell `channel` from `channel-rise`.
+    if (
+      typeof arm.dualFamilyWeight !== 'number' ||
+      !Number.isFinite(arm.dualFamilyWeight) ||
+      arm.dualFamilyWeight < 0
+    ) {
+      throw new Error(
+        `arm-baseline: \`${arm.arm}\` carries a dual-family weight of ${String(arm.dualFamilyWeight)}, which is not a non-negative price`,
+      );
+    }
+    if (
+      typeof arm.dualFamilyGate !== 'number' ||
+      !Number.isFinite(arm.dualFamilyGate) ||
+      arm.dualFamilyGate < 0 ||
+      arm.dualFamilyGate > 1
+    ) {
+      throw new Error(
+        `arm-baseline: \`${arm.arm}\` carries a dual-family gate of ${String(arm.dualFamilyGate)}, which is not a share in [0, 1]`,
+      );
+    }
+    if (typeof arm.dualFamilyGateMode !== 'string' || arm.dualFamilyGateMode === '') {
+      throw new Error(`arm-baseline: \`${arm.arm}\` names no dual-family gate mode`);
     }
     if (!Number.isInteger(arm.cases) || arm.cases <= 0) {
       throw new Error(`arm-baseline: \`${arm.arm}\` scored ${String(arm.cases)} cases`);
@@ -234,11 +282,16 @@ export function compareArms(baseline: ArmBaseline, actual: readonly ArmReading[]
     // compared counts only, so an arm whose prior weight, gate, jurisdiction or log channel moved while its three
     // counts happened to land on the recorded values passed in silence — and the report kept the old
     // configuration's name. That is precisely the failure `cloudopsbench-engine-options.ts` was written to end, one
-    // level up: a claim about a configuration that does not consult the configuration.
+    // level up: a claim about a configuration that does not consult the configuration. Iteration 532 extended the
+    // same fence to the dual-family triple, because iteration 531 moved its mode default and the counts moved with
+    // it; a mode that moves without a count moving must still be a refusal, not a silent re-recording.
     const compared: readonly (readonly [string, unknown, unknown])[] = [
       ['weight', reading.weight, seen.weight],
       ['gate', reading.gate, seen.gate],
       ['jurisdiction', reading.jurisdiction, seen.jurisdiction],
+      ['dualFamilyWeight', reading.dualFamilyWeight, seen.dualFamilyWeight],
+      ['dualFamilyGate', reading.dualFamilyGate, seen.dualFamilyGate],
+      ['dualFamilyGateMode', reading.dualFamilyGateMode, seen.dualFamilyGateMode],
     ];
     for (const [field, recordedValue, actualValue] of compared) {
       if (recordedValue !== actualValue) {

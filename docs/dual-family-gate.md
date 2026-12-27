@@ -321,6 +321,20 @@ was what made `cloudopsbench-cli.ts` refuse `channel-rise` at compile time when 
 no mocks; changed files covered at 100/100/100/100 (`prism.ts`, `prism-signal.ts`, `cloudopsbench-cli.ts`), the
 full suite and coverage gate green.
 
+**Third corpus, re-read after the enrolment (iteration 532).** The six committed Cloud-OpsBench arms were not
+re-run when 531 moved the default, and the `Benchmark — Cloud-OpsBench arms` workflow failed on the first arm
+(`80/110/129 → 84/111/129`). Forcing `--dual-family-gate-mode channel` reproduces every committed reading exactly
+(three digits per arm, exit 0 on all six), which isolates the mode as the only cause. Under the shipped default the
+six arms read: `shipped-before-enrolment` **84 / 111 / 129**, `enrolled` **84 / 125 / 142** (`Top@5` +1 vs the
+`channel` reading, `Top@3` +1, head +4, all `+gains/−0` case by case), `gate-0.02-everywhere-0.1` **90 / 126 / 139**,
+`gate-0.02-everywhere-0.05` **91 / 119 / 133**, `logs-side-channel` **84 / 124 / 144**, `logs-count`
+**83 / 124 / 144** — no threshold of any arm loses a case; the head gains are `+4/−0` (`p = 0.125`) and the largest
+pair is `91` (`+7/−0` vs enrolled, `p = 0.0156`) at the 0.05 gate price, which still pays `−8 / −10` at `Top@3/Top@5`.
+The pin is exact case for case (156/156 identical top-1 picks). `cloudopsbench-arms.json` was rolled and now records
+the dual-family triple (`dualFamilyWeight`, `dualFamilyGate`, `dualFamilyGateMode`) on every arm; `parseArmBaseline`
+and `compareArms` refuse a missing or mismatched triple before comparing a count. Full account:
+`docs/cloud-opsbench-connection.md` §13.
+
 **Not claimed.** `channel-rise` does not change `Sⁱ`, `Sᵉ`, `computePrismScores` or `computeChannelSymmetry`;
 does not re-open `dualFamilyWeight`, `dualFamilyGate`, the `min`/`channel` bars, the label prior or any topo /
 emission knob; does not claim kill-class FSE faults whose root cause's internal telemetry falls; adds no
