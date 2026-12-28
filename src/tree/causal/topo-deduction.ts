@@ -167,6 +167,15 @@ export interface TopoDeductionInput {
    * ships — the guard acts on a measured ordering, not on a missing measurement.
    */
   readonly errorEmergence?: ReadonlySet<ServiceId>;
+  /**
+   * Per-service, per-channel LEVEL rises: `serviceId → metric label → post median / pre median`.
+   *
+   * Read only under {@link TopoPrecedence} `channel`, and absent on a graph that measured none: an absent
+   * map leaves the operator exactly as it ships, because a guard that withheld a charge on a missing
+   * measurement would report a corpus gap as a channel mismatch. See `channel-rises.ts` for the statistic
+   * and its refusals.
+   */
+  readonly channelRises?: ReadonlyMap<ServiceId, ReadonlyMap<string, number>>;
 }
 
 /**
@@ -232,33 +241,61 @@ export function isTopoClosure(value: string): value is TopoClosure {
  * (`arXiv:2605.15611`) reports **3.44 pp** on root-cause localisation from adjudicating exactly this with two
  * tests, temporal precedence and path consistency, and this is the first of them.
  *
- * ## Why the two values are these two
+ * ## Why the three values are these three
  *
- * - `off` is the shipped reading and the identity: the onsets are not read at all, so the nine published cells
- *   are unchanged by construction rather than by the guard happening to abstain on them.
+ * - `off` is the identity and the ablation: the onsets and the channel rises are not read at all, so a run
+ *   under it is the pre-542 charge by construction rather than by the guard happening to abstain on it.
  * - `onset` withholds an edge from the explanation when the callee's onset is **strictly later** than the
  *   caller's. Two abstentions are part of the definition rather than of the implementation: a TIE is not an
- *   order (two services in one sampling bucket cannot be told apart, so the shipped charge stands), and a
- *   MISSING onset is not lateness (the graph's `MAX_SAFE_INTEGER` sentinel marks a metric that never left its
+ *   order (two services in one sampling bucket cannot be told apart, so the charge stands), and a MISSING
+ *   onset is not lateness (the graph's `MAX_SAFE_INTEGER` sentinel marks a metric that never left its
  *   baseline, and a gap in the telemetry may not withhold a charge).
  *
  * The form is therefore monotone in a way that bounds any arm run with it: every withheld edge removes one term
  * from a maximum (or a sum), so `discounted` under `onset` is never BELOW `discounted` under `off` on any node
  * of any graph. The guard can only give anomaly back — which makes the cost population of an arm exactly the
  * cases where a charge was withheld, and no case where the operator never acted at all.
+ *
+ * ## `channel` — the same question asked of a LEVEL instead of a clock
+ *
+ * `onset` asks which way the movement travelled in TIME. `channel` asks it of the data's own amplitude: an
+ * influx that a call boundary carried must show up on the callee's own channel at least as strongly as on
+ * the caller's, on the SAME channel. `docs/closed-axes-register.md` §415 measured that the operator's charge
+ * compares one service's tail with another's body — on all six of the corpus's charged truths the caller
+ * rose on one channel and the callee on another — and named the repair: withhold an edge unless the callee
+ * rose on the channel where the caller rose.
+ *
+ * The rule, stated on the level rises {@link TopoDeductionInput.channelRises} hands over:
+ *
+ *   peak(v)   = the largest rise of `v` over the channels BOTH it and its callee report
+ *   carry(v→c) ⇐ rise(c, channel of peak(v)) ≥ peak(v)
+ *
+ * The three abstentions are the same shape the `onset` arm keeps: an absent table, a channel only one side
+ * reports, and a caller that rose on no shared channel (`peak ≤ 1`) are ABSENCES, and an absent measurement
+ * keeps the shipped charge rather than withholding on a fact the case never measured. The literal is a
+ * comparison of two ratios, so no constant is chosen — `1` is the identity "the callee rose at least as
+ * much as the caller on the channel the caller rose most on".
+ *
+ * `channel` is the shipped reading since iteration 542: the arm moved the nine cells 709 -> 711 with no cell
+ * falling by more than one and RE3 held at 90/90, and the register carries its price and its two predicted
+ * losses (`re1ss_payment_loss_1`, `re2ss_user_loss_2`).
  */
-export type TopoPrecedence = 'off' | 'onset';
+export type TopoPrecedence = 'off' | 'onset' | 'channel';
 
-/** The reachable values of {@link TopoPrecedence}, as a lookup so a parser cannot invent a third. */
-export const TOPO_PRECEDENCES: Readonly<Record<TopoPrecedence, true>> = { off: true, onset: true };
+/** The reachable values of {@link TopoPrecedence}, as a lookup so a parser cannot invent a fourth. */
+export const TOPO_PRECEDENCES: Readonly<Record<TopoPrecedence, true>> = {
+  off: true,
+  onset: true,
+  channel: true,
+};
 
 /**
  * The shipped {@link TopoPrecedence}.
  *
- * `off`, because the nine published cells were measured under an operator that read no onset and an arm is a
- * claim about a configuration, not a claim that the shipped one was wrong.
+ * `channel`, enrolled by iteration 542 (nine cells 709 -> 711, RE3 90/90): a call boundary may carry a
+ * movement only where the callee rose at least as strongly on the caller's loudest shared channel.
  */
-export const DEFAULT_TOPO_PRECEDENCE: TopoPrecedence = 'off';
+export const DEFAULT_TOPO_PRECEDENCE: TopoPrecedence = 'channel';
 
 /**
  * Whether a string names a {@link TopoPrecedence}.
@@ -712,6 +749,30 @@ export function deductExplainedAnomalies(
     const onset = input.onsets?.get(nodeId);
     return onset === undefined || onset === Number.MAX_SAFE_INTEGER ? undefined : onset;
   };
+  // ── The boundary's FIFTH question: did the callee rise where the caller rose? ────────────────────
+  //
+  // `onset` compares WHEN the two nodes moved; this compares HOW FAR, on the channel the caller moved
+  // most. The rule and its three abstentions are stated on {@link TopoPrecedence}'s `channel` value. Two
+  // properties are load-bearing here: it can only WITHHOLD (a refused edge removes one term from the fold,
+  // so the charge can only shrink), and every absence keeps the shipped charge — a missing table, a
+  // channel only one side reports, and a caller that rose on no shared channel are not evidence of a
+  // mismatch.
+  const channelConsistent = (caller: ServiceId, callee: ServiceId): boolean => {
+    const callerRises = input.channelRises?.get(caller);
+    const calleeRises = input.channelRises?.get(callee);
+    if (callerRises === undefined || calleeRises === undefined) return true;
+    let peakChannel: string | undefined;
+    let peakRise = Number.NEGATIVE_INFINITY;
+    for (const [channel, rise] of callerRises) {
+      if (!calleeRises.has(channel)) continue;
+      if (rise > peakRise) {
+        peakChannel = channel;
+        peakRise = rise;
+      }
+    }
+    if (peakChannel === undefined || !(peakRise > 1)) return true;
+    return calleeRises.get(peakChannel)! >= peakRise;
+  };
   const canCarry = (caller: ServiceId, callee: ServiceId): boolean => {
     // ── The boundary's FOURTH question: did the callee emit the evidence at all? ─────────────────────
     //
@@ -726,6 +787,7 @@ export function deductExplainedAnomalies(
     const emerged = input.errorEmergence;
     if (emerged !== undefined && emerged.has(caller) && !emerged.has(callee)) return false;
     if (precedence === 'off') return true;
+    if (precedence === 'channel') return channelConsistent(caller, callee);
     const callerOnset = onsetOf(caller);
     const calleeOnset = onsetOf(callee);
     if (callerOnset === undefined || calleeOnset === undefined) return true;

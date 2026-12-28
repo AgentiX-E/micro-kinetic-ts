@@ -62,6 +62,7 @@ import {
   type TreeNodeScore,
 } from '../../core/index.js';
 
+import { computeChannelRises } from '../causal/channel-rises.js';
 import { aggregateFaultEnergy, type FaultGraphEdge } from '../causal/collision-aggregator.js';
 import type {
   TopoClosure,
@@ -558,17 +559,20 @@ export interface TreePrunerOptions extends RCAEngineOptions {
   /**
    * Whether a call boundary may carry a movement BACKWARDS in time — see {@link TopoPrecedence}.
    *
-   * `off` is the shipped reading: the deduction subtracts what a caller's callees explain, and it has never
-   * asked WHEN either side moved. `onset` withholds an edge from the explanation when the callee's onset is
-   * strictly later than the caller's, on the reading that influx which had not arrived when the caller moved
-   * is not influx. The population is counted rather than argued: on battery `41188083576` six of the corpus's
-   * ninety-four misses are truths that had moved (0.73 to 1.87 in deviation space) and were deleted by a
-   * deduction that found a louder callee one hop away.
+   * `channel` is the shipped reading since iteration 542: the deduction subtracts what a caller's callees
+   * explain only where the callee rose at least as strongly as the caller on the caller's loudest shared
+   * channel. `off` is the ablation that reads neither the clock nor the rises. `onset` withholds an edge from
+   * the explanation when the callee's onset is strictly later than the caller's, on the reading that influx
+   * which had not arrived when the caller moved is not influx. `channel` asks the same question of the LEVEL
+   * instead of the clock — the tail-versus-body defect `docs/closed-axes-register.md` §415 measured. The
+   * population is counted rather than argued: on battery `41188083576` six of the corpus's ninety-four misses
+   * are truths that had moved (0.73 to 1.87 in deviation space) and were deleted by a deduction that found a
+   * louder callee one hop away.
    *
    * Read only when `topoDiscount > 0`, because the guard is a property of the explanation and there is no
    * explanation to guard at `rho = 0`.
    *
-   * Default {@link DEFAULT_TOPO_PRECEDENCE} = **off**.
+   * Default {@link DEFAULT_TOPO_PRECEDENCE} = **channel**.
    */
   readonly topoPrecedence: TopoPrecedence;
   /**
@@ -3745,6 +3749,12 @@ export class TreePruner {
       collisionShapes,
       podStateScores,
       errorEmergence,
+      // The per-channel level rises the deduction's `channel` precedence reads. Measured only when that arm
+      // is armed: `off` and `onset` never consult them, and a shipped run should not build a table no rule
+      // of its configuration can read — the same zero-cost rule `topoDiscount = 0` follows.
+      ...(this.options.topoPrecedence === 'channel'
+        ? { channelRises: computeChannelRises(metrics, injectTimeMs) }
+        : {}),
       deepestExceptions,
       traceActivityScores,
       prismScores,
@@ -4322,6 +4332,9 @@ export class TreePruner {
         // unconditionally: the guard reads the map only to withhold a charge, and a graph that cannot
         // place the boundary (or carries no event channel) simply has no map — the shipped operator.
         errorEmergence: graph.errorEmergence,
+        // The per-channel level rises, handed over on the same rule: present only when the graph measured
+        // them (the `channel` precedence arm), and an absent table keeps the shipped operator.
+        channelRises: graph.channelRises,
       },
       rho,
       this.options.topoDiscountScope,

@@ -174,6 +174,14 @@ export {
 // they define what space a score is in, and the graph's `anomalyNormalization` names which of them ran.
 export { minMaxNormalizeScores, scoreRange } from './causal/topology-fault-graph.js';
 export type { AnomalyNormalization } from './causal/topology-fault-graph.js';
+// The per-channel level rises the deduction's `channel` precedence reads: public because a consumer that
+// builds a `TopoDeductionInput` itself has to be able to hand over the same table the graph builder does.
+export {
+  DEFAULT_CHANNEL_RISE_MIN_SAMPLES,
+  channelLevelRise,
+  computeChannelRises,
+  type ChannelRiseTable,
+} from './causal/channel-rises.js';
 // The transient guard's vocabulary, exported as a union for the reason the other word-vocabularies are: a
 // parser validating a hand-written pair of literals and a test probing values it can think of are two lists
 // that drift, and this flag decides which samples of a series the guard is allowed to read.

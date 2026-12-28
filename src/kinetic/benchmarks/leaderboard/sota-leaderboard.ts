@@ -369,8 +369,8 @@ export function marginTo(a: LeaderboardEntry, b: LeaderboardEntry): EntryMargin 
  * the stale side was the one a reader of the CODE would quote — twelve points low, in our own disfavour, on the
  * two cells every other entry in the file is positioned against.
  *
- * `b933c13f` is the revision of the battery that reproduced `709/735` under the restart-distance
- * operator (iteration 540, docs §0p-xviii). The fractions are written as divisions
+ * `b933c13f` is the revision of the battery that reproduced `711/735` under the channel-precedence
+ * operator (iteration 542, docs §0p-xix). The fractions are written as divisions
  * rather than as decimals so that the arithmetic is checkable at the definition instead of at
  * the rendering.
  */
@@ -382,22 +382,22 @@ function oursEntries(): readonly LeaderboardEntry[] {
     {
       method: 'Micro-Kinetic',
       paradigm: 'deterministic-causal',
-      result: 709 / 735,
+      result: 711 / 735,
       cohort: 'rcaeval-full',
       metric: 'Top-1',
       suite: 'overall',
-      note: "735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 709/735, re-anchored in iteration 540 (the restart term's pre-window is a distance, not a veto, docs §0p-xviii)",
+      note: "735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 711/735, re-anchored in iteration 542 (the deduction's channel-consistency guard, docs §0p-xix)",
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
     },
     {
       method: 'Micro-Kinetic',
       paradigm: 'deterministic-causal',
-      result: 86 / 90,
+      result: 89 / 90,
       cohort: 'rcaeval-re2-ob',
       metric: 'AC@1',
       suite: 'RE2',
       system: 'OnlineBoutique',
-      note: '90 cases; 86/90, the cell the restart-evidence term took up by two cases',
+      note: '90 cases; 89/90, the cell the channel-precedence guard took up by three cases',
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
     },
   ];

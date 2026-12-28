@@ -270,6 +270,15 @@ export interface FaultPropagationGraph {
    */
   readonly errorEmergence?: ReadonlySet<ServiceId>;
   /**
+   * Per-service, per-channel LEVEL rises: `serviceId → metric label → post median / pre median`.
+   *
+   * Optional for the same reason the maps beside it are: a graph assembled by hand or by an instrument
+   * without an injection boundary has no reading to report. The topological deduction reads it only under
+   * `topoPrecedence = 'channel'`, to withhold an edge whose callee did not rise on the channel where the
+   * caller rose.
+   */
+  readonly channelRises?: ReadonlyMap<ServiceId, ReadonlyMap<string, number>>;
+  /**
    * Per-service fault-TYPE hypothesis, from the shape of that service's own series.
    *
    * `RootCauseResult.faultType` is reported as `TA` (type accuracy) by the benchmark harness, and it

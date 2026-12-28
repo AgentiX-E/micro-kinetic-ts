@@ -703,15 +703,15 @@ describe('the RCAEval configuration line carries the configuration that produced
         // field is still printed because `positive` remains a dispatchable arm and an omitted-when-default field
         // would render it and the shipped run byte-identically.
         'poolAdmission=log-evidence ' +
-        // Iteration 213 appended the deduction's fourth question, and it is printed at its shipped `off` on the
-        // rule `topoClosure` follows one field above: the arm this exists to make distinguishable is `onset`,
-        // and a field omitted at its default would render that arm and the shipped run byte-identically — on the
-        // artifact whose entire job is to attribute the difference between them.
+        // Iteration 213 appended the deduction's fourth question, and iteration 542 enrolled `channel` at its
+        // default (nine cells 709 -> 711, RE3 90/90): the field is still printed unconditionally because `off`
+        // and `onset` remain dispatchable arms, and an omitted-when-default field would render them and the
+        // shipped run byte-identically — on the artifact whose entire job is to attribute the difference.
         // Iteration 252 appended the emission term on the same rule, and iteration 254 changed only its VALUE:
         // the term ships at `0.5` under a jurisdiction, so the field still has to be printed — an omitted-when-
         // default field would render the `w = 0` control arm of `docs/emission-jurisdiction.md` and the shipped
         // run byte-identically, which is the one comparison that table exists to make.
-        'topoPrecedence=off emissionWeight=0.5' +
+        'topoPrecedence=channel emissionWeight=0.5' +
         // Iteration 292 appended the three engine defaults this half cannot dispatch, and they are the only
         // fields here whose value is a CONSTANT rather than an option: the golden workflow has no input for the
         // two relational passes or the attribution reading, so the engine's defaults are what these runs execute.

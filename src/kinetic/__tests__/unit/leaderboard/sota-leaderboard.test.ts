@@ -113,7 +113,8 @@ describe('createSotaLeaderboard', () => {
     // to `a19e97da` in iteration 535's corroborated head-pin re-anchor (§0p-xiv), to `48bcc781` in
     // iteration 536's protective-margin re-anchor (§0p-xv), to `dca0fa8f` in iteration 538's
     // pool-admission re-anchor (§0p-xvi), to `54f423c7` in iteration 539's restart-evidence
-    // re-anchor (§0p-xvii), and to `b933c13f` in iteration 540's restart-distance re-anchor (§0p-xviii).
+    // re-anchor (§0p-xvii), to `b933c13f` in iteration 540's restart-distance re-anchor (§0p-xviii), and its
+    // readings moved to 711/735 and 89/90 in iteration 542's channel-precedence enrolment (§0p-xix).
     // A provenance commit is a claim that THIS commit reproduces the cell, so it has to move when the reading is
     // re-anchored — and the fact that it had not moved is how the two cells above stayed twelve points low without
     // a single test refusing them.
@@ -289,19 +290,19 @@ describe('requireComparable', () => {
 
 describe('marginTo', () => {
   it('computes the margin over PRISM from the fractions, not from a rounded decimal', () => {
-    // The two cells are written as `709 / 735` and `86 / 90` so that the arithmetic is checkable here rather than
+    // The two cells are written as `711 / 735` and `89 / 90` so that the arithmetic is checkable here rather than
     // at a rendering. The values below were `0.774` and `0.824` until iteration 300, and both had been stale for
-    // far longer than the readings they describe — the standing document has recorded `96.46 %` and `95.6 %`
-    // since iteration 540. A margin computed against a stale own-cell is the one error this table cannot catch in itself.
+    // far longer than the readings they describe — the standing document has recorded `96.73 %` and `98.9 %`
+    // since iteration 542. A margin computed against a stale own-cell is the one error this table cannot catch in itself.
     const table = createSotaLeaderboard('2026-09-08T00:00:00.000Z');
     const ours = table.entries.find(
       (e) => e.method === 'Micro-Kinetic' && e.cohort === 'rcaeval-full',
     )!;
     const prism = table.entries.find((e) => e.method === 'PRISM')!;
-    expect(ours.result).toBe(709 / 735);
+    expect(ours.result).toBe(711 / 735);
     const margin = marginTo(ours, prism);
-    expect(margin.ratio).toBeCloseTo(709 / 735 / 0.68, 10);
-    expect(margin.ppGap).toBeCloseTo((709 / 735 - 0.68) * 100, 10);
+    expect(margin.ratio).toBeCloseTo(711 / 735 / 0.68, 10);
+    expect(margin.ppGap).toBeCloseTo((711 / 735 - 0.68) * 100, 10);
   });
 
   it('carries the RE2-OnlineBoutique cell as the fraction the anchor produced', () => {
@@ -309,7 +310,7 @@ describe('marginTo', () => {
     const ours = table.entries.find(
       (e) => e.method === 'Micro-Kinetic' && e.cohort === 'rcaeval-re2-ob',
     )!;
-    expect(ours.result).toBe(86 / 90);
+    expect(ours.result).toBe(89 / 90);
   });
 
   it('throws on a cross-cohort comparison (the strawman)', () => {

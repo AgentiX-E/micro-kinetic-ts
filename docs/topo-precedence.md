@@ -3,8 +3,9 @@
 **Owner of:** `TopoPrecedence`, `--topo-precedence`, `topoprecedence=` (RCAEval `anomaly_knobs`),
 `TreePrunerOptions.topoPrecedence`, `deductExplainedAnomalies`'s sixth argument.
 
-**Status: implemented, tested, shipped `off`, arm dispatched.** The readback is §6; nothing in §1–§5 depends
-on it.
+**Status: implemented, tested, shipped `channel` since iteration 542 (nine cells 709 → 711, RE3 90/90).** `off`
+is the ablation and `onset` remains dispatchable. The readbacks are §6 (`onset`, refused) and §7 (`channel`,
+enrolled); nothing in §1–§5 depends on them.
 
 ---
 
@@ -196,3 +197,53 @@ the corpus. The one thing this readback buys is the constraint on the NEXT hypot
 `onset`-as-a-gate has to explain why `productcatalogservice` losing to `recommendationservice` is wrong, and
 "the callee moved first" cannot be that explanation.
 
+## 7. Iteration 542 — the channel-consistency guard, enrolled (nine cells 709 → 711)
+
+Iteration 541 priced the deduction on all 735 (`docs/topo-discount-price.md`, register §485): with the operator
+off the corpus reads 700/735, so the deduction is worth **+9 net** — 13 charges the ranking needed, 4 charges that
+deleted a truth. §415 named the repair: on all six charged truths the caller and the callee rose on different
+channels (one service's tail against another's body), so an edge should stand only where the callee rose on the
+channel where the caller rose.
+
+**The rule.** A third value of `TopoPrecedence`, `channel`, is a guard inside `canCarry`:
+
+```
+peak(v→c) = largest level rise of v among the channels both v and c report
+carry(v→c) ⇔ rise(c, channel of peak(v→c)) ≥ peak(v→c)
+```
+
+A level rise is the post-injection median over the pre-injection median of a channel
+(`src/tree/causal/channel-rises.ts`, `DEFAULT_CHANNEL_RISE_MIN_SAMPLES = 3` finite samples on each side;
+non-positive baseline, overflow and an unplaceable boundary are absences; a duplicate label keeps the first
+service). Three abstentions keep the shipped charge: an absent table, no service/ shared channel, and
+`peak ≤ 1` (the caller rose on no shared channel). `channel` reads no onset and `onset` reads no level rise; the
+graph is built with `channelRises` only when `topoPrecedence === 'channel'`, so `off` and `onset` pay nothing.
+The guard is monotone by construction: every withheld edge removes one term from the fold, so
+`discounted(channel) ≥ discounted(off)` on every node.
+
+**Pre-registration** (`docs-repository:PREREGISTRATION_542.md`, written before the arm ran). A Python pre-screen
+of `metrics.json` on the 17 cases the 541 price depends on predicted **withhold** for the 4 breaks
+(`re2ob_checkoutservice_delay_1/2/3`: latency-50 21.04/22.50/22.97 against 1.67; `re2tt_ts-travel-service_socket_2`:
+cpu 4.62 against 0.54) and for 2 of the 13 needed charges (`re1ss_payment_loss_1` 1.88 vs 1.21; `re2ss_user_loss_2`
+socket 3.50 vs 0.84), keep for the other 11. P1 mechanical; P2 ≥2 breaks recovered and ≤2 needed charges lost;
+P3 RE3 90/90; P4 total in [709, 713] with point 711; P5 monotonicity.
+
+**Readback** (735 cases, local TF-IDF, `--topo-precedence channel`):
+
+| suite | shipped `off` | `channel` | delta | cells (`off` → `channel`) |
+| ----- | ------------: | --------: | ----: | ------------------------- |
+| RE1   | 361/375       | 360/375   | −1 | OB 116→116, SS 122→121, TT 123→123 |
+| RE2   | 258/270       | 261/270   | +3 | OB 86→89, SS 89→88, TT 83→84 |
+| RE3   | 90/90         | 90/90     | 0 | all unchanged (30/30/30) |
+| **735** | **709 (96.46 %)** | **711 (96.73 %)** | **+2** | — |
+
+`Top@3 722 → 727`, `Top@5 731 → 735`; case-weighted `Avg@5 98.18 → 98.72`. Six cases flip, each one the
+registration named: the four breaks recover to **truth rank 1** (`re2ob_checkoutservice_delay_1/2/3`,
+`re2tt_ts-travel-service_socket_2`), and the two predicted losses fall to rank 2
+(`re1ss_payment_loss_1`, predicted `orders`; `re2ss_user_loss_2`, predicted `front-end`). No unexplained
+regression and no cell down by more than one.
+
+**Enrolment.** The pre-registered rule (total > 709; no cell down by more than 1; RE3 90/90; no unexplained
+regression) holds, so `DEFAULT_TOPO_PRECEDENCE` moves `off → channel` and `channel` is printed on the `signals:`
+line like every other shipped field. The digest moves `016f2f1c75c4 → b5c27da508cf`. FSE'26 1 422 and the six
+Cloud-OpsBench arms were not re-run for this arm and are owed a re-read on the new configuration.

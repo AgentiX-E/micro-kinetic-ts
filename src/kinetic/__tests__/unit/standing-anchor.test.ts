@@ -272,6 +272,15 @@ const RETIRED = [
   // §0p-xvii); the cell's previous fraction `28/30` is NOT a token either (the history tables print it).
   '707/735',
   '96.19',
+  // ── Retired by the channel-precedence enrolment and re-anchor of §0p-xix (iteration 542): the deduction's
+  // charge now stands only where the callee rose at least as strongly on the caller's loudest shared channel.
+  // The total, its rate and the two suite fractions that moved are retired in both forms; the moved cells'
+  // previous fractions (`122/125`, `86/90`, `89/90`, `83/90`) are NOT tokens — `89/90` is the new RE2:OnlineBoutique
+  // cell and `83/90` prints elsewhere in the history.
+  '709/735',
+  '96.46',
+  '361/375',
+  '258/270',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {
@@ -374,8 +383,8 @@ describe('the standing document is anchored to one battery', () => {
     // Non-vacuity: five tables, and each one carries at least one of our own readings.
     const totalFraction = `${byKey('TOTAL').correct}/${byKey('TOTAL').total}`;
     expect(current).toContain(totalFraction);
-    expect(current).toContain('361/375');
-    expect(current).toContain('83/90');
+    expect(current).toContain('360/375');
+    expect(current).toContain('84/90');
     // The two directions of the same fact. Above: no table prints a retired reading. Below: \u00a70p names every
     // reading it retires, so the list cannot grow past the correction or the correction past the list.
     const correction = section('### 0p. THE ANCHOR', '### 0a.');
@@ -492,8 +501,8 @@ describe('the standing document is anchored to one battery', () => {
     // The specific sentence the correction exists for. Asserted on the FRACTION because `73.3%` and `71.1%` are
     // numbers this document uses for three different populations; `76/90` is not.
     const gala = section('### 2b-ii. GALA+', '**What is NOT claimed');
-    expect(gala).toContain('92.2%');
-    expect(gala).toContain('+18.9pp');
+    expect(gala).toContain('93.3%');
+    expect(gala).toContain('+20.0pp');
     expect(gala, 'the retraction of the "exact closure" is stated rather than deleted').toMatch(
       /RETRACTED/,
     );

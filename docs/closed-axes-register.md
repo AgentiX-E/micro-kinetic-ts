@@ -14978,3 +14978,32 @@ next pre-registration's instrument, not this iteration's change.
 **Not claimed.** Any shipped change (the nine cells stay at 709/735 on digest `016f2f1c75c4`); any significance
 claim; any FSE'26 or Cloud-OpsBench reading for this arm (not re-run); any per-case claim beyond the 17 flips
 named above. Reading owned by `topo-discount-price.md`.
+
+## §486 — Iteration 542: the deduction's channel-consistency guard is enrolled — nine cells 709 → 711, RE3 90/90 (config `b5c27da508cf`)
+
+**The arm.** Iteration 541 priced the deduction at +9/735 net and named its population: 13 charges the ranking
+needed, 4 that deleted a truth; §415 observed that on all six charged truths the caller and the callee rose on
+different channels. `topoPrecedence` gains a third value, `channel` (`src/tree/causal/channel-rises.ts` and
+`topo-deduction.ts`; pre-registered in `docs-repository:PREREGISTRATION_542.md`): an edge may carry a charge only
+when the callee rose at least as strongly as the caller on the caller's loudest shared channel
+(`peak(v→c) = max rise(v) over shared channels`, `carry ⇔ rise(c, peak channel) ≥ peak(v)`). Level rise is the
+post-injection median over the pre-injection median per channel, `DEFAULT_CHANNEL_RISE_MIN_SAMPLES = 3`, with
+non-positive baseline, overflow and unplaceable boundary treated as absences; three abstentions (no table, no
+shared channel, `peak ≤ 1`) keep the shipped charge. The guard is monotone: `discounted(channel) ≥ discounted(off)`
+on every node.
+
+**Readback (735 cases, local TF-IDF, pre-registered point 711).** RE1 `116 / 121 / 123` (`360/375`), RE2
+`89 / 88 / 84` (`261/270`), RE3 `30 / 30 / 30` (`90/90`), `TOTAL 711/735 = 96.73 %`; `Top@3 727`, `Top@5 735`;
+case-weighted `Avg@5 98.72`. Six flips: `re2ob_checkoutservice_delay_1/2/3` and `re2tt_ts-travel-service_socket_2`
+wrong → right (truth rank 1, the four withheld breaks), `re1ss_payment_loss_1` and `re2ss_user_loss_2`
+right → wrong (rank 2, the two predicted losses); no unexplained regression, no cell down by more than one,
+RE3 unchanged. Pre-registration P1–P5 all hold; the enrolment rule fires.
+
+**Changes.** `DEFAULT_TOPO_PRECEDENCE` moves `off → channel`; `TopoPrecedence` gains `channel`;
+`computeChannelRises`/`channelLevelRise` and `channelRises` on `FaultPropagationGraph` (built only under
+`channel`); `--topo-precedence channel` reachable through `isTopoPrecedence`. Digest `016f2f1c75c4 → b5c27da508cf`
+(`topoPrecedence=channel` on the `signals:` line). Unit tests 24 new (`channel-rises.test.ts`,
+`topo-channel-precedence.test.ts`), causal/CLI/dispatch 545 green, coverage 100/100/100/100 on the new module and
+`topo-deduction.ts`. `docs/topo-precedence.md` §7 owns the operator; `docs/sota-comparison.md` §0p-xix the
+re-anchor. FSE'26 1 422 and the six Cloud-OpsBench arms are not re-run for this arm and are owed.
+
