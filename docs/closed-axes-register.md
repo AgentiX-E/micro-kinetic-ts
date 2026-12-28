@@ -14922,3 +14922,59 @@ reading is named in §0p-xvii).
 general (a pre marker nearer than the post one still abstains — the 539 reading remains its conservative
 special case); any change to the vocabulary, weight, admission clause or other terms; any generalisation beyond
 the panels measured.
+
+## §485 — Iteration 541: the deduction's price on the nine cells — +9/735 net, and the S2 prediction is falsified by its own arm (measurement only; no code, config `016f2f1c75c4`)
+
+**No shipped behaviour changed; no knob, weight, default or artifact except this record and
+`topo-discount-price.md`.** Pre-registered in `docs-repository:PREREGISTRATION_541.md` before the RE2/RE3
+artifacts existed (RE1's −5 was already read and disclosed there). The arm is the shipped CLI with only
+`--topo-discount 0` on all 735 cases of `/root/RCAEval-json-735`; `rho === 0` short-circuits
+`discountedAnomalies` before the operator is built, so "the deduction never ran" is true by construction.
+Baseline: the 709/735 readback of battery `52272915332` (iteration 540).
+
+**The nine-cell readback — the operator is worth +9 net (13 fixed, 4 broken):**
+
+| suite | shipped | operator off | delta | cells (shipped → off) |
+| ----- | ------: | -----------: | ----: | --------------------- |
+| RE1   | 361/375 | 356/375 | −5 | OB 116→116, SS 122→120, TT 123→120 |
+| RE2   | 258/270 | 254/270 | −4 | OB 86→84, SS 89→86, TT 83→**84** |
+| RE3   | 90/90 | 90/90 | 0 | all unchanged (30/30/30) |
+| **735** | **709 (96.46 %)** | **700 (95.24 %)** | **−9** | — |
+
+By fault family the whole net gain is `delay` (RE1 74→72, RE2 40→37) and `loss` (RE1 63→60, RE2 39→38); `cpu`,
+`disk` and `mem` move in no suite, and RE2 `socket` trades one for one (44→44) because the arm recovers
+`re2tt_ts-travel-service_socket_2` and loses `re2ob_productcatalogservice_socket_1`.
+
+**The 13 charges the ranking needed (operator ON correct, OFF wrong)** are 5 RE1
+(`re1ss_carts_loss_5`, `re1ss_payment_loss_1`, `re1tt_ts-route-service_delay_3`, `re1tt_ts-train-service_loss_4`,
+`re1tt_ts-travel-service_delay_4`) and 8 RE2 (`re2ob_currencyservice_delay_3`, the three
+`re2ob_productcatalogservice_delay_*`, `re2ob_productcatalogservice_socket_1`, `re2ss_carts_delay_1/3`,
+`re2ss_user_loss_2`). Two shapes: in the `loss`/`delay` pair and five RE2 cases the charged node leaves the
+candidate pool (`share = 1`); in the two TrainTicket pairs and `re2ss_user_loss_2` it is only lowered. Where the
+node is removed, several off-orders print the returned competitor above a higher-scoring truth because a
+relational pass or the label-prior head pin promotes it once it is in the pool — the charge acts in the pool and
+the passes, not only in the score.
+
+**The 4 cases the operator breaks (operator OFF correct)** are the three `re2ob_checkoutservice_delay_1/2/3`
+(truth charged in full to `emailservice`) and `re2tt_ts-travel-service_socket_2` (truth charged 0.941 → 0.051 to
+`ts-seat-service`). With the charge withheld the truth reads **rank 1** on all four — scores
+1.4368 / 1.4416 / 1.4324 against `emailservice` 1.2235 / 0.9631 / 0.9602, and 0.4878 against `ts-order-service`
+0.4353 — not rank 2.
+
+**This falsifies §415's `S2`.** `S2` predicted "the truth returns at rank 2" from the two self-anomaly terms
+alone (explainer 2.04–2.23 against truth 0.73–1.87). The engine's ranking also carries `lat` (truth +0.5615 on
+`checkoutservice_delay_1`), `dualFamily` (+0.25 on `emailservice`), and the prior (truth −0.1761 against −0.2001),
+and on three of those four cases those terms place the restored truth first; on `re2ss_orders_delay_1` and
+`re1ss_orders_loss_4/5` the withheld charge still does not convert, so for those three the operator is necessary
+and not sufficient. P2–P4 of the pre-registration held (RE2 loses 8 ≥ 3; RE3 90/90; total 700 ≤ 701).
+
+**What this opens, not dispatched:** a withholding rule that kept the 13 charges and withheld the 4 would read
+713/735; the population it has to separate is the 4 cases where the truth's own median latency rose 21.0 /
+22.5 / 23.0 / 3.52× while its explainer's median rose 1.67 / 1.67 / 1.67 / 1.01× (the channel mismatch §415
+named). Whether the 13 charges have the same shape is not measured — the deduction carries no per-edge
+channel-rise reading on this corpus (`topoEdgeRise = null`; RCAEval records no span durations), so that is the
+next pre-registration's instrument, not this iteration's change.
+
+**Not claimed.** Any shipped change (the nine cells stay at 709/735 on digest `016f2f1c75c4`); any significance
+claim; any FSE'26 or Cloud-OpsBench reading for this arm (not re-run); any per-case claim beyond the 17 flips
+named above. Reading owned by `topo-discount-price.md`.
