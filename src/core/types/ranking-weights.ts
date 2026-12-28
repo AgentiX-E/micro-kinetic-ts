@@ -34,6 +34,7 @@
  *                 + stabilityWeight × stabilityScore(v)
  *                 + selfTimeWeight  × selfTimeShare(v)
  *                 + emissionWeight  × emissionShare(v)
+ *                 + latencyMagnitudeWeight × ln(min(max(rise90(v), 1), 100))
  *                 + selfAnomalyWeight × log1p(anomaly(v))
  *
  * All weights are dimensionless and default to 0 (signal disabled) — except `selfAnomalyWeight`,
@@ -295,6 +296,18 @@ export interface RankingWeights {
    * `docs/emission-intensity.md`. OPTIONAL: absent means 0 (disabled).
    */
   readonly emissionWeight?: number;
+  /**
+   * LATENCY-MAGNITUDE prior: rewards the node whose own `latency-90` level rise is largest, read as
+   * `ln(min(max(rise, 1), 100))` rather than as a share.
+   *
+   *   finalScore(v) += latencyMagnitudeWeight × ln(min(max(rise90(v), 1), 100))
+   *
+   * The magnitude a ratio term cannot carry: the share and anomaly terms compress a 60× tail-latency rise and
+   * a 1.5× rise into nearly the same rank once the case's largest anomaly is factored out. A node whose
+   * callers waited longer is a node whose boundary actually slowed. See `docs/latency-magnitude.md`.
+   * OPTIONAL: absent means 0 (disabled).
+   */
+  readonly latencyMagnitudeWeight?: number;
   /**
    * Weight on the POD-STATE term: the share of a pod's lifecycle channels that changed across the injection
    * boundary (restart counter incremented, container went not-ready, phase left Running).

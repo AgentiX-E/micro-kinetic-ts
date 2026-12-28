@@ -86,6 +86,7 @@ import {
   DEFAULT_LABEL_PRIOR_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
+  DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_LOG_NORMALISATION,
   DEFAULT_LOG_WEIGHT,
@@ -757,6 +758,12 @@ export interface Fse26CliOptions {
    */
   readonly selfTimeWeight: number;
   /**
+   * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a magnitude
+   * rather than a share. Shipped at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = 0 (OFF) until
+   * `docs/latency-magnitude.md` records the readback; accepted here so a panel run can arm it.
+   */
+  readonly latencyMagnitudeWeight: number;
+  /**
    * Which scale that weight reads: `absolute` (the share itself, the arm `docs/self-time-share.md` §6
    * refused) or `fleet` (the same share minus the median of the node's own OUT-DEGREE class).
    *
@@ -1223,6 +1230,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
     labelPriorHeadPin: DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN,
     selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
+    latencyMagnitudeWeight: DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
     selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
     selfAnomalyWeight: DEFAULT_SELF_ANOMALY_WEIGHT,
     victimWeight: DEFAULT_VICTIM_WEIGHT,
@@ -1494,6 +1502,10 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       // Through `parseWeight`, so an empty value falls back to the SHIPPED weight rather than
       // selecting the ablation — the rule every weight on this parser follows.
       opts.selfTimeWeight = parseWeight(argv[++i]!, DEFAULT_SELF_TIME_WEIGHT);
+    } else if (arg === '--latency-magnitude-weight' && hasValue(argv, i + 1)) {
+      // Through `parseWeight`, so an empty value falls back to the SHIPPED weight rather than selecting the
+      // ablation — the rule every weight on this parser follows.
+      opts.latencyMagnitudeWeight = parseWeight(argv[++i]!, DEFAULT_LATENCY_MAGNITUDE_WEIGHT);
     } else if (arg === '--self-time-scope' && hasValue(argv, i + 1)) {
       // Refused rather than defaulted on an unknown word: the scope decides what the weight MULTIPLIES, so a
       // typo that fell back to `absolute` would publish the refused arm under the repair's name.

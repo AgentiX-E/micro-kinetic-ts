@@ -32,6 +32,7 @@ import {
   DEFAULT_FAILURE_ATTRIBUTION,
   DEFAULT_FAILURE_CONTAINMENT,
   DEFAULT_FAILURE_CONTAINMENT_SCOPE,
+  DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
   DEFAULT_LICENSE_BY_EXCURSION,
@@ -116,6 +117,7 @@ describe('buildFse26EngineOptions', () => {
       // a reader of this object.
       faultFreeProfile: undefined,
       selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
+      latencyMagnitudeWeight: DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
       // The scale that weight reads. It must land in `signals` for the reason every field here must: a scope
       // forwarded into `topology` would be read by no pruner field at all, and at weight 0 it is inert, so the
       // drop would be invisible in every number.

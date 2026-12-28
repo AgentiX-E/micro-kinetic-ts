@@ -80,6 +80,7 @@ import {
   DEFAULT_FAULT_FREE_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
+  DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
   DEFAULT_LOG_NORMALISATION,
   DEFAULT_LOG_SIGNAL_MODE,
   DEFAULT_LOG_WEIGHT,
@@ -467,6 +468,16 @@ export interface CliOptions {
    * runner accepts costs no input at all.
    */
   emissionWeight: number;
+  /**
+   * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a
+   * magnitude rather than a share (see `TreePrunerOptions.latencyMagnitudeWeight`).
+   *
+   * Read from {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT}, which is 0 (OFF) until `docs/latency-magnitude.md`
+   * records the golden readback. A direct flag rather than a packed-block member: the packed blocks exist
+   * because the golden half's 25-input budget is full, and a flag that only this runner accepts costs no
+   * input at all.
+   */
+  latencyMagnitudeWeight: number;
   /**
    * Weight on the BASE term — the candidate's own anomaly, `log1p(anomaly(v))` (see
    * `TreePrunerOptions.selfAnomalyWeight`).
@@ -1051,6 +1062,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
     selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
     emissionWeight: DEFAULT_EMISSION_WEIGHT,
+    latencyMagnitudeWeight: DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
     selfAnomalyWeight: DEFAULT_SELF_ANOMALY_WEIGHT,
     victimWeight: DEFAULT_VICTIM_WEIGHT,
     dualFamilyWeight: DEFAULT_DUAL_FAMILY_WEIGHT,
@@ -1251,6 +1263,8 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
       opts.selfTimeScope = value;
     } else if (args[i] === '--emission-weight' && hasValue(args, i + 1))
       opts.emissionWeight = parseWeight(args[++i]!, DEFAULT_EMISSION_WEIGHT);
+    else if (args[i] === '--latency-magnitude-weight' && hasValue(args, i + 1))
+      opts.latencyMagnitudeWeight = parseWeight(args[++i]!, DEFAULT_LATENCY_MAGNITUDE_WEIGHT);
     else if (args[i] === '--self-anomaly-weight' && hasValue(args, i + 1))
       opts.selfAnomalyWeight = parseWeight(args[++i]!, DEFAULT_SELF_ANOMALY_WEIGHT);
     else if (args[i] === '--victim-weight' && hasValue(args, i + 1))

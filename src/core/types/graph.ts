@@ -290,6 +290,14 @@ export interface FaultPropagationGraph {
     { readonly channel: string; readonly rise: number; readonly z: number }
   >;
   /**
+   * Per-service latency-magnitude: `ln(min(max(rise90, 1), cap))` over the service's own `latency-90`
+   * pre/post median ratio (see `tree/causal/latency-magnitude.ts`).
+   *
+   * Built only when `latencyMagnitudeWeight` is non-zero; a graph assembled without an injection boundary
+   * carries no entry, and the term then contributes zero on its sparse-map rule.
+   */
+  readonly latencyMagnitudeScores?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-service fault-TYPE hypothesis, from the shape of that service's own series.
    *
    * `RootCauseResult.faultType` is reported as `TA` (type accuracy) by the benchmark harness, and it

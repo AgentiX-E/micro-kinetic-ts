@@ -194,6 +194,7 @@ export function buildFse26RunConfig(
         ? 'measured'
         : 'absent',
     selfTimeWeight: opts.selfTimeWeight,
+    latencyMagnitudeWeight: opts.latencyMagnitudeWeight,
     selfTimeScope: opts.selfTimeScope,
     stabilityScope: opts.stabilityScope,
     victimWeight: opts.victimWeight,

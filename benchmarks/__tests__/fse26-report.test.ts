@@ -107,6 +107,7 @@ function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
     faultFreeProfileDigest: null,
     containmentExcursions: 'absent',
     selfTimeWeight: 0,
+    latencyMagnitudeWeight: 0,
     // The pair travels together: the weight alone could belong to either arm.
     selfTimeScope: 'absolute',
     victimWeight: 0,
@@ -291,6 +292,9 @@ describe('FSE26 report — attribution', () => {
       // Iteration 543: and the corroborated-callee arm, appended on the same rule — it postdates those runs,
       // it ships `off`, and a record that omitted it could not separate the promoted arm from the published one.
       'calleeResourcePromotion',
+      // Iteration 544: the latency-magnitude weight, on the same rule — it ships 0 (OFF) until its readback is
+      // recorded, and a record that omitted it could not separate an armed arm from the shipped run.
+      'latencyMagnitudeWeight',
     ]);
   });
 
@@ -423,6 +427,19 @@ describe('FSE26 report — the two renderings agree', () => {
     expect(formatFSE26ConfigLine(makeConfig({ failedEdgeMinRecords: 2 }))).not.toContain(
       'failedEdgeMinRecords',
     );
+  });
+
+  it('names the latency-magnitude weight only when a run arms it', () => {
+    // The shipped weight is 0 (OFF) until `docs/latency-magnitude.md` records the readback, so a shipped line
+    // omits it — and an armed run must name it or the artifact cannot attribute the movement it exists to
+    // record. This is the same omit-when-default rule the mirror's other zero-default weights follow.
+    expect(formatFSE26ConfigLine(makeConfig())).not.toContain('latencyMagnitudeWeight');
+    expect(formatFSE26ConfigLine(makeConfig({ latencyMagnitudeWeight: 0.2 }))).toContain(
+      'latencyMagnitudeWeight=0.2',
+    );
+    // The record always carries the field, even when the line omits it: the JSON reader must not have to know
+    // that an absent key means the shipped value.
+    expect(makeConfig().latencyMagnitudeWeight).toBe(0);
   });
 
   it('names the pool penalty on every run, so an ablation cannot hide behind the default', () => {

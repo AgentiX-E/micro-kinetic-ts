@@ -133,6 +133,9 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the STATISTIC the decisive-stability weight reads (rank | fleet | fleet_unbinned), which is a different question from how much weight it carries: the rank is the reading `DEFAULT_STABILITY_WEIGHT`\u2019s criterion intersection was solved on and the fleet residual is a different population of evidence, so a search interpolating across them would be averaging two readings \u2014 the same reason `logNormalisation`, `topoDiscountScope` and `selfTimeScope` are held',
   emissionWeight:
     'the emission term, shipped OFF and REFUSED at the weight it was measured at (docs/emission-intensity.md: +9 on RE3:SockShop for -3, -2 and two -1s on four other cells), so there is no fusion coefficient here to search — a continuous search would spend its evaluations interpolating toward an arm the record already rejected',
+  latencyMagnitudeWeight:
+    'the latency-magnitude term, shipped OFF at 0 until the golden and FSE 26 readbacks are recorded ' +
+    '(docs/latency-magnitude.md): a dispatch question rather than a fusion coefficient while its weight is 0',
   traceSkipsLeader:
     'the trace vote\u2019s leader mask, shipped false: it withholds a BINARY unit from one named candidate rather than scaling any term, so a weight search could only move it by accident \u2014 a discrete precondition belongs to a dispatch',
   failedEdgeWeight:

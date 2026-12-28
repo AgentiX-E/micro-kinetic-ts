@@ -88,6 +88,10 @@ export const DECLARED_TERMS = [
   'dualFamily',
   'podState',
   'tau',
+  // The latency-magnitude term: the candidate's own `latency-90` level rise read as a magnitude
+  // (`docs/latency-magnitude.md`). Appended before the label prior because `performTreeRCA` builds it there and
+  // the prior's row is appended last by the gated cache.
+  'latencyMagnitude',
   // The twentieth term, and the only one whose input is not this case's telemetry: a frequency over root causes
   // that excludes the case being scored (see `src/tree/pruning/label-prior.ts`). Registered here so the
   // Bonferroni level moves with it — a term that spends part of the same family-wise budget without shrinking

@@ -162,6 +162,11 @@ export interface Fse26SignalOptions {
    */
   readonly selfTimeWeight: number;
   /**
+   * Weight on the LATENCY-MAGNITUDE term. Required for the same reason as every weight here: its shipped
+   * value is 0, which is exactly what a silently dropped option produces.
+   */
+  readonly latencyMagnitudeWeight: number;
+  /**
    * Which scale the self-time weight reads. Required for the same reason as the weight itself: the pair is the
    * configuration, and a scope the artifact cannot state is a run whose weight means one of two things.
    */
@@ -371,6 +376,7 @@ export function buildFse26EngineOptions(
       // six places (measured, not predicted: that is exactly what assigning it unconditionally did).
       ...(profile === undefined ? {} : { faultFreeProfile: profile }),
       selfTimeWeight: opts.selfTimeWeight,
+      latencyMagnitudeWeight: opts.latencyMagnitudeWeight,
       selfTimeScope: opts.selfTimeScope,
       stabilityScope: opts.stabilityScope,
       victimWeight: opts.victimWeight,

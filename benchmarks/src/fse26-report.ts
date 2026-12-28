@@ -292,6 +292,12 @@ export interface FSE26RunConfig {
    */
   readonly selfTimeWeight: number;
   /**
+   * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a magnitude.
+   * Ships at 0 (OFF) until `docs/latency-magnitude.md` records the readback, so the line prints it only when
+   * a run arms it, while the record always carries it.
+   */
+  readonly latencyMagnitudeWeight: number;
+  /**
    * Which scale that weight reads. Printed beside the weight because the two are ONE configuration: the same
    * number means the refused absolute share under `absolute` and the fleet residual under `fleet`, so a line
    * carrying only the weight could belong to either arm.
@@ -676,6 +682,10 @@ export const REPORTED_CONFIG_FIELDS = [
   // the switch could not be read back into either. It ships `off`, the absence of the rule, so the line prints
   // it only when a run turns it on — the record still carries it at the shipped reading.
   'calleeResourcePromotion',
+  // The latency-magnitude term, appended on the same rule: it ships 0 (OFF) until
+  // `docs/latency-magnitude.md` records the readback, and a record that omitted it could not separate an
+  // armed arm from the shipped run.
+  'latencyMagnitudeWeight',
 ] as const;
 
 /**
@@ -808,6 +818,11 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // Unconditional on the same rule: the term ships OFF, so the only thing that can distinguish a
   // measured arm from the shipped run on an artifact is this field.
   line += ` selfTimeWeight=${config.selfTimeWeight}`;
+  // Omitted while it holds its shipped 0 (OFF), on the rule the mirror's zero-default weights follow: the
+  // shipped value is neutral, so an omission reads as the default and an armed run names itself on its line.
+  if (config.latencyMagnitudeWeight !== 0) {
+    line += ` latencyMagnitudeWeight=${config.latencyMagnitudeWeight}`;
+  }
   // Unconditional on the same rule: the term ships OFF, so this field is the only thing that can tell a
   // measured arm from the shipped run on the artifact.
   line += ` victimWeight=${config.victimWeight}`;

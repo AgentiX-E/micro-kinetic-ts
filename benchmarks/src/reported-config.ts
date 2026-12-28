@@ -102,6 +102,11 @@ export const UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT: Readonly<Record<string, st
     'ships at `off` and the arm was REFUSED, so printing the field on the shipped line would rewrite the ' +
     'configuration line of the anchored corpus with nothing enrolled to point at; the runner prints it ' +
     'whenever it is `on`, so the arm names itself and a shipped run keeps its fingerprint',
+  latencyMagnitudeWeight:
+    'ships at 0 (OFF) until the golden readback and the FSE 26 readback are recorded in ' +
+    '`docs/latency-magnitude.md`, so printing the field on the shipped line would rewrite the configuration ' +
+    'line of the anchored corpus with nothing enrolled to point at; the runners print it whenever it is ' +
+    'non-zero, so an armed arm names itself and a shipped run keeps its fingerprint',
 };
 
 /**

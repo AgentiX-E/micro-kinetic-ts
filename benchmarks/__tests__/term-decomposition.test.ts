@@ -128,7 +128,7 @@ describe('the constants the pre-registration fixes', () => {
     // fan-out-excess term as the twenty-second). The assertion is written as a literal rather than as
     // `DECLARED_TERMS.length` on purpose: the count is what the Bonferroni level divides by, so a term added to the
     // list without a reader noticing that the bar moved is exactly the defect this line makes impossible.
-    expect(DECLARED_TERMS).toHaveLength(26);
+    expect(DECLARED_TERMS).toHaveLength(27);
     expect(MIN_FAMILY_CASES).toBe(20);
   });
 });
@@ -460,11 +460,11 @@ describe('the report', () => {
     const lines = text.split('\n');
     expect(lines[0]).toBe('Term decomposition of the re-rankable misses');
     expect(text).toContain('population: 24 misses at depth 1..20 of 24 cases');
-    // `0.002174` is `0.05 / 23` since iteration 514 enrolled the ingress-abort term (the label prior joined at
+    // `0.001852` is `0.05 / 27` since iteration 544 added the latency-magnitude term (the label prior joined at
     // `0.0025` = `0.05 / 20` since iteration 367, and the count is what the Bonferroni level divides by, so the
     // literal is the one assertion that can tell "a term was added" from "a term was added and the level followed
     // it").
-    expect(text).toContain('alpha = 0.001923 over 26 terms, n >= 20');
+    expect(text).toContain('alpha = 0.001852 over 27 terms, n >= 20');
     expect(text).toContain('Kill (n=24, in=12, out=12)');
     const row = lines.find((line) => line.trimStart().startsWith('log '));
     expect(row).toBeDefined();

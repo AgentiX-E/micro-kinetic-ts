@@ -15057,3 +15057,30 @@ cases under an unmeasured FSE'26 corpus are not a basis for moving the shipped d
 stays `off`; `calleeResourcePromotion` is recorded in the FSE'26 config and exempted on the engine-runner
 line at `off`, so the digest `b5c27da508cf` and the 711/735 anchor are unchanged; `--callee-resource-promotion
 on` stays dispatchable on the local runner. Reading owned by `docs/resource-corroboration.md`.
+
+## §488 — Iteration 544: the latency-magnitude term measures 719/735 at in-sample `w = 0.2` and is declined (`latencyMagnitudeWeight` ships 0, digest `b5c27da508cf`)
+
+**What was tested.** The 22 misses left after the declined corroborated-callee arm were dissected at term level on
+the an543 per-case terms dump: the truth's `latency-90` post/pre level rise exceeds the reported head's in 15 of
+22, while every existing ratio term normalises the anomaly away (`selfAnomalyLog1p` is a case-wide share, `rise`
+is a direction gate). The new term reads that amplitude directly:
+`ln(min(max(rise90(v), 1), 100))` (`src/tree/causal/latency-magnitude.ts`, cap 100, sample floor 3, sparse-map
+absence), appended last in the score breakdown and shipped at `DEFAULT_LATENCY_MAGNITUDE_WEIGHT = 0`.
+
+**Offline screen (disclosed).** Re-scoring the an543 dump on its 726 argmax-headed cases selected `w = 0.2`,
+cap 100 in-sample: gains/losses 2/1 at 0.10, 5/1 at 0.15, **7/1 at 0.20**, 7/2 at 0.25, 8/4 at 0.30, 8/6 at
+0.40 (relative to the 713 Arm-A baseline). Because the weight and the cap were fitted on the evaluated 735, the
+543 admission rule (enrolment requires the parameter not be fitted on the evaluated corpus) applies and the arm
+is declined whatever the readback.
+
+**Readback (`--latency-magnitude-weight 0.2`, otherwise the shipped configuration).** RE1 `362/375`
+(OB 117, SS 121, TT 124), RE2 `267/270` (OB 89, SS 89, TT 89), RE3 `90/90` (30/30/30) →
+**719/735 = 97.82 %**; against the 711 anchor that is **+9 gains, −1 loss** (`re1ob_currencyservice_loss_1`,
+where `checkoutservice` carries magnitude 1.751 vs the truth's 0.597), no cell down, RE3 untouched. Against the
+Arm-A baseline it is +8/−2 (both arms repair `re1ob_productcatalogservice_loss_1` differently).
+
+**Decision.** Enrolment declined on the in-sample selection disclosure; `DEFAULT_LATENCY_MAGNITUDE_WEIGHT`
+stays 0 and the anchor/digest are unchanged; the knob is accepted by both parsers, printed on the configuration
+line only when armed, and stays dispatchable on the local runner. The term is a golden-corpus-channel operator
+(`latency-90`; FSE'26 and Cloud-OpsBench label sets do not carry it, so it is inert there). Reading owned by
+`docs/latency-magnitude.md`.

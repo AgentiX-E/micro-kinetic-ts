@@ -95,6 +95,8 @@ const KNOBBED = parseFSE26Args([
   '0.5',
   '--self-time-weight',
   '0.25',
+  '--latency-magnitude-weight',
+  '0.2',
   '--self-anomaly-weight',
   '0',
   '--victim-weight',

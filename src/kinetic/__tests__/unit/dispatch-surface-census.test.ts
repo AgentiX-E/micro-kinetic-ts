@@ -804,6 +804,16 @@ const KNOBS: Readonly<
     fse26: 'lat_weight',
     rcaeval: 'lat_weight',
   },
+  latencyMagnitudeWeight: {
+    // Iteration 544: the candidate's own latency-90 level rise read as a magnitude rather than a share.
+    // Accepted by both parsers, reachable from neither workflow (the golden surface is at the 25-input
+    // ceiling and the FSE'26 packed block has no spare input), so both dispatch fields are null and the flag
+    // is listed in UNDISPATCHABLE_ON_RCAEVAL. `docs/latency-magnitude.md` owns the measurement.
+    flag: '--latency-magnitude-weight',
+    owner: 'latency-magnitude.md',
+    fse26: null,
+    rcaeval: null,
+  },
   tauWeight: {
     // Iteration 496: the Deng-Yu tau propagation-support weight, wired on the scoring engine in iteration
     // 495 behind an opt-in weight that ships at 0. Packed into the FSE'26 ranking_knobs block because the
@@ -1641,6 +1651,11 @@ const UNDISPATCHABLE_ON_RCAEVAL: readonly string[] = [
   // at GitHub's 25-input ceiling, so no dispatch input can ask for it. It travels as `restartWeight=<value>`
   // on the configuration line, so a run that sets it is attributable even though no dispatch can ask for it.
   '--restart-weight',
+  // Iteration 544: the latency-magnitude weight, on the same list and for the same reason — accepted by
+  // both parsers, the golden workflow is at its 25-input ceiling, and the FSE'26 workflow's packed block has
+  // no spare input. It travels as `latencyMagnitudeWeight=<value>` on the configuration line when armed, so
+  // a run that sets it is attributable even though no dispatch can ask for it.
+  '--latency-magnitude-weight',
   // Iteration 461: the containment pass's SOURCE SCREEN, on this list for the unit's reason — the golden workflow
   // is at the 25-input ceiling and the arm is passed as a literal by the dedicated `rcaeval-re1-source` job, so no
   // user-set input can reach it. It travels as `containmentSourceScreen=<value>` on the configuration line.
@@ -2205,6 +2220,7 @@ describe('the dispatch surface has one owner per knob', () => {
     // would agree with the engine today and be a copy of it tomorrow.
     const owned = [
       'logWeight',
+      'latencyMagnitudeWeight',
       'latWeight',
       'poolMetricPenaltyWeight',
       'prismPooling',

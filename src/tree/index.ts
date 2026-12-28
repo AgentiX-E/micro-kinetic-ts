@@ -198,6 +198,14 @@ export {
   type ResourceCorroboration,
   type ResourceCorroborationTable,
 } from './causal/resource-corroboration.js';
+// The latency-magnitude term's own vocabulary and statistic — see the module for the channel, the cap and the
+// measurement that decides whether a weight is ever enrolled.
+export {
+  DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
+  LATENCY_MAGNITUDE_CAP,
+  LATENCY_MAGNITUDE_CHANNEL,
+  computeLatencyMagnitudeScores,
+} from './causal/latency-magnitude.js';
 // The transient guard's vocabulary, exported as a union for the reason the other word-vocabularies are: a
 // parser validating a hand-written pair of literals and a test probing values it can think of are two lists
 // that drift, and this flag decides which samples of a series the guard is allowed to read.

@@ -65,6 +65,10 @@ import {
 import { computeChannelRises } from '../causal/channel-rises.js';
 import { aggregateFaultEnergy, type FaultGraphEdge } from '../causal/collision-aggregator.js';
 import {
+  DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
+  computeLatencyMagnitudeScores,
+} from '../causal/latency-magnitude.js';
+import {
   DEFAULT_CALLEE_RESOURCE_PROMOTION,
   computeResourceCorroboration,
   promoteCorroboratedCallee,
@@ -1232,6 +1236,20 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    */
   readonly emissionWeight: number;
   /**
+   * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a magnitude
+   * rather than a share.
+   *
+   *   finalScore(v) += latencyMagnitudeWeight × ln(min(max(rise90(v), 1), 100))
+   *
+   * `selfAnomalyLog1p` is compressed through a case-wide normalisation and the `rise` term is a direction gate,
+   * so neither carries how long callers actually waited. See `tree/causal/latency-magnitude.ts` for the
+   * statistic and `docs/latency-magnitude.md` for the measurement.
+   *
+   * Ships at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = **0**, so at OFF no map is built and the shipped ranking
+   * is bit-identical by construction.
+   */
+  readonly latencyMagnitudeWeight: number;
+  /**
    * Weight on the INTERNAL/EXTERNAL SYMMETRY MASK — PRISM's axiom (arXiv:2601.21359) applied as a bounded
    * discount on a candidate's own evidence rather than as an extra score.
    *
@@ -1635,6 +1653,7 @@ export function toRankingWeights(
     | 'stabilityWeight'
     | 'selfTimeWeight'
     | 'emissionWeight'
+    | 'latencyMagnitudeWeight'
     | 'victimWeight'
     | 'dualFamilyWeight'
     | 'podStateWeight'
@@ -1659,6 +1678,7 @@ export function toRankingWeights(
     stabilityWeight: options.stabilityWeight,
     selfTimeWeight: options.selfTimeWeight,
     emissionWeight: options.emissionWeight,
+    latencyMagnitudeWeight: options.latencyMagnitudeWeight,
     victimWeight: options.victimWeight,
     dualFamilyWeight: options.dualFamilyWeight,
     podStateWeight: options.podStateWeight,
@@ -1931,6 +1951,15 @@ export const DEFAULT_STABILITY_SCOPE: StabilityScope = 'rank';
  * `w = 0` arm is unchanged to the case because a weight of zero never builds the map at all.
  */
 export const DEFAULT_EMISSION_WEIGHT = 0.5;
+
+/**
+ * The shipped weight of the latency-magnitude term — 0 (OFF) until the golden readback and the FSE'26 readback
+ * are recorded in `docs/latency-magnitude.md`.
+ *
+ * The term is pending measurement: at 0 the map is not built (`buildFaultGraph` computes it only when the weight
+ * is non-zero) and the shipped ranking is bit-identical by construction.
+ */
+export { DEFAULT_LATENCY_MAGNITUDE_WEIGHT };
 
 /**
  * The shipped weight of the internal/external symmetry mask — `0`, and **REFUSED at the first weight it was
@@ -3086,6 +3115,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
   stabilityScope: DEFAULT_STABILITY_SCOPE,
   emissionWeight: DEFAULT_EMISSION_WEIGHT,
+  latencyMagnitudeWeight: DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
   victimWeight: DEFAULT_VICTIM_WEIGHT,
   dualFamilyWeight: DEFAULT_DUAL_FAMILY_WEIGHT,
   dualFamilyGate: DEFAULT_DUAL_FAMILY_GATE,
@@ -3779,6 +3809,11 @@ export class TreePruner {
       ...(this.options.calleeResourcePromotion === 'on'
         ? { resourceCorroboration: computeResourceCorroboration(metrics, injectTimeMs) }
         : {}),
+      // The latency-magnitude map the term reads: built only when its weight is non-zero, so the shipped `0`
+      // costs nothing — the same zero-cost rule the two conditional maps above follow.
+      ...(this.options.latencyMagnitudeWeight !== 0
+        ? { latencyMagnitudeScores: computeLatencyMagnitudeScores(metrics, injectTimeMs) }
+        : {}),
       deepestExceptions,
       traceActivityScores,
       prismScores,
@@ -3968,6 +4003,7 @@ export class TreePruner {
         graph.labelPrior,
         deduction.audit,
         graph.resourceCorroboration,
+        graph.latencyMagnitudeScores,
       );
 
     const baseline = rank({ ...this.options, failedEdgeWeight: 0 });
@@ -4630,6 +4666,7 @@ function performTreeRCA(
   labelPrior?: LabelPriorProfile,
   topoAudit?: TopoDeductionAudit,
   resourceCorroboration?: ResourceCorroborationTable,
+  latencyMagnitudeScores?: ReadonlyMap<ServiceId, number>,
 ): RootCauseResult[] {
   // Build adjacency from remaining edges. Use the weights re-aligned to the
   // SURVIVING edges; the raw `propagationWeights` vector is indexed by the full
@@ -5005,6 +5042,9 @@ function performTreeRCA(
   // ABSENT (not empty) when the case carries no measurable emission change, and the lookup's neutral 0 then
   // means "no evidence" rather than "measured no change".
   const emissionWeight = options.emissionWeight;
+  // The latency-magnitude weight: its map is built only when non-zero. The lookup keeps the neutral 0 for a
+  // service whose `latency-90` channel could not be measured, on the same sparse-map rule the other terms follow.
+  const latencyMagnitudeWeight = options.latencyMagnitudeWeight;
   // The internal/external symmetry mask. Its map is ABSENT at the shipped weight (not built), and a
   // candidate missing from it is NEUTRAL rather than fully discounted — a case the map cannot judge is not
   // a case it can punish, which is why the lookup substitutes the symmetry 1 the map would have given a
@@ -5111,6 +5151,7 @@ function performTreeRCA(
       const faultFreeEntry = faultFreeScores?.get(id);
       const selfTimeEntry = selfTimeScores?.get(id);
       const emissionEntry = emissionScores?.get(id);
+      const latencyMagnitudeEntry = latencyMagnitudeScores?.get(id);
       const symmetryEntry = channelSymmetry?.get(id);
       // The rise gate's contract is "collapse is penalised only when the service has NO logic
       // exception" — a self-caused logic throw is the source crashing, a silent collapse is the
@@ -5285,6 +5326,13 @@ function performTreeRCA(
         buildTerm('tau', tauWeight, tauEntry ?? 0, {
           presence: presenceOf(tauScores, id),
           source: 'tauScores',
+        }),
+        // The candidate's OWN latency rise as a magnitude rather than a share: `ln(min(max(rise90, 1), 100))`.
+        // Appended last so the term order of every published breakdown is unchanged; its map is ABSENT at
+        // weight 0 (not built), and a candidate missing from it contributes zero on the sparse-map rule.
+        buildTerm('latencyMagnitude', latencyMagnitudeWeight, latencyMagnitudeEntry ?? 0, {
+          presence: presenceOf(latencyMagnitudeScores, id),
+          source: 'latencyMagnitudeScores',
         }),
       ];
       termCache.set(id, t);

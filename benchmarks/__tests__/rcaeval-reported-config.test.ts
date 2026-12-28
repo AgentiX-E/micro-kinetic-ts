@@ -437,7 +437,14 @@ describe('the RCAEval configuration line carries the configuration that produced
     // happened to be first would have let a second member ride in on the first one's flag.
     const armed = namedOn(
       formatSignalLine(
-        parseRCAEvalArgs(['--edge-explained', '2', '--callee-resource-promotion', 'on']),
+        parseRCAEvalArgs([
+          '--edge-explained',
+          '2',
+          '--callee-resource-promotion',
+          'on',
+          '--latency-magnitude-weight',
+          '0.2',
+        ]),
       ),
     );
     for (const field of conditional) expect(armed).toContain(field);
@@ -517,8 +524,15 @@ describe('the RCAEval configuration line carries the configuration that produced
     // so a third member has to be argued for rather than appended.
     expect(Object.keys(UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT).sort()).toEqual([
       'calleeResourcePromotion',
+      'latencyMagnitudeWeight',
       'topoEdgeRise',
     ]);
+    // The latency-magnitude weight is the third conditional member: omitted at its shipped 0 (OFF) and
+    // printed the moment a run arms it, on the rule the record's own docblock states.
+    expect(named.has('latencyMagnitudeWeight')).toBe(false);
+    expect(
+      namedOn(formatSignalLine(parseRCAEvalArgs(['--latency-magnitude-weight', '0.2']))),
+    ).toContain('latencyMagnitudeWeight');
     // Four, not five: iteration 141 made the golden runner FORWARD `metricRiseCeiling`, so the standard no
     // longer permits its omission and the exemption is GONE rather than reworded — the same rule iteration
     // 124 applied to `failedEdgeWeight`. An exemption that outlives the reason for it is how a required

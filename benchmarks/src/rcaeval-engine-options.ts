@@ -126,6 +126,14 @@ export interface RCAEvalSignalOptions {
    */
   readonly emissionWeight: number;
   /**
+   * The latency-magnitude term — the candidate's own `latency-90` level rise read as a magnitude.
+   *
+   * Required here for the reason every other weight is: the engine ships it at 0, so a runner that
+   * inherited the default by omission could not state the term on an artifact, and the measured arm and the
+   * shipped run would render identically.
+   */
+  readonly latencyMagnitudeWeight: number;
+  /**
    * The unit the containment pass compares a pair in — see `CliOptions.containmentScale`.
    *
    * Required rather than optional, on the rule every field in this interface follows: an absent field inherits the
@@ -399,6 +407,7 @@ export function buildRCAEvalEngineOptions(
       selfTimeScope: opts.selfTimeScope,
       stabilityScope: opts.stabilityScope,
       emissionWeight: opts.emissionWeight,
+      latencyMagnitudeWeight: opts.latencyMagnitudeWeight,
       // A MODE rather than a magnitude, forwarded because this half CAN dispatch it: the pass is a measurement of
       // the case and a decision of the run, and the axis this runner only lacks is the profile's origin.
       containmentScale: opts.containmentScale,
@@ -592,6 +601,14 @@ export function formatSignalLine(opts: CliOptions): string {
     (opts.calleeResourcePromotion === 'off'
       ? ''
       : ` calleeResourcePromotion=${opts.calleeResourcePromotion}`) +
+    // CONDITIONAL at the default, like `calleeResourcePromotion` above and for the same shape of reason: the
+    // term ships at 0 (OFF) until `docs/latency-magnitude.md` records its readback, so printing
+    // `latencyMagnitudeWeight=0` would rewrite the configuration line of a published corpus with nothing
+    // enrolled to point at. When armed the field is printed, so the arm's artifact states the knob on its own
+    // header.
+    (opts.latencyMagnitudeWeight === 0
+      ? ''
+      : ` latencyMagnitudeWeight=${opts.latencyMagnitudeWeight}`) +
     // The ONE field on this line that is CONDITIONAL, and the exception is the axis's own shape: every other
     // field here ships at a VALUE of its axis, so omitting it on the default would render an arm and the
     // published run identically. This one ships at the ABSENCE of its axis, so printing `topoEdgeRise=null`

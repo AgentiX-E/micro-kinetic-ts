@@ -433,6 +433,10 @@ const SCORE_TERMS: readonly ScoreTermDescription[] = [
   { name: 'dualFamily', meaning: 'PRISM dual-family shape indicator (bounded 0/1 vote)' },
   { name: 'podState', meaning: 'Pod lifecycle corroboration share (restarts, readiness, phase)' },
   {
+    name: 'latencyMagnitude',
+    meaning: 'Own latency-90 level-rise magnitude (log, capped): ln(min(max(rise, 1), 100))',
+  },
+  {
     name: 'labelPrior',
     meaning:
       'Label prior over fault categories; its tail jurisdiction may reorder the tail, never the head',

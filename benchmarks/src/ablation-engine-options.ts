@@ -60,6 +60,7 @@ import {
   DEFAULT_FAILED_EDGE_GATE_MODE,
   DEFAULT_FAILED_EDGE_GATE_SHARE,
   DEFAULT_FAILED_EDGE_WEIGHT,
+  DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
   DEFAULT_LOG_NORMALISATION,
@@ -215,6 +216,8 @@ export interface AblationSignalOptions {
    * computed from the metrics the cases carry), which is what separates it from {@link podStateWeight}.
    */
   readonly emissionWeight: number;
+  /** Weight of the latency-magnitude term, held at its shipped 0 (OFF) by every row. */
+  readonly latencyMagnitudeWeight: number;
   /**
    * The dual-family membership's population, held at the shipped 0.25 by every row.
    *
@@ -408,6 +411,8 @@ export interface AblationEngineOverrides {
    * re-weighting.
    */
   readonly emissionWeight?: number;
+  /** Overrides `latencyMagnitudeWeight` — the latency-magnitude term's weight. */
+  readonly latencyMagnitudeWeight?: number;
   /**
    * Overrides `temporalWeight` — the injection-anchored temporal prior.
    *
@@ -837,6 +842,7 @@ export function buildAblationEngineOptions(
       victimWeight: overrides.victimWeight ?? DEFAULT_VICTIM_WEIGHT,
       selfAnomalyWeight: overrides.selfAnomalyWeight ?? DEFAULT_SELF_ANOMALY_WEIGHT,
       emissionWeight: overrides.emissionWeight ?? DEFAULT_EMISSION_WEIGHT,
+      latencyMagnitudeWeight: overrides.latencyMagnitudeWeight ?? DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
       dualFamilyWeight: overrides.dualFamilyWeight ?? DEFAULT_DUAL_FAMILY_WEIGHT,
       dualFamilyGate: DEFAULT_DUAL_FAMILY_GATE,
       dualFamilyGateMode: DEFAULT_DUAL_FAMILY_GATE_MODE,
@@ -896,6 +902,7 @@ export function formatAblationConfigLine(
     `selfTimeScope=${signals.selfTimeScope} ` +
     `stabilityScope=${signals.stabilityScope} ` +
     `selfAnomalyWeight=${signals.selfAnomalyWeight} emissionWeight=${signals.emissionWeight} ` +
+    `latencyMagnitudeWeight=${signals.latencyMagnitudeWeight} ` +
     `victimWeight=${signals.victimWeight} ` +
     `dualFamilyWeight=${signals.dualFamilyWeight} dualFamilyGate=${signals.dualFamilyGate} ` +
     `dualFamilyGateMode=${signals.dualFamilyGateMode} ` +
