@@ -245,5 +245,7 @@ regression and no cell down by more than one.
 
 **Enrolment.** The pre-registered rule (total > 709; no cell down by more than 1; RE3 90/90; no unexplained
 regression) holds, so `DEFAULT_TOPO_PRECEDENCE` moves `off → channel` and `channel` is printed on the `signals:`
-line like every other shipped field. The digest moves `016f2f1c75c4 → b5c27da508cf`. FSE'26 1 422 and the six
-Cloud-OpsBench arms were not re-run for this arm and are owed a re-read on the new configuration.
+line like every other shipped field. The digest moves `016f2f1c75c4 → b5c27da508cf`. Strict semantic battery
+`52312899098` at `1755e844` (push-triggered) reproduces the nine cells, `TOTAL 711/735`, with
+`topoPrecedence=channel` on its `signals:` line. FSE'26 1 422 was not re-run for this arm and is owed a re-read
+on the new configuration; the Cloud-OpsBench arms push workflow passed at the new config (unchanged).

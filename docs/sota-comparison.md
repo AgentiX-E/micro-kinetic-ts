@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 52249201129 on b933c13f, read 2026-12-28, config b5c27da508cf -->
+<!-- standing-anchor: battery 52312899098 on 1755e844, read 2026-12-28, config b5c27da508cf -->
 
 ```text
 RE1:OnlineBoutique 116 125
@@ -944,9 +944,9 @@ pre-injection median of a channel (`DEFAULT_CHANNEL_RISE_MIN_SAMPLES = 3`; non-p
 unplaceable boundary are absences). Three abstentions keep the charge: no table, no shared channel, and
 `peak ≤ 1`. The guard can only withhold an edge, so `discounted(channel) ≥ discounted(off)` on every node.
 
-Local TF-IDF readback on the shipped configuration (the push-triggered battery re-anchor follows): RE1
-`116 / 121 / 123` (`360/375`), RE2 `89 / 88 / 84` (`261/270`), RE3 `30 / 30 / 30` (`90/90`),
-`TOTAL 711/735 = 96.73%`; `Top@3 727`, `Top@5 735`; no cell down by more than one and RE3 unchanged at 90/90.
+Strict semantic battery `52312899098` at `1755e844` (config `b5c27da508cf`), the push-triggered run that
+reproduces the pre-registered local TF-IDF readback: RE1 `116 / 121 / 123` (`360/375`), RE2 `89 / 88 / 84`
+(`261/270`), RE3 `30 / 30 / 30` (`90/90`), `TOTAL 711/735 = 96.73%`; `Top@3 727`, `Top@5 735`; no cell down by more than one and RE3 unchanged at 90/90.
 Relative to the block §0p-xviii carried (`709/735 = 96.46%`): `RE1:SockShop 122 → 121` (−1),
 `RE2:OnlineBoutique 86 → 89` (+3), `RE2:SockShop 89 → 88` (−1), `RE2:TrainTicket 83 → 84` (+1), `RE1 361 → 360`,
 `RE2 258 → 261`, `TOTAL 709 → 711`. The flips are six: `re2ob_checkoutservice_delay_1/2/3` and
@@ -2519,7 +2519,7 @@ the two differ — a cell there has fault types holding a single case each, so a
 RE3:OnlineBoutique is 100.0% per type and 100.0% per case, RE3:SockShop 100.0% and 100.0%, RE3:TrainTicket 100.0% and
 100.0%. On the other six cells the two figures coincide, because their types hold an equal number of cases.
 
-**Re-read 2026-12-28 for iteration 542's channel-precedence re-anchor.** Every cell below is that run's own
+**Re-read 2026-12-28 on battery `52312899098` at `1755e844` (config `b5c27da508cf`).** Every cell below is that run's own
 `rcaeval-re{1,2,3}-results.txt`: the `AC@1` and `Avg@5` columns are the file's `AVERAGE` column, which is the
 unweighted mean of the cell's fault types, and the `cases` column is the same run's own per-case census.
 

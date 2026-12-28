@@ -113,8 +113,8 @@ describe('createSotaLeaderboard', () => {
     // to `a19e97da` in iteration 535's corroborated head-pin re-anchor (§0p-xiv), to `48bcc781` in
     // iteration 536's protective-margin re-anchor (§0p-xv), to `dca0fa8f` in iteration 538's
     // pool-admission re-anchor (§0p-xvi), to `54f423c7` in iteration 539's restart-evidence
-    // re-anchor (§0p-xvii), to `b933c13f` in iteration 540's restart-distance re-anchor (§0p-xviii), and its
-    // readings moved to 711/735 and 89/90 in iteration 542's channel-precedence enrolment (§0p-xix).
+    // re-anchor (§0p-xvii), to `b933c13f` in iteration 540's restart-distance re-anchor (§0p-xviii), and to
+    // `1755e844` with readings 711/735 and 89/90 in iteration 542's channel-precedence re-anchor (§0p-xix).
     // A provenance commit is a claim that THIS commit reproduces the cell, so it has to move when the reading is
     // re-anchored — and the fact that it had not moved is how the two cells above stayed twelve points low without
     // a single test refusing them.
@@ -124,7 +124,7 @@ describe('createSotaLeaderboard', () => {
     );
     expect(ours).toHaveLength(2);
     for (const entry of ours) {
-      expect(entry.provenance.commit).toBe('b933c13f');
+      expect(entry.provenance.commit).toBe('1755e844');
     }
   });
 });

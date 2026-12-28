@@ -15005,5 +15005,8 @@ RE3 unchanged. Pre-registration P1–P5 all hold; the enrolment rule fires.
 (`topoPrecedence=channel` on the `signals:` line). Unit tests 24 new (`channel-rises.test.ts`,
 `topo-channel-precedence.test.ts`), causal/CLI/dispatch 545 green, coverage 100/100/100/100 on the new module and
 `topo-deduction.ts`. `docs/topo-precedence.md` §7 owns the operator; `docs/sota-comparison.md` §0p-xix the
-re-anchor. FSE'26 1 422 and the six Cloud-OpsBench arms are not re-run for this arm and are owed.
+re-anchor. Battery `52312899098` at `1755e844` on config `b5c27da508cf` (push-triggered, strict semantic)
+reproduces the nine cells and total: RE1 `116 / 121 / 123` (`360/375`), RE2 `89 / 88 / 84` (`261/270`), RE3
+`30 / 30 / 30` (`90/90`), `TOTAL 711/735 = 96.73 %`, its `signals:` line carrying `topoPrecedence=channel`. FSE'26
+1 422 is not re-run for this arm and is owed.
 

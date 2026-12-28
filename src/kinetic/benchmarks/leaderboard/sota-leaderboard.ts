@@ -369,12 +369,12 @@ export function marginTo(a: LeaderboardEntry, b: LeaderboardEntry): EntryMargin 
  * the stale side was the one a reader of the CODE would quote — twelve points low, in our own disfavour, on the
  * two cells every other entry in the file is positioned against.
  *
- * `b933c13f` is the revision of the battery that reproduced `711/735` under the channel-precedence
+ * `1755e844` is the revision of the battery that reproduced `711/735` under the channel-precedence
  * operator (iteration 542, docs §0p-xix). The fractions are written as divisions
  * rather than as decimals so that the arithmetic is checkable at the definition instead of at
  * the rendering.
  */
-const OUR_COMMIT = 'b933c13f';
+const OUR_COMMIT = '1755e844';
 
 /** Micro-Kinetic's own cells, measured in this repository. */
 function oursEntries(): readonly LeaderboardEntry[] {
