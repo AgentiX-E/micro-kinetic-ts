@@ -14907,6 +14907,17 @@ mocks. Digest unchanged `016f2f1c75c4`; anchor marker, nine-cell baseline and §
 commit, the anchor block/tables/leaderboard and this re-anchor's battery record follow the push battery, and the
 battery's `rcaeval-loss-census-{re1,re2,re3}.jsonl` are read for the re-anchor.
 
+**Battery confirmation:** battery `52249201129` at `b933c13f` on config `016f2f1c75c4` reproduces the local
+readback: the three `rcaeval-loss-census-{re1,re2,re3}.jsonl` carry 361, 258 and 90 correct cases — the nine
+cells `116/122/123`, `86/89/83`, `30/30/30`, `TOTAL 709/735 = 96.46 %`, `Top@3 722`, `Top@5 731`, no cell down;
+per-type `RE3:SockShop 100.0 / 100.0`, case-weighted `Avg@5 98.18`, nine-cell means `AC@1 97.3 / Avg@5 98.5`.
+Workflows on `b933c13f`: CI `52249201046` success, Cloud-OpsBench arms `52249201098` success, Push on master
+`52249200096` success, RCAEval battery `52249201129` success. The anchor marker and block,
+`docs/sota-comparison.md` (§0p-xviii / §0 / §1 / §2a / §2c / §3 / §31.1), the leaderboard (`709/735`, revision
+`b933c13f`) and `benchmarks/baselines/rcaeval-nine-cells.json` roll to this battery in the re-anchor commit;
+retired tokens `707/735` and `96.19` (`88/90` is NOT retired: the collision with iteration 240's RE2:SockShop
+reading is named in §0p-xvii).
+
 **Not claimed.** Any statistical significance for the two cases; any claim that the pre window is wrong in
 general (a pre marker nearer than the post one still abstains — the 539 reading remains its conservative
 special case); any change to the vocabulary, weight, admission clause or other terms; any generalisation beyond

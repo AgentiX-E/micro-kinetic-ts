@@ -265,6 +265,13 @@ const RETIRED = [
   '94.97',
   '256/270',
   '81/90',
+  // ── Retired by the restart pre-window distance operator and re-anchor of §0p-xviii (iteration 540): the
+  // nearest-marker comparison moved the RE3:SockShop cell and the RE3 suite; the total and its rate are
+  // retired in both forms. The RE3 suite's previous fraction `88/90` is NOT a token: it is the spelling
+  // iteration 240 once moved `RE2:SockShop` to and was the 539 RE3 suite reading (collision named in
+  // §0p-xvii); the cell's previous fraction `28/30` is NOT a token either (the history tables print it).
+  '707/735',
+  '96.19',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {
