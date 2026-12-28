@@ -17,6 +17,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   CallEdge,
+  FaultLogEntry,
   MetricMap,
   ServiceCallGraph,
   ServiceNode,
@@ -251,5 +252,48 @@ describe('pool admission: the set the ranking covers is a named decision', () =>
     );
     const results = await pruner.analyze(graph, 10);
     expect(results.some((r) => r.serviceId === 'caller')).toBe(true);
+  });
+});
+
+describe('pool admission: the restart clause of `log-evidence`', () => {
+  // The same clause over the log stream's lifecycle evidence: a service that logged a startup / restart
+  // signature after the injection and none before it is admitted even when the metric channel assigns it a
+  // zero self-anomaly, and neither `positive` nor a log-less case is moved.
+  const INJECT = 180_000;
+  const BOOT: readonly FaultLogEntry[] = [
+    {
+      timestamp: INJECT + 20_000,
+      service: 'edge',
+      level: 'INFO',
+      message: 'Starting gRPC server on port 7000...',
+    },
+  ];
+
+  function starWithLogs(
+    admission: 'positive' | 'log-evidence',
+    logs: readonly FaultLogEntry[],
+    injectTimeMs: number,
+  ): string[] {
+    const pruner = new TreePruner({ poolAdmission: admission });
+    const callGraph = makeCallGraph(
+      ['edge', 'svc-b', 'svc-c'],
+      [
+        ['edge', 'svc-b'],
+        ['edge', 'svc-c'],
+      ],
+    );
+    const metrics = makeMetrics({ edge: SILENT, 'svc-b': MOVED, 'svc-c': MOVED });
+    return pruner
+      .analyze(pruner.buildFaultGraph(callGraph, metrics, { logs, injectTimeMs }), 10)
+      .map((r) => r.serviceId);
+  }
+
+  it('admits a zero-self-score node that carries restart evidence, and `positive` leaves it out', () => {
+    expect(starWithLogs('positive', BOOT, INJECT)).not.toContain('edge');
+    expect(starWithLogs('log-evidence', BOOT, INJECT)).toContain('edge');
+  });
+
+  it('is the identity when the case carries no anchor to place the marker against', () => {
+    expect(starWithLogs('log-evidence', BOOT, 0)).toEqual(starWithLogs('positive', BOOT, 0));
   });
 });

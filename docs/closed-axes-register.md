@@ -14782,3 +14782,62 @@ per-type `AC@1 91.1 → 93.3` (`f1 55.6 → 66.7`), `Avg@5 91.6 → 93.8`; nine-
 (`26/30` is NOT retired as a token because `RE3:TrainTicket` still prints it). §0p-xv keeps the 536 record as
 the historical transcript; `docs/emission-jurisdiction.md`'s gamma table is noted in place as measured under
 pool `positive`, not re-measured under the new default.
+
+## §482 — Iteration 539: the log stream's restart evidence — `DEFAULT_RESTART_WEIGHT = 1.0` (nine cells 698 → 707, no cell down; FSE'26 identity; Cloud-OpsBench log arms +15/+5/+1, baseline re-recorded)
+
+One new ranking term and one admission clause, both reading the log stream's **lifecycle** rows: a service
+scores `1` when it logged a startup / restart signature at or after the fault-injection time and none before it
+(`computeRestartScores`, `src/tree/pruning/restart-evidence.ts`; `docs/restart-evidence.md`), added to `finalScore` as
+`restartWeight × restartShare` (`DEFAULT_RESTART_WEIGHT = 1.0`, after `log`), and admitted into the pool by the
+existing `log-evidence` word (`admit(v) := selfScore(v) > 0 || logScores[v] > 0 || restartScore(v) > 0`,
+`docs/pool-admission.md` §12). The phrase list has one owner — `isRestartMarkerMessage`, 13 case-insensitive
+signatures across Node/gRPC, Spring Boot / Tomcat, Python / gunicorn, .NET / Kestrel and generic service
+banners, deliberately excluding request-level `started` — and both `benchmarks/src/rcaeval-corpus.ts`'s retained
+row filter and `computeRestartScores` call it, so the row the runner keeps and the row the engine reads cannot
+drift apart. The term is switchable (`--restart-weight` on the RCAEval, FSE'26, ablation and Cloud-OpsBench
+parsers), held at the engine default by `src/optimize/integration.ts`, declared in `SCORE_TERMS`
+(`src/kinetic/contract.ts`) and `term-decomposition`, and travels as `restartWeight=` on the configuration line
+(no workflow input — the golden surface is at GitHub's 25-input ceiling). No existing weight, gate, slope or
+score changes.
+
+**Why it is not a reweighting.** The lifecycle rows are not errors: `computeLogScores` reads only ERROR/FATAL
+rows and the RCAEval corpus assembly dropped every other level before the engine was called, so the `log`
+channel could never see a restart. The pre-registration (`docs-repository:PREREGISTRATION_539.md`) disclosed
+the pre-screen before any engine arm: RE3 truth carries a post-only marker in 78/90 cases with no other service
+flagged; FSE'26 11/60 sampled cases flagged, all at the truth; RE2 3 of 14 misses flagged. Two stated limits
+travel with the result: in these corpora the restart often accompanies how a fault was deployed/killed, and a
+restart can be a symptom (crash loop) — the term is a weighted, switchable prior, never an override.
+
+**Golden 735 (local TF-IDF snapshot):** Top@1 `698 → 707` (`94.97 % → 96.19 %`), Top@3 `716 → 722`, Top@5
+`729 → 731`, **no cell down**: RE1 `116/122/123` (`361/375`) identity — 0 of 375 cases changed, no log channel;
+RE2 `256/270 → 258/270` (`OnlineBoutique 84 → 86`); RE3 `81/90 → 88/90` (`OnlineBoutique 27 → 30`,
+`TrainTicket 26 → 30`). The nine moved cases, each with `restart` contribution `1.0` on the truth:
+`re3ob_currencyservice_f1_1/2/3`, `re3tt_ts-route-service_f2_2/f3_2/f4_1/f4_3`,
+`re2ob_currencyservice_loss_2`, `re2ob_productcatalogservice_loss_3`. The admission clause is load-bearing for
+`re3ob_currencyservice_f1_1/2` (absent from the pool under 538: `GT anomaly 0`, no log slope); the other seven
+were already pooled. The two residual RE3 misses (`re3ss_carts_f4_1/3`) are the operator's declared abstention:
+the truth restarted **before** the injection too (pre markers at −653 s / −657 s). `re2ob_productcatalogservice_loss_1`
+rises rank 3 → 2 but stays `0.070` behind the winner — the pre-screen's expectation that this case's winner was
+also flagged is corrected on the artifact (it is not).
+
+**FSE'26 1 422:** identity by measurement — `1 395 / 1 409 / 1 416`, 0 candidate lists differ (the corpus
+carries no log rows into the engine; `restart` slopes exist on its dumps and move no head).
+
+**Cloud-OpsBench (156 scorable):** the four metric-only arms are byte-identical to the 538 baseline
+(`shipped-before-enrolment 84/111/129`, `enrolled 85/125/142`, `gate-0.02-everywhere-0.1 90/126/139`,
+`gate-0.02-everywhere-0.05 91/119/133`). **The pre-registration expected identity for all six and was wrong for
+the two log arms, in the gain direction**: `logs-side-channel 85/124/144 → 100/129/145`,
+`logs-count 84/124/144 → 99/129/145` (+15 CA@1, +5 Top@3, +1 Top@5, 0 losses). Attribution is measured: both arms
+at `--restart-weight 0` reproduce the 538 readings byte for byte. All 15 head gains are one contiguous fault
+block, `boutique/codedefect_69..84` (truth `productcatalogservice`): the service logs
+`starting grpc server at :3550` 13–153 s after the alert window opens and no restart marker before it. Both arms
+now strictly dominate `enrolled` on this corpus; the shipped arm there remains metric-only.
+`benchmarks/baselines/cloudopsbench-arms.json` re-recorded (`docs/cloud-opsbench-connection.md` §14).
+
+**Verification:** `pnpm verify` green; coverage on every dimension ≥ 95 % (new module 100 %), no mocks; contract
+byte-identical. Digest `493e19080e44 → 016f2f1c75c4`. Anchor marker, nine-cell baseline cells and §0p-xvii roll
+in the enrolment commit; the anchor block, tables, leaderboard and §483 re-anchor follow the push battery.
+
+**Not claimed.** Any generalisation of the restart channel beyond the panels measured; any statistical
+significance claim on single cases or the 15-case COB block; any reopening of `positive`/`graph`; any claim that
+the `carts` residual misses are beyond the operator (they are its declared pre-window abstention).

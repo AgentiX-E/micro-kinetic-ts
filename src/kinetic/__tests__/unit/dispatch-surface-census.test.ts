@@ -648,6 +648,16 @@ const KNOBS: Readonly<
     fse26: 'ranking_knobs',
     rcaeval: null,
   },
+  restartWeight: {
+    // The restart-evidence term's weight: a service that logged a startup / restart signature after the
+    // injection and none before it. Accepted by both parsers and reachable from neither workflow — the FSE'26
+    // surface is at the 25-input ceiling and the golden surface at its own — so both halves are null and the
+    // flag is listed in UNDISPATCHABLE_ON_RCAEVAL. `docs/restart-evidence.md` owns the measurement.
+    flag: '--restart-weight',
+    owner: 'restart-evidence.md',
+    fse26: null,
+    rcaeval: null,
+  },
   rankNormalization: {
     flag: '--no-rank-normalization',
     owner: 'fse26-shipped-config-verdict.md',
@@ -1617,6 +1627,10 @@ const UNDISPATCHABLE_ON_RCAEVAL: readonly string[] = [
   // the dedicated `rcaeval-re1-scale` job, which is the only place the arm exists, so no user-set input can reach
   // it. It travels as `containmentScale=<value>` on the configuration line, so a run that sets it is attributable.
   '--containment-scale',
+  // Iteration 539: the restart-evidence weight, on this list for the credit's reason — the golden workflow is
+  // at GitHub's 25-input ceiling, so no dispatch input can ask for it. It travels as `restartWeight=<value>`
+  // on the configuration line, so a run that sets it is attributable even though no dispatch can ask for it.
+  '--restart-weight',
   // Iteration 461: the containment pass's SOURCE SCREEN, on this list for the unit's reason — the golden workflow
   // is at the 25-input ceiling and the arm is passed as a literal by the dedicated `rcaeval-re1-source` job, so no
   // user-set input can reach it. It travels as `containmentSourceScreen=<value>` on the configuration line.

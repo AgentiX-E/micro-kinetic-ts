@@ -367,6 +367,11 @@ const SCORE_TERMS: readonly ScoreTermDescription[] = [
   { name: 'topo', meaning: 'Topological deduction contribution from the call-graph structure' },
   { name: 'log', meaning: 'Log-signal evidence supporting the candidate' },
   {
+    name: 'restart',
+    meaning:
+      'Restart evidence: a startup / restart signature in the log stream after the injection and none before it',
+  },
+  {
     name: 'logTransfer',
     meaning:
       'Signed log-share reallocation: moves a caller error-log credit to the callee whose latency explains it',

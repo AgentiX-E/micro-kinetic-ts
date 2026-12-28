@@ -47,6 +47,7 @@ import {
   DEFAULT_FAILED_EDGE_WEIGHT,
   DEFAULT_LAT_WEIGHT,
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
+  DEFAULT_RESTART_WEIGHT,
   DEFAULT_SELF_ANOMALY_WEIGHT,
   DEFAULT_STABILITY_WEIGHT,
 } from '../../src/tree/index.js';
@@ -144,6 +145,7 @@ describe('every member of the shipped vector has ONE arm, or a stated reason it 
       anomalyTrendWeight: DEFAULT_ANOMALY_TREND_WEIGHT,
       anomalyCvWeight: DEFAULT_ANOMALY_CV_WEIGHT,
       anomalyBreadthWeight: DEFAULT_ANOMALY_BREADTH_WEIGHT,
+      restartWeight: DEFAULT_RESTART_WEIGHT,
     };
     for (const entry of PRODUCTION_WEIGHT_FIELDS) {
       expect(owners[entry.field], `${entry.field} has no owner constant`).toBeDefined();

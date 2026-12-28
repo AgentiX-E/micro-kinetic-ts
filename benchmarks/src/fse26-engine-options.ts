@@ -50,6 +50,8 @@ import type { Fse26CliOptions } from './fse26-cli.js';
 /** Ranking-signal options, consumed by the pruner's first constructor argument. */
 export interface Fse26SignalOptions {
   readonly logWeight: number;
+  /** Weight of the restart-evidence term; the engine default is 1.0. */
+  readonly restartWeight: number;
   readonly logSignalMode: LogSignalMode;
   /**
    * The log term's SCALE — how an admitted count becomes a score.
@@ -337,6 +339,7 @@ export function buildFse26EngineOptions(
   return {
     signals: {
       logWeight: opts.logWeight,
+      restartWeight: opts.restartWeight,
       logSignalMode: opts.logMode,
       logNormalisation: opts.logNormalisation,
       failedEdgeWeight: opts.failedEdgeWeight,

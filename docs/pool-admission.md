@@ -417,3 +417,28 @@ a log line should be ranked — in Cloud-OpsBench's internal `logs` arms the wor
 significance above a binomial standard error of ~1.2 pp for a single case (the claim is the pre-registered strict
 domination across the three gates, with the mechanism named); any reopening of `graph` or of the `positive`
 arm's history. Full numbers: `docs/closed-axes-register.md` §480, `docs/sota-comparison.md` §0p-xvi.
+
+## 12. The restart-evidence extension (iteration 539): `log-evidence` reads the log STREAM, not only its error slope
+
+`log-evidence` admitted a node whose metric self-anomaly the operator had explained away only when the `log`
+term's slope was positive — `admit(v) := selfScore(v) > 0 || logScores[v] > 0`. Iteration 539 adds the log
+stream's **lifecycle** channel (`docs/restart-evidence.md`): `computeRestartScores` gives a service `1` when it
+logged a startup / restart signature at or after the injection time and none before it, and the same word now
+admits on that evidence too:
+
+```ts
+admit(v) := selfScore(v) > 0 || logScores[v] > 0 || restartScore(v) > 0
+```
+
+The clause is load-bearing for exactly two cases on the golden 735: `re3ob_currencyservice_f1_1` and
+`re3ob_currencyservice_f1_2` were `GT rank=ABSENT` under 538 (`GT anomaly=0.0000`, no `log` slope) and enter at
+`restart 1×1.0` to read rank 1. A third (`re3ob_currencyservice_f1_3`, rank 5 in the pool) was already admitted
+and is promoted by the term itself; six further moved cases (four RE3 `ts-route-service`, two RE2) were already
+in the pool. `positive` and `graph` keep their meaning; a case with no logs, or with no lifecycle rows, is the
+identity.
+
+The golden nine cells move `698/735 → 707/735 = 96.19 %` (`RE2:OnlineBoutique 84 → 86`,
+`RE3:OnlineBoutique 27 → 30`, `RE3:TrainTicket 26 → 30`, no cell down; `Top@3 716 → 722`, `Top@5 729 → 731`),
+FSE'26 is the identity, and the two Cloud-OpsBench log arms move with the restart term while the four
+metric-only arms stay byte-identical. Full numbers: `docs/restart-evidence.md`, `docs/closed-axes-register.md`
+§482, `docs/sota-comparison.md` §0p-xvii.

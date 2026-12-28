@@ -115,6 +115,27 @@ describe('the Cloud-OpsBench runner’s command line', () => {
     ).toThrow(/non-negative number/);
   });
 
+  it('reads the restart-evidence weight as a non-negative price, and refuses anything else', () => {
+    // The restart term is switchable on this corpus too, so that a logs arm can price the lifecycle channel and an
+    // ablation at 0 can prove the term is the whole of the movement; a negative price would penalise a service for
+    // restarting after the incident began.
+    expect(
+      parseCloudOpsArgs(['--data-dir', '/tmp/cob', '--restart-weight', '0']).restartWeight,
+    ).toBe(0);
+    expect(
+      parseCloudOpsArgs(['--data-dir', '/tmp/cob', '--restart-weight', '2.5']).restartWeight,
+    ).toBe(2.5);
+    expect(parseCloudOpsArgs(['--data-dir', '/tmp/cob']).restartWeight).toBeUndefined();
+    for (const value of ['x', '-1']) {
+      expect(() =>
+        parseCloudOpsArgs(['--data-dir', '/tmp/cob', '--restart-weight', value]),
+      ).toThrow(/non-negative number/);
+    }
+    expect(() => parseCloudOpsArgs(['--data-dir', '/tmp/cob', '--restart-weight'])).toThrow(
+      /needs a value/,
+    );
+  });
+
   it('reads the membership gate as the SHARE it is, and refuses a number that is not one', () => {
     // The gate is a share of the fleet's strongest dual signal, so the interval is [0, 1] and not "non-negative": a
     // gate above 1 asks for a member stronger than the maximum, which no component can be and which would empty every

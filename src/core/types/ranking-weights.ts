@@ -24,6 +24,7 @@
  *                 + collisionWeight × collisionShape(v)
  *                 + topoWeight      × topoSource(v)
  *                 + logWeight       × logScore(v)
+ *                 + restartWeight   × restartShare(v)
  *                 + riseWeight      × 2 × (riseScore(v) − 0.5)
  *                 + traceWeight     × traceActivity(v)
  *                 + prismWeight     × prismScore(v)
@@ -82,6 +83,13 @@ export interface RankingWeights {
    * (stack traces) that metric shape cannot detect. Default 0.
    */
   readonly logWeight: number;
+  /**
+   * Restart-evidence prior: rewards a service that emitted a startup / restart signature after the fault
+   * injection and none before it (the binary share `restartShare(v)` in `{0, 1}`). A restarted service is a
+   * change-point a log reader sees, and the only log evidence a case whose fault left no metric imprint
+   * carries. OPTIONAL: absent means the engine's shipped weight (`DEFAULT_RESTART_WEIGHT`).
+   */
+  readonly restartWeight?: number;
   /**
    * Metric-direction prior: rewards a node whose DOMINANT metric RISES
    * (post-injection level above pre-injection); penalises a COLLAPSE only when

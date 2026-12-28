@@ -368,6 +368,14 @@ export interface FaultPropagationGraph {
    */
   readonly logScores?: ReadonlyMap<ServiceId, number>;
   /**
+   * Per-service restart-evidence share in `{0, 1}`: `1` when the service emitted at least one startup /
+   * restart signature in its log stream at or after the injection time and none before it, `0` otherwise.
+   * Optional: absent when the case carries no logs, no anchor, or nothing flagged — feeds the
+   * `restartWeight` ranking term and the `log-evidence` pool admission. See
+   * {@link computeRestartScores} and `docs/restart-evidence.md`.
+   */
+  readonly restartScores?: ReadonlyMap<ServiceId, number>;
+  /**
    * Per-service failed-edge-direction score (0-1) — the number of
    * post-injection FAILED calls whose CALLEE is this service, net of each
    * edge's own pre-injection baseline, normalised by the maximum (the callee

@@ -55,6 +55,16 @@ describe('the log channel, resolved rather than restated', () => {
     expect(resolveEngineOptions({ logWeight: 2.5 }).signals.logWeight).toBe(2.5);
   });
 
+  it('forwards the restart-evidence weight, leaving the shipped default alone when the flag is absent', () => {
+    const shipped = resolveEngineOptions();
+    expect(resolveEngineOptions({ restartWeight: undefined }).signals.restartWeight).toBe(
+      shipped.signals.restartWeight,
+    );
+    expect(shipped.signals.restartWeight).toBe(1);
+    expect(resolveEngineOptions({ restartWeight: 0 }).signals.restartWeight).toBe(0);
+    expect(resolveEngineOptions({ restartWeight: 2.5 }).signals.restartWeight).toBe(2.5);
+  });
+
   it('keeps the log weight independent of the label prior, so one arm can price the other at nothing', () => {
     // The invariance arm this iteration runs is `--logs --log-weight 0` with the label prior still enrolled: if the
     // two shared a field, that run would silently be a different prior arm as well.

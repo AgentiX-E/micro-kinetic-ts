@@ -40,6 +40,7 @@ import {
   DEFAULT_POOL_ADMISSION,
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   DEFAULT_PRISM_POOLING,
+  DEFAULT_RESTART_WEIGHT,
   DEFAULT_SELF_ANOMALY_WEIGHT,
   DEFAULT_SELF_TIME_SCOPE,
   DEFAULT_SELF_TIME_WEIGHT,
@@ -73,6 +74,7 @@ describe('buildFse26EngineOptions', () => {
 
     expect(engine.signals).toEqual({
       logWeight: 0.5,
+      restartWeight: DEFAULT_RESTART_WEIGHT,
       logSignalMode: 'count',
       logNormalisation: 'max',
       // Read from BASE, which is `parseFSE26Args([])` — so this is the SHIPPED default and not a literal a

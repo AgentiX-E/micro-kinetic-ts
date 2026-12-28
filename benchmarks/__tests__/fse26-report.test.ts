@@ -48,6 +48,7 @@ const ANCHOR = { sotaAvgTop1: 0.21, sotaBestTop1: 0.37 };
 function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
   return {
     logWeight: 1,
+    restartWeight: 1,
     logSignalMode: 'logicHttp',
     logNormalisation: 'max',
     rankNormalization: true,
@@ -209,6 +210,7 @@ describe('FSE26 report — attribution', () => {
     // with every reported field rather than being frozen at the published list.
     const published = { logWeight: 1, rankNormalization: true };
     expect(missingReportedConfigFields(published)).toEqual([
+      'restartWeight',
       'logSignalMode',
       'logNormalisation',
       'dropMetrics',
@@ -319,7 +321,7 @@ describe('FSE26 report — the two renderings agree', () => {
     // could not be consulted" is exactly what the two fields together say, and an omitted one would leave the
     // line unable to distinguish the two populations.
     expect(shipped).toBe(
-      'Config: logWeight=1 logMode=logicHttp logNormalisation=max rankNormalization=true ' +
+      'Config: logWeight=1 restartWeight=1 logMode=logicHttp logNormalisation=max rankNormalization=true ' +
         `anomalyNormalizeNodeThreshold=${ANOMALY_NORMALIZE_NODE_THRESHOLD} ` +
         // The anomaly composition, unconditional for the threshold's reason: three of the four are non-zero,
         // so an omission rule would render the shipped run and an ablation identically — and the fourth is

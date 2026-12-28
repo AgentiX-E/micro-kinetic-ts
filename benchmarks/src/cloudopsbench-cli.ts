@@ -63,6 +63,14 @@ export interface CloudOpsArgs {
    */
   readonly logWeight: number | undefined;
   /**
+   * The restart-evidence term's price, or `undefined` for the shipped 1.0.
+   *
+   * `0` is the ablation: with the artefact attached and the term priced at nothing, the run must reproduce the
+   * 538 reading byte for byte, which is what separates the restart term's own movement from anything else the
+   * iteration touched.
+   */
+  readonly restartWeight: number | undefined;
+  /**
    * Which call graph every case is built on.
    *
    * `registry` is the deployment and the only arm a published number may come from; `ring` is the ablation that
@@ -176,6 +184,7 @@ export function parseCloudOpsArgs(args: readonly string[]): CloudOpsArgs {
   let withLogs = false;
   let logSignalMode: LogSignalMode | undefined;
   let logWeight: number | undefined;
+  let restartWeight: number | undefined;
   let topology: TopologyArm = 'registry';
   let dualFamilyWeight: number | undefined;
   let dualFamilyGate: number | undefined;
@@ -233,6 +242,16 @@ export function parseCloudOpsArgs(args: readonly string[]): CloudOpsArgs {
         throw new Error(`--log-weight must be a non-negative number, got "${value}"`);
       }
       logWeight = parsed;
+      index += 1;
+    } else if (one === '--restart-weight') {
+      const value = valueOf(index, '--restart-weight');
+      const parsed = Number(value);
+      // A PRICE, so the domain is non-negative: a negative weight would penalise a service for restarting after the
+      // incident began, the opposite of the statement.
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        throw new Error(`--restart-weight must be a non-negative number, got "${value}"`);
+      }
+      restartWeight = parsed;
       index += 1;
     } else if (one === '--dual-family-weight') {
       const value = valueOf(index, '--dual-family-weight');
@@ -342,6 +361,7 @@ export function parseCloudOpsArgs(args: readonly string[]): CloudOpsArgs {
     withLogs,
     logSignalMode,
     logWeight,
+    restartWeight,
     topology,
     dualFamilyWeight,
     dualFamilyGate,

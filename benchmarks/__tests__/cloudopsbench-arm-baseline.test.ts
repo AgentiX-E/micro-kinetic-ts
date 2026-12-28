@@ -437,10 +437,11 @@ describe('the committed reading of the third corpus', () => {
 
   it('records the log arms with the channel they ran, and the metric-only arms without one', () => {
     // The corpus states `raw_data/logs.json` in 754 of 754 directories. `logs-side-channel` attaches the artefact and
-    // prices the term at nothing, which is a DIFFERENT configuration from `enrolled`: the entries flip
+    // prices the log term at nothing, which is a DIFFERENT configuration from `enrolled`: the entries flip
     // `sideChannelObserved` inside `buildFaultGraph`, so the engine's transient guard reads a different case. The
-    // baseline is where that distinction lives, and it is the difference the two readings show — 85 versus 85 at
-    // `at1` and 144 versus 142 at `at5` (re-read in iteration 535 under the corroborated pin).
+    // baseline is where that distinction lives, and it is the difference the two readings show — 100 versus 85 at
+    // `at1` and 145 versus 142 at `at5` (re-recorded in iteration 539: the restart-evidence term reads the attached
+    // lifecycle rows, which the metric-only arm never has).
     expect(arm('logs-side-channel').logs).toEqual({ weight: 0, mode: 'count' });
     expect(arm('logs-count').logs).toEqual({ weight: 1, mode: 'count' });
     for (const name of [
@@ -452,19 +453,22 @@ describe('the committed reading of the third corpus', () => {
       expect(arm(name).logs).toBeUndefined();
   });
 
-  it('records the log channel as buying depth and NOT the head, which is why it is not shipped', () => {
-    // Re-recorded in iteration 532 under the `channel-rise` default. `logs-side-channel` holds the head and trades
-    // depth: +2/-2 at `CA@1` (p 1.00), +4/-5 at `Top@3` (p 1.00), +2/-0 at `Top@5` (p 0.50) against `enrolled`.
-    // `logs-count` reads one head case LOWER: +2/-3 at `CA@1`, the same +4/-5 at `Top@3` and +2/-0 at `Top@5`.
-    // Neither dominates `enrolled`, so neither ships; the previous reading (81 at the head, and 80 for `logs-count`)
-    // was taken under `channel` and is preserved in `docs/cloud-opsbench-connection.md` §12, while §13 and the
-    // committed file carry the re-read.
-    expect(arm('logs-side-channel').at1).toBe(arm('enrolled').at1);
-    expect(arm('logs-count').at1).toBe(arm('enrolled').at1 - 1);
-    expect(arm('logs-count').at5).toBe(144);
-    expect(arm('logs-side-channel').at5).toBe(144);
-    expect(strictDominance(arm('logs-count'), arm('enrolled'))).toBe(false);
-    expect(strictDominance(arm('logs-side-channel'), arm('enrolled'))).toBe(false);
+  it('records the log channel as buying BOTH the head and depth on this corpus since the restart term', () => {
+    // Re-recorded in iteration 539. The two log arms were a trade through iteration 538 (`logs-side-channel` 85 /
+    // 124 / 144 against `enrolled` 85 / 125 / 142: the head held, depth traded). The restart-evidence term reads
+    // lifecycle rows only the log artefact carries, and both arms now dominate `enrolled` — 100 / 129 / 145 and
+    // 99 / 129 / 145 against 85 / 125 / 142 — with every one of the 15 head gains inside one fault block
+    // (`boutique/codedefect` 69–84, truth `productcatalogservice`, whose log prints `starting grpc server at :3550`
+    // after onset and not before). The ablation at `--restart-weight 0` reproduces the 538 readings byte for byte
+    // (85 / 124 / 144 and 84 / 124 / 144), so the term is the whole of the movement. The shipped arm stays
+    // metric-only: this corpus's log artefact is not part of the product's default input, so the default reading
+    // here remains `enrolled`.
+    expect(arm('logs-side-channel').at1).toBe(100);
+    expect(arm('logs-count').at1).toBe(99);
+    expect(arm('logs-count').at5).toBe(145);
+    expect(arm('logs-side-channel').at5).toBe(145);
+    expect(strictDominance(arm('logs-count'), arm('enrolled'))).toBe(true);
+    expect(strictDominance(arm('logs-side-channel'), arm('enrolled'))).toBe(true);
   });
 
   it('states the label-prior head pin every recorded arm was read under', () => {
@@ -507,8 +511,8 @@ describe('the committed reading of the third corpus', () => {
       [85, 125, 142],
       [90, 126, 139],
       [91, 119, 133],
-      [85, 124, 144],
-      [84, 124, 144],
+      [100, 129, 145],
+      [99, 129, 145],
     ]);
   });
 

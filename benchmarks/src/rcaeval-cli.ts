@@ -86,6 +86,7 @@ import {
   DEFAULT_ONSET_SHAPE,
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   DEFAULT_PRISM_WEIGHT,
+  DEFAULT_RESTART_WEIGHT,
   DEFAULT_SELF_ANOMALY_WEIGHT,
   DEFAULT_SELF_TIME_SCOPE,
   DEFAULT_SELF_TIME_WEIGHT,
@@ -733,6 +734,8 @@ export interface CliOptions {
   poolAdmission: PoolAdmission;
   /** Strength of the log signal (reward post-injection ERROR/FATAL volume). */
   logWeight: number;
+  /** Strength of the restart-evidence signal (a lifecycle marker after the injection and none before). */
+  restartWeight: number;
   /**
    * Log signal scoring mode.
    *
@@ -1077,6 +1080,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     topoEdgeRise: DEFAULT_TOPO_EDGE_RISE,
     poolAdmission: DEFAULT_POOL_ADMISSION,
     logWeight: DEFAULT_LOG_WEIGHT,
+    restartWeight: DEFAULT_RESTART_WEIGHT,
     // From the ENGINE's owner, not from a local copy of it: this runner needs the value in two places (the
     // default a bare dispatch resolves to, and the fallback for a mode the guard rejects), and it used to
     // carry a local alias for that — `DEFAULT_RCAEVAL_LOG_SIGNAL_MODE`, one line of `= DEFAULT_LOG_SIGNAL_MODE`
@@ -1387,6 +1391,10 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
       // `parseFloat(x) || 0` read an empty flag as "the log signal off", which is a
       // configuration this runner never described and never recorded.
       opts.logWeight = parseWeight(args[++i]!, DEFAULT_LOG_WEIGHT);
+    else if (args[i] === '--restart-weight' && hasValue(args, i + 1))
+      // Same rule as `--log-weight`: an unusable value falls back to the SHIPPED weight (1.0) rather than
+      // silently switching the term off.
+      opts.restartWeight = parseWeight(args[++i]!, DEFAULT_RESTART_WEIGHT);
     else if (args[i] === '--trace-weight' && hasValue(args, i + 1))
       opts.traceWeight = parseWeight(args[++i]!, DEFAULT_TRACE_WEIGHT);
     else if (args[i] === '--prism-weight' && hasValue(args, i + 1))

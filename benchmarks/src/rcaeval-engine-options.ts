@@ -226,6 +226,7 @@ export interface RCAEvalSignalOptions {
   /** Which SET of nodes the ranking may answer with — see `PoolAdmission`. */
   readonly poolAdmission: PoolAdmission;
   readonly logWeight: number;
+  readonly restartWeight: number;
   readonly logSignalMode: LogSignalMode;
   /**
    * The log term's SCALE — see `LogNormalisation`.
@@ -426,6 +427,7 @@ export function buildRCAEvalEngineOptions(
       topoEdgeRise: opts.topoEdgeRise,
       poolAdmission: opts.poolAdmission,
       logWeight: opts.logWeight,
+      restartWeight: opts.restartWeight,
       logSignalMode: opts.logSignalMode,
       logNormalisation: opts.logNormalisation,
       traceWeight: opts.traceWeight,
@@ -482,7 +484,7 @@ export function formatSignalLine(opts: CliOptions): string {
   const edgeRise = formatTopoEdgeRise(opts.topoEdgeRise);
   return (
     `signals: stabilityWeight=${opts.stabilityWeight} faultFreeWeight=${opts.faultFreeWeight} faultFreeSelection=${opts.faultFreeSelection} collisionWeight=${opts.collisionWeight} ` +
-    `topoWeight=${opts.topoWeight} topoDiscount=${opts.topoDiscount} topoDiscountScope=${opts.topoDiscountScope} logWeight=${opts.logWeight} logSignalMode=${opts.logSignalMode} logNormalisation=${opts.logNormalisation} ` +
+    `topoWeight=${opts.topoWeight} topoDiscount=${opts.topoDiscount} topoDiscountScope=${opts.topoDiscountScope} logWeight=${opts.logWeight} restartWeight=${opts.restartWeight} logSignalMode=${opts.logSignalMode} logNormalisation=${opts.logNormalisation} ` +
     // The three the golden half inherited in silence until this line named them.
     `latWeight=${opts.latWeight} latMinRise=${opts.latMinRise} ` +
     `poolMetricPenaltyWeight=${opts.poolMetricPenaltyWeight} ` +

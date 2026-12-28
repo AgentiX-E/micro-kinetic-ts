@@ -292,6 +292,7 @@ export {
   DEFAULT_POD_STATE_WEIGHT,
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   DEFAULT_PRISM_WEIGHT,
+  DEFAULT_RESTART_WEIGHT,
   DEFAULT_RISE_WEIGHT,
   DEFAULT_SELF_ANOMALY_WEIGHT,
   DEFAULT_SELF_TIME_SCOPE,
@@ -518,6 +519,10 @@ export {
   topTwoGap,
 } from './pruning/label-prior.js';
 export type { LabelPriorHeadPin, LabelPriorJurisdiction } from './pruning/label-prior.js';
+
+// Restart evidence: the lifecycle channel of the log stream — a service that emitted a startup / restart
+// signature at or after the injection time and none before it. See `pruning/restart-evidence.ts`.
+export { computeRestartScores, isRestartMarkerMessage } from './pruning/restart-evidence.js';
 
 // The per-edge latency floor's JURISDICTION — where the calibrated mask (`latMinRise`) applies, and the
 // relative bar that stands in where a case carries neither failed edges nor a rise that clears it.

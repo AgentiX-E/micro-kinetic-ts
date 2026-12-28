@@ -68,6 +68,7 @@ import {
   DEFAULT_ONSET_SHAPE,
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
   DEFAULT_PRISM_POOLING,
+  DEFAULT_RESTART_WEIGHT,
   DEFAULT_SELF_ANOMALY_WEIGHT,
   DEFAULT_SELF_TIME_SCOPE,
   DEFAULT_SELF_TIME_WEIGHT,
@@ -137,6 +138,8 @@ export interface AblationSignalOptions {
   readonly collisionWeight: number;
   readonly topoWeight: number;
   readonly logWeight: number;
+  /** Weight of the restart-evidence term, held at the shipped reading. */
+  readonly restartWeight: number;
   readonly riseWeight: number;
   readonly traceWeight: number;
   /**
@@ -371,6 +374,8 @@ export interface AblationEngineOverrides {
   readonly victimWeight?: number;
   /** Overrides `selfAnomalyWeight` — the base term's coefficient. */
   readonly selfAnomalyWeight?: number;
+  /** Overrides `restartWeight` — the restart-evidence term's weight. */
+  readonly restartWeight?: number;
   /** Overrides `dualFamilyWeight` — the dual-family presence bonus. */
   readonly dualFamilyWeight?: number;
   /** Overrides `metricRiseCeiling` — the ratio ceiling. */
@@ -620,6 +625,7 @@ export const PRODUCTION_WEIGHT_FIELDS: readonly ProductionWeightField[] = [
   { field: 'anomalyTrendWeight', name: 'TREND', shipped: DEFAULT_ANOMALY_TREND_WEIGHT },
   { field: 'anomalyCvWeight', name: 'CV', shipped: DEFAULT_ANOMALY_CV_WEIGHT },
   { field: 'anomalyBreadthWeight', name: 'BREADTH', shipped: DEFAULT_ANOMALY_BREADTH_WEIGHT },
+  { field: 'restartWeight', name: 'RESTART', shipped: DEFAULT_RESTART_WEIGHT },
 ];
 
 /**
@@ -806,6 +812,7 @@ export function buildAblationEngineOptions(
       collisionWeight: flags.collisionSignal ? 1.0 : 0.0,
       topoWeight: flags.topoSignal ? 1.0 : 0.0,
       logWeight: flags.logSignal ? 1.0 : 0.0,
+      restartWeight: overrides.restartWeight ?? DEFAULT_RESTART_WEIGHT,
       riseWeight: flags.riseSignal ? 1.0 : 0.0,
       traceWeight: flags.traceSignal ? 1.0 : 0.0,
       traceSkipsLeader: DEFAULT_TRACE_SKIPS_LEADER,
@@ -875,7 +882,7 @@ export function formatAblationConfigLine(
   return (
     `signals: enableCollisionAggregation=${signals.enableCollisionAggregation} ` +
     `collisionWeight=${signals.collisionWeight} topoWeight=${signals.topoWeight} ` +
-    `logWeight=${signals.logWeight} logSignalMode=${signals.logSignalMode} ` +
+    `logWeight=${signals.logWeight} restartWeight=${signals.restartWeight} logSignalMode=${signals.logSignalMode} ` +
     `logNormalisation=${signals.logNormalisation} ` +
     `riseWeight=${signals.riseWeight} traceWeight=${signals.traceWeight} ` +
     `traceSkipsLeader=${signals.traceSkipsLeader} ` +

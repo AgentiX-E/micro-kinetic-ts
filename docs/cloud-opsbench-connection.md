@@ -567,3 +567,37 @@ will fail it until that movement is inspected and re-recorded the same way.
   configuration fence on the baseline.
 - No cross-corpus claim: the RCAEval/FSE'26 selection of iteration 531 is untouched; this is the third corpus
   confirming that `channel-rise` costs it nothing on any of its six recorded arms.
+
+## 14. Iteration 539: the restart-evidence term moves the two log arms, and the baseline is re-recorded
+
+The 539 change (`docs/restart-evidence.md`) adds one ranking term `restart` — a service that logged a startup /
+restart signature at or after the injection and none before it scores 1 — and extends the `log-evidence` pool
+admission to that score. The four metric-only arms read no log artefact, so they are byte-identical to §13:
+`shipped-before-enrolment` 84 / 111 / 129, `enrolled` 85 / 125 / 142, `gate-0.02-everywhere-0.1` 90 / 126 / 139,
+`gate-0.02-everywhere-0.05` 91 / 119 / 133.
+
+The two log arms do read the attached lifecycle rows, and they move — **every movement a gain, none a loss**:
+
+| arm | 538 | 539 | Δ |
+| --- | --- | --- | --- |
+| `logs-side-channel` | 85 / 124 / 144 | **100 / 129 / 145** | +15 / +5 / +1 |
+| `logs-count` | 84 / 124 / 144 | **99 / 129 / 145** | +15 / +5 / +1 |
+
+**Attribution.** Running the same two arms with `--restart-weight 0` (a flag added to this runner in 539)
+reproduces the 538 readings byte for byte — 85 / 124 / 144 and 84 / 124 / 144 — so the restart term is the whole
+of the movement. **Where.** All 15 head gains are one contiguous fault block,
+`boutique/codedefect_69..84` (14 of 15 numbered cases, truth `productcatalogservice`): the service's log prints
+`starting grpc server at :3550` 13-153 s after its `alert.json` window opens, and no restart marker appears
+before the window in its stream (the `.previous` slot, where the collector repeats the line, carries the same
+post-onset instant), so the pre-window test is clean and the score is 1. The cell `boutique/codedefect` rises `CA@1 0.4318 → 0.6023` and
+`Top@3 0.8182 → 0.8750` on `logs-side-channel` (and `0.4205 → 0.5909` / `0.8182 → 0.8750` on `logs-count`);
+`boutique/performance` and `trainticket/performance` are unchanged. **What it means.** On this corpus the two
+log arms now strictly dominate `enrolled`; the shipped arm stays metric-only because this corpus's log artefact
+is not part of the product's default input. `benchmarks/baselines/cloudopsbench-arms.json` is re-recorded to the
+new readings in the same commit, and the pre-registration's expectation that this corpus would be the identity
+is corrected here: the expectation held for the four metric-only arms and failed for the two log arms, in the
+gain direction.
+
+**Not claimed.** Any significance above a small-corpus count; any generalisation of the restart channel beyond
+the panels measured (it is corpus-dependent, `docs/restart-evidence.md` §6); any shipped default on Cloud-OpsBench
+moving — the shipped default on this corpus is still the metric-only `enrolled` arm.

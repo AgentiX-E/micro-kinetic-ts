@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 52143540668 on dca0fa8f, read 2026-12-27, config 493e19080e44 -->
+<!-- standing-anchor: battery 52143540668 on dca0fa8f, read 2026-12-27, config 016f2f1c75c4 -->
 
 ```text
 RE1:OnlineBoutique 116 125
@@ -846,6 +846,54 @@ word excludes.
 The moved cell's old fraction `26/30` is NOT retired as a token because `RE3:TrainTicket` still prints `26/30`
 for its own cell; the suite fractions `361/375` and `256/270` did not move. `docs/closed-axes-register.md`
 §480 records the enrolment and `docs/pool-admission.md` §11 the operator.
+
+### 0p-xvii. The eighteenth correction — the log stream's restart evidence ranks and admits (nine cells 698 → 707; marker rolled ahead of the re-anchor)
+
+Iteration 539 adds one ranking term, `restart` (`docs/restart-evidence.md`), and extends the pool's
+`log-evidence` word to it (`docs/pool-admission.md` §12): a service scores `1` when it logged a startup /
+restart signature at or after the fault-injection time and none before it (`computeRestartScores`,
+`src/tree/pruning/restart-evidence.ts`, `DEFAULT_RESTART_WEIGHT = 1.0`, switchable and priced on the `signals:`
+line). The lifecycle lines are not errors — the log signal reads only ERROR/FATAL rows and the corpus assembly
+discarded every other level — so this is the log stream's second channel, not a reweighting of an existing
+term. It is the evidence named for the cases whose metric anomaly the operator explains away entirely
+(`re3ob_currencyservice_f1_1` and `re3ob_currencyservice_f1_2` read `GT anomaly = 0` and were absent from the
+pool) and for a block of RE3
+and RE2 truths whose anomaly ranks 2–5 behind a caller.
+
+Strict local paired readback on the same snapshot as the 698 anchor — the marker and
+`benchmarks/baselines/rcaeval-nine-cells.json` roll to the new digest in the enrolment commit, and the block is
+re-anchored by the push battery of the new configuration; the nine cells below are the local readback that
+passed the pre-registration, not a CI battery: RE1 `116 / 122 / 123` (`361/375`), RE2 `86 / 89 / 83` (`258/270`),
+RE3 `30 / 28 / 30` (`88/90`), `TOTAL 707/735 = 96.19%`; `Top@3 722`, `Top@5 731`; no cell down. Relative to the block §0p-xvi carried
+(`698/735 = 94.97%`): `RE2:OnlineBoutique 84 → 86` (+2), `RE3:OnlineBoutique 27 → 30` (+3),
+`RE3:TrainTicket 26 → 30` (+4), `RE2 256/270 → 258/270`, `RE3 81/90 → 88/90`,
+`TOTAL 698/735 → 707/735`, `Top@3 716 → 722`, `Top@5 729 → 731`; the other six cells are byte-identical and RE1
+changes in 0 of 375 cases (no log channel — identity by construction). Nine cases move:
+`re3ob_currencyservice_f1_1`, `re3ob_currencyservice_f1_2`, `re3ob_currencyservice_f1_3`,
+`re3tt_ts-route-service_f2_2`, `re3tt_ts-route-service_f3_2`, `re3tt_ts-route-service_f4_1`,
+`re3tt_ts-route-service_f4_3`, `re2ob_currencyservice_loss_2`, `re2ob_productcatalogservice_loss_3`; the first
+two enter the pool on the new admission clause, the rest are promoted by `restart` at `1×1.0`. The two remaining RE3 misses are the
+two `carts` cases whose truth restarted before the injection as well (pre markers at −653 s / −657 s), so the
+change-point operator abstains — its declared behaviour.
+
+On the moved cells the per-type `AC@1` / `Avg@5` read `RE2:OnlineBoutique 93.3 → 95.6` / `95.1 → 96.4`,
+`RE3:OnlineBoutique 93.3 → 100.0` / `93.8 → 100.0`, `RE3:TrainTicket 85.6 → 100.0` / `94.5 → 100.0`; nine-cell
+means `AC@1 93.9 → 96.5`, `Avg@5 96.9 → 98.3`; case-weighted `Avg@5 97.33 → 98.10`.
+
+The digest moves `493e19080e44 → 016f2f1c75c4` (the `signals:` line carries `restartWeight`). **FSE'26 1 422** is identity on every published head — `Top@1 1 395`, `Top@3 1 409`, `Top@5 1 416` (`98.1 / 99.1 / 99.6 %`), per-fault-type table line-for-line identical and 1 421 of 1 422 case orders element-wise identical (one NetworkPartition case reorders from rank 22, its truth at rank 5 in both); the term fires on 271 cases and moves none of them.
+**Cloud-OpsBench**: the four metric-only arms are byte-identical (`84 / 111 / 129`, `85 / 125 / 142`,
+`90 / 126 / 139`, `91 / 119 / 133`); the two log arms, which the pre-registration expected to be the identity,
+move on the restart term — `logs-side-channel 85 / 124 / 144 → 100 / 129 / 145`,
+`logs-count 84 / 124 / 144 → 99 / 129 / 145` (+15 CA@1, +5 Top@3, +1 Top@5, **no loss**); `--restart-weight 0`
+reproduces both 538 readings byte for byte, and all 15 head gains lie in one fault block
+(boutique/codedefect 69–84, truth `productcatalogservice`, `starting grpc server at :3550` 13–153 s after the
+window and no marker before it). The two arms now dominate `enrolled` on that corpus; the shipped arm there
+stays metric-only. `benchmarks/baselines/cloudopsbench-arms.json` is re-recorded to the new readings
+(`docs/cloud-opsbench-connection.md` §14).
+
+**Retired by this re-anchor, in both forms the block prints them:** `698/735` and `94.97`; the suite fractions
+`256/270` and `81/90`. `docs/closed-axes-register.md` §482 records the enrolment and `docs/pool-admission.md`
+§12 the operator.
 
 ### 0a. ABOVE US AND NOT COMPARABLE — the references that must be named, and whose population this section does not own
 

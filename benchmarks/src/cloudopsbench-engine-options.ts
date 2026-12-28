@@ -48,6 +48,9 @@ export type EngineOverrides = Partial<
     // would be a second definition of it.
     | 'logSignalMode'
     | 'logWeight'
+    // Iteration 539: the restart-evidence weight, so an arm can price the lifecycle channel and an ablation at 0
+    // can prove the term is the whole of the movement.
+    | 'restartWeight'
   >
 >;
 

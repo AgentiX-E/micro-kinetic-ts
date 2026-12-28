@@ -142,6 +142,7 @@ export function buildFse26RunConfig(
   return {
     selfAnomalyWeight: opts.selfAnomalyWeight,
     logWeight: opts.logWeight,
+    restartWeight: opts.restartWeight,
     logSignalMode: opts.logMode,
     logNormalisation: opts.logNormalisation,
     rankNormalization: opts.rankNormalization,

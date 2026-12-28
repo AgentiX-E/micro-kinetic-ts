@@ -79,6 +79,8 @@ import {
 export interface FSE26RunConfig {
   /** Weight of the log signal in the ranking fusion. */
   readonly logWeight: number;
+  /** Weight of the restart-evidence term. Printed unconditionally on the rule of `logWeight`. */
+  readonly restartWeight: number;
   /** Log-signal scoring mode (`count` | `logicHttp` | `all` | ...). */
   readonly logSignalMode: string;
   /** How the log signal's counts become a score — see `LogNormalisation` in `packages/tree`. */
@@ -606,6 +608,7 @@ export interface FSE26ReportInput {
  */
 export const REPORTED_CONFIG_FIELDS = [
   'logWeight',
+  'restartWeight',
   'logSignalMode',
   'logNormalisation',
   'rankNormalization',
@@ -694,7 +697,7 @@ export function missingReportedConfigFields(config: unknown): string[] {
  */
 export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   let line =
-    `Config: logWeight=${config.logWeight} logMode=${config.logSignalMode} logNormalisation=${config.logNormalisation} ` +
+    `Config: logWeight=${config.logWeight} restartWeight=${config.restartWeight} logMode=${config.logSignalMode} logNormalisation=${config.logNormalisation} ` +
     `rankNormalization=${config.rankNormalization}`;
   // Unconditional, on the latency weight's rule: this default is NON-zero (20), so an
   // omitted-when-default field would render a byte-identical line for the shipped run and for a run that

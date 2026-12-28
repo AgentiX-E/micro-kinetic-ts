@@ -202,6 +202,7 @@ async function main(): Promise<void> {
     // attached by `loadSelection` (which read `--logs`), and the engine reads the rest off its own options.
     logSignalMode: args.logSignalMode,
     logWeight: args.logWeight,
+    restartWeight: args.restartWeight,
   };
   // Resolved ONCE: the same object configures the engine and answers whether a history has to be built for it.
   const engineOptions = resolveEngineOptions(overrides);

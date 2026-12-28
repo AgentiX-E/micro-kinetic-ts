@@ -196,6 +196,7 @@ import {
   maxInboundLatencyRise,
   maxInboundRise,
 } from './ranking-signals.js';
+import { computeRestartScores } from './restart-evidence.js';
 import { computeTauPropagationScores } from './tau-propagation.js';
 
 // The credit vocabulary is DEFINED beside the ledger that applies it, and re-exported here because the option that
@@ -629,6 +630,21 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * to ship enabled; the other causal priors remain opt-in.
    */
   readonly logWeight: number;
+  /**
+   * Weight of the restart-evidence signal: reward a service that emitted a startup / restart signature in
+   * its log stream at or after the fault injection time and none before it.
+   *
+   *   finalScore(v) += restartWeight × restartShare(v)
+   *
+   * `restartShare(v)` is `1` for a service the corpus's logs show restarting after the injection and not
+   * before, `0` otherwise (see computeRestartScores). The pre-window test is what makes the share a
+   * change-point rather than a property of the service. The term is also one of the two log-stream clauses
+   * of the `log-evidence` pool admission.
+   *
+   * Default: 1.0 (enabled). Measured with the RCAEval corpus retaining lifecycle rows — see
+   * `docs/restart-evidence.md`.
+   */
+  readonly restartWeight: number;
   /**
    * The log signal's scoring mode:
    *
@@ -1586,6 +1602,7 @@ export function toRankingWeights(
     | 'collisionWeight'
     | 'topoWeight'
     | 'logWeight'
+    | 'restartWeight'
     | 'riseWeight'
     | 'traceWeight'
     | 'prismWeight'
@@ -1609,6 +1626,7 @@ export function toRankingWeights(
     collisionWeight: options.collisionWeight,
     topoWeight: options.topoWeight,
     logWeight: options.logWeight,
+    restartWeight: options.restartWeight,
     riseWeight: options.riseWeight,
     traceWeight: options.traceWeight,
     prismWeight: options.prismWeight,
@@ -2226,6 +2244,16 @@ export const DEFAULT_TEMPORAL_WEIGHT = 0.0;
  * was the only entry in it not read from an owner.
  */
 export const DEFAULT_LOG_WEIGHT = 1.0;
+
+/**
+ * The engine's shipped weight of the restart-evidence term: `1.0`.
+ *
+ * A service that logged a startup / restart signature after the injection and not before it is a
+ * change-point of the incident, and on the RCAEval RE3 code-level cases it is the only log evidence a
+ * service whose fault left no metric imprint carries. The share is binary, so the weight is the whole
+ * contribution. See `docs/restart-evidence.md`.
+ */
+export const DEFAULT_RESTART_WEIGHT = 1.0;
 
 /**
  * The log-signal mode the engine ships when the caller names none.
@@ -3001,6 +3029,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   topoEdgeRise: DEFAULT_TOPO_EDGE_RISE,
   poolAdmission: DEFAULT_POOL_ADMISSION,
   logWeight: DEFAULT_LOG_WEIGHT,
+  restartWeight: DEFAULT_RESTART_WEIGHT,
   logSignalMode: DEFAULT_LOG_SIGNAL_MODE,
   logNormalisation: DEFAULT_LOG_NORMALISATION,
   riseWeight: DEFAULT_RISE_WEIGHT,
@@ -3344,6 +3373,13 @@ export class TreePruner {
       { edges: topologyGraph.edges, anomalyScores },
       undefined,
       this.options.logNormalisation,
+    );
+    // The lifecycle channel: a service that restarted after the injection and not before it. Computed from
+    // the same log rows the log term reads, on the same graph membership and the same anchor.
+    const restartScores = computeRestartScores(
+      options?.logs,
+      new Set(callGraph.nodes.keys()),
+      injectTimeMs,
     );
     const topoScores = computeTopoSourceScores(
       topologyGraph.edges,
@@ -3703,6 +3739,7 @@ export class TreePruner {
       pruneThreshold: this.options.pruneEpsilon,
       collisionEnergy,
       logScores,
+      restartScores,
       topoScores,
       riseScores,
       collisionShapes,
@@ -3872,6 +3909,7 @@ export class TreePruner {
         graph.collisionEnergy,
         graph.collisionShapes,
         graph.logScores,
+        graph.restartScores,
         graph.topoScores,
         graph.riseScores,
         graph.traceActivityScores,
@@ -4529,6 +4567,7 @@ function performTreeRCA(
   >,
   collisionShapes?: ReadonlyMap<ServiceId, number>,
   logScores?: ReadonlyMap<ServiceId, number>,
+  restartScores?: ReadonlyMap<ServiceId, number>,
   topoScores?: ReadonlyMap<ServiceId, number>,
   riseScores?: ReadonlyMap<ServiceId, number>,
   traceActivityScores?: ReadonlyMap<ServiceId, number>,
@@ -4769,7 +4808,12 @@ function performTreeRCA(
     // reads the same number the `log` term is paid from and cannot disagree with it.
     const logEvidence =
       options.poolAdmission === 'log-evidence' && (logScores?.get(nodeId) ?? 0) > 0;
-    if (selfScore > 0 || options.poolAdmission === 'graph' || logEvidence) {
+    // The same clause over the log stream's lifecycle evidence: a service whose restart signature follows the
+    // injection and not before it has evidence of its own in the log channel, even when the metric channel
+    // assigns it a zero anomaly.
+    const restartEvidence =
+      options.poolAdmission === 'log-evidence' && (restartScores?.get(nodeId) ?? 0) > 0;
+    if (selfScore > 0 || options.poolAdmission === 'graph' || logEvidence || restartEvidence) {
       scoredNodes.push({ serviceId: nodeId, score: selfScore, depth });
     }
   }
@@ -4855,6 +4899,9 @@ function performTreeRCA(
   // When self anomalies are exactly equal (or all weights are 0), the order
   // is settled deterministically by service id.
   const weights = toRankingWeights(options);
+  // The restart-evidence weight: a binary {0, 1} share, so the term is the weight itself for a service that
+  // restarted across the injection boundary and not before it.
+  const restartWeight = options.restartWeight;
   // Gate the collapse half of the rise signal by the log signal: a RISE is
   // always rewarded; a COLLAPSE is penalised only when the service emitted NO
   // logic exception (silent symptom), never when it did (source crash). The gate
@@ -5005,6 +5052,7 @@ function performTreeRCA(
       const collisionEntry = collisionShapes?.get(id);
       const topoEntry = topoScores?.get(id);
       const logEntry = logScores?.get(id);
+      const restartEntry = restartScores?.get(id);
       const riseEntry = riseScores?.get(id);
       const traceEntry = traceActivityScores?.get(id);
       // A vote the leader mask withholds. `(traceEntry ?? 0) > 0` first, so a candidate the rule never voted for
@@ -5071,6 +5119,10 @@ function performTreeRCA(
         buildTerm('log', weights.logWeight, logEntry ?? 0, {
           presence: presenceOf(logScores, id),
           source: 'logScores',
+        }),
+        buildTerm('restart', restartWeight, restartEntry ?? 0, {
+          presence: presenceOf(restartScores, id),
+          source: 'restartScores',
         }),
         // Signed: negative at a reporting caller whose error log is explained by a callee, positive at the
         // callee the latency channel names. Its own term so a breakdown attributes the reallocation to the

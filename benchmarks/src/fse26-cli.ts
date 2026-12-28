@@ -98,6 +98,7 @@ import {
   DEFAULT_PRISM_POOLING,
   DEFAULT_PRISM_WEIGHT,
   DEFAULT_RANK_NORMALIZATION,
+  DEFAULT_RESTART_WEIGHT,
   DEFAULT_SELF_ANOMALY_WEIGHT,
   DEFAULT_SELF_TIME_SCOPE,
   DEFAULT_SELF_TIME_WEIGHT,
@@ -338,6 +339,8 @@ export interface Fse26CliOptions {
   readonly maxCases: number;
   /** Strength of the log signal (self-caused logic-exception volume). */
   readonly logWeight: number;
+  /** Strength of the restart-evidence signal (a lifecycle marker after the injection and none before). */
+  readonly restartWeight: number;
   readonly logMode: LogSignalMode;
   /**
    * How the log signal's counts become a score: `max` (shipped) divides by the case's largest admitted
@@ -1174,6 +1177,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     dataDir: join(homedir(), 'RCABench-json'),
     maxCases: 0,
     logWeight: DEFAULT_LOG_WEIGHT,
+    restartWeight: DEFAULT_RESTART_WEIGHT,
     logMode: DEFAULT_FSE26_LOG_MODE as LogSignalMode,
     logNormalisation: DEFAULT_LOG_NORMALISATION,
     rankNormalization: DEFAULT_RANK_NORMALIZATION,
@@ -1281,6 +1285,10 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       // measured configuration (14.98% Top@1), so silently selecting it would
       // publish an ablation nobody chose. See `parseWeight` for the empty value.
       opts.logWeight = parseWeight(argv[++i]!, DEFAULT_LOG_WEIGHT);
+    } else if (arg === '--restart-weight' && hasValue(argv, i + 1)) {
+      // Same rule as `--log-weight`: an unusable value falls back to the SHIPPED weight (1.0) rather than
+      // silently switching the term off.
+      opts.restartWeight = parseWeight(argv[++i]!, DEFAULT_RESTART_WEIGHT);
     } else if (arg === '--log-mode' && hasValue(argv, i + 1)) {
       const mode = argv[++i]!;
       opts.logMode = isLogSignalMode(mode) ? mode : DEFAULT_FSE26_LOG_MODE;

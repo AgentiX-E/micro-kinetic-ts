@@ -128,7 +128,7 @@ describe('the constants the pre-registration fixes', () => {
     // fan-out-excess term as the twenty-second). The assertion is written as a literal rather than as
     // `DECLARED_TERMS.length` on purpose: the count is what the Bonferroni level divides by, so a term added to the
     // list without a reader noticing that the bar moved is exactly the defect this line makes impossible.
-    expect(DECLARED_TERMS).toHaveLength(25);
+    expect(DECLARED_TERMS).toHaveLength(26);
     expect(MIN_FAMILY_CASES).toBe(20);
   });
 });
@@ -464,7 +464,7 @@ describe('the report', () => {
     // `0.0025` = `0.05 / 20` since iteration 367, and the count is what the Bonferroni level divides by, so the
     // literal is the one assertion that can tell "a term was added" from "a term was added and the level followed
     // it").
-    expect(text).toContain('alpha = 0.002000 over 25 terms, n >= 20');
+    expect(text).toContain('alpha = 0.001923 over 26 terms, n >= 20');
     expect(text).toContain('Kill (n=24, in=12, out=12)');
     const row = lines.find((line) => line.trimStart().startsWith('log '));
     expect(row).toBeDefined();
@@ -524,8 +524,8 @@ describe('the verdict', () => {
 
   it('calls a term that clears in-sample and inverts held out a fitted artifact, not an effect', () => {
     // The halves are named by the pre-registered hash so the fixture cannot drift from the split it tests.
-    const inNames = namesWithParity('i', 0, 10);
-    const outNames = namesWithParity('o', 1, 10);
+    const inNames = namesWithParity('i', 0, 12);
+    const outNames = namesWithParity('o', 1, 12);
     const cases = [
       ...inNames.map((name) => twoWayMiss(name, 'log', 1)),
       ...outNames.map((name) => twoWayMiss(name, 'log', -1)),

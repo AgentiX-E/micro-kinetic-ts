@@ -344,6 +344,10 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'poolAdmission',
       'poolMetricPenaltyWeight',
       'prismPooling',
+      // Iteration 539: the restart-evidence weight. Held for the log-evidence term's reason — a binary share
+      // over the log stream lifecycle channel, which the golden search does not assemble with the filter the
+      // term was measured under.
+      'restartWeight',
       'selfAnomalyWeight',
       // The scale beside the weight, for the reason `logNormalisation` is held: it is a different question from
       // how much weight the term carries, and the two readings are different populations of evidence.
