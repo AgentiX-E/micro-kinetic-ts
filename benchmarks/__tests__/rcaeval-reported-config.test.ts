@@ -524,15 +524,15 @@ describe('the RCAEval configuration line carries the configuration that produced
     // so a third member has to be argued for rather than appended.
     expect(Object.keys(UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT).sort()).toEqual([
       'calleeResourcePromotion',
-      'latencyMagnitudeWeight',
       'topoEdgeRise',
     ]);
-    // The latency-magnitude weight is the third conditional member: omitted at its shipped 0 (OFF) and
-    // printed the moment a run arms it, on the rule the record's own docblock states.
-    expect(named.has('latencyMagnitudeWeight')).toBe(false);
-    expect(
-      namedOn(formatSignalLine(parseRCAEvalArgs(['--latency-magnitude-weight', '0.2']))),
-    ).toContain('latencyMagnitudeWeight');
+    // The latency-magnitude weight is NAMED on the shipped line since iteration 545 enrolled it at 0.2
+    // (719/735 = 97.82 %), and the 0 ablation renders differently — the attribution the line exists for.
+    expect(named.has('latencyMagnitudeWeight')).toBe(true);
+    expect(formatSignalLine(parseRCAEvalArgs([]))).toContain('latencyMagnitudeWeight=0.2');
+    expect(formatSignalLine(parseRCAEvalArgs(['--latency-magnitude-weight', '0']))).toContain(
+      'latencyMagnitudeWeight=0',
+    );
     // Four, not five: iteration 141 made the golden runner FORWARD `metricRiseCeiling`, so the standard no
     // longer permits its omission and the exemption is GONE rather than reworded — the same rule iteration
     // 124 applied to `failedEdgeWeight`. An exemption that outlives the reason for it is how a required
@@ -734,7 +734,7 @@ describe('the RCAEval configuration line carries the configuration that produced
         // the term ships at `0.5` under a jurisdiction, so the field still has to be printed — an omitted-when-
         // default field would render the `w = 0` control arm of `docs/emission-jurisdiction.md` and the shipped
         // run byte-identically, which is the one comparison that table exists to make.
-        'topoPrecedence=channel emissionWeight=0.5' +
+        'topoPrecedence=channel latencyMagnitudeWeight=0.2 emissionWeight=0.5' +
         // Iteration 292 appended the three engine defaults this half cannot dispatch, and they are the only
         // fields here whose value is a CONSTANT rather than an option: the golden workflow has no input for the
         // two relational passes or the attribution reading, so the engine's defaults are what these runs execute.

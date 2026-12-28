@@ -317,8 +317,8 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'latFloorJurisdiction',
       'latMinRise',
       'latWeight',
-      // Iteration 544: the latency-magnitude term, held at its shipped 0 (OFF) until the golden and FSE 26
-      // readbacks are recorded; a dispatch question rather than a fusion coefficient while the weight is 0.
+      // Iteration 544/545: the latency-magnitude term, enrolled at 0.2 in 545 (719/735 = 97.82 %); held at the
+      // shipped value rather than searched — a calibrated prior on a golden-channel amplitude.
       'latencyMagnitudeWeight',
       // Iteration 384: the excursion LICENCE, held on the containment order's structural rule — it decides
       // whether a silent-interface pair may be inverted, not how much any term weighs, so there is nothing

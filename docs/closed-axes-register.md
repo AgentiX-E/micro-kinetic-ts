@@ -15084,3 +15084,22 @@ stays 0 and the anchor/digest are unchanged; the knob is accepted by both parser
 line only when armed, and stays dispatchable on the local runner. The term is a golden-corpus-channel operator
 (`latency-90`; FSE'26 and Cloud-OpsBench label sets do not carry it, so it is inert there). Reading owned by
 `docs/latency-magnitude.md`.
+
+## §489 — Iteration 545: the latency-magnitude term is enrolled at 0.2 — nine cells 711 -> 719, RE3 90/90 (digest `95dee7f767b7`)
+
+Iteration 544 declined `latencyMagnitudeWeight = 0.2` because the weight and cap were selected in-sample on the
+golden 735. Iteration 545 re-tested the finding under a pre-registered split (`docs-repository:PREREGISTRATION_545.md`): per cell,
+`sha256(caseId)` ascending alternating halves (held-in 369, held-out 366); the selection rule on held-in alone
+returns `w = 0.2` (peak 360/369, plateau 0.15-0.30 within one case); the held-out half confirms 3 gains / 1 loss
+(357 -> 359 of 366), no cell down. Full-735 readback at the enrolled weight: RE1 117 / 121 / 124 (`362/375`),
+RE2 89 / 89 / 89 (`267/270`), RE3 30 / 30 / 30 (`90/90`) -> **719/735 = 97.82 %** (+9 gains, -1 loss; exact
+McNemar two-sided p = 0.0215; `Top@3 728`, `Top@5 735`; case-weighted `Avg@5 99.10`). The in-sample discovery is
+disclosed in `docs/latency-magnitude.md` §4.
+
+`DEFAULT_LATENCY_MAGNITUDE_WEIGHT` 0 -> **0.2**; `formatSignalLine` and `formatFSE26ConfigLine` print the field
+unconditionally (removed from `UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT`, so the conditional record now holds the
+two absence-default axes); digest `b5c27da508cf -> 95dee7f767b7`; anchor marker, anchor block, §1, §2a, §2c,
+§31.1, `benchmarks/baselines/rcaeval-nine-cells.json` and the leaderboard rolled; retired tokens `711/735`,
+`96.73`, `360/375`, `261/270`; `docs/sota-comparison.md` §0p-xx is the correction. The term reads the golden
+corpus's `latency-90` label (inert on FSE'26 and Cloud-OpsBench label sets), so those panels are not moved and no
+re-run is owed for them.

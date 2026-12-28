@@ -805,10 +805,11 @@ const KNOBS: Readonly<
     rcaeval: 'lat_weight',
   },
   latencyMagnitudeWeight: {
-    // Iteration 544: the candidate's own latency-90 level rise read as a magnitude rather than a share.
-    // Accepted by both parsers, reachable from neither workflow (the golden surface is at the 25-input
-    // ceiling and the FSE'26 packed block has no spare input), so both dispatch fields are null and the flag
-    // is listed in UNDISPATCHABLE_ON_RCAEVAL. `docs/latency-magnitude.md` owns the measurement.
+    // Iteration 544/545: the candidate's own latency-90 level rise read as a magnitude rather than a share;
+    // enrolled at 0.2 in 545 (719/735 = 97.82 %). Accepted by both parsers, reachable from neither workflow (the
+    // golden surface is at the 25-input ceiling and the FSE'26 packed block has no spare input), so both
+    // dispatch fields are null and the flag is listed in UNDISPATCHABLE_ON_RCAEVAL.
+    // `docs/latency-magnitude.md` owns the measurement.
     flag: '--latency-magnitude-weight',
     owner: 'latency-magnitude.md',
     fse26: null,

@@ -472,10 +472,9 @@ export interface CliOptions {
    * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a
    * magnitude rather than a share (see `TreePrunerOptions.latencyMagnitudeWeight`).
    *
-   * Read from {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT}, which is 0 (OFF) until `docs/latency-magnitude.md`
-   * records the golden readback. A direct flag rather than a packed-block member: the packed blocks exist
-   * because the golden half's 25-input budget is full, and a flag that only this runner accepts costs no
-   * input at all.
+   * Read from {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT}, which is 0.2 since iteration 545 (`docs/latency-magnitude.md`).
+   * A direct flag rather than a packed-block member: the packed blocks exist because the golden half's 25-input
+   * budget is full, and a flag that only this runner accepts costs no input at all.
    */
   latencyMagnitudeWeight: number;
   /**

@@ -29,9 +29,12 @@
  *
  * ## Admission status
  *
- * The term ships at weight {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = 0 (OFF) until the golden readback and
- * the FSE'26 readback are recorded in `docs/latency-magnitude.md`. Its input is a plain metric channel every
- * corpus already carries, so the weight reaches both runners through the ordinary ranking-knob surface.
+ * Enrolled at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = 0.2 (iteration 545). The reading is 719/735 = 97.82 %
+ * against the 711 anchor (+9 gains, −1 loss, no cell down, RE3 90/90, exact McNemar two-sided p = 0.0215); the
+ * weight was first found in-sample in iteration 544 and re-validated on a pre-registered held-out half in 545
+ * (held-in re-selection 0.2, held-out 3 gains / 1 loss). The in-sample discovery is disclosed in
+ * `docs/latency-magnitude.md`, which owns the measurement. Its input is a plain metric channel
+ * (`latency-90`) the golden corpus carries; the term is inert on corpora whose labels are not that channel.
  *
  * @module tree/causal/latency-magnitude
  */
@@ -46,12 +49,15 @@ export const LATENCY_MAGNITUDE_CHANNEL = 'latency-90';
 export const LATENCY_MAGNITUDE_CAP = 100;
 
 /**
- * The shipped weight of the latency-magnitude term — 0 (OFF) until a readback enrols it.
+ * The shipped weight of the latency-magnitude term — **0.2**, the arm enrolled in iteration 545.
+ *
+ * Measured on the golden nine cells: 719/735 = 97.82 % against the 711 anchor, +9 gains and −1 loss, no cell
+ * down, RE3 90/90 (exact McNemar two-sided p = 0.0215). 0 remains reachable as the ablation.
  *
  * Kept beside the module rather than only in `pruner.ts` because the term's own docblock is where its
  * measurement is recorded, and a reader following the term to its number should not have to cross files.
  */
-export const DEFAULT_LATENCY_MAGNITUDE_WEIGHT = 0;
+export const DEFAULT_LATENCY_MAGNITUDE_WEIGHT = 0.2;
 
 /**
  * Per-service `ln(min(max(rise, 1), cap))` of the `latency-90` level rise.

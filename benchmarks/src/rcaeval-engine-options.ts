@@ -601,14 +601,10 @@ export function formatSignalLine(opts: CliOptions): string {
     (opts.calleeResourcePromotion === 'off'
       ? ''
       : ` calleeResourcePromotion=${opts.calleeResourcePromotion}`) +
-    // CONDITIONAL at the default, like `calleeResourcePromotion` above and for the same shape of reason: the
-    // term ships at 0 (OFF) until `docs/latency-magnitude.md` records its readback, so printing
-    // `latencyMagnitudeWeight=0` would rewrite the configuration line of a published corpus with nothing
-    // enrolled to point at. When armed the field is printed, so the arm's artifact states the knob on its own
-    // header.
-    (opts.latencyMagnitudeWeight === 0
-      ? ''
-      : ` latencyMagnitudeWeight=${opts.latencyMagnitudeWeight}`) +
+    // UNCONDITIONAL, on the self-time rule: iteration 545 enrolled the term at 0.2 (719/735 = 97.82 %), so the
+    // shipped run carries a value rather than an absence, and the 0 ablation must render differently from the
+    // shipped run on the one artifact whose job is to attribute the difference (`docs/latency-magnitude.md`).
+    ` latencyMagnitudeWeight=${opts.latencyMagnitudeWeight}` +
     // The ONE field on this line that is CONDITIONAL, and the exception is the axis's own shape: every other
     // field here ships at a VALUE of its axis, so omitting it on the default would render an arm and the
     // published run identically. This one ships at the ABSENCE of its axis, so printing `topoEdgeRise=null`

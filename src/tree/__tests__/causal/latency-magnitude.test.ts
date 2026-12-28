@@ -54,8 +54,8 @@ describe('computeLatencyMagnitudeScores — the vocabulary and the shipped weigh
     expect(LATENCY_MAGNITUDE_CAP).toBe(100);
   });
 
-  it('ships OFF at weight 0 until a readback enrols the term', () => {
-    expect(DEFAULT_LATENCY_MAGNITUDE_WEIGHT).toBe(0);
+  it('ships at the enrolled weight 0.2 (iteration 545: 719/735 = 97.82 %)', () => {
+    expect(DEFAULT_LATENCY_MAGNITUDE_WEIGHT).toBe(0.2);
   });
 });
 

@@ -1,17 +1,17 @@
 {
-  "battery": "52312899098",
-  "revision": "1755e844",
-  "configuration": "b5c27da508cf",
+  "battery": "52343695870",
+  "revision": "2e29d160",
+  "configuration": "95dee7f767b7",
   "cells": {
-    "RE1:OnlineBoutique": 116,
+    "RE1:OnlineBoutique": 117,
     "RE1:SockShop": 121,
-    "RE1:TrainTicket": 123,
+    "RE1:TrainTicket": 124,
     "RE2:OnlineBoutique": 89,
-    "RE2:SockShop": 88,
-    "RE2:TrainTicket": 84,
+    "RE2:SockShop": 89,
+    "RE2:TrainTicket": 89,
     "RE3:OnlineBoutique": 30,
     "RE3:SockShop": 30,
     "RE3:TrainTicket": 30
   },
-  "total": 711
+  "total": 719
 }

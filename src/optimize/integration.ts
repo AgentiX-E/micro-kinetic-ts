@@ -134,8 +134,9 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   emissionWeight:
     'the emission term, shipped OFF and REFUSED at the weight it was measured at (docs/emission-intensity.md: +9 on RE3:SockShop for -3, -2 and two -1s on four other cells), so there is no fusion coefficient here to search — a continuous search would spend its evaluations interpolating toward an arm the record already rejected',
   latencyMagnitudeWeight:
-    'the latency-magnitude term, shipped OFF at 0 until the golden and FSE 26 readbacks are recorded ' +
-    '(docs/latency-magnitude.md): a dispatch question rather than a fusion coefficient while its weight is 0',
+    'the latency-magnitude term, enrolled at 0.2 in iteration 545 (719/735 = 97.82 %, held-out validated; ' +
+    'docs/latency-magnitude.md): the weight is a calibrated prior on a golden-channel amplitude, not a fusion ' +
+    'coefficient this harness has any other corpus to search on',
   traceSkipsLeader:
     'the trace vote\u2019s leader mask, shipped false: it withholds a BINARY unit from one named candidate rather than scaling any term, so a weight search could only move it by accident \u2014 a discrete precondition belongs to a dispatch',
   failedEdgeWeight:

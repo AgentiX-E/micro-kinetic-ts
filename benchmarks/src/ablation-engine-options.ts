@@ -216,7 +216,7 @@ export interface AblationSignalOptions {
    * computed from the metrics the cases carry), which is what separates it from {@link podStateWeight}.
    */
   readonly emissionWeight: number;
-  /** Weight of the latency-magnitude term, held at its shipped 0 (OFF) by every row. */
+  /** Weight of the latency-magnitude term, held at its shipped 0.2 by every row except its own price row. */
   readonly latencyMagnitudeWeight: number;
   /**
    * The dual-family membership's population, held at the shipped 0.25 by every row.
@@ -631,6 +631,11 @@ export const PRODUCTION_WEIGHT_FIELDS: readonly ProductionWeightField[] = [
   { field: 'anomalyCvWeight', name: 'CV', shipped: DEFAULT_ANOMALY_CV_WEIGHT },
   { field: 'anomalyBreadthWeight', name: 'BREADTH', shipped: DEFAULT_ANOMALY_BREADTH_WEIGHT },
   { field: 'restartWeight', name: 'RESTART', shipped: DEFAULT_RESTART_WEIGHT },
+  {
+    field: 'latencyMagnitudeWeight',
+    name: 'LATENCY MAGNITUDE',
+    shipped: DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
+  },
 ];
 
 /**

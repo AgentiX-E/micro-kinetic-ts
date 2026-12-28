@@ -281,6 +281,14 @@ const RETIRED = [
   '96.46',
   '361/375',
   '258/270',
+  // ── Retired by the latency-magnitude enrolment of §0p-xx (iteration 545): the candidate's own `latency-90` level
+  // rise read as a magnitude. The total, its rate and the two suite fractions that moved are retired in both
+  // forms; the moved cells' previous fractions (`116/125`, `123/125`, `88/90`, `84/90`) are NOT tokens — `88/90`
+  // prints as the RE2:SockShop cell now and `84/90` prints elsewhere in the history.
+  '711/735',
+  '96.73',
+  '360/375',
+  '261/270',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {
@@ -383,8 +391,8 @@ describe('the standing document is anchored to one battery', () => {
     // Non-vacuity: five tables, and each one carries at least one of our own readings.
     const totalFraction = `${byKey('TOTAL').correct}/${byKey('TOTAL').total}`;
     expect(current).toContain(totalFraction);
-    expect(current).toContain('360/375');
-    expect(current).toContain('84/90');
+    expect(current).toContain('362/375');
+    expect(current).toContain('89/90');
     // The two directions of the same fact. Above: no table prints a retired reading. Below: \u00a70p names every
     // reading it retires, so the list cannot grow past the correction or the correction past the list.
     const correction = section('### 0p. THE ANCHOR', '### 0a.');
@@ -501,8 +509,8 @@ describe('the standing document is anchored to one battery', () => {
     // The specific sentence the correction exists for. Asserted on the FRACTION because `73.3%` and `71.1%` are
     // numbers this document uses for three different populations; `76/90` is not.
     const gala = section('### 2b-ii. GALA+', '**What is NOT claimed');
-    expect(gala).toContain('93.3%');
-    expect(gala).toContain('+20.0pp');
+    expect(gala).toContain('98.9%');
+    expect(gala).toContain('+25.6pp');
     expect(gala, 'the retraction of the "exact closure" is stated rather than deleted').toMatch(
       /RETRACTED/,
     );

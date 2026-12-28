@@ -107,7 +107,7 @@ function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
     faultFreeProfileDigest: null,
     containmentExcursions: 'absent',
     selfTimeWeight: 0,
-    latencyMagnitudeWeight: 0,
+    latencyMagnitudeWeight: 0.2,
     // The pair travels together: the weight alone could belong to either arm.
     selfTimeScope: 'absolute',
     victimWeight: 0,
@@ -353,7 +353,7 @@ describe('FSE26 report — the two renderings agree', () => {
         'faultFreeWeight=0 faultFreeSelection=rarest labelPriorWeight=0 labelPriorMarginGate=0.02 ' +
         'labelPriorJurisdiction=everywhere labelPriorHeadPin=corroborated ' +
         'faultFreeProfileDigest=none ' +
-        'selfTimeWeight=0 victimWeight=0 ' +
+        'selfTimeWeight=0 latencyMagnitudeWeight=0.2 victimWeight=0 ' +
         'dualFamilyWeight=0 podStateWeight=0 ' +
         `dualFamilyGate=${DEFAULT_DUAL_FAMILY_GATE} ` +
         `dualFamilyGateMode=${DEFAULT_DUAL_FAMILY_GATE_MODE} ` +
@@ -429,17 +429,14 @@ describe('FSE26 report — the two renderings agree', () => {
     );
   });
 
-  it('names the latency-magnitude weight only when a run arms it', () => {
-    // The shipped weight is 0 (OFF) until `docs/latency-magnitude.md` records the readback, so a shipped line
-    // omits it — and an armed run must name it or the artifact cannot attribute the movement it exists to
-    // record. This is the same omit-when-default rule the mirror's other zero-default weights follow.
-    expect(formatFSE26ConfigLine(makeConfig())).not.toContain('latencyMagnitudeWeight');
-    expect(formatFSE26ConfigLine(makeConfig({ latencyMagnitudeWeight: 0.2 }))).toContain(
-      'latencyMagnitudeWeight=0.2',
+  it('names the latency-magnitude weight on every run, and its 0 ablation renders differently', () => {
+    // The term was enrolled at 0.2 in iteration 545 (719/735 = 97.82 %), so the shipped run carries a value and
+    // the line names it unconditionally — an omitted-when-default rule would render the 0 ablation identically.
+    expect(formatFSE26ConfigLine(makeConfig())).toContain('latencyMagnitudeWeight=0.2');
+    expect(formatFSE26ConfigLine(makeConfig({ latencyMagnitudeWeight: 0 }))).toContain(
+      'latencyMagnitudeWeight=0',
     );
-    // The record always carries the field, even when the line omits it: the JSON reader must not have to know
-    // that an absent key means the shipped value.
-    expect(makeConfig().latencyMagnitudeWeight).toBe(0);
+    expect(makeConfig().latencyMagnitudeWeight).toBe(0.2);
   });
 
   it('names the pool penalty on every run, so an ablation cannot hide behind the default', () => {

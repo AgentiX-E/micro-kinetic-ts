@@ -1245,8 +1245,8 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * so neither carries how long callers actually waited. See `tree/causal/latency-magnitude.ts` for the
    * statistic and `docs/latency-magnitude.md` for the measurement.
    *
-   * Ships at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = **0**, so at OFF no map is built and the shipped ranking
-   * is bit-identical by construction.
+   * Ships at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = **0.2** (enrolled in iteration 545: 719/735 = 97.82 %).
+   * The map is built only when the weight is non-zero, so the 0 ablation stays bit-identical to the OFF path.
    */
   readonly latencyMagnitudeWeight: number;
   /**
@@ -1953,11 +1953,9 @@ export const DEFAULT_STABILITY_SCOPE: StabilityScope = 'rank';
 export const DEFAULT_EMISSION_WEIGHT = 0.5;
 
 /**
- * The shipped weight of the latency-magnitude term — 0 (OFF) until the golden readback and the FSE'26 readback
- * are recorded in `docs/latency-magnitude.md`.
- *
- * The term is pending measurement: at 0 the map is not built (`buildFaultGraph` computes it only when the weight
- * is non-zero) and the shipped ranking is bit-identical by construction.
+ * The shipped weight of the latency-magnitude term — **0.2**, enrolled in iteration 545 (719/735 = 97.82 %;
+ * `docs/latency-magnitude.md` carries the measurement and the in-sample disclosure). The map is built only when
+ * the weight is non-zero, so the 0 ablation skips it and stays bit-identical to the OFF path.
  */
 export { DEFAULT_LATENCY_MAGNITUDE_WEIGHT };
 
@@ -3809,8 +3807,9 @@ export class TreePruner {
       ...(this.options.calleeResourcePromotion === 'on'
         ? { resourceCorroboration: computeResourceCorroboration(metrics, injectTimeMs) }
         : {}),
-      // The latency-magnitude map the term reads: built only when its weight is non-zero, so the shipped `0`
-      // costs nothing — the same zero-cost rule the two conditional maps above follow.
+      // The latency-magnitude map the term reads: built only when its weight is non-zero. The shipped weight is
+      // 0.2, so the map is built on every default run; the 0 ablation skips it on the same zero-cost rule the two
+      // conditional maps above follow.
       ...(this.options.latencyMagnitudeWeight !== 0
         ? { latencyMagnitudeScores: computeLatencyMagnitudeScores(metrics, injectTimeMs) }
         : {}),

@@ -293,8 +293,7 @@ export interface FSE26RunConfig {
   readonly selfTimeWeight: number;
   /**
    * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a magnitude.
-   * Ships at 0 (OFF) until `docs/latency-magnitude.md` records the readback, so the line prints it only when
-   * a run arms it, while the record always carries it.
+   * Ships at 0.2 (enrolled in iteration 545, `docs/latency-magnitude.md`); the line prints it unconditionally.
    */
   readonly latencyMagnitudeWeight: number;
   /**
@@ -682,9 +681,9 @@ export const REPORTED_CONFIG_FIELDS = [
   // the switch could not be read back into either. It ships `off`, the absence of the rule, so the line prints
   // it only when a run turns it on — the record still carries it at the shipped reading.
   'calleeResourcePromotion',
-  // The latency-magnitude term, appended on the same rule: it ships 0 (OFF) until
-  // `docs/latency-magnitude.md` records the readback, and a record that omitted it could not separate an
-  // armed arm from the shipped run.
+  // The latency-magnitude term, appended on the same rule: enrolled at 0.2 in iteration 545
+  // (`docs/latency-magnitude.md`), and a record that omitted it could not separate the 0 ablation from the
+  // shipped run.
   'latencyMagnitudeWeight',
 ] as const;
 
@@ -818,11 +817,9 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // Unconditional on the same rule: the term ships OFF, so the only thing that can distinguish a
   // measured arm from the shipped run on an artifact is this field.
   line += ` selfTimeWeight=${config.selfTimeWeight}`;
-  // Omitted while it holds its shipped 0 (OFF), on the rule the mirror's zero-default weights follow: the
-  // shipped value is neutral, so an omission reads as the default and an armed run names itself on its line.
-  if (config.latencyMagnitudeWeight !== 0) {
-    line += ` latencyMagnitudeWeight=${config.latencyMagnitudeWeight}`;
-  }
+  // UNCONDITIONAL since iteration 545 enrolled the term at 0.2 (719/735 = 97.82 %): the shipped run carries a
+  // value, so an omitted-when-default rule would render the 0 ablation and the shipped run identically.
+  line += ` latencyMagnitudeWeight=${config.latencyMagnitudeWeight}`;
   // Unconditional on the same rule: the term ships OFF, so this field is the only thing that can tell a
   // measured arm from the shipped run on the artifact.
   line += ` victimWeight=${config.victimWeight}`;
