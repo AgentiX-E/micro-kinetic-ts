@@ -27,6 +27,7 @@ import type { FaultFailedEdge } from '../../src/core/index.js';
 
 import type {
   BaselineAnchor,
+  CalleeResourcePromotion,
   DropDeviationMode,
   DualFamilyGateMode,
   FailedEdgeFirstScope,
@@ -51,6 +52,7 @@ import type {
 import { DEFAULT_FSE26_ERROR_CONTAINMENT } from './fse26-cli.js';
 
 import {
+  DEFAULT_CALLEE_RESOURCE_PROMOTION,
   DEFAULT_CONTAINMENT_MARGIN,
   DEFAULT_CONTAINMENT_ORDER,
   DEFAULT_FAILED_EDGE_FIRST_SCOPE,
@@ -435,6 +437,14 @@ export interface FSE26RunConfig {
    * an omitted-when-default field would render a widened pool and the published run identically.
    */
   readonly poolAdmission?: PoolAdmission;
+  /**
+   * Whether a corroborated callee is promoted ahead of an uncorroborated head — see `CalleeResourcePromotion`.
+   *
+   * Recorded at the shipped reading rather than dispatched on this runner: the FSE'26 runner does not forward
+   * the arm, and its shipped `off` is the absence of the rule rather than a value of it, so the line prints it
+   * only when a run turns it on and every published artifact keeps its header.
+   */
+  readonly calleeResourcePromotion?: CalleeResourcePromotion;
   readonly collisionWeight: number;
   readonly prismWeight: number;
   /**
@@ -661,6 +671,11 @@ export const REPORTED_CONFIG_FIELDS = [
   'topoEdgeRise',
   'poolAdmission',
   'transientGuardTest',
+  // The corroborated-callee promotion, appended on the rule every field above follows: an artifact produced
+  // with the promoted arm and one produced without it are different configurations, and a record that omitted
+  // the switch could not be read back into either. It ships `off`, the absence of the rule, so the line prints
+  // it only when a run turns it on — the record still carries it at the shipped reading.
+  'calleeResourcePromotion',
 ] as const;
 
 /**
@@ -907,6 +922,13 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // every weight, and a line that printed it only when the deduction ran would make a `graph` run at weight 0
   // indistinguishable from the published one.
   line += ` poolAdmission=${config.poolAdmission ?? DEFAULT_POOL_ADMISSION}`;
+  // CONDITIONAL at the shipped `off`, on `topoEdgeRise`'s rule: `off` is the absence of the rule rather than a
+  // value of it, so printing it on the shipped line would rewrite the header of every published artifact;
+  // printing it once a run turns it on is what lets that run's artifact name its own arm.
+  const calleePromotion = config.calleeResourcePromotion ?? DEFAULT_CALLEE_RESOURCE_PROMOTION;
+  if (calleePromotion !== DEFAULT_CALLEE_RESOURCE_PROMOTION) {
+    line += ` calleeResourcePromotion=${calleePromotion}`;
+  }
   if (config.collisionWeight !== 0) {
     line += ` collisionWeight=${config.collisionWeight}`;
   }

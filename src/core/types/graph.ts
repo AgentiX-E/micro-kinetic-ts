@@ -279,6 +279,17 @@ export interface FaultPropagationGraph {
    */
   readonly channelRises?: ReadonlyMap<ServiceId, ReadonlyMap<string, number>>;
   /**
+   * Per-service resource-channel corroboration: `serviceId → the resource channel with the largest z`
+   * among channels that cleared both floors (see `tree/causal/resource-corroboration.ts`).
+   *
+   * Built only when `calleeResourcePromotion = 'on'`; a graph built by an instrument without an injection
+   * boundary carries no entry, and the promotion rule then abstains.
+   */
+  readonly resourceCorroboration?: ReadonlyMap<
+    ServiceId,
+    { readonly channel: string; readonly rise: number; readonly z: number }
+  >;
+  /**
    * Per-service fault-TYPE hypothesis, from the shape of that service's own series.
    *
    * `RootCauseResult.faultType` is reported as `TA` (type accuracy) by the benchmark harness, and it

@@ -35,6 +35,7 @@
 
 import type {
   BaselineAnchor,
+  CalleeResourcePromotion,
   DropDeviationMode,
   DualFamilyGateMode,
   FailedEdgeCredit,
@@ -221,6 +222,8 @@ export interface RCAEvalSignalOptions {
   readonly topoClosure: TopoClosure;
   /** Whether a call boundary may carry a movement backwards in time — see `TopoPrecedence`. */
   readonly topoPrecedence: TopoPrecedence;
+  /** Whether a corroborated callee is promoted ahead of an uncorroborated head — see `CalleeResourcePromotion`. */
+  readonly calleeResourcePromotion: CalleeResourcePromotion;
   /** The smallest out-edge rise at which an edge stands in for a response channel — see `TopoEdgeRise`. */
   readonly topoEdgeRise: TopoEdgeRise | null;
   /** Which SET of nodes the ranking may answer with — see `PoolAdmission`. */
@@ -424,6 +427,7 @@ export function buildRCAEvalEngineOptions(
       topoDiscountGate: opts.topoDiscountGate,
       topoClosure: opts.topoClosure,
       topoPrecedence: opts.topoPrecedence,
+      calleeResourcePromotion: opts.calleeResourcePromotion,
       topoEdgeRise: opts.topoEdgeRise,
       poolAdmission: opts.poolAdmission,
       logWeight: opts.logWeight,
@@ -581,6 +585,13 @@ export function formatSignalLine(opts: CliOptions): string {
     // VALUE the published corpus ran under, so a line that omitted it on the default would render the `onset`
     // arm and the published run identically on the one artifact whose job is to say which guard was armed.
     ` topoPrecedence=${opts.topoPrecedence}` +
+    // CONDITIONAL at the default, like `topoEdgeRise` above and for a reason of its own: the arm is REFUSED, so
+    // printing `calleeResourcePromotion=off` would rewrite the configuration line of a published corpus without an
+    // enrolment to point at — and the anchor is a reading of that line. When armed the field is printed, so the
+    // arm's artifact still states the switch on its own header.
+    (opts.calleeResourcePromotion === 'off'
+      ? ''
+      : ` calleeResourcePromotion=${opts.calleeResourcePromotion}`) +
     // The ONE field on this line that is CONDITIONAL, and the exception is the axis's own shape: every other
     // field here ships at a VALUE of its axis, so omitting it on the default would render an arm and the
     // published run identically. This one ships at the ABSENCE of its axis, so printing `topoEdgeRise=null`

@@ -219,6 +219,9 @@ describe('the optimizer mapping states what it does NOT set', () => {
       expect(reason.length, `${field}'s reason`).toBeGreaterThan(40);
     }
     expect(Object.keys(HELD_AT_ENGINE_DEFAULT).sort()).toEqual([
+      // Iteration 543: the corroborated-callee arm. Held at its shipped `off` for the containment pass's reason:
+      // it reorders a pair rather than resizing a term, and its arm is declined (`docs/resource-corroboration.md`).
+      'calleeResourcePromotion',
       'containmentMargin',
       'containmentOrder',
       // Iteration 460: the UNIT the containment pass compares a pair in. Held for the reason the two fields above

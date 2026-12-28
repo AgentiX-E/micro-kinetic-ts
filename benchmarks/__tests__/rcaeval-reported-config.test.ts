@@ -433,7 +433,13 @@ describe('the RCAEval configuration line carries the configuration that produced
     expect(named).not.toEqual(shippedForwarded);
     // …and the conditional field IS printed once it carries a threshold: an exception that never printed it
     // would be an omission wearing a rule's clothes.
-    const armed = namedOn(formatSignalLine(parseRCAEvalArgs(['--edge-explained', '2'])));
+    // Every conditional field is armed in ONE parse: the population is a set, and arming only the axis that
+    // happened to be first would have let a second member ride in on the first one's flag.
+    const armed = namedOn(
+      formatSignalLine(
+        parseRCAEvalArgs(['--edge-explained', '2', '--callee-resource-promotion', 'on']),
+      ),
+    );
     for (const field of conditional) expect(armed).toContain(field);
     // The conditional field's SECOND half. `2` and `2:inbound` share a threshold and differ in what it is
     // divided by, so a line built from the number alone would print the inbound arm as `topoEdgeRise=2` —
@@ -507,9 +513,12 @@ describe('the RCAEval configuration line carries the configuration that produced
     for (const field of Object.keys(UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT)) {
       expect(never.has(field), `${field} is exempt twice`).toBe(false);
     }
-    // The conditional record holds exactly the one axis that ships at its own absence, asserted as an
-    // EXACT key set so a second member has to be argued for rather than appended.
-    expect(Object.keys(UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT).sort()).toEqual(['topoEdgeRise']);
+    // The conditional record holds the two axes that ship at their own absence, asserted as an EXACT key set
+    // so a third member has to be argued for rather than appended.
+    expect(Object.keys(UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT).sort()).toEqual([
+      'calleeResourcePromotion',
+      'topoEdgeRise',
+    ]);
     // Four, not five: iteration 141 made the golden runner FORWARD `metricRiseCeiling`, so the standard no
     // longer permits its omission and the exemption is GONE rather than reworded — the same rule iteration
     // 124 applied to `failedEdgeWeight`. An exemption that outlives the reason for it is how a required

@@ -1177,6 +1177,16 @@ const KNOBS: Readonly<
     fse26: null,
     rcaeval: 'anomaly_knobs',
   },
+  calleeResourcePromotion: {
+    // Iteration 543: the callee-promotion arm (a corroborated callee ahead of an uncorroborated head). Accepted
+    // by the runner and named unconditionally on every artifact, but the packed `anomaly_knobs` block is at its
+    // input budget, so no dispatch can state it yet — `rcaeval`-null for the same reason the failed-edge rules
+    // above are. `docs/resource-corroboration.md` owns the statistic and the arm.
+    flag: '--callee-resource-promotion',
+    owner: 'resource-corroboration.md',
+    fse26: null,
+    rcaeval: null,
+  },
   poolAdmission: {
     flag: '--pool-admission',
     // Its own document, and the first knob on this surface that is not a coefficient of the ranking at all: it
@@ -1664,6 +1674,10 @@ const UNDISPATCHABLE_ON_RCAEVAL: readonly string[] = [
   // ceiling, so the packed block has no spare input. It travels as `logNormalisation=<value>` on the configuration
   // line, so a run that sets it is attributable even though no dispatch can ask for it.
   '--log-normalisation',
+  // Iteration 543: the callee-promotion arm's switch. It is accepted by the runner and printed unconditionally on
+  // every configuration line, so a run that sets it is attributable even though no dispatch can ask for it; the
+  // packed `anomaly_knobs` block is at its 25-input budget.
+  '--callee-resource-promotion',
   // The POSITIVE pole. The axis itself IS dispatchable — through `no_rank_normalization`, the negated switch —
   // and exposing only that pole is what the FSE'26 parser does too, so one value means one thing in both
   // workflows. This member therefore records a flag the runner accepts and the workflow cannot spell, not an

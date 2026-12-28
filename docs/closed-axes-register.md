@@ -15010,3 +15010,50 @@ reproduces the nine cells and total: RE1 `116 / 121 / 123` (`360/375`), RE2 `89 
 `30 / 30 / 30` (`90/90`), `TOTAL 711/735 = 96.73 %`, its `signals:` line carrying `topoPrecedence=channel`. FSE'26
 1 422 is not re-run for this arm and is owed.
 
+
+## §487 — Iteration 543: the 24-miss census, and the corroborated-callee arm is declined at +2 (713/735 ceiling, default stays `off`, digest `b5c27da508cf`)
+
+**The census (after the 711/735 readback, from the per-case terms dumps of iteration 542).** The 24 misses are
+`loss` 20, `delay` 3, `disk` 1:
+
+- RE1:OnlineBoutique (9) — `re1ob_productcatalogservice_delay_1`, `re1ob_productcatalogservice_disk_5`,
+  `re1ob_currencyservice_loss_2`, `re1ob_currencyservice_loss_5`, `re1ob_productcatalogservice_loss_1..5`;
+- RE1:SockShop (4) — `re1ss_orders_loss_4`, `re1ss_payment_loss_1..3`;
+- RE1:TrainTicket (2) — `re1tt_ts-route-service_loss_3`, `re1tt_ts-travel-service_loss_2`;
+- RE2:OnlineBoutique (1) — `re2ob_productcatalogservice_loss_1`;
+- RE2:SockShop (2) — `re2ss_orders_delay_1`, `re2ss_user_loss_2`;
+- RE2:TrainTicket (6) — `re2tt_ts-auth-service_delay_3`, `re2tt_ts-auth-service_loss_2/3`,
+  `re2tt_ts-order-service_loss_1/2/3`.
+
+Their truth ranks are 2 in 12, 4 in 5, 3 in 4, 5 in 3; the topological deduction changed the truth score on
+only 2 of the 24 (each +0.015). The winning candidate is louder on `selfAnomalyLog1p` in 20 of 24; the head is
+a direct **caller** of the truth in 12 of 24 and has no direct edge to it in 10 (the truth calls the head in
+2). `dualFamily` costs the truth its −0.25 in 8. On 7 the truth-to-head score ratio is ≥ 0.8 (4 within 0.08).
+The reported head differs from the argmax of `finalScore` on 9 cases, 2 of them among the misses. Offline
+re-ranking rules were rejected on the 90 correct cases before any engine run: argmax re-ranking 706/735,
+near-tie ratio re-ranking r = 0.9 / 0.95 / 0.97 → 705 / 706 / 707, fan-in bonus λ = 0.25 / 0.5 / 1 / 2 →
+692 / 646 / 503 / 458, fan-in α = 0.05 / 0.1 / 0.2 / 0.3 → 700 / 700 / 698 / 686, and a caller→callee
+evidence transfer misfired on 11 of the 90.
+
+**The arm.** `src/tree/causal/resource-corroboration.ts` (new, exported from `./tree`): for `cpu`, `mem`,
+`diskio`, `socket` compute `rise = median(post)/median(pre)` and `z = (median(post) − median(pre)) /
+populationStdDev(pre)` with `pre` strictly before the injection anchor, ≥ 3 finite samples a side; a service
+is corroborated when a channel clears `rise ≥ 1.2` and `z ≥ 20` (the floor with the largest `z` is kept).
+`promoteCorroboratedCallee` promotes the highest-ranked scored callee of an uncorroborated head to rank 1
+when that callee is corroborated, leaving every other relative order unchanged; `calleeResourcePromotion`
+defaults to `off`, and `buildFaultGraph` builds the table only when it is `on`. The offline screen
+(`/root/rcabench/an543/screen.json`, 384 heads with a scored callee) fixed the floors on the band between the
+gains and the lowest false positive; at 1.2 / 20 it predicted two flips, both gains.
+
+**Readback (735 cases, local TF-IDF, `--callee-resource-promotion on`).** RE1 `362/375` (+2: the two
+`re1ob_productcatalogservice` cases, truth rank 1), RE2 `261/270` (0), RE3 `90/90` (0);
+**TOTAL 713/735 = 97.01 %** — the pre-registered point, no cell down.
+
+**Enrolment declined.** The numeric gate (total > 711, no cell down by more than one, RE3 90/90, no
+unexplained regression) cleared, and enrolment was declined on the band's robustness: the discrimination
+rests on `z` values computed over a population deviation a three-sample side can place, and the gap from the
+lowest false positive (15.3) to the gains (21.3–23.9) is about a third of the floor; two `OnlineBoutique`
+cases under an unmeasured FSE'26 corpus are not a basis for moving the shipped default. `DEFAULT_CALLEE_RESOURCE_PROMOTION`
+stays `off`; `calleeResourcePromotion` is recorded in the FSE'26 config and exempted on the engine-runner
+line at `off`, so the digest `b5c27da508cf` and the 711/735 anchor are unchanged; `--callee-resource-promotion
+on` stays dispatchable on the local runner. Reading owned by `docs/resource-corroboration.md`.

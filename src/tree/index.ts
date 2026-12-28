@@ -182,6 +182,22 @@ export {
   computeChannelRises,
   type ChannelRiseTable,
 } from './causal/channel-rises.js';
+// The resource-channel corroboration the callee-promotion arm reads: public so a consumer constructing the
+// table itself hands over the same statistic the graph builder does.
+export {
+  CALLEE_RESOURCE_PROMOTIONS,
+  DEFAULT_CALLEE_RESOURCE_PROMOTION,
+  DEFAULT_RESOURCE_RISE_FLOOR,
+  DEFAULT_RESOURCE_Z_FLOOR,
+  RESOURCE_CORROBORATION_CHANNELS,
+  channelResourceRise,
+  computeResourceCorroboration,
+  isCalleeResourcePromotion,
+  promoteCorroboratedCallee,
+  type CalleeResourcePromotion,
+  type ResourceCorroboration,
+  type ResourceCorroborationTable,
+} from './causal/resource-corroboration.js';
 // The transient guard's vocabulary, exported as a union for the reason the other word-vocabularies are: a
 // parser validating a hand-written pair of literals and a test probing values it can think of are two lists
 // that drift, and this flag decides which samples of a series the guard is allowed to read.

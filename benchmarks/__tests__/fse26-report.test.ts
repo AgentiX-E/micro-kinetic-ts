@@ -20,6 +20,7 @@ import { describe, expect, it } from 'vitest';
 // passing after the engine's default moved, and the line it guards would then describe a run nobody made.
 import {
   ANOMALY_NORMALIZE_NODE_THRESHOLD,
+  DEFAULT_CALLEE_RESOURCE_PROMOTION,
   DEFAULT_DUAL_FAMILY_GATE,
   DEFAULT_DUAL_FAMILY_GATE_MODE,
   DEFAULT_FAILURE_CONTAINMENT_SCOPE,
@@ -146,6 +147,10 @@ function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
     // The set the ranking covers. Present for the same reason: it prints unconditionally, so the object and
     // the line agree about it and `missingReportedConfigFields` is an answer about the line.
     poolAdmission: DEFAULT_POOL_ADMISSION,
+    // The corroborated-callee arm, at the shipped reading: the fixture describes the engine a default run
+    // builds, and the field is present so `missingReportedConfigFields` answers about the line rather than
+    // about the object. The line omits it at this reading, which is what keeps the published header intact.
+    calleeResourcePromotion: DEFAULT_CALLEE_RESOURCE_PROMOTION,
     collisionWeight: 0,
     prismWeight: 0,
     prismPooling: 'additive',
@@ -283,6 +288,9 @@ describe('FSE26 report — attribution', () => {
       // artifact against it reads a set, not a sequence. The shipped statistic and the arm measured at +13
       // cases on the golden half produce byte-identical artifacts without a field that names which one ran.
       'transientGuardTest',
+      // Iteration 543: and the corroborated-callee arm, appended on the same rule — it postdates those runs,
+      // it ships `off`, and a record that omitted it could not separate the promoted arm from the published one.
+      'calleeResourcePromotion',
     ]);
   });
 

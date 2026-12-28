@@ -49,6 +49,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BASELINE_ANCHORS,
+  CALLEE_RESOURCE_PROMOTIONS,
   DEFAULT_LAT_MIN_RISE,
   DEFAULT_LAT_WEIGHT,
   DEFAULT_POOL_METRIC_PENALTY_WEIGHT,
@@ -592,6 +593,9 @@ describe('every option the golden runner forwards can be set from the command li
       // is, and this one needs naming for a second reason: no other union in this list contains `callee` or `off`,
       // so a set built only from the vocabularies above would have passed over the flag without ever setting it.
       ...SOURCE_SCREENS,
+      // Iteration 543: the corroborated-callee arm's two-valued vocabulary. Probed from the union for the
+      // reason every other entry is: the field already holds `off`, so only `on` can move it.
+      ...Object.keys(CALLEE_RESOURCE_PROMOTIONS),
     ];
     const moved = new Set<string>();
     for (const branch of branches) {

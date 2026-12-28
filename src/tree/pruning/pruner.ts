@@ -64,6 +64,13 @@ import {
 
 import { computeChannelRises } from '../causal/channel-rises.js';
 import { aggregateFaultEnergy, type FaultGraphEdge } from '../causal/collision-aggregator.js';
+import {
+  DEFAULT_CALLEE_RESOURCE_PROMOTION,
+  computeResourceCorroboration,
+  promoteCorroboratedCallee,
+  type CalleeResourcePromotion,
+  type ResourceCorroborationTable,
+} from '../causal/resource-corroboration.js';
 import type {
   TopoClosure,
   TopoDeductionAudit,
@@ -575,6 +582,17 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * Default {@link DEFAULT_TOPO_PRECEDENCE} = **channel**.
    */
   readonly topoPrecedence: TopoPrecedence;
+  /**
+   * Whether a corroborated callee is promoted ahead of an uncorroborated head — see
+   * {@link CalleeResourcePromotion} and `tree/causal/resource-corroboration.ts`.
+   *
+   * `on` reads the case's resource rises and promotes the best-scoring scored callee of the head when the
+   * head carries no resource corroboration of its own. `off` is the shipped reading until the arm is
+   * enrolled, and the table is not built at all when off, on the same zero-cost rule as `channelRises`.
+   *
+   * Default {@link DEFAULT_CALLEE_RESOURCE_PROMOTION} = **off**.
+   */
+  readonly calleeResourcePromotion: CalleeResourcePromotion;
   /**
    * The smallest observed OUT-EDGE latency rise at which an edge may stand in for a response channel —
    * see {@link TopoEdgeRise}.
@@ -3030,6 +3048,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   topoDiscountGate: DEFAULT_TOPO_DISCOUNT_GATE,
   topoClosure: DEFAULT_TOPO_CLOSURE,
   topoPrecedence: DEFAULT_TOPO_PRECEDENCE,
+  calleeResourcePromotion: DEFAULT_CALLEE_RESOURCE_PROMOTION,
   topoEdgeRise: DEFAULT_TOPO_EDGE_RISE,
   poolAdmission: DEFAULT_POOL_ADMISSION,
   logWeight: DEFAULT_LOG_WEIGHT,
@@ -3755,6 +3774,11 @@ export class TreePruner {
       ...(this.options.topoPrecedence === 'channel'
         ? { channelRises: computeChannelRises(metrics, injectTimeMs) }
         : {}),
+      // The resource corroboration the callee-promotion arm reads: built only when that arm is armed, so its
+      // table costs nothing at the shipped `off`.
+      ...(this.options.calleeResourcePromotion === 'on'
+        ? { resourceCorroboration: computeResourceCorroboration(metrics, injectTimeMs) }
+        : {}),
       deepestExceptions,
       traceActivityScores,
       prismScores,
@@ -3943,6 +3967,7 @@ export class TreePruner {
         graph.tauScores,
         graph.labelPrior,
         deduction.audit,
+        graph.resourceCorroboration,
       );
 
     const baseline = rank({ ...this.options, failedEdgeWeight: 0 });
@@ -4604,6 +4629,7 @@ function performTreeRCA(
   tauScores?: ReadonlyMap<ServiceId, number>,
   labelPrior?: LabelPriorProfile,
   topoAudit?: TopoDeductionAudit,
+  resourceCorroboration?: ResourceCorroborationTable,
 ): RootCauseResult[] {
   // Build adjacency from remaining edges. Use the weights re-aligned to the
   // SURVIVING edges; the raw `propagationWeights` vector is indexed by the full
@@ -5446,10 +5472,23 @@ function performTreeRCA(
     isUnseenHead(labelPrior, silentHead) &&
     silentHeadRank >= 0 &&
     silentHeadRank < HEAD_PIN_UNSEEN_RELEASE_WINDOW;
-  const rankedNodes =
+  const pinnedNodes =
     silentOrder === undefined || silentOrder.length === 0 || corroboratedHead || unseenHead
       ? liveOrder
       : pinHeadFirst(liveOrder, silentOrder[0]!.serviceId);
+  // ── The callee-promotion arm (Iteration 543) ──────────────────────────────────────────────────────────
+  // A head that carries no resource corroboration of its own yields position 1 to its best-scoring scored
+  // callee that does — a caller's latency is downstream of its callee, a callee's memory is not downstream of
+  // its caller (see `tree/causal/resource-corroboration.ts`). Applied after the label prior's jurisdiction
+  // because it is a claim about the REPORTED order, and inert at the shipped `off` and on a table-less graph.
+  const rankedNodes =
+    options.calleeResourcePromotion === 'off' || resourceCorroboration === undefined
+      ? pinnedNodes
+      : promoteCorroboratedCallee(
+          pinnedNodes,
+          (id) => (children.get(id) ?? []).map((entry) => entry.child),
+          resourceCorroboration,
+        );
 
   // Top-K results with collision type awareness
   const results: RootCauseResult[] = [];

@@ -175,6 +175,11 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the deduction’s AGGREGATION rather than a number: `max` and `sum` are two claims about the request shape of a fan-out (one branch, or all of them), so it is a dispatch axis like the scope above — a continuous search has nothing to interpolate between two named operators',
   topoPrecedence:
     'the deduction’s relation in TIME rather than a number: `off` and `onset` are two claims about whether a call boundary can carry a movement that had not happened yet, so it belongs to the same dispatch axis as the weight, the scope, the gate and the closure above — a continuous search has nothing to interpolate between two readings, and its shipped `off` is the identity that leaves every published cell unmoved',
+  calleeResourcePromotion:
+    'a reordering rule rather than a coefficient: `on` promotes a corroborated direct callee ahead of an ' +
+    'uncorroborated head without resizing any term, and the arm is DECLINED at its measured +2 because its ' +
+    'floors were fitted on the same corpus (docs/resource-corroboration.md), so there is nothing for a search ' +
+    'to interpolate and its shipped `off` is the identity a mapping must keep',
   topoEdgeRise:
     'the EVIDENCE a charge may rest on rather than a number: the field names a threshold AND the quantity it is ' +
     'divided by (`absolute` | `inbound`), so the two are different admission rules and not two settings of one — ' +

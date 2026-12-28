@@ -119,6 +119,7 @@ import { BAND_MODES, isBandMode, type BandMode } from './cell-band.js';
 import { SERVICE_FIELD_DECIMALS } from '../../src/kinetic/benchmarks/fse26-diagnose.js';
 import type {
   BaselineAnchor,
+  CalleeResourcePromotion,
   DropDeviationMode,
   LabelPriorHeadPin,
   LabelPriorJurisdiction,
@@ -140,6 +141,7 @@ import {
   DEFAULT_ANOMALY_CV_WEIGHT,
   DEFAULT_ANOMALY_TREND_WEIGHT,
   DEFAULT_BASELINE_ANCHOR,
+  DEFAULT_CALLEE_RESOURCE_PROMOTION,
   DEFAULT_CAP_TREND_BONUS_AT_DEVIATION,
   DEFAULT_COLLAPSE_DISCOUNT,
   DEFAULT_DROP_DEVIATION_MODE,
@@ -161,6 +163,7 @@ import {
   DEFAULT_TRACE_SKIPS_LEADER,
   DEFAULT_TRANSIENT_GUARD_TEST,
   isBaselineAnchor,
+  isCalleeResourcePromotion,
   isDropDeviationMode,
   isLabelPriorHeadPin,
   isLabelPriorJurisdiction,
@@ -712,6 +715,13 @@ export interface CliOptions {
    */
   topoPrecedence: TopoPrecedence;
   /**
+   * Whether a corroborated callee is promoted ahead of an uncorroborated head (see `CalleeResourcePromotion`).
+   *
+   * `off` is the shipped reading. `on` reads each case's resource rises and promotes the best-scoring scored
+   * callee of the head when the head carries no resource corroboration of its own.
+   */
+  calleeResourcePromotion: CalleeResourcePromotion;
+  /**
    * The smallest OUT-EDGE latency rise at which an edge may stand in for a response channel (see
    * `TopoEdgeRise`).
    *
@@ -1077,6 +1087,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     topoDiscountGate: DEFAULT_TOPO_DISCOUNT_GATE,
     topoClosure: DEFAULT_TOPO_CLOSURE,
     topoPrecedence: DEFAULT_TOPO_PRECEDENCE,
+    calleeResourcePromotion: DEFAULT_CALLEE_RESOURCE_PROMOTION,
     topoEdgeRise: DEFAULT_TOPO_EDGE_RISE,
     poolAdmission: DEFAULT_POOL_ADMISSION,
     logWeight: DEFAULT_LOG_WEIGHT,
@@ -1375,6 +1386,12 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
       // unnameable guard must reproduce a published corpus rather than invent a third ordering rule.
       const precedence = args[++i]!;
       opts.topoPrecedence = isTopoPrecedence(precedence) ? precedence : DEFAULT_TOPO_PRECEDENCE;
+    } else if (args[i] === '--callee-resource-promotion' && hasValue(args, i + 1)) {
+      // Falls back to the SHIPPED reading on an unusable value, on the rule the precedence flag above follows.
+      const promotion = args[++i]!;
+      opts.calleeResourcePromotion = isCalleeResourcePromotion(promotion)
+        ? promotion
+        : DEFAULT_CALLEE_RESOURCE_PROMOTION;
     } else if (args[i] === '--edge-explained' && hasValue(args, i + 1)) {
       // Falls back to the SHIPPED reading on an unusable value, on the rule the three flags above follow —
       // and the shipped reading here is `null`, because the axis is an absence rather than a value. A

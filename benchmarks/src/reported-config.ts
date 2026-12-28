@@ -98,6 +98,10 @@ export const UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT: Readonly<Record<string, st
     'ships at `null`, which is the absence of the edge-admission axis rather than a value of it; the ' +
     'golden runner prints it whenever a threshold is set, so an arm names itself and a shipped run ' +
     'keeps the header every published fingerprint was taken over',
+  calleeResourcePromotion:
+    'ships at `off` and the arm was REFUSED, so printing the field on the shipped line would rewrite the ' +
+    'configuration line of the anchored corpus with nothing enrolled to point at; the runner prints it ' +
+    'whenever it is `on`, so the arm names itself and a shipped run keeps its fingerprint',
 };
 
 /**
@@ -164,4 +168,6 @@ export const UNREPORTED_BY_ABLATION_BATTERY: Readonly<Record<string, string>> = 
     'the reading the partition above applies, and the battery has no row for the partition at all',
   failureContainmentScope:
     'the battery varies the pass it belongs to as a single switch, so no row can reach a state this field describes',
+  calleeResourcePromotion:
+    'no row of the battery varies the corroborated-callee arm and the shipped reading is its absence, so no row can reach the state this field describes',
 };
