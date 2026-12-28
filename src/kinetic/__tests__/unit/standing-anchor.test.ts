@@ -185,7 +185,10 @@ const RETIRED = [
   '656/735',
   '89.25',
   '247/270',
-  '88/90',
+  // `88/90` is NOT retired as a token any more: iteration 240's guard policy moved RE2:SockShop to 88/90, and
+  // iteration 539's restart-evidence anchor legitimately reads the RE3 suite at `88/90 = 97.8 %` (§0p-xvii). A
+  // retired fraction whose spelling is reused by a current reading cannot be a token; the collision is named in
+  // §0p-xvii the way the `83/90` and `26/30` collisions were.
   '112/125',
   '86.48',
   // FSE'26 both forms.
@@ -253,6 +256,15 @@ const RETIRED = [
   '697/735',
   '94.83',
   '80/90',
+  // ── Retired by the restart-evidence enrolment and re-anchor of §0p-xvii (iteration 539): the log stream's
+  // restart signature (`restart` term + the extended `log-evidence` pool clause) moved two RE2 and two RE3
+  // cells. The total, the two moved suites and their four forms are retired; the moved cells' old fractions
+  // (`84/90`, `27/30`, `26/30`) are NOT tokens: `26/30` is still printed by the boundary-gate history rows and
+  // by §0p's own corrections, and the denominators alone do not identify a unique reading.
+  '698/735',
+  '94.97',
+  '256/270',
+  '81/90',
 ] as const;
 
 describe('the standing document is anchored to one battery', () => {

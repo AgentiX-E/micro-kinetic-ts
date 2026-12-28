@@ -369,12 +369,12 @@ export function marginTo(a: LeaderboardEntry, b: LeaderboardEntry): EntryMargin 
  * the stale side was the one a reader of the CODE would quote — twelve points low, in our own disfavour, on the
  * two cells every other entry in the file is positioned against.
  *
- * `dca0fa8f` is the revision of the battery that reproduced `698/735` under the pool admission
- * `log-evidence` (iteration 538, docs §0p-xvi). The fractions are written as divisions
+ * `54f423c7` is the revision of the battery that reproduced `707/735` under the restart-evidence
+ * term (iteration 539, docs §0p-xvii). The fractions are written as divisions
  * rather than as decimals so that the arithmetic is checkable at the definition instead of at
  * the rendering.
  */
-const OUR_COMMIT = 'dca0fa8f';
+const OUR_COMMIT = '54f423c7';
 
 /** Micro-Kinetic's own cells, measured in this repository. */
 function oursEntries(): readonly LeaderboardEntry[] {
@@ -382,22 +382,22 @@ function oursEntries(): readonly LeaderboardEntry[] {
     {
       method: 'Micro-Kinetic',
       paradigm: 'deterministic-causal',
-      result: 698 / 735,
+      result: 707 / 735,
       cohort: 'rcaeval-full',
       metric: 'Top-1',
       suite: 'overall',
-      note: '735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 698/735, re-anchored in iteration 538 (pool admission admits positive log evidence, docs §0p-xvi)',
+      note: "735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 707/735, re-anchored in iteration 539 (the log stream's restart evidence ranks and admits, docs §0p-xvii)",
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
     },
     {
       method: 'Micro-Kinetic',
       paradigm: 'deterministic-causal',
-      result: 84 / 90,
+      result: 86 / 90,
       cohort: 'rcaeval-re2-ob',
       metric: 'AC@1',
       suite: 'RE2',
       system: 'OnlineBoutique',
-      note: '90 cases; 84/90, the cell the boundary-gate enrolment took up by three cases',
+      note: '90 cases; 86/90, the cell the restart-evidence term took up by two cases',
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
     },
   ];

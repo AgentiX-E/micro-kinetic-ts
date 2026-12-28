@@ -14820,8 +14820,11 @@ the truth restarted **before** the injection too (pre markers at −653 s / −6
 rises rank 3 → 2 but stays `0.070` behind the winner — the pre-screen's expectation that this case's winner was
 also flagged is corrected on the artifact (it is not).
 
-**FSE'26 1 422:** identity by measurement — `1 395 / 1 409 / 1 416`, 0 candidate lists differ (the corpus
-carries no log rows into the engine; `restart` slopes exist on its dumps and move no head).
+**FSE'26 1 422:** identity on every published head — `1 395 / 1 409 / 1 416`, per-fault-type table
+line-for-line the 538 table; 1 421 of 1 422 candidate orders element-wise identical, the one
+(`ts3-ts-basic-service-partition-w5hbjw`, NetworkPartition) reordering from rank 22 with its truth at rank 5 in
+both runs. The term is live on this corpus — 271 cases carry restart evidence on at least one candidate — and
+moves no head.
 
 **Cloud-OpsBench (156 scorable):** the four metric-only arms are byte-identical to the 538 baseline
 (`shipped-before-enrolment 84/111/129`, `enrolled 85/125/142`, `gate-0.02-everywhere-0.1 90/126/139`,
@@ -14841,3 +14844,22 @@ in the enrolment commit; the anchor block, tables, leaderboard and §483 re-anch
 **Not claimed.** Any generalisation of the restart channel beyond the panels measured; any statistical
 significance claim on single cases or the 15-case COB block; any reopening of `positive`/`graph`; any claim that
 the `carts` residual misses are beyond the operator (they are its declared pre-window abstention).
+
+## §483 — Iteration 539 re-anchor: the strict semantic battery reproduces nine cells 698 → 707 under the restart-evidence term (config `016f2f1c75c4`, battery `52200588269` at `54f423c7`)
+
+Battery `52200588269` at `54f423c7` on config `016f2f1c75c4` reproduces the local TF-IDF readback of §482:
+RE1 `116 / 122 / 123` (`361/375`), RE2 `86 / 89 / 83` (`258/270`), RE3 `30 / 28 / 30` (`88/90`),
+`TOTAL 707/735 = 96.19 %`, `Top@3 722`, `Top@5 731`, no cell down. Relative to battery `52143540668` at
+`dca0fa8f` (§481, config `493e19080e44`): `RE2:OnlineBoutique 84 → 86` (+2), `RE3:OnlineBoutique 27 → 30` (+3),
+`RE3:TrainTicket 26 → 30` (+4), `RE2 256/270 → 258/270`, `RE3 81/90 → 88/90`, total `698 → 707`, Top@3
+`716 → 722`, Top@5 `729 → 731`; RE1 unchanged in 0 of 375 cases and the other six cells byte-identical.
+Per-type on the moved cells: `RE2:OnlineBoutique AC@1 93.3 → 95.6` / `Avg@5 95.1 → 96.4`,
+`RE3:OnlineBoutique 93.3 → 100.0` / `93.8 → 100.0`, `RE3:TrainTicket 85.6 → 100.0` / `94.5 → 100.0`;
+nine-cell means `AC@1 93.9 → 96.5`, `Avg@5 96.9 → 98.3`; case-weighted `Avg@5 97.33 → 98.10`. The anchor and its
+marker, `docs/sota-comparison.md` (§0p-xvii / §1 / §2a / §2b-ii / §3 / §31.1) and
+`src/kinetic/benchmarks/leaderboard/sota-leaderboard.ts` roll to this battery; retired tokens `698/735`,
+`94.97`, `256/270`, `81/90`. The anchor's new RE3 suite fraction `88/90` is NOT retired as a token: iteration
+240's guard policy once moved `RE2:SockShop` to `88/90` and the spelling now legitimately names the RE3 suite —
+the collision is recorded in §0p-xvii beside the `83/90` and `26/30` ones. §0p-xvi keeps the 538 record as the
+historical transcript; the CI and Cloud-OpsBench workflows of the push are green, and the battery's own
+`rcaeval-loss-census-{re1,re2,re3}.jsonl` sum to the nine cells above.
