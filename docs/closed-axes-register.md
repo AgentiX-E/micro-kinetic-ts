@@ -14863,3 +14863,51 @@ marker, `docs/sota-comparison.md` (§0p-xvii / §1 / §2a / §2b-ii / §3 / §31
 the collision is recorded in §0p-xvii beside the `83/90` and `26/30` ones. §0p-xvi keeps the 538 record as the
 historical transcript; the CI and Cloud-OpsBench workflows of the push are green, and the battery's own
 `rcaeval-loss-census-{re1,re2,re3}.jsonl` sum to the nine cells above.
+
+## §484 — Iteration 540: the restart term's pre-window is a distance, not a veto (nine cells 707 → 709, RE3 90/90, config `016f2f1c75c4`)
+
+The 539 restart term (`§482`) abstained when a service carried any startup marker before the injection and so
+left its two RE3 misses unresolved: `re3ss_carts_f4_1` (truth `carts` rank 3, 0.2406) and `re3ss_carts_f4_3`
+(rank 2, 0.5311), whose truth logged startup markers at −653 s / −657 s and again at +71 s / +57 s. Iteration
+540 replaces the binary pre-window veto with a distance comparison, fixed in `docs-repository:PREREGISTRATION_540.md` before any
+arm: `restartScore(v) = 1` iff a marker exists at or after the injection and `min_post(t − t₀) <
+min_pre(t₀ − t)` (no pre marker ⇒ `min_pre = +∞`, the 539 rule as its special case; a tie abstains). The rule is
+τ-free (`exp(−Δ_post/τ) > exp(−Δ_pre/τ)` for every `τ > 0`), adds **no knob** — the 13-pattern vocabulary, the
+binary share, the weight 1.0, the `log-evidence` pool clause and the corpus filter are unchanged — and leaves
+the configuration digest at `016f2f1c75c4`.
+
+Disclosed pre-screen (raw `logs.csv`, 96 of 360 log-bearing cases carry a marker; per service 75 post-only, 14
+pre-only, **17 both**, all 17 in RE3 SockShop: `carts` 10, `orders` 7; every post distance 37–73 s against a pre
+distance of 651–711 s): all 17 flip `0 → 1`, 15 of them already at rank 1, the remaining two the named misses.
+
+**Golden 735 (local TF-IDF snapshot):** Top@1 `707 → 709` (`96.19 → 96.46 %`), Top@3 `722` and Top@5 `731`
+unchanged, **no cell down**: RE1 `116/122/123` (`361/375`) and RE2 `86/89/83` (`258/270`) change in 0 of 645
+cases; RE3 `30/30/30` (`90/90`, 100.0 %), `RE3:SockShop 28 → 30`. The two moved cases are
+`re3ss_carts_f4_1` (rank 3 → 1, `0.2406 → 1.2406`, 539 winner `payment` `0.436`) and `re3ss_carts_f4_3`
+(rank 2 → 1, `0.5311 → 1.5311`, 539 winner `orders` `0.877`), both with the `restart` contribution `1.0`.
+Per-type `RE3:SockShop AC@1 92.9 → 100.0` / `Avg@5 97.9 → 100.0`; nine-cell means `AC@1 96.5 → 97.3`,
+`Avg@5 98.3 → 98.5`; case-weighted `AC@1 96.46 % (709/735)`, `Avg@5 98.10 → 98.18`.
+
+**FSE'26 1 422:** identity on every published head — `1 395 / 1 409 / 1 416` (`98.1 / 99.1 / 99.6 %`),
+per-fault-type table line-for-line identical to 539 — with one order change:
+`ts0-ts-travel-plan-service-pod-failure-sxz5ll` (PodFailure), from rank 2 `ts-ticket-office-service` →
+`ts-auth-service`, where 7 services (`ts-auth-service`, `ts-route-service`, `ts-security-service`,
+`ts-train-food-service`, `ts-inside-payment-service`, `ts-food-delivery-service`, `ts-delivery-service`) flip
+`0 → 1`; the truth (`ts-travel-plan-service`) sits at rank 1 in both runs. 1 421 of 1 422 case orders are
+element-wise identical to `an539/fse-terms.ndjson`.
+
+**Cloud-OpsBench six arms (156 scorable):** all six reproduce the 539 readings exactly on a re-run at the same
+shipped configuration, exit 0 against `benchmarks/baselines/cloudopsbench-arms.json`, no loss on any arm
+(`84/111/129`, `85/125/142`, `90/126/139`, `91/119/133`, `100/129/145`, `99/129/145`); the JSON files differ
+only in their `generatedAt` stamp. The baseline is unchanged.
+
+**Verification:** `pnpm verify` green — 484 files / 11 516 tests, contract byte-identical; coverage
+`99.55 / 98.49 / 99.50 / 99.71` on every dimension, `restart-evidence.ts` `100 / 100 / 100 / 100` (19 tests), no
+mocks. Digest unchanged `016f2f1c75c4`; anchor marker, nine-cell baseline and §0p-xviii roll in the enrolment
+commit, the anchor block/tables/leaderboard and this re-anchor's battery record follow the push battery, and the
+battery's `rcaeval-loss-census-{re1,re2,re3}.jsonl` are read for the re-anchor.
+
+**Not claimed.** Any statistical significance for the two cases; any claim that the pre window is wrong in
+general (a pre marker nearer than the post one still abstains — the 539 reading remains its conservative
+special case); any change to the vocabulary, weight, admission clause or other terms; any generalisation beyond
+the panels measured.

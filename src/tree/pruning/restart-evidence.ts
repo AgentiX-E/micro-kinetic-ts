@@ -1,5 +1,5 @@
 /**
- * Restart evidence: a service that emitted a startup signature after the fault-injection time and none before it.
+ * Restart evidence: the restart closest to the fault-injection time is the one after it.
  *
  * ## The observable
  *
@@ -15,12 +15,20 @@
  *
  * ## The operator
  *
- * A service scores `1` when it is in the call graph, emitted at least one restart marker at or after the
- * injection time, and emitted **no** marker before it; every other service scores `0`. The pre-window test is
- * what keeps the signal a change-point rather than a property of the service: a service that restarted during
- * the clean baseline is not evidence of the incident, and a service that restarts repeatedly is dropped rather
- * than amplified. With no injection anchor (`injectTimeMs <= 0`) the map is empty — there is no before/after to
- * compare, and the operator is the identity.
+ * A service scores `1` when it is in the call graph and **the restart closest to the injection time is a post
+ * one**: a marker exists at or after the injection time, and the nearest such marker is nearer to the injection
+ * than the nearest marker before it (`min_post(t − t₀) < min_pre(t₀ − t)`, with `min_pre = +∞` when no marker
+ * precedes the injection). Every other service scores `0`; a tie abstains.
+ *
+ * The distance comparison is the τ-free form of comparing the two sides' evidence under a relaxation kernel —
+ * `exp(−Δ_post/τ) > exp(−Δ_pre/τ)` is `Δ_post < Δ_pre` for every `τ > 0` — so the rule needs no scale to
+ * choose. The binary veto "no marker before it" is its special case (no pre marker at all ⇒ `min_pre = +∞`).
+ * A restart during the clean baseline **close** to the injection still vetoes the term: then the service was
+ * already restarting around the fault, and the post marker is not new. A restart long before the injection does
+ * not: the post marker is the fresh change-point, and a service that restarted once eleven minutes earlier is
+ * not "restarting repeatedly" — that reading dropped `re3ss_carts_f4_1/3`, where the truth restarted at
+ * −653 s / −657 s and again at +71 s / +57 s (`docs/restart-evidence.md` §4). With no injection anchor
+ * (`injectTimeMs <= 0`) the map is empty — there is no before/after to compare, and the operator is the identity.
  *
  * ## The limits, stated with the operator
  *
@@ -81,9 +89,10 @@ export function isRestartMarkerMessage(message: string): boolean {
 /**
  * Per-service restart evidence in `{0, 1}` for one case.
  *
- * A service is flagged when it emitted at least one restart marker at or after the injection time and no
- * restart marker before it. The score is binary on purpose: the number of startup lines depends on the logging
- * framework (Spring emits four to six, gRPC two) and is not a magnitude.
+ * A service is flagged when it emitted a restart marker at or after the injection time and the **nearest**
+ * post marker is nearer to the injection than the nearest pre marker is (no pre marker at all ⇒ the pre
+ * distance is unbounded and the post marker stands). The score is binary on purpose: the number of startup
+ * lines depends on the logging framework (Spring emits four to six, gRPC two) and is not a magnitude.
  *
  * @param logs - The case's log rows, or `undefined` when the case carries none.
  * @param nodeIds - The call-graph members; a service outside the graph cannot be ranked.
@@ -97,17 +106,28 @@ export function computeRestartScores(
 ): Map<ServiceId, number> {
   const scores = new Map<ServiceId, number>();
   if (!logs || logs.length === 0 || nodeIds.size === 0 || injectTimeMs <= 0) return scores;
-  const pre = new Set<ServiceId>();
-  const post = new Set<ServiceId>();
+  // The distance from the injection to the NEAREST marker on each side. Both are kept as distances rather
+  // than as times because the comparison the operator makes is between the two distances.
+  const nearestPre = new Map<ServiceId, number>();
+  const nearestPost = new Map<ServiceId, number>();
   for (const log of logs) {
     if (log.message === undefined || !isRestartMarkerMessage(log.message)) continue;
     const service = log.service as ServiceId;
     if (!nodeIds.has(service)) continue;
-    if (log.timestamp < injectTimeMs) pre.add(service);
-    else post.add(service);
+    if (log.timestamp < injectTimeMs) {
+      const distance = injectTimeMs - log.timestamp;
+      const seen = nearestPre.get(service);
+      if (seen === undefined || distance < seen) nearestPre.set(service, distance);
+    } else {
+      const distance = log.timestamp - injectTimeMs;
+      const seen = nearestPost.get(service);
+      if (seen === undefined || distance < seen) nearestPost.set(service, distance);
+    }
   }
-  for (const service of post) {
-    if (!pre.has(service)) scores.set(service, 1);
+  for (const [service, postDistance] of nearestPost) {
+    const preDistance = nearestPre.get(service);
+    // Strict: a marker exactly as far before the injection as after it is not evidence for the post side.
+    if (preDistance === undefined || postDistance < preDistance) scores.set(service, 1);
   }
   return scores;
 }

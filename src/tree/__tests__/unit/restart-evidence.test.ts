@@ -1,11 +1,13 @@
 /**
  * Restart evidence — the lifecycle channel of the log stream.
  *
- * `computeRestartScores` flags a service that logged a startup / restart signature **at or after** the fault
- * injection time and **not before** it. The tests below pin the operator's four properties: the signature
- * vocabulary across the stacks the engine supports and its refusal of request-level lines; the pre-window test
- * that makes the share a CHANGE-POINT rather than a property of the service; the anchor requirement; and the
- * ranking wiring — one binary term paid at its weight, a switchable weight, and the `log-evidence` pool clause.
+ * `computeRestartScores` flags a service whose restart CLOSEST to the fault-injection time is a post one: a
+ * marker at or after the injection, nearer to it than the nearest marker before it (`min_post < min_pre`, the
+ * pre distance unbounded when no marker precedes the injection). The tests below pin the operator's properties:
+ * the signature vocabulary across the stacks the engine supports and its refusal of request-level lines; the
+ * distance comparison that makes the share a CHANGE-POINT rather than a property of the service; the anchor
+ * requirement; and the ranking wiring — one binary term paid at its weight, a switchable weight, and the
+ * `log-evidence` pool clause.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -130,9 +132,66 @@ describe('computeRestartScores: the change-point operator', () => {
     expect(at.get('a')).toBe(1);
   });
 
-  it('drops a service that restarted both before and after the injection', () => {
+  it('abstains when the pre marker is NEARER to the injection than the post marker', () => {
     const scores = computeRestartScores(
       [marker('a', INJECT - 5_000, GRPC_BOOT), marker('a', INJECT + 20_000, GRPC_BOOT)],
+      nodes,
+      INJECT,
+    );
+    expect(scores.size).toBe(0);
+  });
+
+  it('flags a service whose nearest restart is the post one even when a baseline restart exists', () => {
+    // The shape the two residual RE3 cases carry: a restart at the top of the baseline window, another
+    // one minute after the injection.
+    const scores = computeRestartScores(
+      [marker('a', INJECT - 653_000, GRPC_BOOT), marker('a', INJECT + 71_000, GRPC_BOOT)],
+      nodes,
+      INJECT,
+    );
+    expect(scores.get('a')).toBe(1);
+  });
+
+  it('compares the NEAREST marker on each side, not the first or last seen', () => {
+    // The pre side's nearest marker is the later of two; a distance read off the FIRST pre marker would
+    // call this a post win.
+    const nearPre = computeRestartScores(
+      [
+        marker('a', INJECT - 90_000, GRPC_BOOT),
+        marker('a', INJECT - 10_000, GRPC_BOOT),
+        marker('a', INJECT + 20_000, GRPC_BOOT),
+      ],
+      nodes,
+      INJECT,
+    );
+    expect(nearPre.size).toBe(0);
+    // And the post side's nearest marker is the earlier of two.
+    const nearPost = computeRestartScores(
+      [
+        marker('a', INJECT - 20_000, GRPC_BOOT),
+        marker('a', INJECT + 5_000, GRPC_BOOT),
+        marker('a', INJECT + 90_000, GRPC_BOOT),
+      ],
+      nodes,
+      INJECT,
+    );
+    expect(nearPost.get('a')).toBe(1);
+    // And a farther pre marker arriving later does not replace the nearer one already seen.
+    const farLaterPre = computeRestartScores(
+      [
+        marker('a', INJECT - 10_000, GRPC_BOOT),
+        marker('a', INJECT - 90_000, GRPC_BOOT),
+        marker('a', INJECT + 20_000, GRPC_BOOT),
+      ],
+      nodes,
+      INJECT,
+    );
+    expect(farLaterPre.size).toBe(0);
+  });
+
+  it('abstains on a tie: a marker exactly as far before as after is not evidence for the post side', () => {
+    const scores = computeRestartScores(
+      [marker('a', INJECT - 5_000, GRPC_BOOT), marker('a', INJECT + 5_000, GRPC_BOOT)],
       nodes,
       INJECT,
     );
@@ -242,7 +301,7 @@ describe('the restart term in the ranking', () => {
     expect(result!.terms!.find((t) => t.name === 'restart')?.contribution).toBe(0);
   });
 
-  it('is not paid to a service that restarted before the injection too', () => {
+  it('is not paid to a service whose nearer restart precedes the injection', () => {
     const repeated = [
       marker('edge', INJECT - 1_000, GRPC_BOOT),
       marker('edge', INJECT + 20_000, GRPC_BOOT),
@@ -251,5 +310,19 @@ describe('the restart term in the ranking', () => {
     const graph = build(pruner, repeated);
     expect(graph.restartScores?.size ?? 0).toBe(0);
     expect(pruner.analyze(graph, 10).some((r) => r.serviceId === 'edge')).toBe(false);
+  });
+
+  it('is paid when the post restart is the nearer one despite a baseline restart', () => {
+    const baseline = [
+      marker('edge', INJECT - 653_000, GRPC_BOOT),
+      marker('edge', INJECT + 71_000, GRPC_BOOT),
+    ];
+    const pruner = starPruner({ poolAdmission: 'log-evidence' });
+    const graph = build(pruner, baseline);
+    expect(graph.restartScores?.get('edge')).toBe(1);
+    const result = pruner.analyze(graph, 10).find((r) => r.serviceId === 'edge');
+    expect(result?.terms?.find((t) => t.name === 'restart')?.contribution).toBe(
+      DEFAULT_RESTART_WEIGHT,
+    );
   });
 });

@@ -897,6 +897,44 @@ the same collision class as `83/90` and `26/30`, recorded here because a retired
 reading cannot be a token. `docs/closed-axes-register.md` §482 records the enrolment and `docs/pool-admission.md`
 §12 the operator.
 
+### 0p-xviii. The nineteenth correction — the restart term's pre-window is a distance, not a veto (nine cells 707 → 709; marker rolled ahead of the re-anchor)
+
+Iteration 540 replaces the binary pre-window veto of `docs/restart-evidence.md` with a **distance** comparison:
+a service scores `1` when its nearest startup marker is a post one — `min_post(t − t₀) < min_pre(t₀ − t)`, with
+the pre distance unbounded when no marker precedes the injection (the 539 rule as the special case) and a tie
+abstaining. The rule is τ-free (`exp(−Δ_post/τ) > exp(−Δ_pre/τ)` for every `τ > 0`), adds **no knob** — the
+13-pattern vocabulary, the binary share, `restartWeight = 1.0`, the `log-evidence` pool clause and the corpus
+filter are unchanged — and leaves the configuration digest at `016f2f1c75c4`.
+
+Strict local paired readback on the same snapshot as the 707 anchor — the marker and
+`benchmarks/baselines/rcaeval-nine-cells.json` roll in the enrolment commit, and the block is re-anchored by
+the push battery of the configuration; the nine cells below are the local readback that passed the
+pre-registration, not a CI battery: RE1 `116 / 122 / 123` (`361/375`), RE2 `86 / 89 / 83` (`258/270`),
+RE3 `30 / 30 / 30` (`90/90`), `TOTAL 709/735 = 96.46%`; `Top@3 722`, `Top@5 731`; no cell down. Relative to the
+block §0p-xvii carried (`707/735 = 96.19%`): `RE3:SockShop 28 → 30` (+2), `RE3 88/90 → 90/90` (RE3 solves 90/90
+at 100.0 %), `TOTAL 707/735 → 709/735`; RE1 and RE2 change in 0 of 645 cases. The two moved cases are the two
+`carts` residuals of §0p-xvii: `re3ss_carts_f4_1` (rank 3 → 1, `0.2406 → 1.2406`, 539 winner `payment` `0.436`)
+and `re3ss_carts_f4_3` (rank 2 → 1, `0.5311 → 1.5311`, 539 winner `orders` `0.877`); the distance rule fires on
+17 services in RE3 SockShop (`carts` 10 cases, `orders` 7), all 17 flipping `0 → 1`, 15 of them already at
+rank 1.
+
+Per-type on the moved cell: `RE3:SockShop AC@1 92.9 → 100.0 / Avg@5 97.9 → 100.0`; nine-cell unweighted means
+`AC@1 96.5 → 97.3`, `Avg@5 98.3 → 98.5`; case-weighted `AC@1 96.46 % (709/735)`, `Avg@5 98.10 → 98.18`.
+
+**FSE'26 1 422** is identity on every published head — `Top@1 1 395`, `Top@3 1 409`, `Top@5 1 416`
+(`98.1 / 99.1 / 99.6 %`), per-fault-type table line-for-line identical to 539 — with one order change:
+`ts0-ts-travel-plan-service-pod-failure-sxz5ll` (PodFailure), from rank 2 `ts-ticket-office-service` →
+`ts-auth-service`, where seven services flip `0 → 1`; the truth (`ts-travel-plan-service`) sits at rank 1 in
+both runs and 1 421 of 1 422 case orders are element-wise identical. **Cloud-OpsBench**: all six arms reproduce
+the 539 readings exactly on a re-run at the same shipped configuration — four metric-only
+`84 / 111 / 129`, `85 / 125 / 142`, `90 / 126 / 139`, `91 / 119 / 133`; `logs-side-channel 100 / 129 / 145`;
+`logs-count 99 / 129 / 145` — exit 0 against the re-recorded baseline, no loss on any arm.
+
+**Retired by this re-anchor, in both forms the block prints them:** `707/735` and `96.19`. The RE3 suite's
+previous fraction `88/90` is NOT retired as a token: iteration 240's guard policy once moved `RE2:SockShop` to
+`88/90` and the RE3 suite read it at the 539 anchor; the collision is recorded in §0p-xvii, as for `83/90` and
+`26/30`. `docs/closed-axes-register.md` §484 records the enrolment.
+
 ### 0a. ABOVE US AND NOT COMPARABLE — the references that must be named, and whose population this section does not own
 
 **A number we cannot beat must be named, or the standing reads as a claim about the whole field.** Each of these

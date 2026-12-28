@@ -7,8 +7,9 @@
 (`docs/sota-comparison.md` §0p-xv), 735 cases: **697/735 = 94.83 %**, +2 cases over the retired hard stratum
 and +2 over the ungated arm, with no cell down and `Top@3` / `Top@5` unchanged (`715` / `728`). *(Iteration 538
 moved the shipped default to `poolAdmission = log-evidence` — the strict nine cells read **698/735 = 94.97 %**
-(`docs/sota-comparison.md` §0p-xvi) — and iteration 539 added the `restart` term and extended the clause to it;
-the strict nine cells now read **707/735 = 96.19 %** (`docs/sota-comparison.md` §0p-xvii). The gamma table below
+(`docs/sota-comparison.md` §0p-xvi) — and iteration 539 added the `restart` term and extended the clause to it,
+and iteration 540 read the restart term's pre-window as a distance (no knob moved); the strict nine cells now
+read **709/735 = 96.46 %** (`docs/sota-comparison.md` §0p-xviii). The gamma table below
 was measured before those enrolments and has not been re-read under the new default.)*
 
 `docs/emission-intensity.md` closed this term at weight `0` on an argument that looked like a theorem: on every
