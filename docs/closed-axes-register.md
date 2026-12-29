@@ -15225,3 +15225,68 @@ The local 1 422-case run reads the same shape: `replay identical=1421 differs=0 
 The six head disagreements are gone and the study now produces measured FAIL verdicts on all four arms. No engine
 file changed; digest `95dee7f767b7` unchanged. Additional LLM cost for the verification run ¥0.06 (iteration 546
 total ¥0.25).
+
+## §495 — Iteration 547: the channel-name generalisation screen on FSE'26 — all eight duration families refused, and the weight-0 baseline is disclosed
+
+`latencyMagnitude` reads the literal label `latency-90`, which FSE'26 does not publish, so the term is inert
+there (its contribution is `null` on every candidate of the an546 terms dump). Pre-registration §2 asked whether
+the term's STATISTIC transfers to the duration families FSE'26 does publish: eight families
+(`hubble_http_request_duration_{p50,p90,p95,p99}_seconds`, `hubble_http_request_duration_seconds.max`,
+`http.server.request.duration`, its `.max`, `http.client.request.duration.max`), each as its own arm at four
+weights `{0.05, 0.10, 0.20, 0.30}`, re-scoring the an546 fusion candidate scores by
+`score + w·ln(min(max(rise,1),100))` with `rise` = post/pre median over `injectTimeMs` (>= 3 finite samples each
+side, pre median > 0), computed from the raw `case.json` of all 1 422 cases. New benchmark module
+`benchmarks/src/channel-name-screen.ts` (9 unit tests) and runner `benchmarks/src/run-channel-name-screen.ts`.
+
+**Baseline disclosure (deviation from the pre-registration).** The weight-0 re-sort of the recorded fusion scores
+reads **1 357 / 1 408 / 1 415**, not the fusion baseline 1 395 / 1 409 / 1 416: 47 cases' score-sorted head
+differs from the recorded order head because the published order passes through the label prior's head pin
+(`pinHeadFirst`), which a score re-sort alone does not reproduce. The screen's own baseline is therefore 1 357,
+and every arm below is read against it.
+
+| family | reach (cases) | best weight | Top@1 | gains / losses | net |
+|---|---:|---:|---:|---:|---:|
+| hubble `p50` | 778 | 0.05 | 1 355 | +1 / −3 | −2 |
+| hubble `p90` | 778 | 0.05 | 1 355 | +1 / −3 | −2 |
+| hubble `p95` | 778 | 0.05 | 1 355 | +1 / −3 | −2 |
+| hubble `p99` | 778 | 0.05 | 1 357 | +2 / −2 | 0 (Top@5 1 414, −1) |
+| hubble `duration.max` | 0 | — | 1 357 | +0 / −0 | 0 (pre medians 0: ratio undefined, inert) |
+| `http.server.request.duration` | 1 421 | 0.05 | 1 352 | +3 / −8 | −5 (at 0.20: 1 247, −110) |
+| `http.server.request.duration.max` | 1 412 | 0.05 | 1 357 | +7 / −7 | 0 (at 0.30: 1 241, +15 / −131) |
+| `http.client.request.duration.max` | 1 401 | 0.05 | 1 343 | +2 / −16 | −14 (at 0.30: 1 192, −165) |
+
+Every family loses or is flat with a Top@5 loss; the largest single-arm gain (+15) pays 131 losses. Refused by
+the pre-registered rule; no engine change, digest `95dee7f767b7` unchanged, golden 735 unchanged. The amplitude
+statistic does not transfer by channel name on FSE'26 — the reported head's rise exceeds the truth's on many of
+the 22 misses, which is the same direction this table measures.
+
+## §496 — Iteration 547: the FSE'26 22-miss residual census under the shipped vector (measurement only)
+
+From the an546 terms dump, per miss: `Δt = w·slope(head) − w·slope(truth)` per term (positive = the term pays the
+reported head more than the highest-ranked accepted candidate). Carriers (the largest positive `Δt` per case):
+`selfAnomalyLog1p` 5, `fanout` 5, `lat` 4, `logTransfer` 3, `log` 2, `labelPrior` 1, `failedEdge` 1,
+`dualFamily` 1. Summed over the 22 cases: `lat` +5.98, `fanout` +5.00, `failedEdge` +3.00, `log` +2.66,
+`logTransfer` +2.62, `selfAnomalyLog1p` +2.04, `dualFamily` +1.25, `labelPrior` +0.14.
+
+By fault type (22 misses):
+
+| block | n | what carries the head's lead |
+|---|---:|---|
+| NetworkBandwidth | 10 | `fanout` 5 (all five heads `ts-ui-dashboard`, share 1, plus `lat` credit), `logTransfer` 2 (relays), `selfAnomalyLog1p` 2, `lat` 1 |
+| NetworkPartition | 3 | `selfAnomalyLog1p` 2, `lat` 1 |
+| NetworkCorrupt | 3 | `failedEdge` 1 (Δ +3.00, the largest single margin: head `ts-seat-service`, truth `ts-config-service`), `log` 1, `dualFamily` 1 |
+| TimeSkew | 2 | `lat` 2 |
+| HTTPRequestReplaceMethod | 2 | `log` 1, `logTransfer` 1 |
+| NetworkDelay | 1 | `selfAnomalyLog1p` 1 |
+| DNSRandom | 1 | `labelPrior` 1 |
+
+No single statistic separates the 22; the `fanout` block is a coherent sub-family (the call-graph entry head on
+five NetworkBandwidth cases) and `failedEdge` is one extreme case. No engine change.
+
+## §497 — Iteration 547: product guidance — the dominated gated LLM arm recorded in `docs/llm-switches.md` §5
+
+`docs/llm-switches.md` gains §5, recording the 546 pre-registered re-gate (run `52426982564`): sample 20 (10
+miss / 10 hit of 1 422), agent Top@1 10 = engine 10, repairs 0 / breaks 0, retained 10/10, repaired 0/10,
+107 316 + 486 tokens, 76.33 % cache, est. ¥0.06; the rule maps `repairs − breaks ≤ 0` to the dominated signal.
+Guidance stays "engine first, LLM optional"; switches remain the ablation and opt-in surface; any future LLM arm
+must beat the engine on a pre-registered held-out sample before being offered as a default.

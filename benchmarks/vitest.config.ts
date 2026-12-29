@@ -937,6 +937,9 @@ export default defineConfig({
         // token usage is accounted — so it joins the measured population rather than sitting
         // behind the runner like the CLI entry points.
         'src/openrca-llm.ts',
+        // Iteration 547: the channel-name screen. It re-scores a recorded fusion candidate list with the
+        // shipped amplitude statistic read from a corpus's own duration family; its tests import it directly.
+        'src/channel-name-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

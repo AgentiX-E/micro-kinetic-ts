@@ -99,3 +99,28 @@ that says nothing measures the surface every earlier reading measured.
   request shape) is computed from telemetry, never from the model's text.
 - **Cost.** There is no "cheap mode": the arm's price is a function of rounds × candidates, and the only lever that
   does not change the answer is `query_agent_sample`, which changes the _population_, not the configuration.
+
+---
+
+## 5. Production guidance after iteration 546: the frozen gated arm is dominated
+
+The pre-registered re-gate (iteration 546, run `52426982564` at `3a6346a4`, same configuration as §2's hybrid
+row) was read on the deterministic stride sample of **20 cases** (10 of the engine's misses, 10 of its hits;
+population 1 422 = 22 miss / 1 400 correct):
+
+| reading | value |
+|---|---|
+| agent Top@1 on the sample | 10 — equal to the engine's 10 on the same cases |
+| repairs / breaks | **0 / 0** |
+| retained / repaired | 10/10 retained · **0/10 misses repaired** |
+| gate `contrast` | 0 admitted / 12 refused |
+| tokens / cost | 107 316 + 486, 76.33 % cache, **est. ¥0.06** |
+
+The pre-registered rule (`repairs − breaks ≤ 0`) maps this to the **dominated** signal: at its frozen
+configuration the gated LLM arm is dominated by the shipped engine, which reads **1 400/1 422 = 98.45 %** on the
+same panel at **¥0.00/case** against the hybrid's historical 90.37 % at ¥0.0146/case. Counterfactual gates on the
+same artifact (`none`, `cited`, `cone`) each read repairs 1 / breaks 5.
+
+Product guidance therefore stays: **engine first, LLM optional**. The switches of §1–§3 remain exactly as
+documented — they are the ablation surface and the opt-in path — and a future LLM arm must beat the engine on a
+pre-registered held-out sample before it is offered as a default.
