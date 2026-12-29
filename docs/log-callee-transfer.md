@@ -92,3 +92,26 @@ the caller latency floor and see the head as their outbound latency argmax at ca
 The truth carries no log share and no admitted latency share (except `ts-basic-service` at 0.5674 in
 `nfljv5`). Deleting the term alone hands the lead to a reporter rather than the truth, so the term is
 load-bearing and the miss-side question is reallocation, not removal.
+
+## Reallocation screen (iteration 559)
+
+Register §516. Eight pre-registered reallocation arms over the transfer origins, scored on the
+1 422-case panel after a full replay check on the 253 credited cases (`logTransfer replay verified on
+253 credited cases (1422 total)`; replayed slope equals recorded slope to 1e-6 and the origin set
+reproduces it). Published baseline 1 400 / 1 409 / 1 416; weight-0 re-sort 1 357 / 1 408 / 1 415.
+
+| arm | reach | top1 | top3 | top5 | + / − | net | halves net (0 / 1) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `capMax` | 121 | 1 395 | 1 409 | 1 416 | +0 / −5 | −5 | −1 / −4 |
+| `split` | 121 | 1 396 | 1 409 | 1 416 | +0 / −4 | −4 | −1 / −3 |
+| `descent:base` | 91 | 1 365 | 1 396 | 1 410 | +1 / −36 | −35 | −14 / −21 |
+| `descent:self` | 91 | 1 364 | 1 395 | 1 410 | +1 / −37 | −36 | −15 / −21 |
+| `descent:lat` | 91 | 1 376 | 1 401 | 1 410 | +0 / −24 | −24 | −8 / −16 |
+| `measuredEdge:measured` | 73 | 1 386 | 1 407 | 1 416 | +0 / −14 | −14 | −7 / −7 |
+| `measuredEdge:risen` | 80 | 1 386 | 1 407 | 1 416 | +0 / −14 | −14 | −7 / −7 |
+| `measuredArgmax` | 86 | 1 384 | 1 408 | 1 416 | +0 / −16 | −16 | −7 / −9 |
+
+The account is closed: no reallocation rule wins on the published order, and the global term-off
+counterfactual (re-sort by the recorded score without `logTransfer`) reads 1 300 / 1 396 / 1 407.
+The term is load-bearing where its receiver is not the anomaly leader; the axis is refused and closed
+(register §516). Engine digest `95dee7f767b7` unchanged.

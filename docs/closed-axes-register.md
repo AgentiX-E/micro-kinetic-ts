@@ -15833,3 +15833,43 @@ their own 0.75 log contribution and rise above the head (term-off re-sort of the
 `ts-travel-plan-service` 1.8466 > head 0.8717; `9wfmmb` `ts-route-plan-service` 1.8063 > head 1.1193;
 `nfljv5` `ts-route-plan-service` 1.8399 > head 0.9313), so any 559 mechanism must reallocate the
 credit rather than delete it. No engine change; digest `95dee7f767b7` unchanged.
+
+## §516 — Iteration 559: the `logTransfer` reallocation screen on FSE'26 — all 8 arms refused, the `logTransfer` reallocation axis is closed
+
+Read-only screen (`docs-repository:PREREGISTRATION_559.md`). No arm passes; no engine change. New
+benchmark module `benchmarks/src/log-transfer-reallocation-screen.ts` (35 unit tests, **100 % statements /
+100 % branches / 100 % functions / 100 % lines**, v8, no mocks) and runner
+`benchmarks/src/run-log-transfer-reallocation-screen.ts`; allow-list entry; register entry; `docs/log-callee-transfer.md` section.
+
+**Reconstruction and replay check.** For every case whose recorded terms carry a non-zero `logTransfer`
+slope (253 cases, 688 credits, §515) the runner replays the case's log, latency and transfer maps from
+raw logs and raw `traceEdgeLatency` through `replayLogTransfer` (the §515 replay) and requires the
+replayed slope to equal the recorded slope on every candidate to 1e-6, and the origin set
+(`transferOrigins` over the full graph) to reproduce the recorded slopes to 1e-6. Both checks pass on
+all 253 credited cases (`logTransfer replay verified on 253 credited cases (1422 total)`). Armed score:
+`score'(v) = (score(v) − 0.75·T(v)) + 0.75·T'(v)` with `T'` the arm's new slope; a case where the arm
+fires on no origin keeps the published order; a firing case is re-sorted by score descending, service
+id ascending (code-unit order). Baselines: published **1 400 / 1 409 / 1 416**; weight-0 re-sort of the
+recorded score **1 357 / 1 408 / 1 415**; 500-case subset published **486 / 491 / 495** (re-sort
+473 / 491 / 495).
+
+| family | arm | reach | top1 | top3 | top5 | + / − | net | halves net (0 / 1) | 500-subset top1 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A multiplicity | `capMax` | 121 | 1 395 | 1 409 | 1 416 | +0 / −5 | **−5** | −1 / −4 | 483 (−3) |
+| A | `split` | 121 | 1 396 | 1 409 | 1 416 | +0 / −4 | −4 | −1 / −3 | 484 (−2) |
+| B relay descent | `descent:base` | 91 | 1 365 | 1 396 | 1 410 | +1 / −36 | −35 | −14 / −21 | 475 (−11) |
+| B | `descent:self` | 91 | 1 364 | 1 395 | 1 410 | +1 / −37 | −36 | −15 / −21 | 474 (−12) |
+| B | `descent:lat` | 91 | 1 376 | 1 401 | 1 410 | +0 / −24 | −24 | −8 / −16 | 476 (−10) |
+| C measured edge | `measuredEdge:measured` | 73 | 1 386 | 1 407 | 1 416 | +0 / −14 | −14 | −7 / −7 | 480 (−6) |
+| C | `measuredEdge:risen` | 80 | 1 386 | 1 407 | 1 416 | +0 / −14 | −14 | −7 / −7 | 480 (−6) |
+| D measured argmax | `measuredArgmax` | 86 | 1 384 | 1 408 | 1 416 | +0 / −16 | −16 | −7 / −9 | 480 (−6) |
+
+**Reading.** No arm has a positive net Top@1; every arm is negative in both halves and on the 500-case
+subset. The three `logTransfer` misses need the whole 1.5 score moved onto the truth (margins 2.18,
+2.32, 1.69), and none of the four reallocation mechanisms — capping or splitting the double report,
+descending from a relay receiver to one of its callees, cancelling an origin with no measured or risen
+caller→callee edge, or re-targeting to the caller's strongest risen outbound callee — identifies the
+truth without breaking more credited hits than it fixes. The global term-off counterfactual (re-sort
+by `base`, the recorded score without `logTransfer`) reads 1 300 / 1 396 / 1 407 (−100 Top@1), so the
+term is load-bearing exactly where its receiver is not the anomaly leader. The `logTransfer`
+reallocation axis is **refused and closed** on FSE'26; the engine digest stays `95dee7f767b7`.

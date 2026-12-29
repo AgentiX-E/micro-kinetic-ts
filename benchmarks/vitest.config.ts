@@ -973,6 +973,9 @@ export default defineConfig({
         // each case's raw logs and raw edges through the engine functions and verifies the replay against
         // the recorded credits; its tests import it directly.
         'src/log-transfer-carrier-census.ts',
+        // Iteration 559: the logTransfer reallocation screen. It re-scores the recorded candidates under
+        // eight pre-registered reallocation rules over the transfer origins; its tests import it directly.
+        'src/log-transfer-reallocation-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
