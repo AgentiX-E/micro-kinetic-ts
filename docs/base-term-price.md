@@ -273,6 +273,42 @@ Two things this measures, and the second is the general one.
    wrong ordering: on these cells the truth is the quiet node. **The space axis closes on the same corpus, and
    for the same reason, as the weight axis.**
 
+## 5e. The term on the miss side: the carrier census (iteration 560)
+
+The sweep above moves the term's coefficient on the whole panel. The complementary question is smaller and
+read-only: among the 22 FSE'26 misses, three have `selfAnomalyLog1p` as the carrier (the largest head-minus-
+witness contribution, §510); is the term the reason those three miss, and would a different self-term
+handling recover them? The census (`docs-repository:PREREGISTRATION_560.md`, register §517) replays the
+term from raw cases through the published pipeline and verifies **1 422 of 1 422 cases, 69 688 candidate
+slopes to 1e-6**, then profiles the eight (miss, accepted witness) rows whose carrier is the term.
+
+| case (head → witness) | margin | self h / w | selfGap | margin − selfGap | raw h / w |
+|---|---:|---:|---:|---:|---:|
+| bp5k94 (ts-consign-service → ts-station-service) | 0.0750 | 0.6829 / 0.6408 | 0.0421 | **0.0329** | 2.3295 / 2.0058 |
+| 99sdlj (ts-train-service → ts-ui-dashboard) | 0.4838 | 0.6300 / 0.1686 | 0.4613 | **0.0225** | 0.9860 / 0.4434 |
+| b5qvk5 (ts-order-service → ts-food-service) | 0.1359 | 0.6931 / 0.5390 | 0.1542 | **−0.0182** | 2.7009 / 2.1624 |
+
+(The other five rows — the `mysql` witness of `bp5k94`, the second witness of each of `99sdlj` and
+`b5qvk5`, and the truth rows of `lqx2zv` and `w5hbjw` — are in register §517.)
+
+1. **The term points at the winner everywhere.** On all eight rows the head's self slope exceeds the
+   witness's (`selfGap` +0.0421 to +0.5857) and its raw anomaly is the larger one (2.33–4.23 against
+   0.34–2.16). The kept metrics behind it are the loud ones (`jvm.system.cpu.load_1m` 1.939,
+   `container.cpu.usage` 0.986, `jvm.cpu.time` 3.512); the truth's are lower or a different family.
+   The gap is the anomaly reading of the whole case, not an artefact of the term.
+2. **Removing the gap reaches the truth on none of the three headline rows except one, by 0.018.**
+   `margin − selfGap` stays positive on `bp5k94` (0.0329) and `99sdlj` (0.0225), and turns negative only
+   on `b5qvk5` (−0.0182). A term-off counterfactual can at most recover 1 of the 3 carrier misses, and
+   the term-off and weight-0 readings on this panel were already measured as regressions
+   (1 357 / 1 408 / 1 415 and the sweep's verdict: every grid value regresses a benchmark).
+3. **What the rows show is §5's quiet-truth inversion in the anomaly term.** The truth is the quieter
+   node (`ts-food-service` raw 2.16 vs 2.70; `ts-station-service` 2.01 vs 2.33; `ts-ui-dashboard` 0.44
+   vs 0.99), and its own full-depth rank is 8 / 9 / 23. The term faithfully reports that the winner
+   looks more anomalous; the reason the case misses is the ordering that puts the loud neighbour first,
+   which is a property of the base evidence (and the subject of `docs/re3-quiet-truth.md`), not of the
+   self term's presence. **The `selfAnomalyLog1p` carrier is diagnosed as not a re-weightable axis**, and
+   the space and coefficient axes stay closed as §5 and §5d measured.
+
 ## 6. What this cannot answer
 
 - The oracle's bias, above: the gain side of every arm is a strict upper bound and the loss side is

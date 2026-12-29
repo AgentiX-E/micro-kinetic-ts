@@ -976,6 +976,10 @@ export default defineConfig({
         // Iteration 559: the logTransfer reallocation screen. It re-scores the recorded candidates under
         // eight pre-registered reallocation rules over the transfer origins; its tests import it directly.
         'src/log-transfer-reallocation-screen.ts',
+        // Iteration 560: the selfAnomalyLog1p carrier census. It replays the base term from each case's raw
+        // metrics through the production engine pipeline and profiles the carrier rows; its tests import it
+        // directly.
+        'src/self-anomaly-carrier-census.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

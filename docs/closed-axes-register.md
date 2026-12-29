@@ -15873,3 +15873,67 @@ truth without breaking more credited hits than it fixes. The global term-off cou
 by `base`, the recorded score without `logTransfer`) reads 1 300 / 1 396 / 1 407 (−100 Top@1), so the
 term is load-bearing exactly where its receiver is not the anomaly leader. The `logTransfer`
 reallocation axis is **refused and closed** on FSE'26; the engine digest stays `95dee7f767b7`.
+
+## §517 — Iteration 560: the `selfAnomalyLog1p` carrier census on FSE'26 — the term is not the miss's lever
+
+Read-only census (`docs-repository:PREREGISTRATION_560.md`). No arm, no engine change. New benchmark
+module `benchmarks/src/self-anomaly-carrier-census.ts` (24 unit tests, **100 % statements / 100 %
+branches / 100 % functions / 100 % lines**, v8, no mocks), runner
+`benchmarks/src/run-self-anomaly-carrier-census.ts`, allow-list entry, this register entry and a
+`docs/base-term-price.md` section (§5e).
+
+**Replay and verification.** Every case's `selfAnomalyLog1p` slope map is replayed from the raw case
+through `parseFSE26Args([])` → `buildFse26EngineOptions` → `TreePruner.buildFaultGraph` →
+`analyzeWithFusion` and compared with the recorded slope of every candidate (1e-6 tolerance, absence on
+either side is a mismatch; any mismatch aborts). Result: `selfAnomalyLog1p replay verified on 1422 cases
+(1422 total); 69688 candidate slopes match to 1e-6`. The scan finds 22 misses and reproduces §510
+exactly: `fanout` 5, `lat` 5, `logTransfer` 3, `selfAnomalyLog1p` 3, `dualFamily` 2, `log` 2,
+`failedEdge` 1, `labelPrior` 1.
+
+**The three carrier misses and the extra rows.** The 3 `selfAnomalyLog1p` carriers are `bp5k94`
+(witness `ts-station-service`), `99sdlj` (witness `ts-ui-dashboard`) and `b5qvk5` (witness
+`ts-food-service`), counted against the highest-scoring accepted witness as §510 did. Eight rows are
+profiled because `lqx2zv` (accepted truth `mysql`) and `w5hbjw` (accepted truth `ts-basic-service`)
+also have a self-carrier row on their truth, even though their headline carrier is `dualFamily`.
+
+| case (head → witness) | score h / w | margin | self h / w | selfGap | margin − selfGap | selfRank h / w | anomaly h / w | raw h / w |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| bp5k94 (ts-consign-service → ts-station-service) | 0.2972 / 0.2222 | 0.0750 | 0.6829 / 0.6408 | 0.0421 | 0.0329 | 2 / 6 | 0.9796 / 0.8980 | 2.3295 / 2.0058 |
+| bp5k94 (ts-consign-service → mysql) | 0.2972 / −0.1929 | 0.4902 | 0.6829 / 0.0972 | 0.5857 | −0.0956 | 2 / 45 | 0.9796 / 0.1020 | 2.3295 / 0.3382 |
+| 99sdlj (ts-train-service → ts-ui-dashboard) | 0.4431 / −0.0407 | 0.4838 | 0.6300 / 0.1686 | 0.4613 | 0.0225 | 7 / 41 | 0.8776 / 0.1837 | 0.9860 / 0.4434 |
+| 99sdlj (ts-train-service → ts-order-other-service) | 0.4431 / −0.1165 | 0.5596 | 0.6300 / 0.2748 | 0.3551 | 0.2045 | 7 / 37 | 0.8776 / 0.3163 | 0.9860 / 0.5516 |
+| b5qvk5 (ts-order-service → ts-food-service) | 0.3496 / 0.2136 | 0.1359 | 0.6931 / 0.5390 | 0.1542 | −0.0182 | 1 / 15 | 1.0000 / 0.7143 | 2.7009 / 2.1624 |
+| b5qvk5 (ts-order-service → ts-ui-dashboard) | 0.3496 / −0.0579 | 0.4074 | 0.6931 / 0.1512 | 0.5419 | −0.1345 | 1 / 42 | 1.0000 / 0.1633 | 2.7009 / 0.8078 |
+| lqx2zv (ts-inside-payment-service → mysql) | 0.8685 / 0.0040 | 0.8644 | 0.6829 / 0.2978 | 0.3851 | 0.4794 | 2 / 33 | 0.9796 / 0.3469 | 3.8583 / 0.6930 |
+| w5hbjw (ts-consign-price-service → ts-basic-service) | 0.7312 / 0.0120 | 0.7192 | 0.6931 / 0.2025 | 0.4906 | 0.2286 | 1 / 39 | 1.0000 / 0.2245 | 4.2293 / 0.9567 |
+
+**Reading.**
+1. **The term points at the winner on every row.** The head's self slope is larger than the witness's
+   on all 8 rows (`selfGap` 0.0421–0.5857), and the head is the more anomalous node in the raw graph
+   too (`raw` 2.33–4.23 against 0.34–2.16). The keeper's own top metrics are the loud ones
+   (`jvm.system.cpu.load_1m` 1.939, `container.cpu.usage` 0.986, `jvm.cpu.time` 3.512), and on the truth
+   side the kept metrics are either below the head's or a different family (`http.server.request.duration`
+   0.957, `k8s.pod.network.io` 0.338, `hubble_http_requests_total` 0.443). So the gap the term opens is
+   the anomaly reading the whole case reads, not a term artefact.
+2. **Removing the gap does not reach the truth on five of eight rows.** `margin − selfGap` stays
+   positive on 5/8 rows (0.0329, 0.0225, 0.2045, 0.4794, 0.2286). It flips only on `b5qvk5 → ts-food-service`
+   (−0.0182), `b5qvk5 → ts-ui-dashboard` (−0.1345) and `bp5k94 → mysql` (−0.0956) — and the last two are
+   not the carrier rows at all, i.e. zeroing the term would flip a row whose score gap is carried by the
+   other terms, while the carrier row of `b5qvk5` is the only headline candidate. The term-off
+   counterfactual can therefore at most recover 1 of the 3 carrier misses (`b5qvk5`), and §5 of
+   `docs/base-term-price.md` and §5d already measured what flattening the coefficient or the space
+   costs elsewhere: every value on the weight grid regresses a benchmark, `w = 0` included.
+3. **The true cause is the base term's reading, not the term's presence.** The truth is the quiet node
+   (`ts-food-service` raw 2.16 vs head 2.70; `ts-station-service` 2.01 vs 2.33; `ts-ui-dashboard` 0.44
+   vs 0.99) and sits at self rank 6 / 15 / 41 with the truth's own row `truthRank` 8 / 9 / 23. The
+   carrier term is the mirror of §5's quiet-truth inversion: the term faithfully reports that the winner
+   looks more anomalous than the truth. It cannot be repaired in the term; it is the ordering of the
+   base evidence that puts the louder neighbour first.
+4. **`lqx2zv` and `w5hbjw` are not actionable here either.** Their `margin − selfGap` stays 0.4794 and
+   0.2286, and their headline carrier is `dualFamily`.
+
+**Verdict.** The `selfAnomalyLog1p` carrier population (3 of 22) is **diagnosed, not a re-weightable
+axis**: no self-term reallocation can exceed the one candidate `b5qvk5`, and the coefficient and space
+axes are already closed. The census axis closes with the engine digest unchanged at `95dee7f767b7`;
+the remaining carriers are `fanout` 5 (§512 closed), `lat` 5 (§514 closed), `logTransfer` 3 (§516 closed),
+`selfAnomalyLog1p` 3 (this entry), `dualFamily` 2, `log` 2, `failedEdge` 1, `labelPrior` 1.

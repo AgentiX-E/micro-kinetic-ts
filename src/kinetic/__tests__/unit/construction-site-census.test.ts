@@ -167,6 +167,11 @@ describe('every place that builds the engine, classified', () => {
       // sentence about trace-based methods cannot price this engine's dependence on that channel, and the
       // engine is a pure function of a case on disk, so the answer costs no model call.
       'benchmarks/src/run-trace-census.ts',
+      // Iteration 560: the `selfAnomalyLog1p` carrier census replays every case through the published
+      // pipeline, so its module builds a fresh pruner at the FSE'26 defaults from
+      // `buildFse26EngineOptions(parseFSE26Args([]), undefined)`. `derived` for the reason the rows above
+      // are: both arguments come from the same options call the FSE'26 runner uses, never a literal.
+      'benchmarks/src/self-anomaly-carrier-census.ts',
     ]);
     expect(sitesOfKind('shipped-defaults')).toEqual([
       'benchmarks/src/run-all.ts',
