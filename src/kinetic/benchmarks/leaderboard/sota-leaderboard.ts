@@ -369,12 +369,12 @@ export function marginTo(a: LeaderboardEntry, b: LeaderboardEntry): EntryMargin 
  * the stale side was the one a reader of the CODE would quote — twelve points low, in our own disfavour, on the
  * two cells every other entry in the file is positioned against.
  *
- * `1d267694` is the revision of the readback that measured `719/735` at `--latency-magnitude-weight 0.2`
- * (iteration 544/545; the shipped default became 0.2 in 545, docs §0p-xx). The fractions are written as divisions
- * rather than as decimals so that the arithmetic is checkable at the definition instead of at
- * the rendering.
+ * `35859548` is the revision of the push-triggered battery that reproduced `719/735` under the enrolled
+ * `latencyMagnitudeWeight = 0.2` (battery `52408158513`, the iteration 545 re-anchor; docs §0p-xx). The fractions
+ * are written as divisions rather than as decimals so that the arithmetic is checkable at the definition instead
+ * of at the rendering.
  */
-const OUR_COMMIT = '1d267694';
+const OUR_COMMIT = '35859548';
 
 /** Micro-Kinetic's own cells, measured in this repository. */
 function oursEntries(): readonly LeaderboardEntry[] {

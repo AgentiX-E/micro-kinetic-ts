@@ -234,7 +234,7 @@ is a reading two tables can go on printing.
 > with **no dispatch input at all**, reproduced per case by `42340115598` at `0976a143`. §0p-ii is the repair and
 > the fence that would have caught it.
 
-<!-- standing-anchor: battery 52343695870 on 2e29d160, read 2026-12-29, config 95dee7f767b7 -->
+<!-- standing-anchor: battery 52408158513 on 35859548, read 2026-12-29, config 95dee7f767b7 -->
 
 ```text
 RE1:OnlineBoutique 117 125
@@ -976,7 +976,8 @@ held-out reads three gains and one loss (357 → 359 of 366). The in-sample disc
 document. The term reads the golden corpus's `latency-90` label; the FSE'26 and Cloud-OpsBench label sets are
 different channels, so the term is inert there.
 
-Local readback at the enrolled weight (config `95dee7f767b7`): overall `719/735 = 97.82 %`; RE1 `362/375`
+Battery `52408158513` at `35859548` (config `95dee7f767b7`), the push-triggered run that reproduces the
+pre-registered readback: overall `719/735 = 97.82 %`; RE1 `362/375`
 (RE1:OnlineBoutique `117`, RE1:SockShop `121`, RE1:TrainTicket `124`), RE2 `267/270` (`89 / 89 / 89`), RE3 `90/90`
 (`30 / 30 / 30`); `Top@3 728`, `Top@5 735`; case-weighted `Avg@5 99.10`. Relative to the block §0p-xix carried
 (`711/735 = 96.73 %`): RE1:OnlineBoutique `116 → 117`, RE1:TrainTicket `123 → 124`, RE2:SockShop `88 → 89`,
@@ -984,8 +985,8 @@ RE2:TrainTicket `84 → 89`, RE1 `360 → 362`, RE2 `261 → 267`; the one loss 
 (currencyservice → checkoutservice), and RE3 is unchanged at 90/90.
 
 **Retired by this re-anchor, in both forms the block prints them:** `711/735` and `96.73`; the suite fractions
-`360/375` and `261/270`. `docs/closed-axes-register.md` §489 records the enrolment; the push-battery transcription
-follows when that run completes.
+`360/375` and `261/270`. `docs/closed-axes-register.md` §489 records the enrolment; battery `52408158513` golden jobs
+success, exploration ablation jobs continue.
 
 ### 0a. ABOVE US AND NOT COMPARABLE — the references that must be named, and whose population this section does not own
 
@@ -2540,7 +2541,7 @@ the two differ — a cell there has fault types holding a single case each, so a
 RE3:OnlineBoutique is 100.0% per type and 100.0% per case, RE3:SockShop 100.0% and 100.0%, RE3:TrainTicket 100.0% and
 100.0%. On the other six cells the two figures coincide, because their types hold an equal number of cases.
 
-**Re-read 2026-12-29 on the local readback of the enrolled configuration (`1d267694` + default `latencyMagnitudeWeight=0.2`, config `95dee7f767b7`); the push battery is queued.** Every cell below is that run's own
+**Re-read 2026-12-29 on battery `52408158513` at `35859548` (enrolled configuration, default `latencyMagnitudeWeight=0.2`, config `95dee7f767b7`).** Every cell below is that run's own
 `rcaeval-re{1,2,3}-results.txt`: the `AC@1` and `Avg@5` columns are the file's `AVERAGE` column, which is the
 unweighted mean of the cell's fault types, and the `cases` column is the same run's own per-case census.
 

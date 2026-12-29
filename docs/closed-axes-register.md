@@ -15102,4 +15102,11 @@ two absence-default axes); digest `b5c27da508cf -> 95dee7f767b7`; anchor marker,
 §31.1, `benchmarks/baselines/rcaeval-nine-cells.json` and the leaderboard rolled; retired tokens `711/735`,
 `96.73`, `360/375`, `261/270`; `docs/sota-comparison.md` §0p-xx is the correction. The term reads the golden
 corpus's `latency-90` label (inert on FSE'26 and Cloud-OpsBench label sets), so those panels are not moved and no
-re-run is owed for them.
+re-run is owed for them. **Battery confirmation:** push-triggered battery `52408158513` at `35859548` on config
+`95dee7f767b7` reproduces the nine cells and total from its own golden artifacts: RE1 `117 / 121 / 124`
+(`362/375`), RE2 `89 / 89 / 89` (`267/270`), RE3 `30 / 30 / 30` (`90/90`), `TOTAL 719/735 = 97.82 %`; its
+`signals:` line carries `latencyMagnitudeWeight=0.2`. The anchor marker and block, §0p-xx, §31.1, the leaderboard
+(`35859548`) and `benchmarks/baselines/rcaeval-nine-cells.json` roll to this battery in the re-anchor commit.
+Workflows on `35859548`: CI `52408158696` success, Cloud-OpsBench arms `52408158651` success, Push on master
+`52408158371` (CodeQL) success, RCAEval battery `52408158513` golden jobs success (exploration ablation jobs
+continue).
