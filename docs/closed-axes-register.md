@@ -15405,3 +15405,43 @@ docs-repository document is cited as `docs-repository:<name>.md`). Both occurren
 `docs-repository:` prefix; the guard test passes (15/15). `pnpm verify` on the changed tree: 492 files / 11 623
 tests, digest `1b602084…` byte-identical. Open issues / PRs / Dependabot / CodeQL: 0. Cost of iteration 549:
 ¥0.00.
+
+## §504 — Iteration 550: the entrance-credit feature screen on FSE'26 — all 24 arms refused
+
+Pre-registration `docs-repository:PREREGISTRATION_550.md`. Question: can an inference-time telemetry feature
+separate the 68 cases whose recorded head carries a correct entrance credit (`fanout` = 1, head = the entry)
+from the 9 cases where the entry is a victim and the accepted root is downstream? Features (computed from
+`case.json`, never from the label): `outToIn` (entry largest-outbound / inbound edge delta), `otherOutToIn`
+(largest non-entry outbound delta / entry inbound delta), `serverRatio` (entry
+`http.server.request.duration` post/pre median). Arms: feature × direction × threshold × scope
+(`fanout` / `entrance` = `fanout` + positive `lat` of the entrance candidate), **24 arms**. New module
+`benchmarks/src/entrance-credit-screen.ts` (8 unit tests), runner `benchmarks/src/run-entrance-credit-screen.ts`,
+features file `/tmp/features550.json` (78 entrance cases, 1 422 cases screened, no model call).
+
+Baselines: published order **1 400 / 1 409 / 1 416**; weight-0 re-sort **1 357 / 1 408 / 1 415**.
+
+| arm (best per feature) | reach | Top@1 | Top@3 | Top@5 | gains / losses |
+|---|---:|---:|---:|---:|---:|
+| re-sort baseline | 0 | 1 357 | 1 408 | 1 415 | — |
+| outToIn above 4 : fanout | 10 | 1 354 | 1 403 | 1 411 | +2 / −5 |
+| otherOutToIn above 0.5 : fanout | 33 | 1 332 | 1 393 | 1 401 | +1 / −26 |
+| serverRatio above 10 : fanout | 24 | 1 356 | 1 408 | 1 415 | +3 / −4 |
+| serverRatio below 2 : fanout | 8 | 1 352 | 1 405 | 1 413 | +0 / −5 |
+
+Every one of the 24 arms has negative net Top@1; the least-bad (`serverRatio:above:10:fanout`) loses 1
+(+3/−4), and no arm comes near the published 1 400. Both `hashId % 2` halves are negative or zero on every
+arm. Refused by the pre-registered rule; no engine change, digest `95dee7f767b7` unchanged. Reading: the
+entrance credit is not separable by the tested telemetry features — the 9 misattributed entrance credits are
+statistically indistinguishable from the 68 correct ones on every feature the case's own telemetry and
+recorded ledger expose.
+
+## §505 — Iteration 550: a near-tie latency tie-break is positive on the weight-0 re-sort and negative on the published order
+
+Exploratory (disclosed in the pre-registration, not an arm of the 550 screen): re-rank a case by preferring,
+among candidates within `ε` of the head's score, the candidate with the highest `lat` credit.
+On the weight-0 re-sort baseline this reads **1 357 → 1 369** at `ε = 0.09` (+19/−7; Top@3/Top@5 unchanged;
+halves +6/+13 gains, 6/1 losses). On the **published order** the same arm reads **1 400 → 1 389** at
+`ε = 0.09` (+1/−12) and stays negative at every `ε ∈ {0.03..0.15}`. The sign inverts because the published
+order's label-prior head pin already holds the heads the tie-break would move. Closed; recorded as the
+methodological rule for future screens: an arm read against the weight-0 re-sort alone can be a pin artefact,
+so the published order is reported beside every arm and the decision must not contradict it.
