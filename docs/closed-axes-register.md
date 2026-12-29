@@ -15704,6 +15704,7 @@ weight-0 re-sort 1 357 / 1 408 / 1 415 (473 / 491 / 495).
 fire on one case, `ts7-ts-basic-service-bandwidth-mgb7rl`, in half 0; half 1 is exactly 0). The +1 is a
 single-case fitted cell — the threshold sits inside that case's own `ratio` (4.55) and no neighbouring value
 delivers a stable reading — and is **not** adopted. The `childExcess` family is strictly negative everywhere:
-in the 69 entry-truth cases the entry's largest outbound child is at least as anomalous as the entry in 40
-(§513's census), so a child-side quantity moves the 73 hits and the 5 misses together. The child-side
+in the 69 entry-truth cases the entry's largest outbound child carries at least as much excess as the entry
+in 40, the same shape the 513 rank-normalised anomaly gate found (§451), so a child-side quantity moves the
+73 hits and the 5 misses together. The child-side
 dominance axis is closed on FSE'26; the five `fanout` misses stay open as engine residuals.
