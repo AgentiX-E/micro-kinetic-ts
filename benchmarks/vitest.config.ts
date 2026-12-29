@@ -953,6 +953,10 @@ export default defineConfig({
         // carrier term's own contribution (tie-break inside an epsilon neighbourhood, or a margin-gated debit);
         // its tests import it directly.
         'src/term-near-tie-screen.ts',
+        // Iteration 554: the Follow-the-Trace 500-case list and its subset reading. It verifies the vendored
+        // list against its pinned SHA-256 and counts the three cuts over a recorded per-case file; its tests
+        // import it directly.
+        'src/follow-trace-subset.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

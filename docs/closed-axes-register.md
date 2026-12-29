@@ -15555,3 +15555,93 @@ the pre-registered rule**; no engine change, digest `95dee7f767b7` unchanged, go
 tie-break or a margin gate keyed on that credit therefore moves the same heads it needs, in both directions,
 and the 550 sign-inversion rule holds again: gains never exceed losses. The near-tie per-term statistic axis
 is closed on FSE'26; the 22 misses are not separable by any single term's recorded credit or its margin.
+
+## §509 — Iteration 554: the Follow-the-Trace 500-case list is vendored and pinned; the subset reads 486 / 491 / 495
+
+Iteration 548 (`§500`) recorded that `data/rcabench/cases_500.txt` — cited by `docs/fanout-latency-excess.md`
+and `docs/pool-weight-resolve-523.md` — was absent from the tree and its history and that no list would be
+invented. The list is the case sample of the *Follow the Trace* replication package (Zenodo record `23114933`,
+`part1-code.zip`, member `follow-the-trace/data/rcabench/cases_500.txt`, zip SHA-256
+`a3333d0d74453129d9a686b0d3b7329a3f0f6272bb459e81f3c18476ac7397be`). Its uncompressed bytes are now vendored
+verbatim at `data/rcabench/cases_500.txt`: **21 168 bytes, 500 distinct ids, SHA-256
+`6ea41f4242b276aa4e63ce25cf02921877e12d1de80ea975307db57f4e8ff547`**, with provenance recorded in
+`data/rcabench/README` (no extension, so this text names no sibling document). All 500 ids resolve in the 1 422-case corpus.
+
+New benchmark module `benchmarks/src/follow-trace-subset.ts` (9 tests, 100 % statements / branches /
+functions / lines) verifies the pin, refuses a wrong count or a repeated id, and reads the subset over a
+recorded per-case verdict file; `benchmarks/src/run-follow-trace-subset.ts` prints it. On the shipped panel
+(an552 base per-case file, engine digest `95dee7f767b7`):
+
+| reading | Top@1 | Top@3 | Top@5 |
+|---|---:|---:|---:|
+| Follow-the-Trace 500-case subset (scored 500/500, missing 0) | **486 / 500 = 97.20 %** | **491 / 500 = 98.20 %** | **495 / 500 = 99.00 %** |
+
+Two judgement rules agree to the case: the replication package's `gt_root_services` (a propagation chain)
+is a superset of the corpus's `groundTruthServices` on all 500 cases and differs from it on 170, and the
+readings over the two accepted sets are both 486 / 491 / 495 (as is the union). The reading supersedes the
+"stale 487 / 492 / 496" note carried in `docs-repository:SOTA_ROADMAP_525.md`; it is the current engine's value on the same
+population. No engine change.
+
+## §510 — Iteration 554: the 22-miss network-fault direction audit — the winner is upstream, the truth carries a fleet maximum, the margin is carried by attribution terms
+
+Read-only census over the 22 FSE'26 misses (18 network faults: `NetworkBandwidth` 10, `NetworkCorrupt` 3,
+`NetworkPartition` 3, `NetworkDelay` 1, `DNSRandom` 1; 4 others: `TimeSkew` 2, `HTTPRequestReplaceMethod` 2).
+Input: a diagnostic dump of the 22 cases alone under the panel's shipped configuration (fault-free profile
+`d13793d135e3900e`, containment scope `global-measured`, all seven fault types, `--diagnose-limit 0`); the
+winner, the ranking and the carrier term are read from the full-panel an552 artifacts (a 22-case run has a
+different label-prior history, so its ranking is not the published one). The census is descriptive: no arm,
+no threshold, no option change (`docs-repository:PREREGISTRATION_554.md`).
+
+**Q-D1 — direction.** The published winner is an **ancestor (caller) of a ground-truth service** in the
+case's graph in **17 of 22** misses (15 of 18 network; 2 of 4 other), a descendant in 3 (2 / 1), unrelated
+in 2 (1 / 1). The systematic error is a caller out-ranking its downstream origin, not a graph-unrelated
+candidate.
+
+**Q-D2 — what moves on the truth.** A ground-truth service holds the fleet maximum of at least one kept
+metric (value ≥ 0.15) in **19 of 22** misses (17 of 18 network), and with a ≥ 1.15× margin over the runner-up
+in **18 of 22** (16 of 18). The truth is not silent. The family of the truth's own highest kept metric over
+the 18 network misses is `jvm` 7, `resource` 4, `db` 2, `http` 2, `pipeline` 2 (`queueSize`/`processedSpans`/
+`otlp.*`), `network` (`hubble_*`) 1 — i.e. in **13 of 18** the truth's dominant channel is NOT a boundary
+channel; the winner's own highest channel is `http` 7, `jvm` 5, `resource` 4, `db` 1, `network` 1. On the
+FSE'26 corpus a network fault surfaces on the truth mostly through its own runtime/resource channels, not
+through a network-named metric.
+
+**Q-D3 — the carrier term.** Largest head-minus-truth contribution: `fanout` 5, `lat` 5, `selfAnomalyLog1p`
+3, `logTransfer` 3, `log` 2, `dualFamily` 2, `labelPrior` 1, `failedEdge` 1 (network-only 18: `fanout` 5,
+`selfAnomalyLog1p` 3, `lat` 3, `dualFamily` 2, `logTransfer` 2, `log` 1, `labelPrior` 1, `failedEdge` 1).
+Attribution terms (`fanout` + `logTransfer` + `lat`) carry **10 of 18** network misses; every one of the
+five `fanout` misses is a `NetworkBandwidth` case whose winner is the entry `ts-ui-dashboard` credited at
+share 1. Two of them (`ts4-ts-security-service-bandwidth-cs99dm`, ratio 3.69;
+`ts7-ts-basic-service-bandwidth-mgb7rl`, ratio 4.55) are the entries the ratio-8 dominance test still admits
+(`docs/fanout-latency-excess.md` §4 names their ratio cost). The next axis recorded for a pre-registered
+screen (557) is the child-side dominance test that §4 names and no iteration has run: compare the entry's
+increment with the child's own anomaly instead of an edge ratio. No arm is run here.
+
+In the table, `winner / truth` reads "published winner / the ground-truth service the relation is witnessed
+against" (a fault names one or two); the truth's top channel is its own highest kept metric and the carrier is
+the term with the largest head-minus-truth contribution.
+
+| case | fault | winner / truth (relation) | truth top channel | carrier |
+|---|---|---|---|---|
+| ts0-ts-station-service-bandwidth-bp5k94 | NetworkBandwidth | ts-consign-service / mysql (winner is ancestor) | jvm.gc.duration.max (jvm) | selfAnomalyLog1p |
+| ts0-ts-travel-plan-service-time-rjdx4x | TimeSkew | ts-route-service / ts-travel-plan-service (winner is descendant) | jvm.class.loaded (jvm) | lat |
+| ts1-ts-consign-service-time-hslmgs | TimeSkew | ts-travel-service / ts-consign-service (unrelated) | k8s.pod.filesystem.usage (resource) | lat |
+| ts1-ts-route-service-corrupt-5z9zfl | NetworkCorrupt | ts-basic-service / mysql (winner is ancestor) | hubble_http_request_duration_p90_seconds (network) | log |
+| ts1-ts-seat-service-partition-gtmt4k | NetworkPartition | ts-order-service / ts-seat-service (winner is descendant) | container.cpu.usage (resource) | lat |
+| ts1-ts-travel2-service-request-replace-method-s99vbn | HTTPRequestReplaceMethod | ts-route-plan-service / ts-travel2-service (winner is ancestor) | k8s.pod.cpu_limit_utilization (resource) | log |
+| ts1-ts-ui-dashboard-partition-99sdlj | NetworkPartition | ts-security-service / ts-order-other-service (winner is ancestor) | jvm.system.cpu.load_1m (jvm) | selfAnomalyLog1p |
+| ts2-ts-consign-service-bandwidth-x9qdzm | NetworkBandwidth | ts-food-service / mysql (winner is ancestor) | k8s.pod.filesystem.usage (resource) | lat |
+| ts2-ts-food-service-bandwidth-b5qvk5 | NetworkBandwidth | ts-basic-service / ts-food-service (winner is descendant) | jvm.system.cpu.load_1m (jvm) | selfAnomalyLog1p |
+| ts2-ts-station-service-dns-nn49s2 | DNSRandom | ts-order-service / ts-station-service (winner is ancestor) | db.client.connections.wait_time.max (db) | labelPrior |
+| ts3-mysql-delay-lqx2zv | NetworkDelay | ts-seat-service / mysql (winner is ancestor) | db.client.connections.wait_time.max (db) | dualFamily |
+| ts3-ts-basic-service-partition-w5hbjw | NetworkPartition | ts-consign-price-service / ts-basic-service (unrelated) | jvm.system.cpu.load_1m (jvm) | lat |
+| ts3-ts-config-service-corrupt-7r594z | NetworkCorrupt | ts-seat-service / mysql (winner is ancestor) | http.server.request.duration.max (http) | failedEdge |
+| ts4-ts-basic-service-bandwidth-fn4pnv | NetworkBandwidth | ts-ui-dashboard / ts-basic-service (winner is ancestor) | jvm.cpu.recent_utilization (jvm) | fanout |
+| ts4-ts-route-plan-service-bandwidth-q5lcsx | NetworkBandwidth | ts-ui-dashboard / ts-route-plan-service (winner is ancestor) | queueSize (pipeline) | fanout |
+| ts4-ts-route-plan-service-bandwidth-z6g6ng | NetworkBandwidth | ts-ui-dashboard / ts-route-plan-service (winner is ancestor) | otlp.exporter.seen (pipeline) | fanout |
+| ts4-ts-seat-service-bandwidth-k2bwt2 | NetworkBandwidth | ts-travel2-service / ts-config-service (winner is ancestor) | http.server.request.duration.max (http) | logTransfer |
+| ts4-ts-seat-service-request-replace-method-9wfmmb | HTTPRequestReplaceMethod | ts-travel2-service / ts-seat-service (winner is ancestor) | jvm.gc.duration.max (jvm) | logTransfer |
+| ts4-ts-security-service-bandwidth-cs99dm | NetworkBandwidth | ts-ui-dashboard / ts-preserve-service (winner is ancestor) | jvm.cpu.recent_utilization (jvm) | fanout |
+| ts4-ts-station-service-bandwidth-nfljv5 | NetworkBandwidth | ts-travel-service / ts-basic-service (winner is ancestor) | k8s.pod.cpu_limit_utilization (resource) | logTransfer |
+| ts6-ts-basic-service-corrupt-zg68ql | NetworkCorrupt | ts-travel-plan-service / ts-basic-service (winner is ancestor) | container.cpu.usage (resource) | dualFamily |
+| ts7-ts-basic-service-bandwidth-mgb7rl | NetworkBandwidth | ts-ui-dashboard / ts-basic-service (winner is ancestor) | jvm.gc.duration.max (jvm) | fanout |
