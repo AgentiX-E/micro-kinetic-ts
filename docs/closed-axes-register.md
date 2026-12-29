@@ -15301,3 +15301,7 @@ Push on master `52447832145` success (CodeQL javascript-typescript, python, acti
 (`52426963991`) completed with every job success, including `ablation-re1`, `ablation-re2` and `ablation-re3`
 and the dashboard. The battery on `30d98d60` (`52447833069`) is queued/in progress at the time of writing.
 Open issues, PRs, Dependabot and CodeQL alerts: 0. Iteration 547 cost ¥0.00.
+
+Battery readback on `30d98d60` (`52447833069`): `rcaeval-re1` 362/375 (117/121/124), `rcaeval-re2` 267/270
+(89/89/89), `rcaeval-re3` 90/90, `optimize-rcaeval` success — **719/735 = 97.82 %**, identical to the 546 cells.
+The ablation jobs of that battery were still in progress when this entry was written.
