@@ -20,6 +20,7 @@
 import type { ServiceId } from '../../src/core/index.js';
 import {
   DEFAULT_FAILURE_CONTAINMENT_SCOPE,
+  applyErrorContainment,
   applyFailureContainment,
   inspectContainmentOrder,
   type ContainmentPrior,
@@ -91,7 +92,10 @@ export type ReplayArm =
 export interface ReplayedCase {
   /** The containment stage's order. */
   readonly containment: readonly string[];
-  /** The order the engine would publish: the containment stage, then the flow pass. */
+  /**
+   * The order the engine would publish: the containment stage, then the flow pass, then the error-containment
+   * pass when the chain records one.
+   */
   readonly published: readonly string[];
   /** What the sweep decided about each adjacent pair it examined, in sweep order. */
   readonly verdicts: readonly ContainmentVerdict[];
@@ -183,6 +187,12 @@ export function replayCase(row: ContainmentCaseRow, arm: ReplayArm): ReplayedCas
           // and that is why it carries both: the record decides where it SPEAKS, the residual where it is SILENT.
           // One requirement per pair either way; the two are never consulted for the same one.
           ...(arm.kind === 'prior' || arm.kind === 'veto' ? { prior: arm.prior } : {}),
+          // The engine's novel-origin guard, walked on every arm that is a variant of the shipped sweep: the guard
+          // keeps a request-corrupting caller from being pushed below its callee, and `ungated` — the excursion
+          // rule alone — is the one arm that deliberately carries no rule at all.
+          ...(arm.kind !== 'ungated' && chain.protectedCallers !== undefined
+            ? { protectedCallers: new Set(chain.protectedCallers) }
+            : {}),
         });
   return publishThroughFlows(
     chain,
@@ -193,10 +203,12 @@ export function replayCase(row: ContainmentCaseRow, arm: ReplayArm): ReplayedCas
 }
 
 /**
- * The order the engine publishes: the containment stage, then the failure-flow pass.
+ * The order the engine publishes: the containment stage, the failure-flow pass, and the error-containment pass.
  *
- * Shared by every arm rather than repeated, because the flow pass is not what any of them vary: an arm that ran
- * its own copy could disagree about the chain it is supposed to be a change to.
+ * Shared by every arm rather than repeated, because the passes after the sweep are not what any of them vary: an
+ * arm that ran its own copy could disagree about the chain it is supposed to be a change to. The error pass is
+ * applied when the chain carries its `errorRises`, which the engine only records for a run that armed it — an
+ * old dump without the field was written by a run whose replay never walked the pass, and stays as it was.
  *
  * @param chain - The case's recorded inputs.
  * @param row - The case's dump row, for the margin.
@@ -214,13 +226,21 @@ function publishThroughFlows(
   // its own would be able to re-walk a run at a configuration the run never had. A chain that states none is
   // walked at the engine's default, and the fallback is REPORTED below rather than assumed silently.
   const scope = chain.scope ?? DEFAULT_FAILURE_CONTAINMENT_SCOPE;
-  const published = applyFailureContainment({
+  const flowed = applyFailureContainment({
     ranking: containment.map((service) => ({ service })),
     flows: new Map(Object.entries(chain.flows)),
     failingEdges: new Map(Object.entries(chain.failingEdges)),
     attribution: chain.attribution,
     scope,
   }).map((entry) => entry.service);
+  const published =
+    chain.errorRises === undefined
+      ? flowed
+      : applyErrorContainment({
+          ranking: flowed.map((service) => ({ service })),
+          failingEdges: new Map(Object.entries(chain.failingEdges)),
+          errorRises: new Map(Object.entries(chain.errorRises)),
+        }).map((entry) => entry.service);
   return { containment: [...containment], published, verdicts, scope };
 }
 

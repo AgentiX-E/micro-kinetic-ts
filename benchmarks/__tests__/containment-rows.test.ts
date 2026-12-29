@@ -153,6 +153,24 @@ describe('formatContainmentRow', () => {
     );
   });
 
+  it('round-trips the novel-origin guard and the error-rate rises, and keeps an absent one absent', () => {
+    // The two inputs the engine's later passes read: the novel-origin guard the sweep was given, and the
+    // per-service rises the error-containment pass reads after the flow pass. Negative rises are a shape the
+    // pass refuses against its floor rather than a corruption, so they round-trip; absence stays absence.
+    const armed = row({
+      chain: chain({
+        protectedCallers: ['cart', 'frontend'],
+        errorRises: { frontend: -0.25, cart: 1.5 },
+      }),
+    });
+    const [parsed] = parseContainmentRows(formatContainmentRow(armed));
+    expect(parsed!.chain!.protectedCallers).toEqual(['cart', 'frontend']);
+    expect(parsed!.chain!.errorRises).toEqual({ frontend: -0.25, cart: 1.5 });
+    const bare = JSON.parse(formatContainmentRow(row())) as { chain: Record<string, unknown> };
+    expect(bare.chain).not.toHaveProperty('protectedCallers');
+    expect(bare.chain).not.toHaveProperty('errorRises');
+  });
+
   it('OMITS the chain rather than nulling it, so an old artifact is distinguishable from an empty case', () => {
     const { chain: _dropped, ...withoutChain } = row();
     const parsed = JSON.parse(formatContainmentRow(withoutChain)) as Record<string, unknown>;
@@ -560,6 +578,27 @@ describe('parseContainmentRows', () => {
   it('refuses an attribution that is not a flow reading', () => {
     expect(rejection({ chain: { ...chain(), attribution: 'either' } })).toMatch(
       /chain.attribution on line 1 is not a flow reading/,
+    );
+  });
+
+  it('refuses a protected-caller list that is not an array of unique names', () => {
+    expect(rejection({ chain: { ...chain(), protectedCallers: 'frontend' } })).toMatch(
+      /chain.protectedCallers on line 1 is not an array/,
+    );
+    expect(rejection({ chain: { ...chain(), protectedCallers: ['frontend', null] } })).toMatch(
+      /chain.protectedCallers on line 1 is not a service name/,
+    );
+    expect(
+      rejection({ chain: { ...chain(), protectedCallers: ['frontend', 'frontend'] } }),
+    ).toMatch(/chain.protectedCallers.frontend on line 1 is duplicated/);
+  });
+
+  it('refuses an error-rise map that is not an object, or a rise that is not a number', () => {
+    expect(rejection({ chain: { ...chain(), errorRises: [] } })).toMatch(
+      /chain.errorRises on line 1 is not an object/,
+    );
+    expect(rejection({ chain: { ...chain(), errorRises: { cart: 'up' } } })).toMatch(
+      /chain.errorRises.cart on line 1 is not a finite number/,
     );
   });
 

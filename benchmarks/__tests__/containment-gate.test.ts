@@ -83,6 +83,8 @@ function rowFor(name: string, spec: CaseSpec): ContainmentCaseRow {
     failedInterfaces: new Map([[failureEdgeKey('a', 'b'), 4]]),
     failureFlows: undefined,
     failingEdges: undefined,
+    protectedCallers: undefined,
+    errorRises: undefined,
     attribution: 'shape',
     scope: 'adjacent',
     fusionOrder: ['a', 'b'],

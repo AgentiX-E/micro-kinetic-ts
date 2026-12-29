@@ -149,6 +149,27 @@ export interface ContainmentChain {
    * mistaken for the run's own statement.
    */
   readonly scope?: FailureContainmentScope | undefined;
+  /**
+   * The novel-origin subjects the containment sweep was told not to push below their callees, in sorted order.
+   *
+   * `inspectContainmentOrder`'s guard (`ContainmentOrderInput.protectedCallers`) is armed from the graph's
+   * `novelOriginSubjects` whenever the run's failed-edge weight is non-zero, so the ENGINE's sweep refuses to
+   * invert a pair whose upper candidate emitted novel request shapes. The pair rows are written from the sweep
+   * that carried that guard; a replay that walked the chain without it would invert pairs the engine never did.
+   * Absent rather than empty when the guard was not armed: a pre-field dump was written by a builder that never
+   * consulted a guard, and absence is what keeps its own recorded verdicts readable.
+   */
+  readonly protectedCallers?: readonly string[] | undefined;
+  /**
+   * Per-service error-rate rises, in percentage points — the error-containment pass's input.
+   *
+   * The engine applies `applyErrorContainment` after the failure-flow pass whenever the run arms the pass, reading
+   * the per-service rise and the same failing-edge map the flow pass reads. A replay that stopped at the flow pass
+   * records a disagreement on every case the error pass reordered. Negative values are meaningful (the pass
+   * compares against a positive floor and an unrisen service is refused), so the parser accepts them; absence
+   * means the pass was off, or the dump predates the field, and in both cases the replay does not apply it.
+   */
+  readonly errorRises?: Readonly<Record<string, number>> | undefined;
 }
 
 /**
@@ -364,6 +385,10 @@ function chainToJson(chain: ContainmentChain): Record<string, unknown> {
     // Written only when stated, for the rule the surprise map already follows: `"scope": "adjacent"` is a claim
     // about the run, and a writer that filled the engine's default in here would be inventing one.
     ...(chain.scope === undefined ? {} : { scope: chain.scope }),
+    ...(chain.protectedCallers === undefined
+      ? {}
+      : { protectedCallers: [...chain.protectedCallers] }),
+    ...(chain.errorRises === undefined ? {} : { errorRises: { ...chain.errorRises } }),
   };
 }
 
@@ -750,6 +775,33 @@ function parseChain(raw: unknown, line: number): ContainmentChain {
       `chain.scope on line ${line} is not a containment scope: ${String(chain.scope)}`,
     );
   }
+  // The novel-origin guard's subject set, when the run armed it. A duplicate names one service twice in what is a
+  // SET on the engine side, so it is refused as a malformed artifact rather than collapsed silently.
+  let protectedCallers: string[] | undefined;
+  if (chain.protectedCallers !== undefined) {
+    if (!Array.isArray(chain.protectedCallers)) {
+      throw new Error(`chain.protectedCallers on line ${line} is not an array`);
+    }
+    protectedCallers = [];
+    for (const entry of chain.protectedCallers) {
+      const subject = nameAt(entry, 'chain.protectedCallers', line);
+      if (protectedCallers.includes(subject)) {
+        throw new Error(`chain.protectedCallers.${subject} on line ${line} is duplicated`);
+      }
+      protectedCallers.push(subject);
+    }
+  }
+  // The error-containment pass's per-service rises. Signed on purpose: the engine's pass compares each rise
+  // against a positive floor, so a service that rose less — or fell — is a measured value the floor refuses, not
+  // an absent one. Only finiteness is a shape claim.
+  let errorRises: Record<string, number> | undefined;
+  if (chain.errorRises !== undefined) {
+    const rises = objectAt(chain.errorRises, 'chain.errorRises', line);
+    errorRises = {};
+    for (const [service, value] of Object.entries(rises)) {
+      errorRises[service] = finiteAt(value, `chain.errorRises.${service}`, line);
+    }
+  }
   return {
     order,
     edges,
@@ -760,6 +812,8 @@ function parseChain(raw: unknown, line: number): ContainmentChain {
     failingEdges: parsedFailing,
     attribution: chain.attribution,
     ...(chain.scope === undefined ? {} : { scope: chain.scope }),
+    ...(protectedCallers === undefined ? {} : { protectedCallers }),
+    ...(errorRises === undefined ? {} : { errorRises }),
   };
 }
 

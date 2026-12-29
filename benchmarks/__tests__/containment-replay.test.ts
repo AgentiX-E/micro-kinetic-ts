@@ -37,6 +37,8 @@ function input(overrides: Partial<BuildContainmentRowInput> = {}): BuildContainm
     failedInterfaces: new Map([[failureEdgeKey('a', 'b'), 4]]),
     failureFlows: undefined,
     failingEdges: undefined,
+    protectedCallers: undefined,
+    errorRises: undefined,
     attribution: 'shape',
     // Stated rather than defaulted: the builder requires it, which is the whole point of the field.
     scope: 'adjacent',
@@ -241,6 +243,67 @@ describe('replayCase', () => {
     ]);
     expect(refused!.containment).toEqual(['b', 'c', 'a']);
     expect(shipped!.containment).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('the novel-origin guard and the error-containment pass', () => {
+  it('keeps a protected caller above its callee on the shipped arm, and lets the ungated arm invert it', () => {
+    const guarded = row({ protectedCallers: new Set(['a']), publishedOrder: ['a', 'b'] });
+    const shipped = replayCase(guarded, { kind: 'shipped' })!;
+    expect(shipped.verdicts.map((verdict) => verdict.decision)).toEqual(['novel-origin']);
+    expect(shipped.containment).toEqual(['a', 'b']);
+    expect(replayCase(guarded, { kind: 'ungated' })!.containment).toEqual(['b', 'a']);
+  });
+
+  it('walks an old chain with no guard as the sweep it recorded, rather than inventing protection', () => {
+    const guarded = row({ protectedCallers: new Set(['a']), publishedOrder: ['a', 'b'] });
+    expect(replayCase(guarded, { kind: 'shipped' })!.containment).toEqual(['a', 'b']);
+    const { protectedCallers: _dropped, ...oldChain } = guarded.chain!;
+    const old: ContainmentCaseRow = { ...guarded, chain: oldChain as typeof guarded.chain };
+    // Without the field the sweep inverts the pair — the walk the dump was written under — so the recorded head
+    // no longer agrees. Absence is the old artifact, not an empty guard that means "nobody was protected".
+    expect(replayCase(old, { kind: 'shipped' })!.containment).toEqual(['b', 'a']);
+    expect(replayAgrees(old, replayCase(old, { kind: 'shipped' }))).toBe(false);
+  });
+
+  /** A chain whose error-containment pass reorders the pair, with every earlier pass silent. */
+  function errored(overrides: Partial<BuildContainmentRowInput> = {}): ContainmentCaseRow {
+    return row({
+      excursions: new Map([
+        ['a', 0],
+        ['b', 0],
+      ]),
+      failedInterfaces: new Map(),
+      failureFlows: new Map([
+        ['a', { knownIn: 0, knownOut: 0, novelIn: 0, novelOut: 0 }],
+        ['b', { knownIn: 0, knownOut: 0, novelIn: 0, novelOut: 0 }],
+      ]),
+      failingEdges: new Map([[failureEdgeKey('a', 'b'), { rise: 5, novel: 0 }]]),
+      errorRises: new Map([
+        ['a', 1],
+        ['b', 1],
+      ]),
+      publishedOrder: ['b', 'a'],
+      ...overrides,
+    });
+  }
+
+  it('publishes through the error-containment pass when the chain records rises, on every arm', () => {
+    const built = errored();
+    for (const arm of [{ kind: 'shipped' }, { kind: 'off' }, { kind: 'ungated' }] as const) {
+      expect(replayCase(built, arm)!.published).toEqual(['b', 'a']);
+    }
+    // The sweep itself left the order alone: the head moves only after the flow pass.
+    expect(replayCase(built, { kind: 'shipped' })!.containment).toEqual(['a', 'b']);
+  });
+
+  it('leaves a chain without rises at the flow pass, so an old recorded head still replays', () => {
+    // The falsifier for the field: the same bytes WITHOUT the rises cannot make the move the engine made.
+    const old = errored();
+    const { errorRises: _dropped, ...oldChain } = old.chain!;
+    const bare: ContainmentCaseRow = { ...old, chain: oldChain as typeof old.chain };
+    expect(replayCase(bare, { kind: 'shipped' })!.published).toEqual(['a', 'b']);
+    expect(replayAgrees(bare, replayCase(bare, { kind: 'shipped' }))).toBe(false);
   });
 });
 

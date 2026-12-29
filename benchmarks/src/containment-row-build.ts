@@ -26,8 +26,10 @@
  *
  * ## Why the replay is recorded rather than asserted
  *
- * The same two passes are applied here, in the same order, to the same input, and the result is compared against
- * the ranking the engine published. Recording the verdict instead of throwing on a mismatch is the difference
+ * The same passes are applied here, in the same order, to the same input — the containment sweep (with the
+ * novel-origin guard when the run arms it), the failure-flow pass, and the error-containment pass when armed —
+ * and the result is compared against the ranking the engine published. Recording the verdict instead of throwing
+ * on a mismatch is the difference
  * between an instrument that can be audited and one that can only be trusted: a `differs` count that is not zero
  * says the observation is describing something other than the decision, and a run that had refused to write would
  * leave that fact invisible.
@@ -38,6 +40,7 @@
 import type { ServiceId } from '../../src/core/index.js';
 
 import {
+  applyErrorContainment,
   applyFailureContainment,
   inspectContainmentOrder,
   type ContainmentEdge,
@@ -115,6 +118,23 @@ export interface BuildContainmentRowInput {
   /** The edges that carried a net rise, which the failure-flow pass requires. */
   readonly failingEdges:
     ReadonlyMap<string, { readonly rise: number; readonly novel: number }> | undefined;
+  /**
+   * The novel-origin subjects the SWEEP protects, when the run's guard is armed.
+   *
+   * The engine passes `graph.novelOriginSubjects` as `protectedCallers` whenever `failedEdgeWeight` is non-zero;
+   * `undefined` here states that the run had the guard off (`failedEdgeWeight: 0`) or that the case named no
+   * subject, and the sweep is walked without one. The value is written to the chain, because the pair rows and
+   * the replay both have to walk the same guard the engine did.
+   */
+  readonly protectedCallers: ReadonlySet<ServiceId> | undefined;
+  /**
+   * Per-service error-rate rises for the error-containment pass, ABSENT when the pass was off.
+   *
+   * The engine applies `applyErrorContainment` last — after the containment sweep and the flow pass — whenever
+   * the run arms it. `undefined` is the unarmed run (the graph carries no rises then), and the replay then stops
+   * at the flow pass exactly as the engine does.
+   */
+  readonly errorRises: ReadonlyMap<ServiceId, number> | undefined;
   /** Which reading of the flow decides a pair. */
   readonly attribution: FailureAttribution;
   /**
@@ -186,6 +206,9 @@ export function buildContainmentRow(input: BuildContainmentRowInput): Containmen
     minCalleeExcursion: input.minCalleeExcursion,
     licenseByExcursion: input.licenseByExcursion,
     failingEdges: input.failedInterfaces ?? new Map<string, number>(),
+    // The engine's novel-origin guard, passed through on the arm that carries it. The ungated arm below is the
+    // excursion rule alone and deliberately gets no guard: it is the control iteration 293 refused.
+    ...(input.protectedCallers === undefined ? {} : { protectedCallers: input.protectedCallers }),
     recordWindow,
   });
   const ungated = inspectContainmentOrder({
@@ -198,13 +221,24 @@ export function buildContainmentRow(input: BuildContainmentRowInput): Containmen
   });
   // The replay walks the SAME scope the run applied: `identical` is a statement about one configuration, and a
   // verdict produced at another one is a disagreement about the reader, not about the artifact.
-  const replayed = applyFailureContainment({
+  const flowed = applyFailureContainment({
     ranking: gated.order,
     flows: input.failureFlows,
     failingEdges: input.failingEdges,
     attribution: input.attribution,
     scope: input.scope,
   }).map((entry) => entry.service);
+  // The engine's LAST relational pass. `errorContained` reads the flow pass's output, the same failing-edge map
+  // and the per-service error-rate rises, and applies `applyErrorContainment`; `undefined` here is the run that
+  // did not arm the pass, and the replay then stops where the engine stopped.
+  const replayed =
+    input.errorRises === undefined
+      ? flowed
+      : applyErrorContainment({
+          ranking: flowed.map((service) => ({ service })),
+          failingEdges: input.failingEdges ?? new Map(),
+          errorRises: input.errorRises,
+        }).map((entry) => entry.service);
 
   const replay: ContainmentReplay =
     excursions.size === 0 || input.edges.length === 0
@@ -244,6 +278,14 @@ export function buildContainmentRow(input: BuildContainmentRowInput): Containmen
       failingEdges: Object.fromEntries(input.failingEdges ?? []),
       attribution: input.attribution,
       scope: input.scope,
+      // Written only when the run armed them, for the rule the surprise map follows. The guard's subjects are a
+      // SET on the engine side, so they travel sorted and deduplicated-by-construction as a list.
+      ...(input.protectedCallers === undefined
+        ? {}
+        : { protectedCallers: [...input.protectedCallers].sort() }),
+      ...(input.errorRises === undefined
+        ? {}
+        : { errorRises: Object.fromEntries(input.errorRises) }),
     },
   };
 }

@@ -40,6 +40,8 @@ function spec(overrides: Partial<BuildContainmentRowInput> = {}): BuildContainme
     failedInterfaces: new Map(),
     failureFlows: undefined,
     failingEdges: undefined,
+    protectedCallers: undefined,
+    errorRises: undefined,
     attribution: 'shape',
     scope: 'adjacent',
     fusionOrder: ['a', 'b'],

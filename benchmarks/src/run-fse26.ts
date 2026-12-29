@@ -499,6 +499,16 @@ async function main(): Promise<void> {
           failedInterfaces: faultGraph?.failedInterfaces,
           failureFlows: faultGraph?.failureFlows,
           failingEdges: faultGraph?.failingEdges,
+          // The novel-origin guard's subject set, under the same condition the engine arms it: the guard is passed
+          // to `applyContainmentOrder` whenever the failed-edge weight is non-zero, so the dump states that
+          // condition rather than reconstructing the set from the rows.
+          protectedCallers:
+            engineOptions.signals.failedEdgeWeight !== 0
+              ? faultGraph?.novelOriginSubjects
+              : undefined,
+          // The error-containment pass's per-service rises: the graph builds them only when the pass is armed, so
+          // absence here is the unarmed run and the replay stops at the flow pass exactly as the engine did.
+          errorRises: faultGraph?.errorRateRises,
           attribution: engineOptions.signals.failureAttribution,
           // The scope the ENGINE applied, taken from the same object the pruner was built from rather than from
           // the CLI options: one option has one owner, and a dump that read the flag twice could state a

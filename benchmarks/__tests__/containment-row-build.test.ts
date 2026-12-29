@@ -32,6 +32,8 @@ function input(overrides: Partial<BuildContainmentRowInput> = {}): BuildContainm
     failedInterfaces: new Map([[failureEdgeKey('frontend', 'cart'), 4]]),
     failureFlows: undefined,
     failingEdges: undefined,
+    protectedCallers: undefined,
+    errorRises: undefined,
     attribution: 'shape',
     scope: 'adjacent',
     fusionOrder: ['frontend', 'cart'],
@@ -169,6 +171,114 @@ describe('buildContainmentRow', () => {
     const row = buildContainmentRow(input({ sigma: 4, margin: 0.25 }));
     expect(row.sigma).toBe(4);
     expect(row.margin).toBe(0.25);
+  });
+
+  it('walks the novel-origin guard on the shipped arm only, so a protected caller keeps the head', () => {
+    // The engine passes its novel-origin subjects to the sweep; the dump must walk the same guard or a head the
+    // engine kept reads as a disagreement. The refused arm is the excursion rule alone and gets no guard.
+    const guarded = buildContainmentRow(
+      input({ protectedCallers: new Set(['frontend']), publishedOrder: ['frontend', 'cart'] }),
+    );
+    expect(guarded.pairs[0]!.decision).toBe('novel-origin');
+    expect(guarded.gatedTop1).toBe('frontend');
+    expect(guarded.ungatedTop1).toBe('cart');
+    expect(guarded.replay).toBe('identical');
+    expect(guarded.chain!.protectedCallers).toEqual(['frontend']);
+    const unguarded = buildContainmentRow(input({ publishedOrder: ['frontend', 'cart'] }));
+    expect(unguarded.gatedTop1).toBe('cart');
+    expect(unguarded.replay).toBe('differs');
+    expect(unguarded.chain === undefined ? undefined : 'protectedCallers' in unguarded.chain).toBe(
+      false,
+    );
+    // A SET on the engine side travels sorted, so two writers of one set cannot produce two artifacts.
+    expect(
+      buildContainmentRow(input({ protectedCallers: new Set(['frontend', 'cart']) })).chain!
+        .protectedCallers,
+    ).toEqual(['cart', 'frontend']);
+  });
+
+  it('replays the error-containment pass last, from the per-service rises it records', () => {
+    // Both ends rose — an upstream propagation — and the interface failed with no novel shape, so the callee
+    // replaces the caller at the head; without the rises the same bytes stop at the flow pass.
+    const zeroFlows = new Map([
+      ['frontend', { knownIn: 0, knownOut: 0, novelIn: 0, novelOut: 0 }],
+      ['cart', { knownIn: 0, knownOut: 0, novelIn: 0, novelOut: 0 }],
+    ]);
+    const base = {
+      excursions: new Map([
+        ['frontend', 0],
+        ['cart', 0],
+      ]),
+      failedInterfaces: new Map<string, number>(),
+      failureFlows: zeroFlows,
+      failingEdges: new Map([[failureEdgeKey('frontend', 'cart'), { rise: 9, novel: 0 }]]),
+    };
+    const armed = buildContainmentRow(
+      input({
+        ...base,
+        errorRises: new Map([
+          ['frontend', 1.5],
+          ['cart', 2],
+        ]),
+        publishedOrder: ['cart', 'frontend'],
+      }),
+    );
+    expect(armed.replay).toBe('identical');
+    expect(armed.shippedTop1).toBe('cart');
+    expect(armed.chain!.errorRises).toEqual({ frontend: 1.5, cart: 2 });
+    const unarmed = buildContainmentRow(input({ ...base, publishedOrder: ['cart', 'frontend'] }));
+    expect(unarmed.replay).toBe('differs');
+    expect(unarmed.chain === undefined ? undefined : 'errorRises' in unarmed.chain).toBe(false);
+  });
+
+  it('refuses the error-containment swap below the floor, on a novel shape, or with an end unmeasured', () => {
+    const base = {
+      excursions: new Map([
+        ['frontend', 0],
+        ['cart', 0],
+      ]),
+      failedInterfaces: new Map<string, number>(),
+      failureFlows: new Map([
+        ['frontend', { knownIn: 0, knownOut: 0, novelIn: 0, novelOut: 0 }],
+        ['cart', { knownIn: 0, knownOut: 0, novelIn: 0, novelOut: 0 }],
+      ]),
+      publishedOrder: ['frontend', 'cart'],
+    };
+    const edge = (novel: number) =>
+      new Map([[failureEdgeKey('frontend', 'cart'), { rise: 9, novel }]]);
+    const cases = [
+      // frontend rose less than the 0.5-point floor.
+      {
+        failingEdges: edge(0),
+        errorRises: new Map([
+          ['frontend', 0.4],
+          ['cart', 2],
+        ]),
+      },
+      // A novel request shape makes the caller the origin, not the callee.
+      {
+        failingEdges: edge(2),
+        errorRises: new Map([
+          ['frontend', 2],
+          ['cart', 2],
+        ]),
+      },
+      // One end was not measured: absence is not a zero.
+      { failingEdges: edge(0), errorRises: new Map([['frontend', 2]]) },
+      // No failing-edge map at all: the pass has no pair to read and leaves the order alone.
+      {
+        failingEdges: undefined,
+        errorRises: new Map([
+          ['frontend', 2],
+          ['cart', 2],
+        ]),
+      },
+    ];
+    for (const overrides of cases) {
+      const row = buildContainmentRow(input({ ...base, ...overrides }));
+      expect(row.shippedTop1).toBe('frontend');
+      expect(row.replay).toBe('identical');
+    }
   });
 
   it('replays the failure-flow pass, so a flow-reordered case reads as identical', () => {

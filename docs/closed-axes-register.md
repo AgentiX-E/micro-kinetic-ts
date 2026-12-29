@@ -15110,3 +15110,95 @@ re-run is owed for them. **Battery confirmation:** push-triggered battery `52408
 Workflows on `35859548`: CI `52408158696` success, Cloud-OpsBench arms `52408158651` success, Push on master
 `52408158371` (CodeQL) success, RCAEval battery `52408158513` golden jobs success (exploration ablation jobs
 continue).
+
+## §490 — Iteration 546: the 16-miss residual screen — caller-contrast features are refused offline (no engine change, digest `95dee7f767b7`)
+
+**The residual after 545.** 16 misses on the golden 735: RE1 11, RE2 3, RE3 0; by fault type `loss` 14, `delay` 2.
+Their truth ranks: 2 in 6, 3 in 3, 4 in 5. Over the 16, the leader's net score advantage decomposes as
+`selfAnomalyLog1p` +6.34 (favours the leader in 15/16), `latencyMagnitude` +2.81 (11/16), `dualFamily` +0.75
+(6/16), `lat` +0.56 (1/16); `restart` −1.00 (1/16), `labelPrior` −0.56 (11/16) and `stability` −0.04 (the only
+terms on the truth's side); every other term is 0 on both candidates. In the `loss` misses the truth's own
+`latency-90` rise is 1.02–1.92x while a caller's is 5–11x — the weak-source signature
+(`docs/loss-weak-source-verdict.md`), now the surviving residual rather than a corpus-wide limit.
+
+**The screen (pre-registered in `docs-repository:PREREGISTRATION_546.md` §3).** Four candidate features from the
+call graph were added additively to the reported per-candidate scores of the 645 RE1+RE2 cases at weights
+`{0.1, 0.2, 0.3, 0.5}` and re-ranked: `lat90_log` (ln self rise), `contrast_med` / `contrast_max` (median / max
+caller ln-rise minus self ln-rise), `caller_max_log`, and `quiet_caller` (positive only where callers rise and the
+candidate's own rise stays below ~2x → ln 0.7). Base 629/645 (the 16 misses). Statistics from the
+raw `metrics.json` pre/post medians (≥ 3 samples a side, injection anchor), callers from
+`configs/topology/*.yaml`.
+
+| feature | w = 0.1: correct / gains / losses | max gains at any w (w): losses | best net |
+| --- | --- | --- | ---: |
+| `lat90_log` | 627 / 1 / 3 | 4 (0.5) : 9 | −2 |
+| `contrast_med` | 619 / 1 / 11 | 6 (0.5) : 295 | −10 |
+| `contrast_max` | 618 / 1 / 12 | 4 (0.5) : 314 | −11 |
+| `caller_max_log` | 625 / 1 / 5 | 3 (0.5) : 50 | −4 |
+| `quiet_caller` | 628 / 0 / 1 | 3 (0.5) : 30 | −1 |
+
+No feature yields a positive net at any pre-registered weight (all lose at least one case at their smallest
+weight). **Verdict: refused offline; no engine change, digest `95dee7f767b7` unchanged.** The deterministic
+`loss` residual of 16 stands as the measured frontier of this feature family; the remaining lever is the
+LLM arm re-gate (`docs-repository:PREREGISTRATION_546.md` §2).
+
+## §491 — Iteration 546: the containment replay gap — the dump and the walk dropped the novel-origin guard and the error-containment pass (benchmark-side fix, no engine change, digest `95dee7f767b7`)
+
+**The defect.** The agentic measure run `52418505792` at `aab2f4e3` failed its offline study job with exit 3:
+`H2-gate: UNMEASURED — 6 case(s) did not reproduce the recorded top-1`. Walking the measure's containment dump
+(`containment.ndjson`, 1 422 rows: 1 323 `identical`, 98 `differs`, 1 `unavailable`) with `replayCase` found six
+rows whose replayed head disagreed with the recorded `shippedTop1`. The engine's `TreePruner.contained` is three
+passes — `errorContained(graph, flowOrdered(graph, containmentOrdered(graph, results)))` — and the first of them
+runs the novel-origin guard (`protectedCallers = graph.novelOriginSubjects`, armed while `failedEdgeWeight !== 0`).
+The benchmark's row builder (`benchmarks/src/containment-row-build.ts`) and the replay runner
+(`benchmarks/src/containment-replay.ts`) only walked `applyFailureContainment`: no `protectedCallers` in the sweep,
+no `applyErrorContainment` after the flow pass, and `ContainmentChain` carried neither input. Three of the six are
+the guard's — `ts2-ts-route-plan-service-request-replace-method-j9lggd`,
+`ts3-ts-ui-dashboard-request-replace-method-hh8qpt`, `ts8-ts-ui-dashboard-request-replace-method-ggknmt`: the
+upper candidate is a novel-origin subject, the engine's sweep refused with `novel-origin` and kept the caller on
+top while the dump's sweep had inverted the pair. The other three are the error pass's —
+`ts1-ts-route-service-corrupt-5z9zfl`, `ts5-ts-travel2-service-request-abort-24j7nn`,
+`ts6-ts-route-plan-service-response-replace-code-9pfgvr`: the failing edge carried `rise > 0, novel == 0` and both
+ends' error rates rose above 0.5 pp, so the engine lifted the callee over its caller after the flow pass. The
+remaining 92 full-order `differs` rows are deeper adjacent swaps of the same error pass (head unchanged, so
+`replayAgrees` never counted them).
+
+**The fix (benchmark-side).** `ContainmentChain` gains optional `protectedCallers` (a sorted list) and `errorRises`
+(service -> signed percentage-point rise); the parser refuses malformed shapes and keeps both absent on dumps that
+predate the fields. `buildContainmentRow` takes both as required inputs, passes the guard to the shipped sweep only
+(the ungated arm is the excursion rule alone), replays the error pass after the flow pass when `errorRises` is
+present, and writes both into the chain. `containment-replay.ts`'s `publishThroughFlows` applies the error pass on
+every arm when the chain records rises, and the sweep carries the guard on every arm except `ungated` (and `off`,
+which never sweeps). `run-fse26.ts` passes `protectedCallers = failedEdgeWeight !== 0 ? graph.novelOriginSubjects :
+undefined` and `errorRises = graph.errorRateRises` (already `undefined` when the error pass is off). No engine file
+changed; digest `95dee7f767b7` unchanged.
+
+**Validation.** New tests cover the guard's shipped-arm-only inversion (`novel-origin`), the error pass's swap and
+its three refusals (rise floor, novel shape, unmeasured end), the chain round-trip and malformed-shape refusals,
+and the pre-field chains that replay without either input. A local re-run of the six cases with the shipped
+configuration reads `replay identical=6 differs=0` and the six rows carry the guard (`novel-origin` on the three) and
+the rises. The study gate re-run on a fresh 1 422-case dump is dispatched after this commit and recorded in
+`docs-repository:ITERATION_546_AUDIT.md`.
+
+## §492 — Iteration 546: the gated LLM arm re-gate — dominated on the pre-registered sample (no engine change)
+
+Run `52418505792` at `aab2f4e3` on the pre-registered configuration (`--seed none --fallback engine --gate contrast
+--resolve edge-novel`, 6 rounds, floor 1.5). Population 1 422 (22 misses / 1 400 correct); deterministic stride
+sample 20 (10 miss / 10 correct); 20/20 answered; `agent Top@1 10` equals `engine Top@1 10` on the same cases;
+**repairs 0, breaks 0, retained 10/10, repaired 0/10 misses**; gate `contrast` admitted 0, refused 12 (answered by
+the model 3, by the prior 12). Tokens 107 475 + 494, 15.24 % cache, est. **¥0.19**. The pre-registered rule
+(`docs-repository:PREREGISTRATION_546.md` §2) maps `repairs - breaks <= 0` to a dominated signal: the gated arm at
+this configuration is recorded as dominated by the shipped engine; product guidance stays "engine first, LLM
+optional". The re-scored counterfactual gates `none`/`cited`/`cone` read repairs 1 / breaks 5 each on the same
+artifact. Note: the pre-registration's population sentence said 1 395 (27 misses); the run's own engine job read
+1 400 (22 misses), and the stride rule drew its sample from those verdicts.
+
+## §493 — Iteration 546: FSE'26 re-read under the shipped default — 1 400 / 1 409 / 1 416 (98.45 / 99.09 / 99.58 %); the 1 395 reference is stale
+
+Run `52418281430` (workflow_dispatch at `aab2f4e3`) completed success and reads **Top@1 1 400 / Top@3 1 409 /
+Top@5 1 416** with the shipped configuration printed on its line (`latencyMagnitudeWeight=0.2 restartWeight=1
+poolAdmission=log-evidence dualFamilyGateMode=channel-rise`). Run `51907414292` at `a291fa75` read 1 399 / 1 409 /
+1 416; per-case diff against `52418281430` is one gain and zero losses
+(`ts1-ts-ui-dashboard-response-replace-code-5cjdfh`, rank 2 -> 1). The docs' FSE'26 reference `1 395 / 1 409 /
+1 416` is the iteration-540 readback; the five-case difference accumulated over iterations 541-545 without a
+per-commit FSE readback and is not attributed here. No code or default changed.
