@@ -15348,3 +15348,51 @@ path returns 404 on the remote default branch, `git log --all` has no commit tou
 the AgentiX-E org finds only documentation mentions. No case list is invented; the 500-case subset track stays
 open with the fallback "reconstruct from the corpus metadata" only if a public copy is fetched and pinned by
 hash. Held out of this iteration's screen; no impact on the 1 422-case reading.
+
+## §501 — Iteration 549: the absolute-cap attribution screen on FSE'26 — all ten arms refused
+
+Pre-registration `PREREGISTRATION_549.md` asked whether an attribution credit is *unbounded*: keep the positive
+attribution credit `A_i` (`fanout`, or positive `fanout` + positive `logTransfer`), but trim only the part above
+`k × max(0, selfAnomaly_i)` — armed score `score_i − max(0, A_i − k·max(0, s_i))`, `s_i = selfAnomalyLog1p`.
+Ten arms: scope `{fanout, both}` × `k ∈ {0, 1, 2, 3, 4}`, where `k = 0` is the no-attribution counterfactual.
+New benchmark module `benchmarks/src/attribution-cap-screen.ts` (8 unit tests), runner
+`benchmarks/src/run-attribution-cap-screen.ts`, input the an546 terms dump (1 422 cases, no model call).
+Baseline: weight-0 re-sort of the recorded scores **1 357 / 1 408 / 1 415** (published order 1 400 / 1 409 /
+1 416; the head-pin difference again holds).
+
+| arm | reach | Top@1 | Top@3 | Top@5 | gains / losses |
+|---|---:|---:|---:|---:|---:|
+| baseline | 0 | 1 357 | 1 408 | 1 415 | — |
+| fanout cap 0 | 78 | 1 324 | 1 389 | 1 398 | +4 / −37 |
+| fanout cap 1 | 78 | 1 338 | 1 396 | 1 408 | +0 / −19 |
+| fanout cap 2 | 38 | 1 346 | 1 403 | 1 411 | +0 / −11 |
+| fanout cap 3 | 28 | 1 349 | 1 405 | 1 412 | +0 / −8 |
+| fanout cap 4 | 15 | 1 352 | 1 406 | 1 414 | +0 / −5 |
+| both cap 0 | 331 | 1 289 | 1 381 | 1 392 | +4 / −72 |
+| both cap 1 | 234 | 1 335 | 1 396 | 1 407 | +0 / −22 |
+| both cap 2 | 92 | 1 346 | 1 403 | 1 411 | +0 / −11 |
+| both cap 3 | 44 | 1 349 | 1 405 | 1 412 | +0 / −8 |
+| both cap 4 | 17 | 1 352 | 1 406 | 1 414 | +0 / −5 |
+
+Every `k ≥ 1` arm has **zero gains**: trimming never fixes a miss and only breaks correct heads. The losses
+shrink monotonically with `k` (reach 78→15, losses 19→5 for `fanout`), i.e. the credit is needed exactly where
+it exceeds `k ×` own evidence. `k = 0` reproduces the 548 gate-1.0 reading (`fanout` +4 / −37). Halves:
+half 0 (n = 713, base 684) nets −20/−9/−7/−5/−4 and −37/−10/−7/−5/−4; half 1 (n = 709, base 673) nets
+−13/−10/−4/−3/−1 and −31/−12/−4/−3/−4. Refused by the pre-registered rule; no engine change, digest
+`95dee7f767b7` unchanged. The attribution axis is now closed in both normalisers (share in §499, absolute cap
+in this entry).
+
+## §502 — Iteration 549: the 10 NetworkBandwidth misses split into three blocks (read-only census)
+
+| block | n | head signature | truth rank | term signature |
+|---|---:|---|---|---|
+| A (entry credit) | 5 | `ts-ui-dashboard` | 2, 3, 3, 16, 2 | `fanout = 1.000` + `lat = 0.561` (0.377 on one) |
+| B (relay credit) | 2 | `ts-travel2-service`, `ts-travel-service` | 11, 4 | `logTransfer = 1.500` + `lat = 0.561` |
+| C (small margin) | 3 | `ts-consign-service`, `ts-food-service`, `ts-order-service` | 9, 3, 8 | own `selfAnomalyLog1p` only (+0.154, +0.010, +0.042 over truth) |
+
+Block A: the entry's inbound edge (`loadgenerator → ts-ui-dashboard`) rises by 483 / 273 / 690 / 366 / 1 277 ms
+while the median outbound delta is 0 in four of the five (max outbound / inbound = 0.009, 0.098, 0.815, 3.69,
+4.55 — all under the 8× relay ceiling, so `fanout` keeps the whole excess and `lat` credits the entry as the
+callee of the largest-rise edge). Block B: the head is credited `logTransfer` 1.5 + `lat` 0.561. Block C: no
+attribution term at all; the heads lead on `selfAnomalyLog1p` by 0.01–0.15. The block split is the input to
+the 550 mechanism pre-registration; no engine change here.

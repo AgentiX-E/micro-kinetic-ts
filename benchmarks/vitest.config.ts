@@ -943,6 +943,9 @@ export default defineConfig({
         // Iteration 548: the entry-attribution screen. It re-scores a recorded candidate list with attribution
         // credits gated or scaled by the candidate's own anomaly share; its tests import it directly.
         'src/entry-attribution-screen.ts',
+        // Iteration 549: the absolute-cap attribution screen. It trims each candidate's positive attribution
+        // credit to k times its own anomaly contribution; its tests import it directly.
+        'src/attribution-cap-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
