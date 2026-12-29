@@ -15202,3 +15202,26 @@ poolAdmission=log-evidence dualFamilyGateMode=channel-rise`). Run `51907414292` 
 (`ts1-ts-ui-dashboard-response-replace-code-5cjdfh`, rank 2 -> 1). The docs' FSE'26 reference `1 395 / 1 409 /
 1 416` is the iteration-540 readback; the five-case difference accumulated over iterations 541-545 without a
 per-commit FSE readback and is not attributed here. No code or default changed.
+
+## §494 — Iteration 546: the post-fix agentic run — measure and study both green, exit 0, measured FAIL on every arm (benchmark-side only)
+
+Run `52426982564` at `3a6346a4` re-ran the same pre-registered dispatch (`query_agent_sample=10 query_seed=none
+query_fallback=engine query_gate=contrast query_resolve=edge-novel`). Measure (01:40:49 -> 02:21:45) succeeded with
+`Containment replay: identical=1421 differs=0 unavailable=1`, Top@1 1 400 / Top@3 1 409 / Top@5 1 416, and the
+20-case sample again reading agent Top@1 10 = engine 10, repairs 0 / breaks 0, retained 10/10, repaired 0/10, 107 316
++ 486 tokens, 76.33 % cache, est. ¥0.06. Study (02:21:53 -> 02:22:36) succeeded **exit 0**.
+
+The study output replaces the previous `H2-gate: UNMEASURED — 6 case(s) did not reproduce the recorded top-1 (exit
+3)` with measured verdicts: `replay: identical=1421 differs=0 unavailable=1`; `rows=1422 replayable=1422
+scored=1422 disagreements=0`; `arm=fusion top1=1395/1422`; `arm=shipped top1=1400/1422 +5/-0`; `arm=prior
+top1=1395/1422 +0/-0`; gate decisions `inverted=207 prior-absent=79 prior-below=6 callee-in-band=2776 not-larger=162
+excursion-licensed=0 unmeasured=1854 novel-origin=1`; `H2: FAIL — ungated AUC=0.6667, gated AUC=N/A (bar 0.8)`;
+`H2-gate: FAIL — +0 is below the 15 the gate requires`; `H6-term: FAIL — +0` (graded 1 385, -10); `H7-surprise:
+FAIL — +2`; `H8-veto: FAIL — +1`.
+
+The local 1 422-case run reads the same shape: `replay identical=1421 differs=0 unavailable=1`, Top@1 1 400, and
+`shippedTop1` matches the measure dump on all 1 422 cases; the single `unavailable` row
+(`ts5-ts-basic-service-response-replace-code-gcjzzr`) records zero excursions, so the sweep has nothing to measure.
+The six head disagreements are gone and the study now produces measured FAIL verdicts on all four arms. No engine
+file changed; digest `95dee7f767b7` unchanged. Additional LLM cost for the verification run ¥0.06 (iteration 546
+total ¥0.25).
