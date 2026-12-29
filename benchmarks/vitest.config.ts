@@ -957,6 +957,10 @@ export default defineConfig({
         // list against its pinned SHA-256 and counts the three cuts over a recorded per-case file; its tests
         // import it directly.
         'src/follow-trace-subset.ts',
+        // Iteration 555: the fanout child-side dominance gate screen. It replays the fanout term's census
+        // from the case's raw edges and re-scores the recorded candidates under 17 child-quantity gates;
+        // its tests import it directly.
+        'src/fanout-child-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

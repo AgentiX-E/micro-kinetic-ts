@@ -15645,3 +15645,65 @@ the term with the largest head-minus-truth contribution.
 | ts4-ts-station-service-bandwidth-nfljv5 | NetworkBandwidth | ts-travel-service / ts-basic-service (winner is ancestor) | k8s.pod.cpu_limit_utilization (resource) | logTransfer |
 | ts6-ts-basic-service-corrupt-zg68ql | NetworkCorrupt | ts-travel-plan-service / ts-basic-service (winner is ancestor) | container.cpu.usage (resource) | dualFamily |
 | ts7-ts-basic-service-bandwidth-mgb7rl | NetworkBandwidth | ts-ui-dashboard / ts-basic-service (winner is ancestor) | jvm.gc.duration.max (jvm) | fanout |
+
+## §511 — Iteration 555: RCAtlas-Core is re-checked and remains unobtainable; no case of the 90 can be replayed
+
+Iteration 555 re-checked the RCAtlas-Core release after the 2026-11-26 reading (see `sota-populations.md` in
+the docs repository). Three facts, each read on 2026-12-29:
+
+- The landing page `https://ufile.io/5ww9iyfb` answers HTTP 200 with the title `rcatlas_release.tar.gz` and the
+  banner **Premium Access Only** — "The hosting period for this file has now expired, only paid users can
+  download it". The package `rcatlas_release.tar.gz` is still not downloadable.
+- The paper PDF (`arXiv:2610.35767`, 775 504 bytes) was downloaded and read: §4's Availability paragraph names
+  the same landing page and the two files `cases/core90_cases.csv` (case list: source id, window, data kinds,
+  answer template) and `cases/core90_labels.json` (59 service / 20 pod / 11 node labels). Appendix C is the
+  construction and harness methodology (C.1 sampling, C.2 harness protocol) and **carries no case list**. The
+  paper states that the converted core-set data (~11 GB) and an extended ~500-case set are planned, not
+  released.
+- An index search found summaries and an aggregation page for RCAtlas but no mirror, repository or copy of
+  `core90_cases.csv` / `core90_labels.json`.
+
+Verdict unchanged: **NOT-RESOLVABLE**. Not one of the 90 cases can be replayed here, so the 90-case
+denominator and its 38.9 % non-LLM ceiling (`NSigma`) stay a citation-only target; no score is claimed on it
+and no corpus is rebuilt from a partial list (`docs-repository:PREREGISTRATION_555.md` part A).
+
+## §512 — Iteration 555: the fanout child-side dominance gate screen is refused (17 arms, max net +1 in one half only); the axis is closed
+
+Pre-registered in `docs-repository:PREREGISTRATION_555.md` part B. Population: the **78** FSE'26 cases where
+the recorded terms dump carries a positive `fanout` credit (weight 1.0) — 73 Top@1 hits and the 5
+`NetworkBandwidth` misses (`fn4pnv`, `q5lcsx`, `z6g6ng`, `cs99dm`, `mgb7rl`). The census recomputed from the
+case's own `traceEdgeLatency` / `traceEdges` reproduces the recorded credit on **78/78** cases before any arm
+is read (`benchmarks/src/fanout-child-screen.ts`, 26 tests, 100 % statements / 99.12 % branches / 100 %
+functions / 100 % lines).
+
+Baselines over the 1 422-case panel: published order **1 400 / 1 409 / 1 416** (500-subset 486 / 491 / 495);
+weight-0 re-sort 1 357 / 1 408 / 1 415 (473 / 491 / 495).
+
+| arm | reach | Top@1 | Top@3 | Top@5 | gains / losses | net | half 0 net | half 1 net |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| published | 0 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
+| `childExcess:0.5` | 47 | 1 370 | 1 393 | 1 402 | +2 / −32 | −30 | −18 | −12 |
+| `childExcess:0.9` | 39 | 1 371 | 1 393 | 1 402 | +2 / −31 | −29 | −17 | −12 |
+| `childExcess:1` | 37 | 1 371 | 1 393 | 1 402 | +1 / −30 | −29 | −17 | −12 |
+| `childExcess:1.5` | 31 | 1 376 | 1 394 | 1 403 | +1 / −25 | −24 | −15 | −9 |
+| `childExcess:2` | 25 | 1 382 | 1 395 | 1 403 | +1 / −19 | −18 | −11 | −7 |
+| `ratioSparse:2:1` | 4 | 1 398 | 1 409 | 1 416 | +0 / −2 | −2 | −2 | 0 |
+| `ratioSparse:2:2` | 8 | 1 399 | 1 408 | 1 415 | +2 / −3 | −1 | −2 | +1 |
+| `ratioSparse:2:3` | 11 | 1 397 | 1 407 | 1 414 | +2 / −5 | −3 | −3 | 0 |
+| `ratioSparse:3:1` | 4 | 1 398 | 1 409 | 1 416 | +0 / −2 | −2 | −2 | 0 |
+| `ratioSparse:3:2` | 7 | 1 400 | 1 409 | 1 416 | +2 / −2 | 0 | −1 | +1 |
+| `ratioSparse:3:3` | 8 | 1 400 | 1 409 | 1 416 | +2 / −2 | 0 | −1 | +1 |
+| `ratioSparse:4:1` | 1 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
+| **`ratioSparse:4:2`** | 3 | **1 401** | 1 409 | 1 416 | +1 / −0 | **+1** | **+1** | 0 |
+| **`ratioSparse:4:3`** | 4 | **1 401** | 1 409 | 1 416 | +1 / −0 | **+1** | **+1** | 0 |
+| `ratioSparse:5:1` | 1 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
+| `ratioSparse:5:2` | 2 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
+| `ratioSparse:5:3` | 2 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
+
+**Decision: refused.** No arm has a positive net in both `hashId(datapack) % 2` halves (the only two +1 arms
+fire on one case, `ts7-ts-basic-service-bandwidth-mgb7rl`, in half 0; half 1 is exactly 0). The +1 is a
+single-case fitted cell — the threshold sits inside that case's own `ratio` (4.55) and no neighbouring value
+delivers a stable reading — and is **not** adopted. The `childExcess` family is strictly negative everywhere:
+in the 69 entry-truth cases the entry's largest outbound child is at least as anomalous as the entry in 40
+(§513's census), so a child-side quantity moves the 73 hits and the 5 misses together. The child-side
+dominance axis is closed on FSE'26; the five `fanout` misses stay open as engine residuals.

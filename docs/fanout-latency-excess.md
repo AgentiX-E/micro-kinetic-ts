@@ -229,3 +229,22 @@ Full-panel readback (`/root/rcabench/an521/full-521.ndjson`, shipped CLI `--log-
 (487 / 492 / 496); residuals 23 → 22. Four cases move their top five, all among the nine offline-named
 non-failed-edge cases. Pre-registered in `docs-repository:PREREGISTRATION_521.md` (all four clauses hold);
 register §459. Zero tokens.
+
+## 10. Iteration 555 — the child-side dominance gate screen (refused, axis closed)
+
+The axis §4 named was read out with the full census rather than an edge ratio: `computeFanoutChildCensus`
+replays the term's arithmetic from each case's raw edges and reproduces the recorded credit on 78 of 78
+credited cases (73 hits, the 5 misses above). Seventeen zero-scope gate arms in two families —
+`childExcess` (`childMaxExcess / excess ≥ τ`, τ ∈ {0.5, 0.9, 1, 1.5, 2}) and `ratioSparse`
+(`ratio ≥ R` and `nPos2 ≤ k`, R ∈ {2, 3, 4, 5}, k ∈ {1, 2, 3}, where `nPos2` counts outbound edges reaching
+10 % of the entry's excess) — were pre-registered and read on the 1 422-case panel
+(`docs-repository:PREREGISTRATION_555.md`).
+
+- `childExcess`: −18 to −30 Top@1 net at every τ (+1 or +2 gains against 19 to 32 losses); the child's own
+  excess is not the separator, for the same reason the 513 anomaly gate was not — the largest outbound child
+  of an entry-truth case is at least as anomalous as the entry in 40 of 69 such cases.
+- `ratioSparse`: the best cells (`R = 4, k ∈ {2, 3}`) read **+1 Top@1** (+1 / −0) but only in the
+  `hashId % 2 = 0` half (one case, `mgb7rl`); half 1 is 0. Under the pre-registered decision rule (positive
+  in both halves) the screen is **refused** and the weighted engine is unchanged (`95dee7f767b7`).
+- Register: §512. The five `fanout` misses remain residuals; no tighter ratio or child quantity is
+  re-proposed without a new pre-registered mechanism.
