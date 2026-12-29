@@ -20,6 +20,7 @@
  */
 
 import type {
+  CalleeResourcePromotion,
   DualFamilyGateMode,
   FailedEdgeFirstScope,
   FailedEdgeGateMode,
@@ -146,6 +147,8 @@ export interface Fse26SignalOptions {
   readonly labelPriorJurisdiction: LabelPriorJurisdiction;
   /** Whether the `tail` pin is unconditional or released by entrance corroboration. See `label-prior.ts`. */
   readonly labelPriorHeadPin: LabelPriorHeadPin;
+  /** Whether a resource-corroborated callee of an uncorroborated head is promoted to position 1. */
+  readonly calleeResourcePromotion: CalleeResourcePromotion;
   /**
    * The corpus profile, when this run has one.
    *
@@ -368,6 +371,7 @@ export function buildFse26EngineOptions(
       labelPriorMarginGate: opts.labelPriorMarginGate,
       labelPriorJurisdiction: opts.labelPriorJurisdiction,
       labelPriorHeadPin: opts.labelPriorHeadPin,
+      calleeResourcePromotion: opts.calleeResourcePromotion,
       // Handed in rather than loaded here: reading a file is IO and this module is the pure projection a test
       // checks against the parsed options. The key is built CONDITIONALLY rather than assigned `undefined`,
       // and the reason is a census rather than taste: `forwarded ∪ nonEngine = parsed` is asserted over the

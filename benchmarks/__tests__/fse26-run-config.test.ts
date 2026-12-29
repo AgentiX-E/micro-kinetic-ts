@@ -156,6 +156,10 @@ const KNOBBED = parseFSE26Args([
   '--suppress-near-zero-baseline-rise',
   '--suppress-zero-baseline-latency',
   '--cap-trend-bonus-at-deviation',
+  // The corroborated-callee arm: shipped `off`, armed here so the record-vs-engine parity sweep exercises it
+  // and a record that kept reading the shipped default would fail this arm instead of a dispatch.
+  '--callee-resource-promotion',
+  'on',
 ]);
 
 /** The options that describe the INVOCATION; each must still be named, not merely dropped. */
@@ -261,6 +265,7 @@ describe('buildFse26RunConfig', () => {
       expect(moved).toContain('topoClosure');
       expect(moved).toContain('logSignalMode');
       expect(moved).toContain('onsetShape');
+      expect(moved).toContain('calleeResourcePromotion');
     });
   });
 

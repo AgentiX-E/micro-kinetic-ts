@@ -30,10 +30,7 @@
  * @module benchmarks/fse26-run-config
  */
 
-import {
-  DEFAULT_CALLEE_RESOURCE_PROMOTION,
-  DEFAULT_CONTAINMENT_ORDER,
-} from '../../src/tree/index.js';
+import { DEFAULT_CONTAINMENT_ORDER } from '../../src/tree/index.js';
 
 import type { Fse26CliOptions } from './fse26-cli.js';
 import { DEFAULT_FSE26_ERROR_CONTAINMENT } from './fse26-cli.js';
@@ -233,9 +230,11 @@ export function buildFse26RunConfig(
     // is recorded rather than omitted so the JSON says "the channel predicate decided alone" instead of
     // leaving a reader to infer it from an absence.
     topoEdgeRise: opts.topoEdgeRise,
-    // Carried at the shipped reading: this runner does not dispatch the corroborated-callee arm, so the engine
-    // it builds runs the rule `off` — recorded rather than omitted so the artifact says which rule produced it.
-    calleeResourcePromotion: DEFAULT_CALLEE_RESOURCE_PROMOTION,
+    // Carried at the parsed value since iteration 551: the FSE'26 CLI can now arm the corroborated-callee rule
+    // (`--callee-resource-promotion on`), so the record states the rule the engine actually ran rather than the
+    // shipped default it used to be able to assume. Recorded at `off` too, so the artifact says which rule
+    // produced it.
+    calleeResourcePromotion: opts.calleeResourcePromotion,
     // …and the SET the ranking covered, which is the field `docs/topo-discount-scope.md` §7.4 makes
     // load-bearing: a node the deduction explains in full is absent rather than last, so a run that widened the
     // set must say so on its own line rather than leave it to be inferred from the score column.

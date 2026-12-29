@@ -15445,3 +15445,32 @@ halves +6/+13 gains, 6/1 losses). On the **published order** the same arm reads 
 order's label-prior head pin already holds the heads the tie-break would move. Closed; recorded as the
 methodological rule for future screens: an arm read against the weight-0 re-sort alone can be a pin artefact,
 so the published order is reported beside every arm and the decision must not contradict it.
+
+## §506 — Iteration 551: the corroborated-callee blind panel on FSE'26 is a NULL — the resource-channel vocabulary does not exist on that corpus
+
+Pre-registration `docs-repository:PREREGISTRATION_551.md`. The engine's corroborated-callee rule
+(`calleeResourcePromotion`, measured on RCAEval only at iteration 543: 713/735, +2 RE1 / 0 / 0, declined on
+band robustness) had never been measured on FSE'26. The FSE'26 CLI could not arm it, so
+`--callee-resource-promotion` was added to `fse26-cli.ts` (closed vocabulary; an unrecognised word fails),
+forwarded by `fse26-engine-options.ts`, and recorded by `fse26-run-config.ts` (the config line prints
+`calleeResourcePromotion=on` only when armed; the shipped line is unchanged at `off`).
+
+Panel: two full runs of the published configuration over all 1 422 cases — control without the flag, arm with
+`--callee-resource-promotion on` (profile digest `d13793d135e3900e`, `--failure-containment-scope global-measured`):
+
+| run | Top@1 | Top@3 | Top@5 | per-case rank changes |
+|---|---:|---:|---:|---:|
+| control (published) | 1 400 | 1 409 | 1 416 | — |
+| arm `calleeResourcePromotion=on` | 1 400 | 1 409 | 1 416 | **0 of 1 422** |
+
+Every fault-type cell identical; both `hashId(datapack) % 2` halves identical. **Refused by the pre-registered
+rule** (arm Top@1 not above 1 400); no engine change, digest `95dee7f767b7` unchanged.
+
+**Root cause of the null (not "the rule does not help"):** the corroboration table reads only the exact labels
+`cpu`, `mem`, `diskio`, `socket` (`RESOURCE_CORROBORATION_CHANNELS`). RCAEval's `metrics.json` carries those
+short names (`metric_name: 'cpu'`); the FSE'26 corpus carries 87 distinct OpenTelemetry metric names and
+**0 of 1 422 cases contain any of the four** (`container.cpu.usage`, `container.memory.usage`,
+`container.filesystem.usage`, `jvm.cpu.recent_utilization`, `k8s.pod.cpu.usage`, …). `computeResourceCorroboration`
+therefore returned the empty table on every case and `promoteCorroboratedCallee` abstained — the arm and the
+control are the same run by construction. The rule is **untested** on FSE'26, not refuted by it; the next
+pre-registered arm is the FSE'26 vocabulary mapping.

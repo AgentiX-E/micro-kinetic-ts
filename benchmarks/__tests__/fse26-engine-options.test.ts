@@ -12,6 +12,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_CALLEE_RESOURCE_PROMOTION,
   DEFAULT_FAULT_FREE_WEIGHT,
   DEFAULT_LABEL_PRIOR_JURISDICTION,
   DEFAULT_LABEL_PRIOR_MARGIN_GATE,
@@ -112,6 +113,9 @@ describe('buildFse26EngineOptions', () => {
       labelPriorMarginGate: DEFAULT_LABEL_PRIOR_MARGIN_GATE,
       labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
       labelPriorHeadPin: DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN,
+      // The corroborated-callee arm, at the engine's shipped `off`: the rule is read by the pruner from
+      // `signals`, and a dropped forwarding would turn `--callee-resource-promotion on` into a silent no-op.
+      calleeResourcePromotion: DEFAULT_CALLEE_RESOURCE_PROMOTION,
       // `undefined` when the run has no profile, and the assertion is that the KEY is present: the engine's option
       // is optional, so an absent key and an explicitly-undefined one look the same to the pruner and different to
       // a reader of this object.
@@ -189,6 +193,16 @@ describe('buildFse26EngineOptions', () => {
       prismWeight: 0,
       prismPooling: DEFAULT_PRISM_POOLING,
     });
+  });
+
+  it('forwards the corroborated-callee promotion arm, off by default and reachable end to end', () => {
+    // A rule that ships `off` is exactly the valued a silently dropped forwarding produces, so both the
+    // default and the armed reading are asserted against the engine object rather than trusted.
+    expect(buildFse26EngineOptions(BASE).signals.calleeResourcePromotion).toBe(
+      DEFAULT_CALLEE_RESOURCE_PROMOTION,
+    );
+    const armed = parseFSE26Args(['--callee-resource-promotion', 'on']);
+    expect(buildFse26EngineOptions(armed).signals.calleeResourcePromotion).toBe('on');
   });
 
   it('forwards the temporal prior: off by default, and the shape its own owner', () => {

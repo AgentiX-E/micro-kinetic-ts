@@ -498,6 +498,21 @@ describe('parseFSE26Args — other flags', () => {
       /--label-prior-head-pin must be one of/,
     );
 
+    // Iteration 551: the corroborated-callee promotion arm reaches this half; it ships at the engine's own
+    // `off`, so a run that does not name the arm is the published configuration. The vocabulary is closed and
+    // an unrecognised word FAILS rather than falling back, on the head-pin parser's rule: an arm that asked
+    // for `on` and silently read `off` would publish the control's number under the arm's name.
+    expect(parseFSE26Args([]).calleeResourcePromotion).toBe('off');
+    expect(parseFSE26Args(['--callee-resource-promotion', 'on']).calleeResourcePromotion).toBe(
+      'on',
+    );
+    expect(parseFSE26Args(['--callee-resource-promotion', 'off']).calleeResourcePromotion).toBe(
+      'off',
+    );
+    expect(() => parseFSE26Args(['--callee-resource-promotion', 'maybe'])).toThrow(
+      /--callee-resource-promotion must be one of/,
+    );
+
     // Iteration 508: the credit SHAPE, shipped at convex on this runner (the engine default stays
     // linear); a malformed word falls back to the runner's declared shape.
     expect(parseFSE26Args([]).latCreditShape).toBe('convex');

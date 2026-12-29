@@ -195,6 +195,10 @@ const MODE_VALUES: Readonly<Record<string, string>> = {
   // `always`, the pre-520 pin, i.e. the arm the shipped configuration does NOT use — a parser hard-coding its
   // default would accept `corroborated` and the loop would pass while the flag stopped moving anything.
   '--label-prior-head-pin': 'always',
+  // Iteration 551: the corroborated-callee arm on the FSE'26 half. A word union of two and that parser REFUSES
+  // a word it cannot name, so `1` would test the refusal rather than the arity; `on` is the arm this flag
+  // exists to name, since `off` is the shipped reading.
+  '--callee-resource-promotion': 'on',
   // Iteration 265: which of a candidate's channels the fault-free prior reads. A word union of two, so `1` is
   // refused; `dominant` is the arm this flag exists to be able to name, since `rarest` is the shipped default.
   '--fault-free-selection': 'dominant',

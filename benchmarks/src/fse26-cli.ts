@@ -35,6 +35,7 @@ import { DEFAULT_DIAGNOSE_LIMIT } from '../../src/kinetic/benchmarks/fse26-diagn
 import { SERVICE_FIELD_DECIMALS } from '../../src/kinetic/benchmarks/index.js';
 import type {
   BaselineAnchor,
+  CalleeResourcePromotion,
   DropDeviationMode,
   FailedEdgeFirstScope,
   FailedEdgeMode,
@@ -56,12 +57,14 @@ import type {
 } from '../../src/tree/index.js';
 import {
   ANOMALY_NORMALIZE_NODE_THRESHOLD,
+  CALLEE_RESOURCE_PROMOTIONS,
   DEFAULT_ANOMALY_BREADTH_GATE,
   DEFAULT_ANOMALY_BREADTH_WEIGHT,
   DEFAULT_ANOMALY_BURST_WEIGHT,
   DEFAULT_ANOMALY_CV_WEIGHT,
   DEFAULT_ANOMALY_TREND_WEIGHT,
   DEFAULT_BASELINE_ANCHOR,
+  DEFAULT_CALLEE_RESOURCE_PROMOTION,
   DEFAULT_CAP_TREND_BONUS_AT_DEVIATION,
   DEFAULT_COLLAPSE_DISCOUNT,
   DEFAULT_COLLISION_WEIGHT,
@@ -123,6 +126,7 @@ import {
   DEFAULT_VICTIM_WEIGHT,
   FAULT_FREE_SELECTIONS,
   isBaselineAnchor,
+  isCalleeResourcePromotion,
   isDropDeviationMode,
   isDualFamilyGateMode,
   isFailedEdgeFirstScope,
@@ -749,6 +753,14 @@ export interface Fse26CliOptions {
    */
   readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
+   * Whether a resource-corroborated callee of an uncorroborated head is promoted to position 1.
+   *
+   * Reaches this half at iteration 551: the rule was measured on RCAEval alone (iteration 543) and never
+   * on the FSE'26 corpus. Ships at `off` (`DEFAULT_CALLEE_RESOURCE_PROMOTION`), the engine's own reading,
+   * so a run that does not ask for the arm is the published configuration.
+   */
+  readonly calleeResourcePromotion: CalleeResourcePromotion;
+  /**
    * Weight on the SELF-TIME prior, SHIPPED OFF at {@link DEFAULT_SELF_TIME_WEIGHT} = 0.
    *
    * The term rewards the share of a service's own latency rise that no CALLEE can explain — a
@@ -1229,6 +1241,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     labelPriorMarginGate: DEFAULT_LABEL_PRIOR_MARGIN_GATE,
     labelPriorJurisdiction: DEFAULT_LABEL_PRIOR_JURISDICTION,
     labelPriorHeadPin: DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN,
+    calleeResourcePromotion: DEFAULT_CALLEE_RESOURCE_PROMOTION,
     selfTimeWeight: DEFAULT_SELF_TIME_WEIGHT,
     latencyMagnitudeWeight: DEFAULT_LATENCY_MAGNITUDE_WEIGHT,
     selfTimeScope: DEFAULT_SELF_TIME_SCOPE,
@@ -1482,6 +1495,16 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
         );
       }
       opts.labelPriorHeadPin = value;
+    } else if (arg === '--callee-resource-promotion' && hasValue(argv, i + 1)) {
+      // Closed vocabulary and FAILS on an unrecognised word, on the head-pin parser's rule: an arm that
+      // asked for `on` and silently read `off` would publish the control's number under the arm's name.
+      const value = argv[++i]!;
+      if (!isCalleeResourcePromotion(value)) {
+        throw new Error(
+          `--callee-resource-promotion must be one of ${Object.keys(CALLEE_RESOURCE_PROMOTIONS).join(', ')}, got ${value}`,
+        );
+      }
+      opts.calleeResourcePromotion = value;
     } else if (arg === '--fault-free-weight' && hasValue(argv, i + 1)) {
       // Through `parseWeight` on the same rule as every other weight: an empty value falls back to the
       // SHIPPED weight rather than selecting a configuration nobody asked for.
