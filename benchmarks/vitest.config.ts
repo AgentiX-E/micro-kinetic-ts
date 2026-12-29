@@ -949,6 +949,10 @@ export default defineConfig({
         // Iteration 550: the entrance-credit feature screen. It gates the entrance credit on an inference-time
         // telemetry feature and re-scores the recorded candidates; its tests import it directly.
         'src/entrance-credit-screen.ts',
+        // Iteration 553: the near-tie per-term statistic screen. It re-scores the recorded candidates by one
+        // carrier term's own contribution (tie-break inside an epsilon neighbourhood, or a margin-gated debit);
+        // its tests import it directly.
+        'src/term-near-tie-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

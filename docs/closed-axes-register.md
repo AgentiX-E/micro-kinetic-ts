@@ -15513,3 +15513,45 @@ service is NOT an out-edge callee of the reported head (`ts-food-service`) — s
 a promotion, and every promotion that fires displaces a top-1 truth (all 18 losses are that shape). The
 resource-corroboration axis is therefore measured and refused under both vocabularies: empty under the short
 labels (§506), negative under OTel (here).
+
+## §508 — Iteration 553: the near-tie per-term statistic screen on FSE'26 — all 40 arms refused, and the axis is closed
+
+Pre-registration `docs-repository:PREREGISTRATION_553.md` (pushed before the run). The twelve FSE'26 misses
+whose carrier term (the largest head-minus-truth contribution `Δt`) is `lat` (5), `selfAnomalyLog1p` (3),
+`log` (2) or `dualFamily` (2) were screened with a **per-term statistic** read on the recorded candidates
+alone, with no label. The ten misses carried by `fanout` / `logTransfer` / `failedEdge` / `labelPrior` belong
+to axes already closed. New module `benchmarks/src/term-near-tie-screen.ts` (24 tests, 100 % statements,
+branches, functions and lines), runner `benchmarks/src/run-term-near-tie-screen.ts`, input the an552 terms
+dump (1 422 cases; reproduces published 1 400 / 1 409 / 1 416 and weight-0 re-sort 1 357 / 1 408 / 1 415).
+
+**The 40 arms.** Family A `tiebreak` (16 = 4 terms × ε ∈ {0.03, 0.06, 0.09, 0.15}): inside the head's
+ε-neighbourhood of recorded scores, the candidate with the highest `c_t` becomes head (ties keep the recorded
+order). Family B `gate` (24 = 4 terms × θ ∈ {0, 0.05, 0.1} × scope ∈ {zero, cap}): when the head's lead on
+the term's own credit over the best other candidate is `≤ θ`, the head loses its positive `c_t` (`zero`) or
+only the excess above that candidate (`cap`) and the case is re-sorted; a non-firing case keeps its published
+order.
+
+| arm (best of each term; range over the grid) | reach | Top@1 | Top@3 | Top@5 | gains / losses |
+|---|---:|---:|---:|---:|---:|
+| published order (decision baseline) | 0 | 1 400 | 1 409 | 1 416 | — |
+| weight-0 re-sort (disclosed) | 0 | 1 357 | 1 408 | 1 415 | +0 / −43 |
+| `tiebreak:lat:0.03` (best tie-break) | 5 | 1 398 | 1 409 | 1 416 | +1 / −3 |
+| `tiebreak:selfAnomalyLog1p:0.03` | 33 | 1 372 | 1 409 | 1 416 | +1 / −29 |
+| `tiebreak:log:0.03` | 32 | 1 368 | 1 409 | 1 416 | +0 / −32 |
+| `tiebreak:dualFamily:0.03` | 7 | 1 393 | 1 409 | 1 416 | +0 / −7 |
+| `gate:lat:0:zero` (best gate) | 40 | 1 399 | 1 408 | 1 416 | +1 / −2 |
+| `gate:selfAnomalyLog1p:0:zero` | 1 078 | 1 166 | 1 358 | 1 401 | +2 / −236 |
+| `gate:log:0:zero` | 144 | 1 338 | 1 389 | 1 405 | +0 / −62 |
+| `gate:dualFamily:0:zero` | 206 | 1 390 | 1 410 | 1 416 | +0 / −10 |
+
+Every one of the 40 arms has a **non-positive net Top@1** (maximum 0, held only by the no-op `cap` arms whose
+margin is already non-positive, reach 0, identical to the published order); no arm has a positive net in
+either `hashId(datapack) % 2` half (half 0 n = 713 baseline 699; half 1 n = 709 baseline 701). **Refused by
+the pre-registered rule**; no engine change, digest `95dee7f767b7` unchanged, golden 735 unchanged.
+
+**Why it is structural.** The carrier term's credit on the head is the same credit the hits carry: `lat`
+`c(head) = 0.561` (the weight × unit slope) on the misses and on the median hit; `selfAnomalyLog1p` median
+0.662 on both; `dualFamily` is `0.25` on every credited candidate; `log` is 1.0 on the median hit. A
+tie-break or a margin gate keyed on that credit therefore moves the same heads it needs, in both directions,
+and the 550 sign-inversion rule holds again: gains never exceed losses. The near-tie per-term statistic axis
+is closed on FSE'26; the 22 misses are not separable by any single term's recorded credit or its margin.
