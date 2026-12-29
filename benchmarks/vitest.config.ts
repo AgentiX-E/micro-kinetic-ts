@@ -940,6 +940,9 @@ export default defineConfig({
         // Iteration 547: the channel-name screen. It re-scores a recorded fusion candidate list with the
         // shipped amplitude statistic read from a corpus's own duration family; its tests import it directly.
         'src/channel-name-screen.ts',
+        // Iteration 548: the entry-attribution screen. It re-scores a recorded candidate list with attribution
+        // credits gated or scaled by the candidate's own anomaly share; its tests import it directly.
+        'src/entry-attribution-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

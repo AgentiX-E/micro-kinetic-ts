@@ -15305,3 +15305,46 @@ Open issues, PRs, Dependabot and CodeQL alerts: 0. Iteration 547 cost ¥0.00.
 Battery readback on `30d98d60` (`52447833069`): `rcaeval-re1` 362/375 (117/121/124), `rcaeval-re2` 267/270
 (89/89/89), `rcaeval-re3` 90/90, `optimize-rcaeval` success — **719/735 = 97.82 %**, identical to the 546 cells.
 The ablation jobs of that battery were still in progress when this entry was written.
+
+## §499 — Iteration 548: the entry-attribution screen on FSE'26 — all ten arms refused
+
+`fanout` credits an entry with the inbound latency increment its outbound edges do not explain; `logTransfer`
+credits a callee named by the latency channel when a caller's log error is explained by it. Pre-registration
+§2 asked whether either credit must be paid only in proportion to the candidate's own `selfAnomalyLog1p`
+evidence: `ρ_i = s_i / max_j s_j`, armed score `score_i − (1 − f(ρ_i))·A_i` with `A_i` the positive attribution
+in scope (`fanout` alone, or `fanout` + positive `logTransfer`), `f` either a threshold gate at
+`{1.0, 0.9, 0.8, 0.5}` or `f = ρ_i` — 10 arms. New benchmark module `benchmarks/src/entry-attribution-screen.ts`
+(9 unit tests) and runner `benchmarks/src/run-entry-attribution-screen.ts`; input is the an546 terms dump
+(all 1 422 cases; no model call).
+
+Baseline: the weight-0 re-sort of the recorded scores reads **1 357 / 1 408 / 1 415**; the published order of
+the same dump reads 1 400 / 1 409 / 1 416 (the head pin difference disclosed in §495 again holds).
+
+| arm | reach | Top@1 | Top@3 | Top@5 | gains / losses |
+|---|---:|---:|---:|---:|---:|
+| baseline | 0 | 1 357 | 1 408 | 1 415 | — |
+| fanout gate 1.0 | 78 | 1 324 | 1 389 | 1 398 | +4 / −37 |
+| fanout gate 0.9 | 78 | 1 328 | 1 390 | 1 398 | +1 / −30 |
+| fanout gate 0.8 | 78 | 1 331 | 1 390 | 1 398 | +1 / −27 |
+| fanout gate 0.5 | 78 | 1 338 | 1 395 | 1 403 | +1 / −20 |
+| fanout share | 78 | 1 341 | 1 399 | 1 409 | +0 / −16 |
+| both gate 1.0 | 331 | 1 300 | 1 383 | 1 393 | +4 / −61 |
+| both gate 0.9 | 331 | 1 325 | 1 389 | 1 396 | +1 / −33 |
+| both gate 0.8 | 331 | 1 330 | 1 390 | 1 398 | +1 / −28 |
+| both gate 0.5 | 331 | 1 338 | 1 395 | 1 403 | +1 / −20 |
+| both share | 331 | 1 340 | 1 399 | 1 408 | +0 / −17 |
+
+No arm has a positive net Top@1; the least-bad (fanout share) loses 16 with zero gains; both halves are
+negative on every arm. Refused by the pre-registered rule; no engine change, digest `95dee7f767b7` unchanged.
+The attribution credits are load-bearing on cases where their candidate is NOT the anomaly leader — gating them
+by own evidence removes more correct heads than it fixes. The residual 5 fanout + 3 logTransfer misses cannot
+be separated by own-anomaly share alone.
+
+## §500 — Iteration 548: the `cases_500.txt` track — the file is absent from the repository and its history
+
+`docs/fanout-latency-excess.md` cites `data/rcabench/cases_500.txt` (500-case Follow-the-Trace list) and
+`docs/pool-weight-resolve-523.md` marks readings "stale until the next run that carries cases_500.txt". The
+path returns 404 on the remote default branch, `git log --all` has no commit touching it, and a code search over
+the AgentiX-E org finds only documentation mentions. No case list is invented; the 500-case subset track stays
+open with the fallback "reconstruct from the corpus metadata" only if a public copy is fetched and pinned by
+hash. Held out of this iteration's screen; no impact on the 1 422-case reading.
