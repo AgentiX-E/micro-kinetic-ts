@@ -15783,3 +15783,53 @@ removes more correct heads than it recovers. The five `lat`-carrier misses of §
 by any of the 12 gates; the `lat`-credit gate axis is **refused and closed** on FSE'26. The disclosed
 pilot in the pre-registration read the same sign on every family; the screen confirms it with the
 tested module. No engine change, digest `95dee7f767b7` unchanged.
+
+## §515 — Iteration 558: the `logTransfer` carrier census — replay verified on 1 422 cases (688 credits, 253 credited cases); the three `logTransfer` misses credit the truth's ancestor with two full log shares
+
+Read-only census (`docs-repository:PREREGISTRATION_558.md`). No arm, no option change.
+
+**Replay and verification.** `benchmarks/src/log-transfer-carrier-census.ts` replays each case's `log`,
+`lat` and `logTransfer` maps from raw `logs` and raw `traceEdgeLatency`: the call graph is
+`buildFSE26CallGraph` over the metric-key node set and the raw `traceEdges`; raw log rows are mapped with
+`toFSE26LogEntry` and scored by `computeLogScores` under the FSE'26 configuration (`logicHttpEndpoint`,
+`max` normalisation, the recorded `selfAnomalyLog1p` slope as the anomaly context through the endpoint
+single-witness gate); the latency share is `replayLatScores`; the transfer is
+`computeLogCalleeTransferScores` at its default floors (caller 0.1, callee 0.9, weight 0.75). Over the
+1 422-case terms dump the replay reproduces the recorded terms on every case: **log 1 422 / 1 422**
+(2 889 positive service shares), **lat 1 422 / 1 422** (860 credited cases, 11 746 credits),
+**logTransfer 1 422 / 1 422** (253 credited cases, 688 credits; same service set and
+`|0.75 × replayed slope − recorded| ≤ 1e-6` on all). Carrier counts over the 22 published misses
+reproduce §510 to the case: `fanout` 5, `lat` 5, `logTransfer` 3, `selfAnomalyLog1p` 3, `dualFamily` 2,
+`log` 2, `failedEdge` 1, `labelPrior` 1. Module 15 tests, 100 % statements / branches / functions /
+lines; runner `benchmarks/src/run-log-transfer-carrier-census.ts`.
+
+**The three `logTransfer`-carrier misses** (head = published winner; truth = accepted service with the
+highest score; relation of head to truth on the full call graph; margin in score; `gap` = weighted
+head-minus-truth transfer contribution; `marginWithout` = margin after removing the term from both):
+
+| case                                                | fault                    | head (score; log, lat, transfer slope)          | truth (score; log, lat, transfer slope)                                                                | relation | margin |    gap | marginWithout |
+| --------------------------------------------------- | ------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------- | -----: | -----: | ------------: |
+| `ts4-ts-seat-service-bandwidth-k2bwt2`              | NetworkBandwidth         | `ts-travel2-service` 2.3717; 0.0000, 1.0000, +2 | `ts-seat-service` 0.1888; 0.0000, 0.0000, absent; `ts-config-service` 0.0900                           | ancestor | 2.1829 | 1.5000 |        0.6829 |
+| `ts4-ts-seat-service-request-replace-method-9wfmmb` | HTTPRequestReplaceMethod | `ts-travel2-service` 2.6193; 0.1667, 1.0000, +2 | `ts-seat-service` 0.2995; 0.0000, absent, absent                                                       | ancestor | 2.3198 | 1.5000 |        0.8198 |
+| `ts4-ts-station-service-bandwidth-nfljv5`           | NetworkBandwidth         | `ts-travel-service` 2.4313; 0.0000, 1.0000, +2  | `ts-station-service` 0.0513; 0.0000, 0.0000, absent; `ts-basic-service` 0.7440; 0.0000, 0.5674, absent | ancestor | 1.6874 | 1.5000 |        0.1874 |
+
+**Credit origins.** In all three the head is the `lat` champion (share 1.000) and receives TWO full log
+shares, each amount 1.0000, from `ts-route-plan-service` and `ts-travel-plan-service`; both reporters
+carry the caller latency share that admits the transfer and both pick the head as their outbound
+latency argmax at callee share 1.000:
+
+| case     | origin 1 (callerLat → calleeLat)                               | origin 2 (callerLat → calleeLat)                                |
+| -------- | -------------------------------------------------------------- | --------------------------------------------------------------- |
+| `k2bwt2` | `ts-route-plan-service → ts-travel2-service` (0.6915 → 1.0000) | `ts-travel-plan-service → ts-travel2-service` (0.7989 → 1.0000) |
+| `9wfmmb` | `ts-route-plan-service → ts-travel2-service` (0.6514 → 1.0000) | `ts-travel-plan-service → ts-travel2-service` (0.5793 → 1.0000) |
+| `nfljv5` | `ts-route-plan-service → ts-travel-service` (0.6926 → 1.0000)  | `ts-travel-plan-service → ts-travel-service` (0.6209 → 1.0000)  |
+
+**Reading.** In all three the winner is an ancestor of the truth on the full call graph and the truth
+carries no log share; its latency share is 0.000 or absent (`k2bwt2`, `9wfmmb`, and `ts-station-service`
+in `nfljv5`), or a partial 0.5674 (`ts-basic-service` in `nfljv5`), while the head's inbound latency is
+the case champion at 1.000. The transfer is therefore paid twice to the service on the path above the
+injection point. Removing the term alone does not recover any of the three: the two reporters regain
+their own 0.75 log contribution and rise above the head (term-off re-sort of the same dump: `k2bwt2`
+`ts-travel-plan-service` 1.8466 > head 0.8717; `9wfmmb` `ts-route-plan-service` 1.8063 > head 1.1193;
+`nfljv5` `ts-route-plan-service` 1.8399 > head 0.9313), so any 559 mechanism must reallocate the
+credit rather than delete it. No engine change; digest `95dee7f767b7` unchanged.

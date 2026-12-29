@@ -969,6 +969,10 @@ export default defineConfig({
         // case's raw edges and re-scores the recorded candidates under 12 pre-registered gates; its
         // tests import it directly.
         'src/lat-credit-screen.ts',
+        // Iteration 558: the logTransfer carrier census. It replays the log, lat and logTransfer maps from
+        // each case's raw logs and raw edges through the engine functions and verifies the replay against
+        // the recorded credits; its tests import it directly.
+        'src/log-transfer-carrier-census.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

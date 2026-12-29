@@ -71,3 +71,24 @@ cases whose `truthRank` got worse at any cut**. Residuals drop 53 → 49 (rank-2
 
 Pre-registered in `docs-repository:PREREGISTRATION_517.md`; all three decision rules hold → the term ships.
 Zero tokens.
+
+## Miss-side census (iteration 558)
+
+Register §515. The replay of `log`, `lat` and `logTransfer` from raw logs and raw edges was verified
+against the recorded terms on all 1 422 cases (log 1 422 / 1 422, lat 1 422 / 1 422 with 860 credited
+cases and 11 746 credits, logTransfer 1 422 / 1 422 with 253 credited cases and 688 credits); the
+carrier counts over the 22 published misses reproduce register §510. The term is the largest
+head-minus-truth contribution on three misses:
+
+| case                                                | fault                    | head                 | truth              | margin | transferGap | marginWithoutTransfer |
+| --------------------------------------------------- | ------------------------ | -------------------- | ------------------ | -----: | ----------: | --------------------: |
+| `ts4-ts-seat-service-bandwidth-k2bwt2`              | NetworkBandwidth         | `ts-travel2-service` | `ts-seat-service`  | 2.1829 |      1.5000 |                0.6829 |
+| `ts4-ts-seat-service-request-replace-method-9wfmmb` | HTTPRequestReplaceMethod | `ts-travel2-service` | `ts-seat-service`  | 2.3198 |      1.5000 |                0.8198 |
+| `ts4-ts-station-service-bandwidth-nfljv5`           | NetworkBandwidth         | `ts-travel-service`  | `ts-basic-service` | 1.6874 |      1.5000 |                0.1874 |
+
+In all three the head is an ancestor of the truth and receives two full log shares (from
+`ts-route-plan-service` and `ts-travel-plan-service`, each amount 1.0000) because both reporters pass
+the caller latency floor and see the head as their outbound latency argmax at callee share 1.0000.
+The truth carries no log share and no admitted latency share (except `ts-basic-service` at 0.5674 in
+`nfljv5`). Deleting the term alone hands the lead to a reporter rather than the truth, so the term is
+load-bearing and the miss-side question is reallocation, not removal.
