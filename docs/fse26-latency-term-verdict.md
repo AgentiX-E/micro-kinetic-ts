@@ -270,3 +270,16 @@ Two guard tests were added so a future flip cannot repeat the first two: the
 and requires it to be a weight with a **recorded full-benchmark measurement** whose
 `regressedTypes` is `0`. A default is a claim about a measurement; the test is what
 makes the claim checkable rather than a comment.
+
+## Iteration 557 — the `lat` credit gate screen (refused; axis closed)
+
+Pre-registration `docs-repository:PREREGISTRATION_557.md`; register §514. The screen asked whether
+zeroing the positive `lat` credit of candidates that fail a per-candidate gate (four families, 12
+arms: own-evidence share, forward-rise residual, absolute magnitude, caller propagation) wins on the
+published order. The runner verified the replay on all 860 credited cases (1 422 total) and read
+1 400 / 1 409 / 1 416 for the published order against a 1 357 / 1 408 / 1 415 weight-0 re-sort. Every
+arm loses: max net −1 (`ownShare:0.5`, +0/−1), own-share gates −9 to −37, residual −5 to −6,
+magnitude −2 to −4, caller-rise −4 to −6; no arm is positive on both hash halves. The 500-case subset
+reads 486 or lower on every arm. The `lat` credit is load-bearing where its candidate is not the
+anomaly leader, and the five `lat`-carrier misses of §513 are not separable by these gates. No engine
+change (digest `95dee7f767b7`).

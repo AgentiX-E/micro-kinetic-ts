@@ -965,6 +965,10 @@ export default defineConfig({
         // edges through the engine functions and verifies the replay against the recorded credit; its
         // tests import it directly.
         'src/lat-carrier-census.ts',
+        // Iteration 557: the lat credit gate screen. It replays the gate statistics from each credited
+        // case's raw edges and re-scores the recorded candidates under 12 pre-registered gates; its
+        // tests import it directly.
+        'src/lat-credit-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

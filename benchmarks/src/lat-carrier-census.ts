@@ -70,8 +70,11 @@ export interface LatReplay {
   readonly scores: ReadonlyMap<string, number>;
 }
 
-/** Whether one edge enters the term's population: rankable endpoints, no self-call, finite positive baseline. */
-function admitsEdge(edge: LatEdgeTuple, nodeIds: ReadonlySet<string>): boolean {
+/**
+ * Whether one edge enters the term's population: rankable endpoints, no self-call, finite positive
+ * baseline. Exported so the 557 screen replays the same admission rule as the census.
+ */
+export function admitsLatEdge(edge: LatEdgeTuple, nodeIds: ReadonlySet<string>): boolean {
   const [caller, callee, preMeanMs, postMeanMs] = edge;
   if (!nodeIds.has(caller) || !nodeIds.has(callee) || caller === callee) return false;
   if (!Number.isFinite(preMeanMs) || !Number.isFinite(postMeanMs)) return false;
@@ -88,7 +91,7 @@ export function replayLatScores(
   const shrunkMax = new Map<string, number>();
   let championRise = 0;
   for (const edge of raw.traceEdgeLatency ?? []) {
-    if (!admitsEdge(edge, nodeIds)) continue;
+    if (!admitsLatEdge(edge, nodeIds)) continue;
     const [, callee, preMeanMs, postMeanMs] = edge;
     const rawRise = postMeanMs / preMeanMs;
     const shrunkRise =
@@ -142,7 +145,7 @@ export interface LatEdgeProfile {
 /**
  * Profile every admitted callee's strongest inbound edge.
  *
- * Admission mirrors {@link admitsEdge}. The chosen edge is the one with the largest shrunk rise (the
+ * Admission mirrors {@link admitsLatEdge}. The chosen edge is the one with the largest shrunk rise (the
  * value that decides the credit); `rawRise` is the largest shrink-free rise, which the floor gate
  * reads and which may come from a different edge.
  */
@@ -154,7 +157,7 @@ export function latEdgeProfiles(
   const profiles = new Map<string, LatEdgeProfile>();
   const rawRiseOf = new Map<string, number>();
   for (const edge of raw.traceEdgeLatency ?? []) {
-    if (!admitsEdge(edge, nodeIds)) continue;
+    if (!admitsLatEdge(edge, nodeIds)) continue;
     const [caller, callee, preMeanMs, postMeanMs] = edge;
     const rawRise = postMeanMs / preMeanMs;
     const shrunkRise = (postMeanMs + baselineShrinkMs) / (preMeanMs + baselineShrinkMs);

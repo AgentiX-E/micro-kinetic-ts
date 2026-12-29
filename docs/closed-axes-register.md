@@ -15740,3 +15740,46 @@ truth either has no admitted edge (`hslmgs`, `mysql`), sits below the floor (`gt
 an inbound rise at or below 1 (`x9qdzm`, `w5hbjw`) — the term credits a real, measured rise on the wrong
 service. The truth holds a credited rise only in `rjdx4x` (0.690 against the head's 1.000, margin
 0.0565). No arm is run in 556; a 557 screen is pre-registered separately after this census.
+
+## §514 — Iteration 557: the `lat` credit gate screen on FSE'26 — all 12 arms refused, the `lat`-credit gate axis is closed
+
+Pre-registration `docs-repository:PREREGISTRATION_557.md`. Question: can zeroing the positive `lat`
+credit of candidates that fail a per-candidate gate — a property of the recorded terms ledger and the
+case's raw `traceEdgeLatency`, never of the label — win more Top@1 than it loses on the published
+order (1 400 / 1 409 / 1 416; weight-0 re-sort 1 357 / 1 408 / 1 415)?
+
+New benchmark module `benchmarks/src/lat-credit-screen.ts` (30 unit tests, 100 % statements / branches
+/ functions / lines, v8, no mock) and runner `benchmarks/src/run-lat-credit-screen.ts`. The runner
+replays the term on every credited case (860 of 1 422) and verifies the replayed service set and every
+credit against the recorded values before any arm is read (`lat replay verified on 860 credited cases
+(1422 total)`); any disagreement aborts. Four pre-registered families, 12 arms, zero-scope: a gate
+that fires re-sorts its case by score descending, service id ascending; a case where no gate fires
+keeps the published order.
+
+| family | arm | reach | top1 | top3 | top5 | + / − | net | halves net (0 / 1) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| A own-evidence share | `ownShare:0.5` | 132 | 1 399 | 1 409 | 1 416 | +0 / −1 | −1 | 0 / −1 |
+| A | `ownShare:0.8` | 354 | 1 391 | 1 404 | 1 413 | +0 / −9 | −9 | −3 / −6 |
+| A | `ownShare:0.9` | 504 | 1 379 | 1 402 | 1 409 | +0 / −21 | −21 | −7 / −14 |
+| A | `ownShare:1` | 787 | 1 363 | 1 396 | 1 408 | +1 / −38 | −37 | −12 / −25 |
+| B forward-rise residual | `residual:1` | 435 | 1 394 | 1 409 | 1 415 | +1 / −7 | −6 | −2 / −4 |
+| B | `residual:1.5` | 484 | 1 395 | 1 409 | 1 415 | +2 / −7 | −5 | −1 / −4 |
+| B | `residual:2` | 511 | 1 395 | 1 409 | 1 415 | +2 / −7 | −5 | −1 / −4 |
+| C absolute magnitude | `magnitude:100` | 181 | 1 397 | 1 410 | 1 416 | +0 / −3 | −3 | −2 / −1 |
+| C | `magnitude:300` | 310 | 1 398 | 1 410 | 1 415 | +1 / −3 | −2 | −1 / −1 |
+| C | `magnitude:1000` | 476 | 1 396 | 1 410 | 1 415 | +1 / −5 | −4 | −2 / −2 |
+| D caller propagation | `callerRise:1` | 234 | 1 394 | 1 406 | 1 416 | +0 / −6 | −6 | −1 / −5 |
+| D | `callerRise:1.5` | 134 | 1 396 | 1 408 | 1 416 | +0 / −4 | −4 | −1 / −3 |
+
+Published baseline: 1 422 cases, 1 400 / 1 409 / 1 416. Weight-0 re-sort: 1 357 / 1 408 / 1 415. The
+500-case subset reads the same: published 486 / 491 / 495; every arm 486 or lower (best
+`ownShare:0.5` at 486, net 0; worst `ownShare:1` at 466, net −20).
+
+**Reading.** No arm passes: max net is **−1** (`ownShare:0.5`), every family is negative on the panel,
+and no arm is positive on both hash halves (the only positive half reading is `ownShare:1` on half 0,
++1/−13). The `lat` credit is load-bearing on the cases where its candidate is not the anomaly leader:
+zeroing it by own-evidence share, forward-rise residual, absolute magnitude or caller propagation
+removes more correct heads than it recovers. The five `lat`-carrier misses of §513 are not separable
+by any of the 12 gates; the `lat`-credit gate axis is **refused and closed** on FSE'26. The disclosed
+pilot in the pre-registration read the same sign on every family; the screen confirms it with the
+tested module. No engine change, digest `95dee7f767b7` unchanged.
