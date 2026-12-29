@@ -15400,8 +15400,8 @@ the 550 mechanism pre-registration; no engine change here.
 ## §503 — Iteration 549: post-push verification and the register citation guard
 
 The 549 commit `f82b05c74fc2a8eb2aefb48c4a6c378c36d5a4ad` failed CI's verify job on the register citation guard:
-`PREREGISTRATION_549.md` was written bare, and a bare `<name>.md` is a reference this checkout must open (a
-docs-repository document is cited as `docs-repository:<name>.md`). Fixed to
-`docs-repository:PREREGISTRATION_549.md`; the guard test passes (15/15). `pnpm verify` on the changed tree:
-492 files / 11 623 tests, digest `1b602084…` byte-identical. Open issues / PRs / Dependabot / CodeQL: 0.
-Cost of iteration 549: ¥0.00.
+a docs-repository name was written bare, and a bare `<name>.md` is a reference this checkout must open (a
+docs-repository document is cited as `docs-repository:<name>.md`). Both occurrences were given the
+`docs-repository:` prefix; the guard test passes (15/15). `pnpm verify` on the changed tree: 492 files / 11 623
+tests, digest `1b602084…` byte-identical. Open issues / PRs / Dependabot / CodeQL: 0. Cost of iteration 549:
+¥0.00.
