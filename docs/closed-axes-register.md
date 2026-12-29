@@ -15290,3 +15290,14 @@ miss / 10 hit of 1 422), agent Top@1 10 = engine 10, repairs 0 / breaks 0, retai
 107 316 + 486 tokens, 76.33 % cache, est. ¥0.06; the rule maps `repairs − breaks ≤ 0` to the dominated signal.
 Guidance stays "engine first, LLM optional"; switches remain the ablation and opt-in surface; any future LLM arm
 must beat the engine on a pre-registered held-out sample before being offered as a default.
+
+## §498 — Iteration 547: post-push verification of the 547 commit (`30d98d60`)
+
+Pushed as `30d98d60a2af5d38050fe3a668aa698dcea14286` (docs repo `69c5ebcebca291e0d7b49aa656c6f429529d8b77`).
+`pnpm verify` on the changed tree: 490 files / 11 606 tests passed, contract digest
+`1b60208451760e314f27cd7a8484623ef41b88e17d9bc428c296c119f4be0084` byte-identical, exit 0.
+Post-push runs on `30d98d60`: CI `52447833038` success (verify, converter-tests, build, coverage, integration),
+Push on master `52447832145` success (CodeQL javascript-typescript, python, actions). The battery on `3a6346a4`
+(`52426963991`) completed with every job success, including `ablation-re1`, `ablation-re2` and `ablation-re3`
+and the dashboard. The battery on `30d98d60` (`52447833069`) is queued/in progress at the time of writing.
+Open issues, PRs, Dependabot and CodeQL alerts: 0. Iteration 547 cost ¥0.00.
