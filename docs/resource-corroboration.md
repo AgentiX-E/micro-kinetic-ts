@@ -74,3 +74,30 @@ and FSE'26 (1 422 cases) has not been measured under it. The shipped default the
 digest `b5c27da508cf` is untouched because `calleeResourcePromotion` prints on the `signals:` line only when
 it is not `off`, the FSE'26 record carries it at the shipped reading, and the arm remains dispatchable on the
 local runner (`--callee-resource-promotion on`) for a later measurement on FSE'26.
+
+## 6. The resource vocabulary: short labels and OpenTelemetry names (iteration 552)
+
+`resolveResourceChannel(label)` maps a metric label to one of the four channels: a short channel name maps to
+itself, and the 18 OpenTelemetry level names in `OTEL_RESOURCE_CHANNEL_NAMES` map to their channel
+(`container.cpu.usage` → `cpu`, `jvm.memory.used` → `mem`, `k8s.pod.filesystem.usage` → `diskio`,
+`db.client.connections.usage` → `socket`, …). Every other label is not a channel. The table still reports the
+short channel name, and the first reading of a channel still wins.
+
+The map is a closed list chosen by two rules, both fixed before its counts were read:
+
+1. **A level gauge, never a cumulative counter.** The statistic is a median(post) / median(pre) ratio; on a
+   monotone counter that ratio measures elapsed time, not a rise. Excluded: `k8s.pod.network.io`,
+   `k8s.pod.network.errors`, the `hubble_*_total` families, every `*.time` series.
+2. **The service's own footprint, never the node's.** A co-tenant can move a node-wide gauge, which is exactly
+   the evidence a corroboration must not read. Excluded: `jvm.system.cpu.utilization`,
+   `k8s.pod.{cpu,memory}.node.utilization`.
+
+**Why the vocabulary exists.** Iteration 551 armed the rule on FSE'26 for the first time and measured a
+byte-identical null: 1 400 / 1 409 / 1 416, 0 of 1 422 cases changed (register §506). The cause was the
+vocabulary — RCAEval's `metrics.json` carries the short labels, FSE'26's bridge carries 87 OpenTelemetry metric
+names and 0 of 1 422 cases carry any short label — so the table was empty on every case and the arm was the
+control by construction.
+
+The change is unconditional (no new option): the published configuration runs `calleeResourcePromotion = off`,
+which never builds the table, and RCAEval carries no OTel names, so no measured number moves. The blind
+panel under the vocabulary is pre-registered in `docs-repository:PREREGISTRATION_552.md`.

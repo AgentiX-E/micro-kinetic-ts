@@ -44,6 +44,60 @@ export const RESOURCE_CORROBORATION_CHANNELS: readonly string[] = [
   'socket',
 ];
 
+/**
+ * The OpenTelemetry semantic-convention names of the same four resource levels — what a corpus calls a
+ * channel when it carries OpenTelemetry telemetry instead of RCAEval's short labels.
+ *
+ * Every entry is a LEVEL: a gauge of how much of a resource the service holds right now. Cumulative
+ * counters are deliberately absent because the statistic is a ratio of post- to pre-injection medians,
+ * and on a monotone counter that ratio measures elapsed time rather than a rise.
+ *
+ * Two suggestive families are excluded by the same reasoning, not by omission:
+ *
+ * - `jvm.system.cpu.utilization` and `k8s.pod.{cpu,memory}.node.utilization` measure the NODE, not the
+ *   service: a co-tenant can move them, which is exactly the evidence a corroboration must not read.
+ * - `k8s.pod.network.*` and the `hubble_*_total` families are cumulative counters (the network family
+ *   rises on every pod on a linear clock), so their median ratio is a clock rather than a rise.
+ *
+ * The vocabulary is closed: a name not listed here is not a resource channel, however suggestive its
+ * text, so a corpus cannot widen the statistic by naming a metric `cpu.lookalike`.
+ */
+export const OTEL_RESOURCE_CHANNEL_NAMES: Readonly<Record<string, string>> = {
+  // cpu — the pod's or container's own CPU level
+  'container.cpu.usage': 'cpu',
+  'k8s.pod.cpu.usage': 'cpu',
+  'k8s.pod.cpu_limit_utilization': 'cpu',
+  'jvm.cpu.recent_utilization': 'cpu',
+  // mem — the pod's or container's own memory level
+  'container.memory.usage': 'mem',
+  'container.memory.working_set': 'mem',
+  'container.memory.rss': 'mem',
+  'k8s.pod.memory.usage': 'mem',
+  'k8s.pod.memory.working_set': 'mem',
+  'k8s.pod.memory.rss': 'mem',
+  'k8s.pod.memory_limit_utilization': 'mem',
+  'jvm.memory.used': 'mem',
+  'jvm.memory.used_after_last_gc': 'mem',
+  'jvm.buffer.memory.used': 'mem',
+  // diskio — the pod's or container's own filesystem level
+  'container.filesystem.usage': 'diskio',
+  'k8s.pod.filesystem.usage': 'diskio',
+  // socket — the client's own open-connection level
+  'db.client.connections.usage': 'socket',
+};
+
+/**
+ * The resource channel a metric label denotes.
+ *
+ * @param label - The metric label as the corpus carries it.
+ * @returns The short channel name (`cpu`, `mem`, `diskio`, `socket`), or `undefined` when the label is
+ *   neither a short channel name nor a name in {@link OTEL_RESOURCE_CHANNEL_NAMES}.
+ */
+export function resolveResourceChannel(label: string): string | undefined {
+  if (RESOURCE_CORROBORATION_CHANNELS.includes(label)) return label;
+  return OTEL_RESOURCE_CHANNEL_NAMES[label];
+}
+
 /** Smallest post/pre median ratio a resource channel must show to corroborate its service. */
 export const DEFAULT_RESOURCE_RISE_FLOOR = 1.2;
 
@@ -134,6 +188,10 @@ export function channelResourceRise(
 /**
  * Which services carry a corroborating resource channel.
  *
+ * A series is read when its label resolves to a channel through {@link resolveResourceChannel}: a short
+ * channel name (`cpu`, `mem`, `diskio`, `socket`) or an OpenTelemetry level name from
+ * {@link OTEL_RESOURCE_CHANNEL_NAMES}. The reported `channel` is always the short channel name.
+ *
  * @param metrics - The case's telemetry, keyed by service id.
  * @param injectTimeMs - The case's injection anchor.
  * @param riseFloor - The smallest median ratio that corroborates.
@@ -154,13 +212,14 @@ export function computeResourceCorroboration(
   for (const [serviceId, series] of metrics) {
     const seen = new Set<string>();
     let best: ResourceCorroboration | undefined;
-    for (const channel of series) {
-      const label = channel.label;
-      if (!RESOURCE_CORROBORATION_CHANNELS.includes(label)) continue;
-      // First writer wins, so a corpus that repeats a label cannot make the map depend on a later copy.
+    for (const metric of series) {
+      const label = resolveResourceChannel(metric.label);
+      if (label === undefined) continue;
+      // First writer wins, so a corpus that repeats a label (or carries both a short name and an OTel
+      // name of the same channel) cannot make the map depend on a later copy.
       if (seen.has(label)) continue;
       seen.add(label);
-      const reading = channelResourceRise(channel, injectTimeMs, minSamples);
+      const reading = channelResourceRise(metric, injectTimeMs, minSamples);
       if (reading === undefined) continue;
       if (reading.rise < riseFloor || reading.z < zFloor) continue;
       if (best === undefined || reading.z > best.z) {

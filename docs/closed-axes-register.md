@@ -15474,3 +15474,42 @@ short names (`metric_name: 'cpu'`); the FSE'26 corpus carries 87 distinct OpenTe
 therefore returned the empty table on every case and `promoteCorroboratedCallee` abstained — the arm and the
 control are the same run by construction. The rule is **untested** on FSE'26, not refuted by it; the next
 pre-registered arm is the FSE'26 vocabulary mapping.
+
+## §507 — Iteration 552: the corroborated-callee arm under the OTel resource vocabulary loses 18, gains 0; refused, and the axis is closed on FSE'26
+
+Pre-registration `docs-repository:PREREGISTRATION_552.md` (pushed before either run). Iteration 551 (§506)
+measured the `calleeResourcePromotion` arm on FSE'26 as a byte-identical null because the corroboration table
+read only the short labels (`cpu`, `mem`, `diskio`, `socket`) and 0 of 1 422 cases carry them. 552 gave the
+statistic the OpenTelemetry resource language and re-ran the same blind panel.
+
+**The change** (`src/tree/causal/resource-corroboration.ts`): a closed 18-name map `OTEL_RESOURCE_CHANNEL_NAMES`
+from OTel metric names to the four channels (`container.cpu.usage` → cpu, `jvm.memory.used` → mem,
+`k8s.pod.filesystem.usage` → diskio, `db.client.connections.usage` → socket, …) and `resolveResourceChannel`;
+`computeResourceCorroboration` resolves labels through it and still reports the short channel name. The map is
+by rule a set of **level gauges** (no cumulative counter: `k8s.pod.network.*`, `hubble_*_total`, `*.time`) of
+the **service's own footprint** (no node-wide gauge: `jvm.system.cpu.utilization`,
+`k8s.pod.{cpu,memory}.node.utilization`). The change is unconditional: `calleeResourcePromotion = off` never
+builds the table, and RCAEval carries no OTel names.
+
+**Panel** (1 422 cases, profile digest `d13793d135e3900e`, `--failure-containment-scope global-measured`):
+
+| run | Top@1 | Top@3 | Top@5 | per-case rank changes |
+|---|---:|---:|---:|---:|
+| control (published, no flag) | 1 400 | 1 409 | 1 416 | — |
+| arm `--callee-resource-promotion on` (OTel vocabulary) | **1 382** | 1 409 | 1 416 | **18 (0 gains, 18 losses)** |
+
+Cells that moved: HTTPResponseReplaceCode 231 → 225 (−6), HTTPRequestReplaceMethod 188 → 184 (−4),
+ContainerKill 89 → 87 (−2), HTTPResponseReplaceBody 51 → 49 (−2), HTTPResponseAbort 44 → 42 (−2),
+NetworkPartition 94 → 93 (−1), HTTPRequestReplacePath 39 → 38 (−1); every other cell identical. Halves
+(`hashId % 2`): half 0 699 → 689 (0 gains, 10 losses), half 1 701 → 693 (0 gains, 8 losses). **Refused by the
+pre-registered rule** (arm Top@1 not above 1 400; cells beyond the one-case floor); engine digest
+`95dee7f767b7` unchanged, `calleeResourcePromotion` stays `off`.
+
+**Why zero gains are structural, not statistical.** An offline scan of the same statistic over the corpus
+found 1 731 clearing channel readings across 594 cases; the ground-truth service is corroborated in 434 of
+1 676 incidences. Among the 22 published misses it is corroborated in **one** case
+(`ts2-ts-consign-service-bandwidth-x9qdzm`, `k8s.pod.filesystem.usage` rise 9.21 / z 46.84), and there that
+service is NOT an out-edge callee of the reported head (`ts-food-service`) — so not one miss can be gained by
+a promotion, and every promotion that fires displaces a top-1 truth (all 18 losses are that shape). The
+resource-corroboration axis is therefore measured and refused under both vocabularies: empty under the short
+labels (§506), negative under OTel (here).

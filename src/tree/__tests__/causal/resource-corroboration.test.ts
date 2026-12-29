@@ -11,11 +11,13 @@ import {
   DEFAULT_CALLEE_RESOURCE_PROMOTION,
   DEFAULT_RESOURCE_RISE_FLOOR,
   DEFAULT_RESOURCE_Z_FLOOR,
+  OTEL_RESOURCE_CHANNEL_NAMES,
   RESOURCE_CORROBORATION_CHANNELS,
   channelResourceRise,
   computeResourceCorroboration,
   isCalleeResourcePromotion,
   promoteCorroboratedCallee,
+  resolveResourceChannel,
 } from '../../causal/resource-corroboration.js';
 
 const INJECT = 180_000;
@@ -199,6 +201,73 @@ describe('computeResourceCorroboration', () => {
       ['svc', [at('mem', [9.9, 10, 10.1], [13, 13, 13])]],
     ]);
     expect(computeResourceCorroboration(metrics, 0).size).toBe(0);
+  });
+});
+
+describe('the resource-channel name vocabulary', () => {
+  it('maps every short channel name to itself', () => {
+    for (const channel of RESOURCE_CORROBORATION_CHANNELS) {
+      expect(resolveResourceChannel(channel)).toBe(channel);
+    }
+  });
+
+  it('maps OTel level names to their channel', () => {
+    expect(resolveResourceChannel('container.cpu.usage')).toBe('cpu');
+    expect(resolveResourceChannel('k8s.pod.cpu_limit_utilization')).toBe('cpu');
+    expect(resolveResourceChannel('jvm.cpu.recent_utilization')).toBe('cpu');
+    expect(resolveResourceChannel('container.memory.usage')).toBe('mem');
+    expect(resolveResourceChannel('jvm.memory.used')).toBe('mem');
+    expect(resolveResourceChannel('k8s.pod.memory_limit_utilization')).toBe('mem');
+    expect(resolveResourceChannel('container.filesystem.usage')).toBe('diskio');
+    expect(resolveResourceChannel('k8s.pod.filesystem.usage')).toBe('diskio');
+    expect(resolveResourceChannel('db.client.connections.usage')).toBe('socket');
+  });
+
+  it('refuses node-wide gauges, cumulative counters and lookalike names', () => {
+    // Node-wide gauges are moved by a co-tenant; counters measure the clock; lookalikes are not in the map.
+    expect(resolveResourceChannel('jvm.system.cpu.utilization')).toBeUndefined();
+    expect(resolveResourceChannel('k8s.pod.cpu.node.utilization')).toBeUndefined();
+    expect(resolveResourceChannel('k8s.pod.memory.node.utilization')).toBeUndefined();
+    expect(resolveResourceChannel('k8s.pod.network.io')).toBeUndefined();
+    expect(resolveResourceChannel('k8s.pod.network.errors')).toBeUndefined();
+    expect(resolveResourceChannel('hubble_drop_total')).toBeUndefined();
+    expect(resolveResourceChannel('hubble_tcp_flags_total')).toBeUndefined();
+    expect(resolveResourceChannel('container.cpu.time')).toBeUndefined();
+    expect(resolveResourceChannel('container.memory.available')).toBeUndefined();
+    expect(resolveResourceChannel('cpu.usage')).toBeUndefined();
+    expect(resolveResourceChannel('')).toBeUndefined();
+  });
+
+  it('names only the four channels and only level gauges in the OTel map', () => {
+    expect(new Set(Object.values(OTEL_RESOURCE_CHANNEL_NAMES))).toEqual(
+      new Set(RESOURCE_CORROBORATION_CHANNELS),
+    );
+    for (const name of Object.keys(OTEL_RESOURCE_CHANNEL_NAMES)) {
+      expect(name.endsWith('.time')).toBe(false);
+    }
+  });
+
+  it('reads an OTel-named series and reports the short channel in the table', () => {
+    const metrics: MetricMap = new Map<ServiceId, readonly TimeSeries[]>([
+      ['svc', [at('container.memory.usage', [9.9, 10, 10.1], [13, 13, 13])]],
+    ]);
+    const table = computeResourceCorroboration(metrics, INJECT);
+    expect(table.size).toBe(1);
+    expect(table.get('svc')!.channel).toBe('mem');
+  });
+
+  it('treats a short name and an OTel name of one channel as the same channel (first reading wins)', () => {
+    const metrics: MetricMap = new Map<ServiceId, readonly TimeSeries[]>([
+      [
+        'svc',
+        [
+          at('container.cpu.usage', [9.95, 10, 10.05], [12, 12, 12]), // first: rise 1.2, z ~ 24.5
+          at('cpu', [9.95, 10, 10.05], [20, 20, 20]), // same channel; would dominate if it were read
+        ],
+      ],
+    ]);
+    const table = computeResourceCorroboration(metrics, INJECT);
+    expect(table.get('svc')!.rise).toBeCloseTo(1.2, 10);
   });
 });
 
