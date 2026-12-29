@@ -15708,3 +15708,35 @@ in the 69 entry-truth cases the entry's largest outbound child carries at least 
 in 40, the same shape the 513 rank-normalised anomaly gate found (§451), so a child-side quantity moves the
 73 hits and the 5 misses together. The child-side
 dominance axis is closed on FSE'26; the five `fanout` misses stay open as engine residuals.
+
+## §513 — Iteration 556: the `lat` carrier census — replay verified on 1 422 cases; the five `lat` misses credit a non-truth champion whose callers saw a 13–34× rise while the truth carries no admitted rise
+
+Read-only census (`docs-repository:PREREGISTRATION_556.md`). No arm, no option change.
+
+**Replay and verification.** `benchmarks/src/lat-carrier-census.ts` replays the engine's
+`computeEdgeLatencyScores` / `resolveLatencyFloor` arithmetic from each case's raw `traceEdgeLatency`
+under the FSE'26 configuration (calibrated floor 10.3, `unadjudicated` jurisdiction, convex share^1.5,
+3 ms baseline shrink, metric-key node set). Over the 1 422-case terms dump the replay reproduces the
+recorded `lat` terms on every case: **860 credited cases, 11 746 credits, same service set and
+|replayed × 0.561495 − recorded| ≤ 1e-6** on all. Carrier counts over the 22 published misses reproduce
+§510 to the case: `fanout` 5, `lat` 5, `logTransfer` 3, `selfAnomalyLog1p` 3, `dualFamily` 2, `log` 2,
+`failedEdge` 1, `labelPrior` 1. Module 18 tests, 100 % statements / branches / functions / lines.
+
+**The five `lat`-carrier misses** (head = published winner; truth = highest-scoring accepted service;
+relation on the case's `traceEdges`; `raw`/`shr` are the strongest admitted inbound rise and its 3 ms
+shrunk value):
+
+| case | fault | head `lat` (raw, shr, via) | truth `lat` (raw, shr, via) | relation | floor | margin |
+|---|---|---|---|---|---|---|
+| `ts0-ts-travel-plan-service-time-rjdx4x` | TimeSkew | `ts-route-service` 1.000 (34.38, 24.94, `ts-route-plan-service` 7.60→261.40) | `ts-travel-plan-service` 0.690 (12.38, 12.32, `ts-ui-dashboard` 630.57→7805.28) | descendant | 10.30 | 0.0565 |
+| `ts1-ts-consign-service-time-hslmgs` | TimeSkew | `ts-travel-service` 1.000 (19.32, 16.60, `ts-food-service` 17.21→332.63) | `ts-consign-service` absent (no admitted edge) | unrelated | 10.30 | 0.7084 |
+| `ts1-ts-seat-service-partition-gtmt4k` | NetworkPartition | `ts-order-service` 1.000 (26.62, 21.42, `ts-ui-dashboard` 11.77→313.32) | `ts-seat-service` absent (raw 4.02, shr 3.63 via `ts-travel-service`, masked by the floor); `ts-travel2-service` 0.000 (raw 0.80) | descendant | 10.30 | 0.5562 |
+| `ts2-ts-consign-service-bandwidth-x9qdzm` | NetworkBandwidth | `ts-food-service` 1.000 (15.21, 12.57, `ts-preserve-service` 13.16→200.23) | `ts-consign-service` 0.000 (raw 0.92, shr 0.94 via `ts-ui-dashboard` 11.40→10.50); `mysql` absent | unrelated | 10.30 | 0.6339 |
+| `ts3-ts-basic-service-partition-w5hbjw` | NetworkPartition | `ts-consign-price-service` 0.521 (3.93, 3.31, `ts-consign-service` 11.19→44.02) | `ts-travel-service` 0.000 (raw 1.00 via `ts-ui-dashboard`); `ts-basic-service` 0.000 (raw 0.98 via `ts-preserve-service`) | unrelated | 3.869 (relative; champion 6.74 `ts-cancel-service`) | 0.5237 |
+
+**Reading.** In all five the head is the case's `lat` champion (share 1.000 in four; 0.521 in `w5hbjw`
+where the champion `ts-cancel-service` is not the winner) and its admitting edge rose 13–34×, while the
+truth either has no admitted edge (`hslmgs`, `mysql`), sits below the floor (`gtmt4k`, raw 4.02), or has
+an inbound rise at or below 1 (`x9qdzm`, `w5hbjw`) — the term credits a real, measured rise on the wrong
+service. The truth holds a credited rise only in `rjdx4x` (0.690 against the head's 1.000, margin
+0.0565). No arm is run in 556; a 557 screen is pre-registered separately after this census.

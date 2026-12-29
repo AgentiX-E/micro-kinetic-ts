@@ -961,6 +961,10 @@ export default defineConfig({
         // from the case's raw edges and re-scores the recorded candidates under 17 child-quantity gates;
         // its tests import it directly.
         'src/fanout-child-screen.ts',
+        // Iteration 556: the lat carrier census. It replays the per-edge latency term from a case's raw
+        // edges through the engine functions and verifies the replay against the recorded credit; its
+        // tests import it directly.
+        'src/lat-carrier-census.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
