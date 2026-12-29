@@ -15937,3 +15937,59 @@ axis**: no self-term reallocation can exceed the one candidate `b5qvk5`, and the
 axes are already closed. The census axis closes with the engine digest unchanged at `95dee7f767b7`;
 the remaining carriers are `fanout` 5 (§512 closed), `lat` 5 (§514 closed), `logTransfer` 3 (§516 closed),
 `selfAnomalyLog1p` 3 (this entry), `dualFamily` 2, `log` 2, `failedEdge` 1, `labelPrior` 1.
+
+## §518 — Iteration 561: the `dualFamily` carrier census on FSE'26 — both carrier misses are the 0.25 indicator's price; no gate admits the witness while excluding the head
+
+Read-only census (`docs-repository:PREREGISTRATION_561.md`). No arm, no engine change. New benchmark
+module `benchmarks/src/dual-family-carrier-census.ts` (26 unit tests, **100 % statements / 100 %
+branches / 100 % functions / 100 % lines**, v8, no mocks), runner
+`benchmarks/src/run-dual-family-carrier-census.ts`, allow-list entry, this register entry and a
+`docs/dual-family-gate.md` section (§11).
+
+**Replay and verification.** Every case's `dualFamily` contribution is replayed from the raw case
+through `createFse26Pruner()` → `TreePruner.buildFaultGraph` → `analyzeWithFusion` and compared with
+the recorded contribution of every candidate (1e-6, absence on either side a mismatch); the membership
+`graph.dualFamilyServices` is required to equal an independent `computeDualFamilyServices(metrics,
+nodeIds, injectTimeMs, 0.25, 'channel-rise')` call over `computeChannelExtremes`. Result:
+`dualFamily replay verified on 1422 cases (1422 total); 69688 candidate contributions match to 1e-6;
+membership sets agree on 1422 cases (1914 members)`. The scan finds 22 misses and reproduces the
+§510/§517 distribution: `fanout` 5, `lat` 5, `logTransfer` 3, `selfAnomalyLog1p` 3, `dualFamily` 2,
+`log` 2, `failedEdge` 1, `labelPrior` 1.
+
+**The two `dualFamily` carrier rows** (highest-scoring accepted witness; gate 0.25, mode
+`channel-rise`; gate share = the largest gate at which a service stays a member):
+
+| case (head → witness) | score h / w | margin | dual h / w | margin − dualGap | members | gateShare h / w | internal h / w | external h / w | thresholds I / E | max I / E |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| lqx2zv (ts-inside-payment-service → ts-order-service) | 0.8685 / 0.8457 | 0.0228 | 0.25 / 0 | **−0.2272** | 1 | 0.7846 / 0.0686 | 14.130 / 3.003 | 6803.404 / 467.004 | 4.502 / 1700.851 | 18.009 / 6803.404 |
+| zg68ql (ts-travel-plan-service → ts-basic-service) | 0.9774 / 0.9205 | 0.0568 | 0.25 / 0 | **−0.1932** | 2 | 0.4889 / 0.1707 | 8.767 / 3.060 | 25.810 / 25.036 | 4.483 / 12.568 | 17.931 / 50.270 |
+
+**Reading.**
+1. **On both rows the term is the whole margin.** `dualGap` is the full 0.25 on both rows and the
+   margin is 0.0228 / 0.0568, so `margin − dualGap` is negative on both (−0.2272 / −0.1932): with the
+   bonus removed the truth leads the head. The head is a member, the witness is not; the factor is
+   one-sided. This is the first carrier term whose margin arithmetic flips its whole carrier
+   population (selfAnomalyLog1p stayed positive on 2 of 3, §517).
+2. **No gate separates them.** The witness gate shares (0.0686, 0.1707) are below the head shares
+   (0.7846, 0.4889), so `witnessAdmissibleAlone` is false on both. Every gate value leaves the raw
+   margin untouched or adds the same 0.25 gap: at gate ≤ witness share both are members (gap 0, head
+   still leads by 0.0228 / 0.0568); between the shares the head only (gap 0.25, head leads by 0.2728 /
+   0.3068); above the head share neither (gap 0). The family is a near-singleton (1 and 2 members of
+   49), so the indicator can only be removed by a weight of 0 or a gate above the head's own share.
+3. **Why the truth is outside the family**: `ts-order-service` fails both bars (internal 3.003 <
+   4.502, external 467.004 < 1 700.851); `ts-basic-service` fails the internal bar (3.060 < 4.483) and
+   clears the external bar (25.036 ≥ 12.568). Both heads clear all three conditions (rise = internal).
+4. **Term-off counterfactual (post hoc diagnostic, not an arm)**: re-sorting the recorded dump by
+   `score − dualFamily contribution` reads **1 354 / 1 408 / 1 414** against the recorded-score
+   re-sort 1 357 / 1 408 / 1 415 (+2 / −5, net −3 Top@1). `lqx2zv` flips to `ts-order-service`;
+   `zg68ql` drops the head to rank 3 behind `ts-travel2-service` (0.9523) and lifts the truth to
+   rank 2 without a Top@1 gain; five other cases are lost. The term stays load-bearing; removing it is
+   not an improvement, and the weight/gate/mode axes are already closed (register §464; iterations
+   146, 531).
+
+**Verdict.** The `dualFamily` carrier population (2 of 22) is **diagnosed as the price of the 0.25
+indicator, not a re-weightable axis on FSE'26**: the two misses wait for a structural rule about WHEN
+a one-sided family bonus should be paid, not for a different weight or gate. The census adopts
+nothing; the engine digest stays `95dee7f767b7`. Remaining carriers after 561: `fanout` 5 (§512
+closed), `lat` 5 (§514 closed), `logTransfer` 3 (§516 closed), `selfAnomalyLog1p` 3 (§517 closed),
+`dualFamily` 2 (this entry), `log` 2, `failedEdge` 1, `labelPrior` 1.

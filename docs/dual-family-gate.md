@@ -340,3 +340,39 @@ does not re-open `dualFamilyWeight`, `dualFamilyGate`, the `min`/`channel` bars,
 emission knob; does not claim kill-class FSE faults whose root cause's internal telemetry falls; adds no
 option (`DECLARED_TERMS` stays 25). The published CI semantic anchor stays at its pre-enrolment strict-embedding
 battery reading until a strict battery re-anchors it (`docs/sota-comparison.md` §0p-xii).
+
+## 11. The carrier census (iteration 561)
+
+The 22-miss residual attributes two misses to `dualFamily` as their carrier term (the largest
+head-minus-witness contribution, register §510, §517): `ts3-mysql-delay-lqx2zv` (head
+`ts-inside-payment-service`, witness `ts-order-service`) and `ts6-ts-basic-service-corrupt-zg68ql`
+(head `ts-travel-plan-service`, witness `ts-basic-service`). The read-only census
+(`docs-repository:PREREGISTRATION_561.md`, register §518) replays the term from raw cases through the
+published pipeline, verifies **1 422 of 1 422 cases, 69 688 candidate contributions to 1e-6 and the
+membership set against an independent `computeDualFamilyServices` call on every case (1 914 members)**,
+and profiles the two carrier rows:
+
+| case (head → witness) | margin | dual h / w | margin − dualGap | gateShare h / w | internal h / w | external h / w |
+|---|---:|---:|---:|---:|---:|---:|
+| lqx2zv (ts-inside-payment-service → ts-order-service) | 0.0228 | 0.25 / 0 | −0.2272 | 0.7846 / 0.0686 | 14.130 / 3.003 | 6803.404 / 467.004 |
+| zg68ql (ts-travel-plan-service → ts-basic-service) | 0.0568 | 0.25 / 0 | −0.1932 | 0.4889 / 0.1707 | 8.767 / 3.060 | 25.810 / 25.036 |
+
+1. **The 0.25 indicator is the whole margin on both rows.** Removing the bonus gives the witness a
+   positive lead on both (−0.2272 / −0.1932); the head is a member and the witness is not. The family
+   is a near-singleton on both (1 and 2 members of 49).
+2. **No gate separates them.** The witness gate share (the largest gate at which the witness is a
+   member) is below the head's on both rows, so no gate admits the witness while excluding the head:
+   gate ≤ witness share admits both (gap 0, the raw margin still favours the head); between the
+   shares admits only the head (gap 0.25); above the head share admits neither (gap 0). The gap can
+   only be removed by a weight of 0 or a gate above the head's own share.
+3. **The truth fails one bar on each case.** `ts-order-service` fails both internal (3.003 < 4.502)
+   and external (467.004 < 1 700.851); `ts-basic-service` fails internal (3.060 < 4.483) while
+   clearing external (25.036 ≥ 12.568). Both heads clear all three conditions (`rise = internal`).
+4. **Term-off re-sort (post hoc diagnostic, not an arm)**: 1 354 / 1 408 / 1 414 against the
+   recorded-score re-sort 1 357 / 1 408 / 1 415 (+2 / −5, net −3); one carrier flips to the truth,
+   the other lifts the truth to rank 2 behind an unchanged non-member leader. The term stays
+   load-bearing and the weight/gate/mode axes remain closed (§6–§10; register §464).
+
+**Verdict.** The two `dualFamily` carriers are the price of the one-sided 0.25 indicator, not a
+re-weightable or re-gatable axis on FSE'26; any further move has to be a structural rule on WHEN the
+bonus is paid, not a coefficient change.

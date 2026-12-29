@@ -980,6 +980,10 @@ export default defineConfig({
         // metrics through the production engine pipeline and profiles the carrier rows; its tests import it
         // directly.
         'src/self-anomaly-carrier-census.ts',
+        // Iteration 561: the dualFamily carrier census. It replays the family membership and contribution
+        // from each case's raw metrics through the production engine pipeline, verifies the membership
+        // against an independent recomputation, and profiles the carrier rows; its tests import it directly.
+        'src/dual-family-carrier-census.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
