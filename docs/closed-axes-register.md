@@ -16239,3 +16239,51 @@ deterministic or verifier gate expressible over the current fingerprints authori
 566 hosted budget is not spent on it. Any later arm needs an admission mechanism over evidence the
 engine has not already folded into these features (raw telemetry re-computation) or a different
 candidate-generation signal.
+
+
+## §524 — Iteration 567: the causal-ordering screen over FSE'26 raw trace topology, edge latency and raw telemetry onset — 33 literals, 528 conjunctions (refused, no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_567.md` (pushed before the module was written).
+No arm adopted, no engine change, no `src/` change: digest stays `95dee7f767b7`. New benchmark
+module `benchmarks/src/causal-order-screen.ts` (45 unit tests, **100 % statements / 100 % branches
+/ 100 % functions / 100 % lines**, v8, no mocks), runner
+`benchmarks/src/run-causal-order-screen.ts`, allow-list entry, this register entry and
+`docs/causal-order-screen.md`. Cost **¥0.00** (offline over the FSE'26 raw corpus; no model,
+embedding or network call).
+
+**Data and schema discovery.** The same panel and join as §522/§523 — 1 422 cases, 7 110
+candidates, 56 880 channels, 22 misses, **16 of 22** with an accepted candidate among the recorded
+five — joined to the raw `case.json` records (logs-free prefix read a megabyte at a time; the
+file's last key is `logs`). The corpus stores metric series in two encodings: 3 149 516 explicit
+`{timestamps, values}` series and **1 186 746** `{start, step, values}` grid series (27.37 % of
+4 336 262), the latter present in every case. The 567 pilot had dropped the grid series silently;
+the module normalises both encodings (`timestamps[i] = start + i · step`) and the reconciliation
+is reported as a pilot defect, not averaged (`docs/causal-order-screen.md` §5); because the
+pre-registration named only `{timestamps, values}`, the discrepancy is recorded here as a
+pre-registration field-list defect as well.
+
+**Grid and readings (formal, all series).** 33 literals — topology (ancestor, descendant, direct,
+depth, out/in degree, out/in edge-latency ratio), recorded fingerprint onset, raw telemetry onset
+and departure, score and channel-count references — and all 528 unordered pairs (`admitted`,
+`ceiling`, `repairs`, `breaks`, break-even, ceiling precision, `ceilingNet`):
+
+- best ceiling precision **0.333333**, a tie between `head-raw-onset-ge-30000 &&
+  head-score-le-1` (18 admitted, 6 ceiling, 4 repairs, 8 breaks, break-even 0.555556, net −4) and
+  `nout-greater && head-score-le-1` (12, 4, 4, 8, break-even 0.666667, net −4); next
+  `raw-rel-1.5x-head && head-score-le-1` 0.227273 (22, 5, 3, 13);
+- best supported ceiling precision **0.333333** (same tie); 248 supported conjunctions, 512 of 528
+  non-empty, 437 with `repairs ≥ 1`;
+- largest repairs **16** (`fp-onset-present && raw-onset-present`: 1 421 admitted, 31 ceiling, 16
+  repairs, 1 384 breaks, break-even 0.984518, net −1 368);
+- single-literal diagnostics: `head-score-le-1` 0.155172 (58 admitted, 6 repairs, 45 breaks),
+  `head-raw-onset-ge-30000` 0.075342 (146, 9, 131), `nout-greater` 0.038251 (183, 5, 175),
+  `descendant` 0.037815 (714, 11, 683);
+- **clearing the 0.902439 bar: none; supported clearing: none; authorising at 0.90: none.**
+
+**Verdict.** The causal-ordering axis over raw trace topology, edge latency and raw telemetry
+onset is **REFUSED by its own pre-registered kill rule**: no conjunction clears the bar, and the
+best admitted pair repairs 4 misses while breaking 8 hits. No hosted arm of this design is
+authorised on this panel; the 567 hosted budget is not spent on it. With §521, §522 and §523 this
+closes every admission mechanism expressible over the recorded fingerprints and the raw
+topology/latency/telemetry evidence the corpus carries for the five recorded candidates; any later
+arm needs a different candidate-generation signal or an evidence surface not in this corpus.

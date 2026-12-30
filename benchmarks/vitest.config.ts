@@ -1005,6 +1005,10 @@ export default defineConfig({
         // 57-literal grid and all 1 596 conjunctions over the recorded fingerprints against the
         // pre-registered decision rule (bar 0.902439, support 10 / repairs 3, reachability 0.90).
         'src/conjunction-discriminator.ts',
+        // Iteration 567: the causal-ordering screen over raw trace topology, edge latency and raw
+        // telemetry onset. It reads each case's logs-free raw prefix, computes the 33-literal
+        // grid and all 528 conjunctions, and hands the rows to the shared 566 verdict.
+        'src/causal-order-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
