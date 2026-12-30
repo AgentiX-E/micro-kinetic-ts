@@ -984,6 +984,11 @@ export default defineConfig({
         // from each case's raw metrics through the production engine pipeline, verifies the membership
         // against an independent recomputation, and profiles the carrier rows; its tests import it directly.
         'src/dual-family-carrier-census.ts',
+        // Iteration 562: the residual carrier census. It replays the log, failedEdge and labelPrior terms
+        // from each case's raw metrics and logs (with the leave-one-out label-prior profile), verifies the
+        // contributions and the independent prior values, and profiles the carrier rows; its tests import
+        // it directly.
+        'src/residual-carrier-census.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

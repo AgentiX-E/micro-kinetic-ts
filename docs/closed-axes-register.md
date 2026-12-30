@@ -15993,3 +15993,63 @@ a one-sided family bonus should be paid, not for a different weight or gate. The
 nothing; the engine digest stays `95dee7f767b7`. Remaining carriers after 561: `fanout` 5 (§512
 closed), `lat` 5 (§514 closed), `logTransfer` 3 (§516 closed), `selfAnomalyLog1p` 3 (§517 closed),
 `dualFamily` 2 (this entry), `log` 2, `failedEdge` 1, `labelPrior` 1.
+
+## §519 — Iteration 562: the residual carrier census on FSE'26 (`log`, `failedEdge`, `labelPrior`) — three terms diagnosed as descriptive carriers, none re-weightable
+
+Read-only census (`docs-repository:PREREGISTRATION_562.md`). No arm, no engine change. New benchmark
+module `benchmarks/src/residual-carrier-census.ts` (36 unit tests, **100 % statements / 100 %
+branches / 100 % functions / 100 % lines**, v8, no mocks), runner
+`benchmarks/src/run-residual-carrier-census.ts`, allow-list entry, this register entry and
+`docs/residual-carrier-census.md`.
+
+**Replay and verification.** Every case's `log`, `failedEdge` and `labelPrior` contribution is
+replayed from the raw case through `FSE26Loader.toBenchmarkCase` → `createFse26Pruner()` →
+`TreePruner.buildFaultGraph` → `analyzeWithFusion`, with the corpus label history built once
+(`1 422 labelled incidents over 30 services; unreadable=0`), and compared with the recorded
+contribution of every candidate (1e-6, absence on either side a mismatch); every candidate's
+`labelPrior` engine `slope` is required to equal an independent `computeLabelPriorValues(profile,
+scoredIds)` call. Result: `residual replay verified on 1422 cases (1422 total); 209064 candidate
+contributions match to 1e-6; 69688 labelPrior slopes match the independent reading`. The scan
+finds 22 misses and reproduces the §510/§518 distribution: `fanout` 5, `lat` 5, `logTransfer` 3,
+`selfAnomalyLog1p` 3, `dualFamily` 2, `log` 2, `failedEdge` 1, `labelPrior` 1.
+
+**The four carrier rows** (highest-scoring accepted witness; head = published `ranked[0]`):
+
+| case (head → witness)                                                                                                | carrier      |     score h / w | margin |        term h / w | carrierGap | margin − gap |
+| -------------------------------------------------------------------------------------------------------------------- | ------------ | --------------: | -----: | ----------------: | ---------: | -----------: |
+| `ts1-ts-route-service-corrupt-5z9zfl` (`ts-basic-service` → `ts-route-service`, truthRank 3)                         | `log`        | 1.5186 / 1.1824 | 0.3362 |           0.5 / 0 |        0.5 |  **−0.1638** |
+| `ts1-ts-travel2-service-request-replace-method-s99vbn` (`ts-route-plan-service` → `ts-travel2-service`, truthRank 4) | `log`        | 1.4504 / 0.3415 | 1.1089 |      1.0 / 0.0032 |     0.9968 |       0.1122 |
+| `ts3-ts-config-service-corrupt-7r594z` (`ts-seat-service` → `ts-config-service`, truthRank 5)                        | `failedEdge` | 4.0898 / 1.4182 | 2.6716 |           3.0 / 0 |        3.0 |  **−0.3284** |
+| `ts2-ts-station-service-dns-nn49s2` (`ts-order-service` → `ts-station-service`, truthRank 4)                         | `labelPrior` | 0.4999 / 0.3748 | 0.1252 | −0.3453 / −0.4214 |     0.0762 |       0.0490 |
+
+Term detail: `5z9zfl` log map size 50, head log 0.5, witness 0; `s99vbn` log map size 50, head 1.0,
+witness 0.0032; `7r594z` failed-edge map size 5, head 1.0 at weight 3, witness absent (`weight = null`,
+contribution 0 — the direction gate paid nothing); `nn49s2` labelPrior `labelled = 1421`,
+`vocabulary = 30`, head count 45, witness count 21, log p −3.4527 / −4.2143.
+
+**Reading.**
+
+1. **Removing the carrier gap flips two rows and only two.** `margin − carrierGap` is negative on
+   `5z9zfl` (−0.1638) and `7r594z` (−0.3284); on `s99vbn` (0.1122) and `nn49s2` (0.0490) the margin
+   survives the removal, so the term is the largest contributor but not the whole margin on those two.
+2. **`log` is factual evidence, not a bonus.** On both `log` rows the head carries a post-injection
+   ERROR/FATAL signal (0.5 and 1.0 of the map maximum) and the witness none (0) or a trace (0.0032):
+   the term is one-sided because the log evidence is, and the truth is log-quiet on both.
+3. **`failedEdge` is a gated 3.0 one-sided indicator** of the same arithmetic shape as `dualFamily`
+   in §518: the gate admitted the case and paid the head 3.0, the witness is not in the map.
+4. **`labelPrior` acts as a designed tie-break against the truth here** (head 45 historical incidents
+   vs witness 21 → +0.0762); it does not hold its row on its own.
+5. **Ordering note on `5z9zfl`**: the published per-case record has `top1Score = 1.5186` and
+   `top2Score = 2.5517` (the second-ranked `ts-travel-service` scores above `ranked[0]`), so the
+   published ranking for that case is not the dump-score order; the census reads `ranked[0]` as head,
+   as pre-registered. Recorded for follow-up, not acted on.
+6. **Term-off counterfactual (post hoc, not an arm)**: re-sorting by `score − term` reads `log`
+   **1 100 / 1 233 / 1 333** (−257 Top@1), `failedEdge` **1 287 / 1 373 / 1 390** (−70),
+   `labelPrior` **1 341 / 1 408 / 1 411** (−16) against the baseline re-sort 1 357 / 1 408 / 1 415
+   (equal to the 561 counterfactual). All three terms are load-bearing; `labelPrior` is Top@3-neutral.
+
+**Verdict.** The three residual carriers (4 of 22) are **diagnosed as descriptive carriers, not
+re-weightable axes on FSE'26**; the weight/mode axes of `log`, the direction gate of `failedEdge` and
+the weight/jurisdiction/pin of `labelPrior` were already closed. The census adopts nothing; the
+engine digest stays `95dee7f767b7`. Every one of the 22 misses has now had its carrier censused; the
+open lever is the quiet-truth / base-order screen of iteration 563.
