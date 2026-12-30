@@ -1009,6 +1009,10 @@ export default defineConfig({
         // telemetry onset. It reads each case's logs-free raw prefix, computes the 33-literal
         // grid and all 528 conjunctions, and hands the rows to the shared 566 verdict.
         'src/causal-order-screen.ts',
+        // Iteration 568: the candidate-generation audit. It attributes every miss to its decisive
+        // term, splits coverage (recorded five vs outside), reads the width ladder and selector
+        // integrity, and classifies the raw-series measurement state of coverage-out services.
+        'src/candidate-generation-audit.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

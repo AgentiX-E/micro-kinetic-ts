@@ -16287,3 +16287,42 @@ authorised on this panel; the 567 hosted budget is not spent on it. With §521, 
 closes every admission mechanism expressible over the recorded fingerprints and the raw
 topology/latency/telemetry evidence the corpus carries for the five recorded candidates; any later
 arm needs a different candidate-generation signal or an evidence surface not in this corpus.
+
+
+## §525 — Iteration 568: the candidate-generation audit — coverage-out six, pool of 49, selector defect census (no defect, audit only, no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_568.md` (pushed before the module was written).
+No engine change, no `src/` change, no arm, no threshold fitted: digest stays `95dee7f767b7`. New
+benchmark module `benchmarks/src/candidate-generation-audit.ts` (30 unit tests, **100 %
+statements / 100 % branches / 100 % functions / 100 % lines**, v8, no mocks), runner
+`benchmarks/src/run-candidate-generation-audit.ts`, allow-list entry, this register entry and
+`docs/candidate-generation-audit.md`. Cost **¥0.00** (offline over the recorded artifacts and six
+logs-free raw prefixes; no model, embedding or network call).
+
+**What was asked.** After §521–§524 closed every admission layer over the recorded five candidates,
+the 22 misses split by coverage: **16 covered** (`truthRank` 2–5) and **6 outside**
+(`truthRank` 6, 8, 9, 11, 16, 23). The audit reads the candidate-generation layer itself: selector
+integrity, width ladder, decisive term per miss, and the raw-series measurement state of every
+coverage-out accepted service (re-using the 567 reader and `rawServiceFeatures` by import; the
+terms parser has **no name whitelist** because the dump's vocabulary grew by `restart` and
+`latencyMagnitude` after the 563 dump's 25 names).
+
+**Readings.** Panel 1 422 cases / 22 misses / coverage 16 recorded · 6 outside. Selector:
+`truthAbsent = 0` (pool recall 1 422/1 422), `ranked` equals the pool-order prefix five on
+1 422/1 422, pool width 49 on 1 412 and 50 on 10 (the single excluded node is
+`kubernetes-endpoints` 348×, `rabbitmq` 15×, another node elsewhere — never an accepted service).
+Width ladder: 1 400 / 1 404 / 1 409 / 1 412 / 1 416 / 1 417 / 1 418 / 1 419 / 1 420 / 1 421 /
+**1 422** at k = 1 / 2 / 3 / 4 / 5 / 6 / 8 / 9 / 11 / 16 / 23. Decisive terms over 22 misses (18/22
+attribution-led): `fanout` 5, `lat` 5, `logTransfer` 3, `selfAnomalyLog1p` 3, `dualFamily` 2,
+`log` 2, `failedEdge` 1, `labelPrior` 1. Coverage-out six: 3/6 lost to an attribution credit
+(`lat` 0.5615, `fanout` 1.0, `logTransfer` 1.5) and 3/6 to the anomaly gap (`selfAnomalyLog1p`
+0.0421 / 0.4613 / 0.1542). Measurement state of all 11 accepted services of the six cases:
+**measured 11, unprofiled 0, unmeasured 0** (31–76 valid series each; `rawMaxDep` 3.17–171.39).
+Hypotheses H1–H6 all hold.
+
+**Verdict.** No selector defect and no measurement defect: the `unmeasured` / `unprofiled`
+explanation of the coverage-out six is refuted, and the six are lost to the same closed terms
+(§508 per-term screen, §520 Farkas certificate, §521–§524 four refused gates) as the covered
+sixteen. The only movable layer is presentation width for a downstream hosted arm (23-wide window
+covers the panel; 5-wide covers 1 416), which no gate authorises (0.902439 bar unmet). No 569
+change is opened on this audit; the coverage-out six join the closed ranking-signal axes.

@@ -98,6 +98,14 @@ interface RecordedComparator {
  * different Maps, and collapsing them would hide one of them.
  */
 const RECORDED: Readonly<Record<string, readonly RecordedComparator[]>> = {
+  'benchmarks/src/candidate-generation-audit.ts': [
+    // The decisive-term histogram sorts distinct terms (a `Map` key, so two terms are never equal) by count, then
+    // by name: the name arm reaches only a count tie, and two names in one tie are never equal.
+    {
+      signature: 'a.term < b.term',
+      population: 'the distinct terms of `counts`, a Map keyed by term name',
+    },
+  ],
   'benchmarks/src/fse26-diagnose-analyze.ts': [
     { signature: 'a.faultType < b.faultType', population: '`byType.entries()`, a Map' },
     { signature: 'a.id < b.id', population: '`one.scores`, a Map by service id' },
