@@ -16194,3 +16194,48 @@ pre-registered kill rule**: the verifier admits nearly every case and the conten
 separate the accessible misses from the hits. No hosted arm of this design on this panel is
 authorised — the 566 hosted budget is not spent on it — and any later arm must clear the 564 kill
 criterion on its own gate or bring an admission mechanism outside this fingerprint claim grammar.
+
+
+## §523 — Iteration 566: the two-literal conjunction discriminator screen on FSE'26 recorded fingerprints — 1 596 conjunctions over 57 literals (refused, no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_566.md` (pushed before the module was written).
+No arm adopted, no engine change, no `src/` change: digest stays `95dee7f767b7`. New benchmark
+module `benchmarks/src/conjunction-discriminator.ts` (26 unit tests, **100 % statements / 100 %
+branches / 100 % functions / 100 % lines**, v8, no mocks), runner
+`benchmarks/src/run-conjunction-discriminator.ts`, allow-list entry, this register entry and
+`docs/conjunction-discriminator.md`. Cost **¥0.00** (offline over the recorded 1 422-case
+fingerprints dump and per-case artifact; no model, embedding or network call).
+
+**Data and grid.** The same panel as §522 — 1 422 cases, 7 110 candidates, 56 880 channels, 22
+misses, **16 of 22** with an accepted candidate among the recorded five. A fixed 57-literal grid
+over the recorded features (`nout`, `ninf`, `excursion`, `onsetMin`, candidate `score`, case
+`margin = score(head) − score(candidates[1])`; candidate thresholds, candidate-vs-head
+differences/ratios/onsets, head thresholds, margin cuts, head-score cuts); every unordered pair of
+distinct literals is one conjunction: **1 596 rows** (1 554 admit at least one case; 1 311 have
+`repairs ≥ 1`; 888 are supported: `admitted ≥ 10` and `repairs ≥ 3`). Metrics are §522's formulas
+(`breakEven = admittedHits / admitted`, `ceilingPrecision = ceiling / admitted`, `ceilingNet =
+repairs − breaks`).
+
+**Readings.**
+
+- best `ceilingPrecision` overall **0.500000** (`ninf-diff>=3 && exc>8x`, also `ninf-diff>=4 &&
+  exc>4x` and `ninf-diff>=4 && exc>8x`: admitted 2, ceiling 1, repairs 1, breaks 1, net 0) — a
+  two-case coincidence;
+- best supported `ceilingPrecision` **0.333333** (`nout-diff>=1 && head-score<=1`: admitted 12,
+  ceiling 4, repairs 4, breaks 8, break-even 0.666667, net −4); next `nout-diff>=1 && margin<=0.1`
+  0.285714 (14 / 4 / 10, net −6) and `nout-diff>=1 && margin<=0.05` 0.272727 (11 / 3 / 8, net
+  −5);
+- largest repairs **16** (`nout>=2 && head-nout>=2`: admitted 1 422, ceiling 32, repairs 16,
+  breaks 1 384, break-even 0.984529, ceiling precision 0.022504, net −1 368);
+- single-literal diagnostics repeat §522: `head-score<=1` 0.155172 (58 admitted, 6 repairs, 45
+  breaks), `margin<=0.25` 0.060606, `nout-diff>=1` 0.038251;
+- **clearing the 0.902439 bar: none; supported clearing: none; authorising a hosted arm: none.**
+
+**Verdict.** The two-literal concrete-feature discriminator axis over the recorded fingerprints is
+**REFUSED by its own pre-registered kill rule** (a conjunction must clear the 0.902439 bar, be
+supported — admitted ≥ 10, repairs ≥ 3 — and be reachable at 0.90 before it authorises a hosted
+arm). Together with §521 (uncertainty gates) and §522 (truthful-claim and content families), no
+deterministic or verifier gate expressible over the current fingerprints authorises an arm; the
+566 hosted budget is not spent on it. Any later arm needs an admission mechanism over evidence the
+engine has not already folded into these features (raw telemetry re-computation) or a different
+candidate-generation signal.

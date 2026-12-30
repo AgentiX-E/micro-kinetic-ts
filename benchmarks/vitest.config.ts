@@ -1001,6 +1001,10 @@ export default defineConfig({
         // fingerprint dump, runs the truthful claim lattice through the product `verifyClaim`, and
         // scores the 20 pre-registered content claim families against the 564 break-even bar.
         'src/claim-verifier-readback.ts',
+        // Iteration 566: the two-literal conjunction discriminator screen. It scores the fixed
+        // 57-literal grid and all 1 596 conjunctions over the recorded fingerprints against the
+        // pre-registered decision rule (bar 0.902439, support 10 / repairs 3, reachability 0.90).
+        'src/conjunction-discriminator.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
