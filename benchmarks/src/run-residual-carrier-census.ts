@@ -18,10 +18,11 @@
  * @module benchmarks/run-residual-carrier-census
  */
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { FSE26RawCase } from '../../src/kinetic/benchmarks/index.js';
+import { discoverCaseDirs } from './case-discovery.js';
 import { buildCorpusLabelHistory, priorForCase } from './fse26-label-history.js';
 import { carrierTerm, termContribution, type TermTriple } from './lat-carrier-census.js';
 import { compareIds } from './log-transfer-carrier-census.js';
@@ -177,10 +178,7 @@ function main(): void {
     const entry = JSON.parse(line) as PublishedLine;
     published.set(entry.datapack, entry);
   }
-  const dirs = readdirSync(args.dataDir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => join(args.dataDir, entry.name))
-    .sort(compareIds);
+  const dirs = discoverCaseDirs(args.dataDir, 'case.json');
   const history = buildCorpusLabelHistory(dirs);
   process.stderr.write(
     `label history: ${history.history.labelled} labelled incidents over ${history.history.counts.size} services; unreadable=${history.unreadable}\n`,
