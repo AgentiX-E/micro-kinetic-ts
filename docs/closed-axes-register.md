@@ -16430,3 +16430,46 @@ Brotli decoder out-of-bounds write, pyarrow < 26.0.1) fixed in `scripts/requirem
 `rcaeval_provenance.PRODUCER_FILES`, so the cache key moves by design and the next
 `cache-datasets.yml` run converts with the patched reader; local clean-venv run of
 `test_convert_rcabench_to_rcaeval` + `test_rcaeval_provenance` passes 107 tests.
+
+## §528 — Iteration 571: the FSE'26 raw-log evidence screen — 19 literals and 171 conjunctions, best ceiling precision 0.087, refused; the axis is closed (no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_571.md`. Iteration 567 read each `case.json` as a
+logs-free prefix; the raw `logs` array (`{timestamp, service, level, message}`) had never been
+screened on FSE'26. **VERDICT: REFUSED** by the shared 566/567 kill rule; the raw-log evidence axis
+is closed with no refit.
+
+**Panel.** 1 422 cases, 7 110 candidates (the 565 join), 22 misses / 16 with an accepted candidate
+among the five. Head has logs in 1 231 cases, a post-injection error-class line in 864; some
+alternative has one in 974. All 1 422 `case.json` files parsed (38 GB streamed one file at a time,
+24 m 19 s, exit 0).
+
+**Fixed features and grid.** Symmetric 60-second windows around `injectTimeMs`; ERROR-class =
+`ERROR`/`FATAL`/`SEVERE`, WARN-class = `WARN`; 12 mechanism keywords over post error/warn messages;
+per-service features `hasLogs`, `nPre`, `nPost`, `errPre`, `errPost`, `warnPre`, `warnPost`,
+`firstPost`, `firstErr`, `firstWarn`, `keywordPost`, `rate = (nPost+1)/(nPre+1)`. The 19 fixed
+literals (error timing/count, warning timing/count, first-log timing, volume, rate drop/rise,
+keyword, silence, absence) and all 171 unordered pairs; singles are diagnostics only.
+
+**Readings.** Best single literal by ceiling precision `post-more` 935 admitted / 23 ceiling / 11
+repairs / 905 breaks (0.024599); `rate-drop-2` 0.022631; `error-absent` 0.021705; `error-present`
+0.004107. Best conjunction `warn-more && pre-lower` 46 / 4 / 2 / 41 (break-even 0.934783, ceiling
+precision **0.086957**); best supported conjunction (`admitted ≥ 10`, `repairs ≥ 3`, 13 supported)
+`warn-more && keyword-more` 35 / 3 / 3 / 32 (**0.085714**); max repairs 9 (`error-absent &&
+post-more`, 855 admitted, 826 breaks). 139 of 171 conjunctions admit ≥ 1 (32 none), 91 have
+`repairs ≥ 1`. **Clearing 0.902439: none; supported clearing: none; authorising at 0.90: none.**
+
+**Mechanism.** The truth is typically the affected service (quiet or silent after injection) while
+its caller — the head the engine ranks first — logs the failures it observes; literals that credit
+the affected party (`error-absent`, `post-more`, `rate-drop-2`) break hundreds of currently-correct
+cases (1 253, 905, 689). No pair of raw-log literals crosses 0.087.
+
+**Instrument.** `benchmarks/src/log-evidence-screen.ts` (features, 19 literals, 171 conjunctions,
+row arithmetic), `benchmarks/src/run-log-evidence-screen.ts`,
+`benchmarks/__tests__/log-evidence-screen.test.ts` (21 tests, **100 / 100 / 100 / 100**), allow-list
+entry. No `src/` change; engine digest `95dee7f767b7`; cost **¥0.00**, no model/embedding/network
+call.
+
+**Verification.** `pnpm verify` green: 513 files / 12 162 tests, Prettier, oxlint 0 errors, typecheck
+clean, scoring-contract digest `80512ad00abc35a93282770bcb05acb7e55a98bc44dd22780cb6378ca02f9550`
+(byte-identical, probes 3/3, boundary 14/14, host-boundary 0). New doc
+`docs/log-evidence-screen.md`.

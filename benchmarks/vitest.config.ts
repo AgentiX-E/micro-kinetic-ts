@@ -1020,6 +1020,10 @@ export default defineConfig({
         // Iteration 570: the identity-gated screen of the relaxed-rank base-anomaly proposal. Tallies,
         // fault-type cells, per-case identity against the closing artifact, flips and the H2/H3 gates.
         'src/base-anomaly-screen.ts',
+        // Iteration 571: the FSE'26 raw-log evidence screen. Parses each case's `logs` array, builds
+        // the 60-second pre/post per-service summaries, the 19 fixed literals and their 171
+        // two-literal conjunctions; its tests import it directly.
+        'src/log-evidence-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
