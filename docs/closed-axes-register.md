@@ -16326,3 +16326,43 @@ explanation of the coverage-out six is refuted, and the six are lost to the same
 sixteen. The only movable layer is presentation width for a downstream hosted arm (23-wide window
 covers the panel; 5-wide covers 1 416), which no gate authorises (0.902439 bar unmet). No 569
 change is opened on this audit; the coverage-out six join the closed ranking-signal axes.
+
+
+## §526 — Iteration 569: the relaxed-rank base-anomaly proposal — one pre-registered non-monotone base function, identity-gated replay in 570 (no engine change, no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_569.md` (pushed before the module was written).
+No engine change, no `src/` change, no weight/gate/default changed; digest stays `95dee7f767b7`.
+New benchmark module `benchmarks/src/base-anomaly-proposal.ts` (8 unit tests, **100 % statements /
+100 % branches / 100 % functions / 100 % lines**, v8, no mocks), allow-list entry, this register
+entry and `docs/base-anomaly-proposal.md`. Cost **¥0.00** (offline; no model, embedding or network).
+
+**Why this axis.** §520 proved that no non-negative linear reweighting of the 25 recorded terms
+clears the 2-miss Farkas conflict, §525 closed the pool/selector and measurement explanations of
+the coverage-out six, and §521–§524 closed four admission gates (0/16, 0/20, 0/1 596, 0/528 at the
+0.902439 bar). A monotone transform of the final score cannot reorder a vector; the remaining
+lever on this corpus is the base anomaly function itself.
+
+**Proposal.** `g(s) = log1p(s) − max(0, s − 1/2)^2` on the rank-normalised own anomaly `s ∈ [0, 1]`
+(recorded form `v − max(0, expm1(v) − 1/2)^2`, `v = selfAnomalyLog1p`). Constants `θ = 1/2` (the
+rank-share domain midpoint) and `λ = 1` (unit relaxation slope) are fixed, not fitted. Properties:
+`g(0) = 0`, `g(1/2) = log(3/2)`, `C¹` at the seam with derivative `2/3` from both sides,
+`g'(s) = 1/(1 + s) − 2(s − 1/2)`, stationary at `s* = (√17 − 1)/4 ≈ 0.780776` with
+`g(s*) ≈ 0.498214`, `g(1) = log 2 − 1/4 ≈ 0.443147`; strictly increasing on `[0, s*]` and
+decreasing on `[s*, 1]` — non-monotone. The hump is the engine's existing transient-source shape
+(`collisionShape`: a level that returns) applied to the base term.
+
+**Verification at 569.** Module tests cover the seam value and derivative, unimodality at the
+analytic peak, `g(s*) > g(1) > g(1/2)`, the recorded-value mapping including `v = log 2`, and every
+`RangeError` path. `pnpm verify` green; no `src/` change; scoring-contract digest byte-identical.
+
+**Pre-registered gates for later iterations.** 570: identity arm through the same replay pipeline
+must reproduce **1 400 / 1 409 / 1 416** (else instrument failure → refused); proposal clears iff
+Top@1 ≥ 1 401, no fault-type cell loses Top@1, Top@3 ≥ 1 409, Top@5 ≥ 1 416. H4 (only if H3
+clears): RCAEval golden 735 ≥ 719 with no cell below baseline. If refused, the relaxed-rank
+base-anomaly axis is closed with no refit and no follow-up shape screened on the same misses.
+
+**Pilot disclosure.** Terms-only ordering reproduces 1 357/1 422 (silent-head prediction 1 362),
+not the published 1 400, because the final order applies post-processing after the term sum
+(emission jurisdiction, label-prior tail head pin, failed-edge partition, callee promotion);
+pilot shape families moved that terms-only proxy by at most ±3. No threshold fitted; the pilot is
+context, not a reading.

@@ -1013,6 +1013,10 @@ export default defineConfig({
         // term, splits coverage (recorded five vs outside), reads the width ladder and selector
         // integrity, and classifies the raw-series measurement state of coverage-out services.
         'src/candidate-generation-audit.ts',
+        // Iteration 569: the relaxed-rank base-anomaly proposal. One pre-registered non-monotone base
+        // function with its fixed constants, seam, peak and the recorded-self-term mapping; no engine
+        // change until iteration 570's identity-gated replay.
+        'src/base-anomaly-proposal.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
