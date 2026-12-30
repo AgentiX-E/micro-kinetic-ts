@@ -989,6 +989,10 @@ export default defineConfig({
         // contributions and the independent prior values, and profiles the carrier rows; its tests import
         // it directly.
         'src/residual-carrier-census.ts',
+        // Iteration 563: the base-order screen. It verifies the recorded score identity, builds the Pareto
+        // ledger of the 22 misses over the 25 recorded terms, finds the pairwise conflict certificate and
+        // runs the 24 quiet-truth reorder arms; its tests import it directly.
+        'src/base-order-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

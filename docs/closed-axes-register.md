@@ -16053,3 +16053,51 @@ re-weightable axes on FSE'26**; the weight/mode axes of `log`, the direction gat
 the weight/jurisdiction/pin of `labelPrior` were already closed. The census adopts nothing; the
 engine digest stays `95dee7f767b7`. Every one of the 22 misses has now had its carrier censused; the
 open lever is the quiet-truth / base-order screen of iteration 563.
+
+## §520 — Iteration 563: the base-order screen on FSE'26 — the Pareto ledger, the pairwise conflict certificate and the 24 quiet reorder arms (all refused)
+
+Pre-registered in `docs-repository:PREREGISTRATION_563.md` (pushed before the module was written). No
+arm adopted, no engine change: digest stays `95dee7f767b7`. New benchmark module
+`benchmarks/src/base-order-screen.ts` (33 unit tests, **100 % statements / 100 % branches / 100 %
+functions / 100 % lines**, v8, no mocks), runner `benchmarks/src/run-base-order-screen.ts`, allow-list
+entry, this register entry and `docs/base-order-screen.md`.
+
+**Verification and baseline.** Offline over the 562 terms dump and per-case artifact (1 422 cases,
+69 688 candidates): `score = Σ weight × value` holds on all 69 688 candidates within 1e-9 (0
+mismatches); published baseline reproduced exactly **1 400 / 1 409 / 1 416**, 22 misses; halves
+`n = 713 / 709` with baseline `699 / 701`.
+
+**Part A — the Pareto ledger.** For each miss, head = `ranked[0]` and witness = the highest-scoring
+accepted candidate. Over the 25 recorded contributions the witness is **Pareto-dominated on 0 of 22**
+misses; **22 of 22** lead the head on at least one term (`selfAnomalyLog1p` leads for the head on
+15/22 and for the witness on 7/22; `lat` 13/4, `labelPrior` 11/11, `stability` 5/12, `fanout` 5/0,
+`dualFamily` 4/1, `log` 4/0, `logTransfer` 3/2, `failedEdge` 1/0, `pool` 1/0, `filesystemRise` 0/1;
+14 further terms lead neither side). So every miss is reachable by some non-negative reweighting and
+none is blocked by dominance; the witness channels differ from miss to miss.
+
+**Part B — the pairwise conflict certificate.** Over the value-difference rows
+`d = value(truth) − value(head)`, all `C(22, 2) = 231` pairs were enumerated for a convex combination
+`λ d_i + (1 − λ) d_j ≤ 0` (tolerance 1e-12): **exactly one** certificate exists —
+`[8, 15]` `ts2-ts-food-service-bandwidth-b5qvk5` × `ts4-ts-route-plan-service-bandwidth-z6g6ng`,
+λ interval **[0.647790, 0.814786]**, midpoint **0.731288**, residual **0.000000000000**
+(the two extremes pull `labelPrior` +0.1822 / −0.8017). For every `w ≥ 0` the combination of the two
+score differences is `≤ 0`, so **no non-negative reweighting of the 25 recorded values can fix all
+22 misses at once** (Farkas). A single-miss certificate would need a dominated witness, and Part A
+proves there is none, so the minimum support is exactly 2; the other 230 pairs are feasible.
+
+**Part C — the 24 quiet reorder arms.** Families: `quiet-band` (ε ∈ {0.02, 0.05, 0.1, 0.2, 0.3, 0.5,
+1.0}), `quiet-gate` (4 margins × 4 gaps) and `quiet-top` (quietest of the recorded top five), where
+quiet is the recorded `selfAnomalyLog1p` contribution. Pre-registered rule: accepted iff net Top@1
+against the published order is positive and positive in both `hashId(datapack) % 2` halves. **All 24
+arms are non-positive**: `quiet-band` nets −22, −29, −44, −57, −69, −113, −285 (reach 25–314);
+`quiet-gate` nets −30…0 (best non-zero −2 at `0.35:0.25`; five arms have reach 0 and two reach 1
+with net 0); `quiet-top` reach 1 108, **+4 / −1 089**, net −1 085. No arm is
+positive in either half. Refused by the rule; the quiet-truth / base-order reorder axis is closed on
+FSE'26.
+
+**Verdict.** The order-level quiet-truth lever is **refused** by its own pre-registered arms, and the
+recorded evidence vector carries a 2-miss Farkas conflict that no non-negative linear reweighting
+clears. Both readings are consistent with §508 and §517: the truth is the quiet node on 15/22 misses
+but a quiet preference breaks far more hits than it fixes (`quiet-top`: 1 089 losses for 4 gains). The engine digest stays `95dee7f767b7`;
+all 22 misses remain censused and closed on the term and order axes. The remaining lever on this
+corpus is a per-case discriminator or the LLM/agent arm, not a monotone reorder.
