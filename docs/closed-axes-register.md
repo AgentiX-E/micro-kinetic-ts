@@ -16101,3 +16101,45 @@ clears. Both readings are consistent with §508 and §517: the truth is the quie
 but a quiet preference breaks far more hits than it fixes (`quiet-top`: 1 089 losses for 4 gains). The engine digest stays `95dee7f767b7`;
 all 22 misses remain censused and closed on the term and order axes. The remaining lever on this
 corpus is a per-case discriminator or the LLM/agent arm, not a monotone reorder.
+
+## §521 — Iteration 564: the LLM/agent switch-arm admission envelope on FSE'26 — 16 gates, the break-even precision bar and the precision frontier (no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_564.md` (pushed before the module was written). No
+arm adopted, no engine change, no `src/` change: digest stays `95dee7f767b7`. New benchmark module
+`benchmarks/src/switch-arm-envelope.ts` (28 unit tests, **100 % statements / 100 % branches / 100 %
+functions / 100 % lines**, v8, no mocks), runner `benchmarks/src/run-switch-arm-envelope.ts`,
+allow-list entry, this register entry and `docs/switch-arm-envelope.md`. Cost **¥0.00** (offline over
+the 1 422-case terms dump and per-case artifact; no model, embedding or network call).
+
+**Setup.** A switch arm is a single-decision override: the engine's `ranked[0]` stands unless a
+provider-agnostic proposer names a recorded candidate and an abstain-first verifier admits it. For a
+gate that opens on a set of cases, `ceiling` = opened misses (a perfect proposer repairs them),
+`exposure` = opened hits (a wrong override breaks them). Overriding every opened case with accuracy
+`p` has expected net Top@1 `p × opened − hits`, so the **break-even precision** is `hits / opened`
+— the engine's own accuracy on the opened population. **16 gates**: `all`; `margin-band:{t}` and
+`relative-band:{t}` over `t ∈ {0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5}` where `margin = score[0] −
+score[1]` and `spread = score[0] − min(score)`; and `reversed` (`margin < 0`).
+
+**Envelope reading (1 422 cases, 22 misses, 1 400 hits).** `all`: 1 422 opened, break-even
+**0.984529**. `margin-band`: 0.01 → 0 misses / 3 hits, 0.02 → 0 / 7, 0.05 → 2 / 19 (0.904762),
+0.1 → 4 / 37 (**0.902439**), 0.2 → 5 / 69 (0.932432), 0.3 → 5 / 102 (0.953271), 0.5 → 8 / 210
+(0.963303). `relative-band`: 0.01 → 0 / 9, 0.02 → 2 / 19 (0.904762), 0.05 → 4 / 45 (0.918367),
+0.1 → 6 / 81 (0.931034), 0.2 → 6 / 224 (0.973913), 0.3 → 11 / 388 (0.972431), 0.5 → 18 / 786
+(0.977612). `reversed`: 4 / 42 (0.913043).
+
+**Verdict.** Against the 0.90 reference line (best published LLM-agent end-to-end accuracy on
+RCABench: ThinkDepth.ai + Sonnet, 90.0 Acc@1; different panel and task, a reference and not a
+bound), **no gate is reachable**: the minimum break-even over positive-ceiling gates is **0.902439
+at `margin-band:0.1`**. The 22 misses are not concentrated in the engine's low-margin zone (only 2
+have `margin < 0.05`, 4 have `margin < 0.1`, 4 are reversed), so a margin or spread gate opens
+mostly on cases the engine still gets right; the gate reaching the most misses
+(`relative-band:0.5`, 18 of 22) opens 804 cases on which the engine is already right 97.76 % of
+the time. Expected net of the best gate at claimed override precision `p`: 0.90 → −0.10, 0.92 →
++0.72, 0.95 → +1.95, 0.97 → +3.39, 0.99 → +9.96. So a single-decision gate alone cannot be expected
+to beat the engine even at the published frontier's overall accuracy; only a content verifier that
+lifts admitted-proposal precision above the gate's break-even bar has a route. This is the
+pre-registered 565 kill criterion: a hosted switch arm must report `net > 0` and `precision on
+admitted > break-even` on the gate it uses, else the gate family is refused and closed; any
+regression against `1 400 / 1 422` is reverted/rejected. The proposal replay surface
+(`replayProposals`: `noop` / `refusedUnlisted` / `refusedGate` / `repair` / `break`, `net`,
+`precision`) is built for 565 and unchanged engine arithmetic.

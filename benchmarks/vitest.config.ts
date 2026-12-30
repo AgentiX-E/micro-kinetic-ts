@@ -993,6 +993,10 @@ export default defineConfig({
         // ledger of the 22 misses over the 25 recorded terms, finds the pairwise conflict certificate and
         // runs the 24 quiet-truth reorder arms; its tests import it directly.
         'src/base-order-screen.ts',
+        // Iteration 564: the switch-arm admission envelope. Sixteen pre-registered gates read the
+        // recorded panel for each gate's repair ceiling, exposure and break-even precision, plus
+        // the expected-net precision frontier and the proposal replay surface for a hosted arm.
+        'src/switch-arm-envelope.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
