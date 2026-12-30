@@ -16143,3 +16143,54 @@ admitted > break-even` on the gate it uses, else the gate family is refused and 
 regression against `1 400 / 1 422` is reverted/rejected. The proposal replay surface
 (`replayProposals`: `noop` / `refusedUnlisted` / `refusedGate` / `repair` / `break`, `net`,
 `precision`) is built for 565 and unchanged engine arithmetic.
+
+
+## §522 — Iteration 565: the claim-verifier readback on FSE'26 recorded fingerprints — the truthful claim lattice, 20 content claim families and the 0.902439 bar (refused, no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_565.md` (pushed before the module was written).
+No arm adopted, no engine change, no `src/` change: digest stays `95dee7f767b7`. New benchmark
+module `benchmarks/src/claim-verifier-readback.ts` (56 unit tests, **100 % statements / 100 %
+branches / 100 % functions / 100 % lines**, v8, no mocks), runner
+`benchmarks/src/run-claim-verifier-readback.ts`, allow-list entry, this register entry and
+`docs/claim-verifier-readback.md`. Cost **¥0.00** (offline over the recorded 1 422-case fingerprints
+dump and per-case artifact; no model, embedding or network call).
+
+**Data.** The recorded evidence dump `an546/agentic/measure/fingerprints.ndjson`: 1 422 cases, 5
+candidates per case (ranks 0..4), 8 channels per candidate (`label`, `pre`, `post`,
+`band [lo, hi]`, `rate`, `onset`; a `null` onset is read as absent), 7 110 candidates, 56 880
+channels. Joined on `datapack` to the per-case answers: 22 misses, of which **16 have an accepted
+candidate among the five recorded candidates** (the coverage bound of any switch inside the
+recorded posterior).
+
+**Part A — the product verifier on the truthful claim lattice.** `verifyClaim` is imported from the
+product index and called once for every case × ordered candidate pair × union channel label ×
+statistic in `{post, delta, onset}`, quoting the removed candidate's own recorded value, band and
+rate. Of **1 072 644** truthful claims it admits **272 170** (25.37 %) and refuses 800 474:
+`channel-not-observed-on-both` 390 084, `unknown-channel` 390 084,
+`removed-candidate-is-inside-its-band` 13 404, `unsupported-statistic` 6 902. Switch pairs
+`(remove = head, keep = slot i)` admit a truthful claim on 1 310 / 1 265 / 1 235 / 1 220 cases for
+slots 1–4; the union is 1 411 of 1 422. The verifier is a fabrication filter, not a decision rule:
+admission alone selects almost nothing, so any selectivity must come from the claim's content.
+
+**Part B — the 20 pre-registered content claim families.** Per candidate on the recorded
+fingerprint: out-of-band channel count `nout`, informative out-of-band count `ninf` (rate ≤ 0.9),
+normalised `excursion` and earliest `onsetMin`. Predicates on a switch `head → x`: `verify-only`,
+`contrast`, `reverse-contrast`, `out-dominance:{1..4}`, `info-dominance:{1..4}`,
+`excursion-ratio:{2,4}`, `earlier-onset`, `info-floor:{6,7,8}`, `out-floor:{6,7,8}`. With
+`breakEven = admittedHits / admitted` and `ceilingPrecision = ceiling / admitted`:
+
+- **0 of 20 families reachable at the 0.90 reference**; **0 of 20 clear the 0.902439 bar**;
+- best `ceilingPrecision` **0.038251** (`out-dominance:1`: 183 admitted, 177 hits, 6 misses,
+  ceiling 7, repairs 5, breaks 175);
+- largest repairs **15** (`verify-only`: 1 411 admitted, 1 389 hits, 22 misses, ceiling 29, breaks
+  1 375, break-even 0.984408, ceiling precision 0.020553);
+- `contrast` 92 admitted / 0 repairs; `reverse-contrast` 1 admitted / 0 repairs;
+  `excursion-ratio:2` 747 admitted / 5 repairs (0.981258 break-even); `earlier-onset` 967 admitted
+  / 6 repairs (0.988625); `info-dominance:1` 387 admitted / 6 repairs (0.976744); every family's
+  ceiling net is negative (−1 to −1 360).
+
+**Verdict.** The claim-verifier gate family over the recorded fingerprints is **REFUSED by its own
+pre-registered kill rule**: the verifier admits nearly every case and the content families do not
+separate the accessible misses from the hits. No hosted arm of this design on this panel is
+authorised — the 566 hosted budget is not spent on it — and any later arm must clear the 564 kill
+criterion on its own gate or bring an admission mechanism outside this fingerprint claim grammar.

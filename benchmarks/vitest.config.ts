@@ -997,6 +997,10 @@ export default defineConfig({
         // recorded panel for each gate's repair ceiling, exposure and break-even precision, plus
         // the expected-net precision frontier and the proposal replay surface for a hosted arm.
         'src/switch-arm-envelope.ts',
+        // Iteration 565: the claim-verifier readback on the recorded fingerprints. It parses the
+        // fingerprint dump, runs the truthful claim lattice through the product `verifyClaim`, and
+        // scores the 20 pre-registered content claim families against the 564 break-even bar.
+        'src/claim-verifier-readback.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
