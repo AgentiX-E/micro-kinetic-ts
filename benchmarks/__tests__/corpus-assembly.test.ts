@@ -88,6 +88,10 @@ const NOT_THE_RCAEVAL_CORPUS: readonly string[] = [
   // the truth — one hop, because two would blur the reversal/overshoot distinction the codes exist to draw — and it
   // assembles no corpus: the population it counts is the ARTIFACT's rows, scored one case at a time.
   'run-agentic-failure-codes.ts',
+  // Iteration 570: the identity-gated base-anomaly screen. It loads FSE'26 cases through the FSE'26 loader to
+  // replay the engine's own per-case ranking under two shapes, and it assembles no RCAEval corpus: each case
+  // is scored on its own and compared with the published per-case verdicts.
+  'run-base-anomaly-screen.ts',
   // Iteration 325: the interface witness, read off each case's failing interfaces. It loads FSE'26 cases because
   // novelty is a column of the CASE, and it assembles no corpus: what it counts is how often one predicate over
   // those columns names the service the artifact already answered with. The witness file it writes is the case's

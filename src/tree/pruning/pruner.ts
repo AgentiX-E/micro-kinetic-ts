@@ -102,6 +102,13 @@ import {
 } from '../causal/topology-fault-graph.js';
 import { JohnsonCycleDetector, cycleKey } from '../graph/cycle-detector.js';
 import {
+  DEFAULT_SELF_ANOMALY_SHAPE,
+  SELF_ANOMALY_SHAPES,
+  isSelfAnomalyShape,
+  selfAnomalyTermValue,
+  type SelfAnomalyShape,
+} from './base-anomaly-shape.js';
+import {
   DEFAULT_CONTAINMENT_SCALE,
   DEFAULT_LICENSE_BY_EXCURSION,
   DEFAULT_MIN_CALLEE_EXCURSION,
@@ -360,6 +367,22 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * take and one that would read as a measurement of the ablation if it ever did.
    */
   readonly selfAnomalyWeight: number;
+  /**
+   * The SHAPE of the base term: which function of the candidate's rank-normalised own anomaly
+   * `selfAnomalyWeight` prices.
+   *
+   * - `'log1p'` — the shipped shape: `log1p(s)`, and the function every published number was measured with.
+   * - `'relaxed-rank'` — the iteration 569 pre-registered non-monotone proposal
+   *   `g(s) = log1p(s) − max(0, s − 1/2)^2`: it agrees with `log1p` on `[0, 1/2]`, is `C¹` at the seam, rises to an
+   *   interior maximum at `s* = (√17 − 1)/4 ≈ 0.780776` and returns toward the seam value at `1`
+   *   (`g(1) = log 2 − 1/4 ≈ 0.443147`). The hump is the transient-source shape (`collisionShape`) applied to
+   *   the base anomaly itself. The formula lives in `base-anomaly-shape.ts`; the screen is iteration 570 and
+   *   the proposal changes no default until it clears the pre-registered bar.
+   *
+   * Default {@link DEFAULT_SELF_ANOMALY_SHAPE} = `'log1p'`, i.e. bit-identical to the literal. Required, not
+   * optional, on the same rule as {@link selfAnomalyWeight}: the term reads it without a fallback.
+   */
+  readonly selfAnomalyShape: SelfAnomalyShape;
   /** 1-hop decay factor α ∈ (0, 1]. Default: 0.8 */
   readonly decayAlpha: number;
   /** 2-hop coupling coefficient β ∈ [0, 1]. Default: 0.3 */
@@ -3065,6 +3088,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
   maxCycles: 10_000,
   enableCollisionAggregation: true,
   selfAnomalyWeight: DEFAULT_SELF_ANOMALY_WEIGHT,
+  selfAnomalyShape: DEFAULT_SELF_ANOMALY_SHAPE,
   sourceWeight: 0.0,
   temporalWeight: DEFAULT_TEMPORAL_WEIGHT,
   onsetShape: DEFAULT_ONSET_SHAPE,
@@ -3216,6 +3240,13 @@ export class TreePruner {
     invariant(
       isTopoClosure(this.options.topoClosure),
       `topoClosure must be 'max' or 'sum', got '${this.options.topoClosure}'`,
+    );
+    // The base anomaly's shape is a vocabulary, validated on the same rule as the closure: a misspelt shape is a
+    // configuration that reports an arm nobody runs, and the scoring path would silently fall back to `log1p`.
+    invariant(
+      isSelfAnomalyShape(this.options.selfAnomalyShape),
+      `selfAnomalyShape must be one of ${Object.keys(SELF_ANOMALY_SHAPES).join(', ')}, got ` +
+        `'${String(this.options.selfAnomalyShape)}'`,
     );
     // Every numeric option must be a real number. The domain checks above own the four fields with a stated
     // range and their specific messages; this loop guards ALL remaining numeric options against NaN and
@@ -5031,6 +5062,8 @@ function performTreeRCA(
   // which is why the lookup keeps a neutral fallback: `undefined` is not a measured bonus of zero.
   const stabilityWeight = options.stabilityWeight;
   const selfAnomalyWeight = options.selfAnomalyWeight;
+  // The base term's SHAPE: the function of the rank-normalised own anomaly that the weight above prices.
+  const selfAnomalyShape = options.selfAnomalyShape;
   // The self-time term. Its map is ABSENT when the case carries no usable latency channel (or when a
   // candidate has an undecidable callee), so the lookup keeps the neutral 0 — the same rule the other
   // sparse maps follow: a missing measurement is not a measured zero, and this term only ever rewards.
@@ -5175,10 +5208,15 @@ function performTreeRCA(
         // literal could never produce), at 1 the sum is bit-identical to the literal. Its source is not
         // optional — `selfScores` carries every scored node — so the two absence causes stay unreachable by
         // construction, which the neighbouring test asserts for this term by name.
-        buildTerm('selfAnomalyLog1p', selfAnomalyWeight, Math.log1p(selfScores.get(id)!), {
-          presence: 'PRESENT',
-          source: 'selfScores',
-        }),
+        buildTerm(
+          'selfAnomalyLog1p',
+          selfAnomalyWeight,
+          selfAnomalyTermValue(selfAnomalyShape, selfScores.get(id)!),
+          {
+            presence: 'PRESENT',
+            source: 'selfScores',
+          },
+        ),
         buildTerm('source', weights.sourceWeight, sourceScores.get(id)!, {
           presence: 'PRESENT',
           source: 'sourceScores',

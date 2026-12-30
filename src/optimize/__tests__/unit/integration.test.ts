@@ -354,6 +354,10 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // over the log stream lifecycle channel, which the golden search does not assemble with the filter the
       // term was measured under.
       'restartWeight',
+      // Iteration 570: the base term's SHAPE. Held for the reason every dispatch axis here is held — it
+      // selects which curve the base term reads, so a continuous search has nothing to interpolate; its
+      // arm is decided by a paired identity-gated screen (`docs/base-anomaly-screen.md`).
+      'selfAnomalyShape',
       'selfAnomalyWeight',
       // The scale beside the weight, for the reason `logNormalisation` is held: it is a different question from
       // how much weight the term carries, and the two readings are different populations of evidence.

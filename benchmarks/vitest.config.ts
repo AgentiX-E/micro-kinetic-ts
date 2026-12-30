@@ -1017,6 +1017,9 @@ export default defineConfig({
         // function with its fixed constants, seam, peak and the recorded-self-term mapping; no engine
         // change until iteration 570's identity-gated replay.
         'src/base-anomaly-proposal.ts',
+        // Iteration 570: the identity-gated screen of the relaxed-rank base-anomaly proposal. Tallies,
+        // fault-type cells, per-case identity against the closing artifact, flips and the H2/H3 gates.
+        'src/base-anomaly-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

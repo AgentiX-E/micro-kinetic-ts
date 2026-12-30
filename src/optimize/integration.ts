@@ -55,6 +55,10 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     "the BASE term's coefficient, held at the engine's 1: it is the UNIT the other weights are expressed " +
     'against, so a search that moved it would make every coefficient it reports relative to a moving scale ' +
     'and none of them identifiable. Its value is a dispatch question (docs/base-term-price.md)',
+  selfAnomalyShape:
+    'the SHAPE of the base term (log1p | relaxed-rank): a discrete curve over the same rank share, not a ' +
+    'magnitude, so the search holds it at the shipped reading — the same reason latCreditShape is held; its ' +
+    'arm is admitted or declined by a paired screen, never by a continuous search',
   latWeight:
     'the largest shipped ranking weight, solved by an FSE-26 screen and held OUT of this search space',
   tauWeight:

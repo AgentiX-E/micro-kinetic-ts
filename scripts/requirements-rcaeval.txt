@@ -15,5 +15,10 @@
 #
 # `requirements-fse26-dev.txt` pulls this file in rather than repeating these two lines, so the pin
 # has one owner and the gate that measures the bridge measures it against the versions that run it.
+#
+# 2026-12-30: pyarrow 25.0.1 -> 26.0.1 resolves Dependabot alert #107 / GHSA-9v8h-qqgm-4m35
+# (CVE-2026-111497, critical: the bundled Brotli decoder's out-of-bounds write, affected < 26.0.1).
+# The pin is in `rcaeval_provenance.PRODUCER_FILES`, so the bump moves the cache key by design: the
+# next `cache-datasets.yml` run converts with the patched reader rather than reusing the old artifact.
 pandas==3.0.6
-pyarrow==25.0.1
+pyarrow==26.0.1

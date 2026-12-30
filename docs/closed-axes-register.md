@@ -16366,3 +16366,67 @@ not the published 1 400, because the final order applies post-processing after t
 (emission jurisdiction, label-prior tail head pin, failed-edge partition, callee promotion);
 pilot shape families moved that terms-only proxy by at most ±3. No threshold fitted; the pilot is
 context, not a reading.
+
+
+## §527 — Iteration 570: the relaxed-rank base-anomaly screen — the identity gate passes, the proposal is refused (1 397 / 1 411 / 1 415), the axis is closed (no model call)
+
+The screen pre-registered in `docs-repository:PREREGISTRATION_569.md` §4, executed through the engine's own per-case
+ranking path. **REFUSED.** Identity arm: **1 400 / 1 409 / 1 416** with **0** case mismatches against
+the published artifact (1 422 cases, `faultType` / `accepted` / `ranked` field for field; an
+independent `run-fse26.ts` replay on the same 82-key configuration reads the same three counts and
+also agrees on all 1 422 cases); H2 admissible. Proposal arm (`selfAnomalyShape = 'relaxed-rank'`):
+**1 397 / 1 411 / 1 415** (98.24 / 99.23 / 99.51 %), delta **−3 / +2 / −1** against identity.
+`H3Top1=false` (1 397 < 1 401), `H3NoCellLoss=false`, `H3Top3=true` (1 411 ≥ 1 409),
+`H3Top5=false` (1 415 < 1 416); `clears=false`. Cost **¥0.00** (offline; no model, embedding or
+network call).
+
+**Engine instrument.** New `src/tree/pruning/base-anomaly-shape.ts`: `SelfAnomalyShape = 'log1p' |
+'relaxed-rank'`, default `'log1p'`, `relaxedBaseAnomaly(share)` (clamps share to `[0, 1]` for the
+`rankNormalization: false` path) and `selfAnomalyTermValue(shape, share)`, parity-locked to the 569
+module's `relaxedRankAnomaly` on 201 points. `TreePrunerOptions.selfAnomalyShape` (default
+`'log1p'`; unknown values throw `selfAnomalyShape must be one of log1p, relaxed-rank`); the option is
+read only at the base-term `buildTerm` in `performTreeRCA`; `selfAnomalyTermValue('log1p', s)` is
+`Math.log1p(s)`, so the shipped arm is bit-identical. No weight, gate, threshold or other default
+changed; rendered `signals:` line unchanged, engine digest stays **`95dee7f767b7`**
+(`anchor-config-fingerprint` and `cell-baseline` green); the optimizer lists the field in
+`HELD_AT_ENGINE_DEFAULT` (discrete dispatch shape, not a coefficient). The construction-site census
+records `benchmarks/src/run-base-anomaly-screen.ts` as the seventh `derived` site; the corpus census
+records it as a non-RCAEval loader.
+
+**Screen instrument.** `benchmarks/src/base-anomaly-screen.ts` (pure gates: H2 totals + case-exact
++ population, H3 three thresholds + no cell loss, fault-type cells, gain/loss flips, mismatch list),
+`benchmarks/src/run-base-anomaly-screen.ts` (replays both arms on one graph per case, writes rows and
+JSON, prints the verdict), `benchmarks/__tests__/base-anomaly-screen.test.ts` (19 tests, **100 / 100
+/ 100 / 100**), `src/tree/__tests__/unit/base-anomaly-shape.test.ts` (13 tests, **100 / 100 / 100 /
+100**), shape parity +2 tests in `base-anomaly-proposal.test.ts` (now 10 tests, still 100 %). All
+others unchanged.
+
+**What moved.** 13 cases changed the truth's rank. Top@1: 1 gain (`ts2-ts-station-service-dns-nn49s2`,
+DNSRandom, rank 4 → 1) and 4 losses (`ts0-ts-ui-dashboard-response-delay-zd6lz6`,
+HTTPResponseDelay, 1 → 2; `ts1-ts-basic-service-request-replace-method-nhgsjg`,
+HTTPRequestReplaceMethod, 1 → 2; `ts5-ts-travel2-service-request-abort-24j7nn`, HTTPRequestAbort,
+1 → 3; `ts5-ts-travel2-service-response-replace-body-ljvb7g`, HTTPResponseReplaceBody, 1 → 2).
+Top@3: 2 gains, 0 losses; Top@5: 1 gain, 2 losses. Fault-type cells: `HTTPRequestAbort` 60→59,
+`HTTPRequestReplaceMethod` 188→187, `HTTPResponseDelay` 89→88, `HTTPResponseReplaceBody` 51→50
+(−1 each) and `DNSRandom` 0→1 (+1); the other 20 cells unchanged. Mechanism: for `s > 1/2`,
+`g(s) = log1p(s) − (s − 1/2)^2 < log1p(s)` with the cut rising to −0.25 at `s = 1`, so the top-share
+candidate loses the most base credit and near-ties resolved toward the truth reverse; the hump
+compresses exactly the term separating a top candidate from its runner-up.
+
+**Decision.** Per `docs-repository:PREREGISTRATION_569.md` §4 the refusal **closes the relaxed-rank base-anomaly
+axis**: no parameter refit, no follow-up shape screened on the same misses. H4 (golden guard) does
+not apply. Default remains `'log1p'`; the opt-in field and tests stay as the closed axis's replay
+instrument. New doc `docs/base-anomaly-screen.md`.
+
+**Verification.** `pnpm verify` green: 512 test files / 12 141 tests, Prettier, oxlint 0 errors,
+typecheck clean, contract digest `80512ad00abc35a93282770bcb05acb7e55a98bc44dd22780cb6378ca02f9550`
+(`byte-identical=true`, probes 3/3, boundary 14/14, host-boundary 0 violations; the digest moves from
+569 because the host-boundary census scans the new `src/tree` source file). `pnpm coverage`:
+99.59 / 98.54 / 99.54 / 99.73 % overall; the three new/changed modules each 100 % per dimension.
+
+**Security housekeeping.** Dependabot alert #107 (GHSA-9v8h-qqgm-4m35, CVE-2026-111497, critical:
+Brotli decoder out-of-bounds write, pyarrow < 26.0.1) fixed in `scripts/requirements-rcaeval.txt`
+(`pyarrow==25.0.1` → `26.0.1`, `pandas==3.0.6` unchanged). The pin is in
+`rcaeval_provenance.PRODUCER_FILES`, so the cache key moves by design and the next
+`cache-datasets.yml` run converts with the patched reader; local clean-venv run of
+`test_convert_rcabench_to_rcaeval` + `test_rcaeval_provenance` passes 107 tests.

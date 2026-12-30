@@ -154,6 +154,10 @@ describe('every place that builds the engine, classified', () => {
     // by count, so a site that MOVES between kinds is as visible as one that appears.
     expect(sitesOfKind('derived')).toEqual([
       'benchmarks/src/run-ablation.ts',
+      // Iteration 570: the relaxed-rank base-anomaly screen builds two pruners from one options call — the
+      // identity arm at the shipped shape and the proposal arm with `selfAnomalyShape: 'relaxed-rank'` — so
+      // the screen replays the engine's own ranking path rather than a recorded-terms approximation.
+      'benchmarks/src/run-base-anomaly-screen.ts',
       // Iteration 362: the Cloud-OpsBench cell. `derived` for the reason the others are, and for one more that
       // matters to a reader comparing two corpora: its options come from `buildRCAEvalEngineOptions(
       // parseRCAEvalArgs([]))`, i.e. the same call the anchor fingerprint hashes, so a difference between a cell

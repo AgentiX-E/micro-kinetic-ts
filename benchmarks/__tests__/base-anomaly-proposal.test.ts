@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  RELAXED_RANK_ONSET,
+  RELAXED_RANK_SLOPE,
+  relaxedBaseAnomaly,
+} from '../../src/tree/index.js';
+import {
   RELAXATION_ONSET,
   RELAXATION_SLOPE,
   RELAXED_RANK_VERSION,
@@ -81,6 +86,24 @@ describe('the relaxed-rank base-anomaly proposal', () => {
     );
     expect(() => relaxedSelfTerm(Math.log(2) + 1e-6)).toThrow(
       'relaxed-rank recorded self term must lie in [0, log 2]',
+    );
+  });
+});
+
+describe('parity with the engine shape (the screen instrument)', () => {
+  it('pins the same seam and slope on both sides', () => {
+    expect(RELAXED_RANK_ONSET).toBe(RELAXATION_ONSET);
+    expect(RELAXED_RANK_SLOPE).toBe(RELAXATION_SLOPE);
+  });
+
+  it('agrees on the rank-share domain and on the recorded top value', () => {
+    for (let index = 0; index <= 200; index++) {
+      const share = index / 200;
+      expect(relaxedBaseAnomaly(share)).toBeCloseTo(relaxedRankAnomaly(share), 14);
+    }
+    expect(relaxedBaseAnomaly(Math.min(1, Math.expm1(Math.log(2))))).toBeCloseTo(
+      relaxedSelfTerm(Math.log(2)),
+      14,
     );
   });
 });

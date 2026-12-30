@@ -569,6 +569,19 @@ export {
 } from './pruning/latency-floor-jurisdiction.js';
 export type { LatencyFloorJurisdiction } from './pruning/latency-floor-jurisdiction.js';
 
+// The base anomaly's SHAPE: which function of the candidate's rank-normalised own anomaly the base term
+// pays (`log1p` shipped, `relaxed-rank` the iteration 569 pre-registered proposal).
+export {
+  DEFAULT_SELF_ANOMALY_SHAPE,
+  RELAXED_RANK_ONSET,
+  RELAXED_RANK_SLOPE,
+  SELF_ANOMALY_SHAPES,
+  isSelfAnomalyShape,
+  relaxedBaseAnomaly,
+  selfAnomalyTermValue,
+} from './pruning/base-anomaly-shape.js';
+export type { SelfAnomalyShape } from './pruning/base-anomaly-shape.js';
+
 // RCA
 export { rankDelta } from './rca/tau-ablation.js';
 export type { RankingDelta } from './rca/tau-ablation.js';

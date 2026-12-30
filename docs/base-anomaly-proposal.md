@@ -115,3 +115,14 @@ Before this pre-registration was written, two facts from exploration were record
    linear/quadratic penalties and step-downs all moved the terms-only Top@1 by at most ±3 from
    1 357. No family was adopted from the pilot; the pre-registered formula is fixed by the geometry
    in §2 and the terms-only proxy is explicitly not the 570 screen.
+
+## 7. Follow-up — the screen ran in iteration 570 and the axis is closed
+
+**Refused.** On the 1 422-case FSE'26 panel through the engine's own ranking path, the identity arm
+reproduced the published order case for case (1 400 / 1 409 / 1 416, 0 mismatches), and the proposal
+arm read **1 397 / 1 411 / 1 415** — Top@1 −3 (1 gain, 4 losses), Top@3 +2, Top@5 −1, four
+fault-type cells −1 Top@1 each (`HTTPRequestAbort`, `HTTPRequestReplaceMethod`,
+`HTTPResponseDelay`, `HTTPResponseReplaceBody`) and one cell +1 (`DNSRandom`). Three of the four H3
+clauses fail; the pre-registered decision rule closes the relaxed-rank base-anomaly axis with no
+refit and no follow-up shape screened on the same misses. The default stays `log1p`; the engine
+digest stays `95dee7f767b7`. Full evidence: `docs/base-anomaly-screen.md` and register §527.
