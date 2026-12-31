@@ -207,18 +207,56 @@ def fault_category(fault_type: str) -> str:
     return category
 
 
+def _normalise_archive_services(ground_truth: dict[str, Any]) -> list[str]:
+    """
+    Return the archive's `ground_truth.service` labels, normalised.
+
+    The archive record is the dataset producer's own ground truth. Any value
+    that is not a list yields no labels (and therefore falls back to the local
+    derivation in the caller); inside a list, non-strings and blank strings are
+    dropped, each name is trimmed and lower-cased, and duplicates are removed
+    preserving first occurrence.
+    """
+    services = ground_truth.get("service")
+    if not isinstance(services, list):
+        return []
+    seen: set[str] = set()
+    out: list[str] = []
+    for entry in services:
+        if not isinstance(entry, str):
+            continue
+        name = entry.strip().lower()
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        out.append(name)
+    return out
+
+
 def resolve_ground_truth_services(
     fault_type: str,
     display_config: dict[str, Any],
     datapack_name: str,
+    ground_truth: dict[str, Any] | None = None,
 ) -> list[str]:
     """
     Resolve the accepted ground-truth service labels.
 
-    Network faults inject on an edge, so both the injection point's source and
-    target service are valid answers (dual-label). Every other fault carries the
-    single injected service recovered from the datapack name.
+    The archive's `injection.json` carries the dataset's own record at
+    `ground_truth.service`; when that record holds at least one string it is
+    authoritative and returned normalised (trimmed, lower-cased, deduplicated
+    in order). This is the label convention of the published corpus and of the
+    official leaderboard manifest.
+
+    When the record is absent or holds no string, the local derivation is the
+    fallback: Network faults inject on an edge, so both the injection point's
+    source and target service are valid answers (dual-label). Every other fault
+    carries the single injected service recovered from the datapack name.
     """
+    if isinstance(ground_truth, dict):
+        archive_services = _normalise_archive_services(ground_truth)
+        if archive_services:
+            return archive_services
     if fault_type.startswith(_NETWORK_PREFIX):
         injection_point = display_config.get("injection_point")
         if isinstance(injection_point, dict):
@@ -1254,7 +1292,9 @@ def build_case(src_dir: Path) -> dict[str, Any]:
     if isinstance(display_config, str):
         display_config = json.loads(display_config)
 
-    ground_truth = resolve_ground_truth_services(fault_type, display_config, src_dir.name)
+    ground_truth = resolve_ground_truth_services(
+        fault_type, display_config, src_dir.name, injection.get("ground_truth")
+    )
     inject_time_ms = compute_inject_time_ms(env)
 
     # Merge every observability source into one per-service metric map: the gauge

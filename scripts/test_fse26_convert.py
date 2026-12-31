@@ -81,6 +81,75 @@ class TestResolveGroundTruthServices(unittest.TestCase):
         result = conv.resolve_ground_truth_services("CPUStress", {}, "ts5-ts-order-service-stress-svfvxk")
         self.assertEqual(result, ["ts-order-service"])
 
+    def test_archive_ground_truth_service_is_authoritative(self) -> None:
+        # The archive's own record is the label convention of the dataset: a
+        # non-Network fault can carry two accepted services.
+        result = conv.resolve_ground_truth_services(
+            "CPUStress",
+            {},
+            "ts5-ts-order-service-stress-svfvxk",
+            {"service": ["ts-order-service", "ts-payment-service"]},
+        )
+        self.assertEqual(result, ["ts-order-service", "ts-payment-service"])
+
+    def test_archive_ground_truth_service_overrides_network_derivation(self) -> None:
+        # Even where the local rule would fan out a Network edge, the archive
+        # record wins: it is the producer's ground truth, not a heuristic.
+        result = conv.resolve_ground_truth_services(
+            "NetworkDelay",
+            {"injection_point": {"source_service": "ts-a-service", "target_service": "ts-b-service"}},
+            "ts5-ts-order-service-network-svfvxk",
+            {"service": ["ts-order-service"]},
+        )
+        self.assertEqual(result, ["ts-order-service"])
+
+    def test_archive_ground_truth_service_is_normalised(self) -> None:
+        # Trim, lower-case, drop non-strings and empty strings, deduplicate
+        # preserving first occurrence.
+        result = conv.resolve_ground_truth_services(
+            "CPUStress",
+            {},
+            "ts5-ts-order-service-stress-svfvxk",
+            {"service": [" Ts-Order-Service ", "ts-order-service", "", 7, None, "TS-Payment-Service"]},
+        )
+        self.assertEqual(result, ["ts-order-service", "ts-payment-service"])
+
+    def test_archive_ground_truth_service_empty_falls_back_to_network_rule(self) -> None:
+        result = conv.resolve_ground_truth_services(
+            "NetworkDelay",
+            {"injection_point": {"source_service": "ts-a-service", "target_service": "ts-b-service"}},
+            "ts5-ts-order-service-network-svfvxk",
+            {"service": []},
+        )
+        self.assertEqual(result, ["ts-a-service", "ts-b-service"])
+
+    def test_archive_ground_truth_service_missing_key_falls_back_to_datapack_name(self) -> None:
+        result = conv.resolve_ground_truth_services(
+            "CPUStress",
+            {},
+            "ts5-ts-order-service-stress-svfvxk",
+            {"pod": ["ts-order-service-abc"]},
+        )
+        self.assertEqual(result, ["ts-order-service"])
+
+    def test_archive_ground_truth_service_non_list_falls_back_to_datapack_name(self) -> None:
+        result = conv.resolve_ground_truth_services(
+            "CPUStress",
+            {},
+            "ts5-ts-order-service-stress-svfvxk",
+            {"service": "ts-order-service"},
+        )
+        self.assertEqual(result, ["ts-order-service"])
+
+    def test_archive_ground_truth_service_with_only_non_strings_falls_back_to_datapack_name(self) -> None:
+        result = conv.resolve_ground_truth_services(
+            "CPUStress",
+            {},
+            "ts5-ts-order-service-stress-svfvxk",
+            {"service": [None, "", 3]},
+        )
+        self.assertEqual(result, ["ts-order-service"])
+
 
 class TestFaultCategory(unittest.TestCase):
     """`fault_category` maps each fault type to one of the 7 benchmark categories
@@ -1755,6 +1824,19 @@ class TestConvertDatapackEndToEnd(unittest.TestCase):
         self.assertEqual(case["faultType"], "PodFailure")
         self.assertEqual(case["faultCategory"], "Pod")
         self.assertEqual(case["groundTruthServices"], ["ts-order-service"])
+
+    def test_archive_ground_truth_service_reaches_case_json(self) -> None:
+        # End to end: the archive's `injection.json.ground_truth.service` is
+        # what `build_case` publishes, overriding the Network edge derivation.
+        src = _build_synthetic_datapack(self.root, "ts5-ts-order-service-network-svfvxk")
+        injection = json.loads((src / "injection.json").read_text("utf-8"))
+        injection["ground_truth"] = {"service": ["ts-travel-service"]}
+        (src / "injection.json").write_text(json.dumps(injection), "utf-8")
+
+        case = conv.build_case(src)
+
+        self.assertEqual(case["faultType"], "NetworkDelay")
+        self.assertEqual(case["groundTruthServices"], ["ts-travel-service"])
 
 
 # ── Converter CLI ────────────────────────────────────────────────────────

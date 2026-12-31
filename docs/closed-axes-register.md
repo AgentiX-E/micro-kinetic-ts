@@ -13971,7 +13971,7 @@ unique outbound callee `c` whose error rate rises ≥ 0.5 pp, with every other s
 - Wiring: `INGRESS_ABORT_ERROR_RISE = 0.5`, `INGRESS_ABORT_PEER_ERROR_CEILING = 1.0`,
   `INGRESS_ABORT_DURATION_RATIO_CEILING = 1.1`; `TreePrunerOptions.ingressAbortWeight` (engine default 0,
   map built only when non-zero); FSE'26 `--ingress-abort-weight` (`DEFAULT_FSE26_INGRESS_ABORT_WEIGHT =
-  1.0`), workflow knob `ingress_abort_weight`; `ingressAbort` term in the score breakdown and contract;
+1.0`), workflow knob `ingress_abort_weight`; `ingressAbort` term in the score breakdown and contract;
   RCAEval exemption; held at engine default in the optimizer; `DECLARED_TERMS` 22 → 23 and Bonferroni
   α = 0.002174. Verdict: `docs/ingress-abort-evidence.md`. Zero tokens.
 
@@ -14118,7 +14118,7 @@ channel, not as a claim about arbitrary production faults (`docs/filesystem-rise
 
 - Offline screen (1 348 faithful cases): w=1.5 +7 / −0; w=2–5 +8 / −0; w=6+ +8 / −1 (`sxz5ll`).
 - Full-panel readback (`/root/rcabench/an519/full-fs.ndjson`, shipped CLI `--log-transfer-weight 0.75
-  --filesystem-rise-weight 3`): **1 375 / 1 396 / 1 406 → 1 392 / 1 410 / 1 417** Top@1/3/5
+--filesystem-rise-weight 3`): **1 375 / 1 396 / 1 406 → 1 392 / 1 410 / 1 417** Top@1/3/5
   (97.89 / 99.16 / 99.65 %), delta **Top@1 +17 / −0, Top@3 +14 / −0, Top@5 +11 / −0**; every one of the 17
   JVM-family residuals reaches rank 1 and no case is worse at any cut. 21 cases change their ranked top 5:
   those 17, one already-correct `JVMException` (`kprxw5`, tail reordered, rank 1 kept), and three non-JVM
@@ -14151,7 +14151,7 @@ fused order (`liveOrder`), otherwise the pin stands. Engine default `always`; FS
 - Offline screen (1 422 reconstructed cases): live ≠ silent head on 30 cases; `corroborated` fires on exactly
   the seven rank-2 `ts-ui-dashboard` promotions, 7 gain / 0 loss.
 - Full-panel readback (`/root/rcabench/an520/full-cp.ndjson`, shipped CLI `--log-transfer-weight 0.75
-  --filesystem-rise-weight 3 --label-prior-head-pin corroborated`): **1 392 / 1 410 / 1 417 → 1 399 / 1 410 /
+--filesystem-rise-weight 3 --label-prior-head-pin corroborated`): **1 392 / 1 410 / 1 417 → 1 399 / 1 410 /
   1 417** (98.38 / 99.16 / 99.65 %), Top@1 **+7 / −0**, Top@3/Top@5 unchanged; 500-case subset **485 / 492 /
   496 → 487 / 492 / 496** (`bd4p5g`, `vr6f55`); 7 moving cases, exactly the seven (`kv4mqz`, `zd59tz`,
   `sh24xz`, `bd4p5g`, `kfrmzn`, `vr6f55`, `mwkzh7`); residuals 30 → 23. Every pre-registered clause holds;
@@ -14162,7 +14162,7 @@ fused order (`liveOrder`), otherwise the pin stands. Engine default `always`; FS
 
 Pre-registered in `docs-repository:PREREGISTRATION_521.md`. The 520-ship residual `ts2-mysql-partition-nx5c29`
 (rank 2) carried `fanout` share 1.0 on `ts-order-service`, a service with six in-graph callers. The entry test
-in `computeFanoutExcessScores` derived its sources from the admitted *latency* edges, which are a sample: the
+in `computeFanoutExcessScores` derived its sources from the admitted _latency_ edges, which are a sample: the
 case carries 12 measured latency edges against a 58-edge call graph, so 40 of 49 nodes had no measured inbound
 edge and were treated as sources, and `ts-order-service` passed the entry test off two callers that were never
 measured receiving anything.
@@ -14240,7 +14240,6 @@ Full 1 422-case FSE'26 panel (`--fault-free-profile ... --failure-containment-sc
 `anomaly_knobs=trend=0.3`): RE1 +3 (345 → 348; `RE1:OnlineBoutique` 90.4 → 92.8%), RE2 249 → 248 (`RE2:TrainTicket` 84.4 → 83.3%, `re2tt_ts-travel-service_disk_1` lost), RE3 72 unchanged, 735 666 → 668 (+2, one cell down) against the `51893291695` anchor. **Refused; no default or test change.** Verdict:
 `docs/anomaly-composition.md` §7.
 
-
 ## §463 — Iteration 525: the family-localized trend scope — refused (RE1 348 with a cell down; FSE'26 1 399 / 1 408 / 1 415)
 
 Pre-registered in `docs-repository:PREREGISTRATION_525.md`. Exploratory `anomalyTrendScope` field (`all`
@@ -14253,7 +14252,6 @@ but loses `ts0-ts-station-service-partition-7z428n` (1 → 2), `ts0-ts-ui-dashbo
 (1 → 2) and two Top@3 entries (`ts4-ts-basic-service-bandwidth-fn4pnv`, `ts4-ts-route-plan-service-bandwidth-q5lcsx`);
 13 truth ranks move. **Refused; no code or default change.** Verdict: `docs/anomaly-composition.md` §8.
 
-
 ## §464 — Iteration 525 (secondary): the dual-family weight at 0.20 — refused (735 665 = −1, two cells down)
 
 `--dual-family-weight` swept on the local RE1 375 panel: 0 → 343 (91.5%), 0.05 → 343, 0.10 → 345, 0.15 → 346,
@@ -14264,7 +14262,6 @@ FSE'26 1 422 at 0.20: 1 400 / 1 409 / 1 416, zero `truthRank` changes (inert). P
 (`RE1:OnlineBoutique` +1), RE2 249 → 248 (`RE2:OnlineBoutique` −1), RE3 72 → 71 (`RE3:TrainTicket` −1),
 **735 666 → 665 = 90.48%, two cells down**. **Refused; `DEFAULT_DUAL_FAMILY_WEIGHT` stays 0.25.** Verdict:
 `docs/anomaly-composition.md` §10.
-
 
 ## §465 — Iteration 526: the fanout-excess contender gate — refused (FSE'26 1 383 / 1 399 / 1 407, 18 losses for 1 gain)
 
@@ -14282,7 +14279,6 @@ are Top@1 correct with median self share 0.684 (range 0.102–0.980), 5 other ac
 misses are the §9 residuals. The low self anomaly is the term's raison d'être, not noise. **Refused; no
 code, option, default or test change; engine remains at κ = 0.** Verdict: `docs/anomaly-composition.md`
 §11.
-
 
 ## §466 — Iteration 527: the t-statistic change-point baseline — refused (RE1 346 → 352, FSE'26 1 400 → 1 395)
 
@@ -14328,7 +14324,6 @@ gate deletes ~49 series per 50-node case and rank normalisation propagates the r
 code, option, default or test change; engine unchanged.** Verdict: `docs/baseline-noise-gate.md` and
 `docs/anomaly-composition.md` §13.
 
-
 ## §468 — Iteration 529: the unmeasured-outbound completeness guard on the fan-out dominance test — refused (2 gains / 34 losses on the 204 affected cases)
 
 Pre-registered in `docs-repository:PREREGISTRATION_529.md`; verdict in
@@ -14347,7 +14342,7 @@ control vs `MK_FANOUT_COMPLETE=1`, both sharing the same 204-case label-prior hi
 every loss is a case whose accepted answer is `ts-ui-dashboard` (34/34; 21/34 sole), by fault type
 `NetworkPartition` 15, `HTTPResponseDelay` 6, `NetworkLoss` 6, `HTTPRequestDelay` 5, `NetworkBandwidth`
 1, `NetworkCorrupt` 1. The unmeasured outbound edge is a property of the telemetry pipeline, not of the
-fault, so the guard fires just as often when the entry *is* the source. The offline sweep prices the
+fault, so the guard fires just as often when the entry _is_ the source. The offline sweep prices the
 measured-value alternatives on the same 89: `max_out ≥ 1.0 · Δ_in` strips 41/84 correct credits for 2/5
 wrong, `≥ 0.5 · Δ_in` 50/84 for 3/5 — no separator. **Refused; no code, option, default or test change;
 probe reverted (diff archived at `/root/rcabench/an529/exploratory_patch.diff`).** The next candidate
@@ -14529,14 +14524,14 @@ Top@5") therefore also fails, independently of the Cloud-OpsBench failure below.
 **Cloud-OpsBench — the pre-registered gate failed.** The six committed arms at the engine default `unseen`
 (corpus revision `ec1d4f38`, workflow flags; dumps under `/root/rcabench/an533/cob/`):
 
-| arm | 532 baseline (`always`) | 533 `unseen` | paired at `CA@1` / `Top@3` / `Top@5` |
-| --- | --- | --- | --- |
-| `shipped-before-enrolment` (weight 0) | 84 / 111 / 129 | 84 / 111 / 129 | identical — release unreachable |
-| `enrolled` (0.1 / 0 / `tail`) | 84 / 125 / 142 | 84 / **126** / **141** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
-| `gate-0.02-everywhere-0.1` | 90 / 126 / 139 | 90 / 126 / 139 | identical — jurisdiction `everywhere` |
-| `gate-0.02-everywhere-0.05` | 91 / 119 / 133 | 91 / 119 / 133 | identical — jurisdiction `everywhere` |
-| `logs-side-channel` | 84 / 124 / 144 | 84 / **125** / **143** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
-| `logs-count` | 83 / 124 / 144 | 83 / **125** / **143** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
+| arm                                   | 532 baseline (`always`) | 533 `unseen`           | paired at `CA@1` / `Top@3` / `Top@5`           |
+| ------------------------------------- | ----------------------- | ---------------------- | ---------------------------------------------- |
+| `shipped-before-enrolment` (weight 0) | 84 / 111 / 129          | 84 / 111 / 129         | identical — release unreachable                |
+| `enrolled` (0.1 / 0 / `tail`)         | 84 / 125 / 142          | 84 / **126** / **141** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
+| `gate-0.02-everywhere-0.1`            | 90 / 126 / 139          | 90 / 126 / 139         | identical — jurisdiction `everywhere`          |
+| `gate-0.02-everywhere-0.05`           | 91 / 119 / 133          | 91 / 119 / 133         | identical — jurisdiction `everywhere`          |
+| `logs-side-channel`                   | 84 / 124 / 144          | 84 / **125** / **143** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
+| `logs-count`                          | 83 / 124 / 144          | 83 / **125** / **143** | `CA@1` +2/−2, `Top@3` +2/−1, `Top@5` **+0/−1** |
 
 The three prior-armed `tail` arms each LOSE one case at `Top@5`, violating acceptance clause 3 ("no loss at
 `CA@1`, `Top@3` or `Top@5` on any of the six arms"). The paired head counts are equal only because they trade
@@ -14666,13 +14661,13 @@ max(levelRange, levelStart) ≥ 0.3`, the pre-registered arm), **H+L** the union
 **Golden 735 (local TF-IDF, snapshot reproducing the strict battery cells: base RE1 361/369/375 · RE2
 256/262/266 · RE3 80/84/87 at Top@1/3/5; cells 116/122/123 · 84/89/83 · 26/28/26 = 697).**
 
-| arm | RE1 T1/T3/T5 | RE2 T1/T3/T5 | RE3 T1/T3/T5 | total Top@1 | Top@3 | Top@5 |
-| --- | --- | --- | --- | ---: | ---: | ---: |
-| base (shipped) | 361/369/375 | 256/262/266 | 80/84/87 | **697** | 715 | 728 |
-| S (start scale ×3) | 352/361/366 | 254/263/264 | 80/82/83 | 686 (−11) | 706 | 713 |
-| L (level only) | 352/361/366 | not run | 81/83/86 | — | — | — |
-| H (two-scale hump) | 361/369/375 | 255/263/264 | 81/83/86 | 697 (flat) | 715 | 725 (−3) |
-| H+L (level-window too) | 357/370/375 | not run | not run | — | — | — |
+| arm                    | RE1 T1/T3/T5 | RE2 T1/T3/T5 | RE3 T1/T3/T5 | total Top@1 | Top@3 |    Top@5 |
+| ---------------------- | ------------ | ------------ | ------------ | ----------: | ----: | -------: |
+| base (shipped)         | 361/369/375  | 256/262/266  | 80/84/87     |     **697** |   715 |      728 |
+| S (start scale ×3)     | 352/361/366  | 254/263/264  | 80/82/83     |   686 (−11) |   706 |      713 |
+| L (level only)         | 352/361/366  | not run      | 81/83/86     |           — |     — |        — |
+| H (two-scale hump)     | 361/369/375  | 255/263/264  | 81/83/86     |  697 (flat) |   715 | 725 (−3) |
+| H+L (level-window too) | 357/370/375  | not run      | not run      |           — |     — |        — |
 
 **Why each arm fails.** (1) S and L destroy the flat-channel reading: a channel with no excursion reads
 `|head − tail| / |head| ≈ 0 < 0.3` under a start denominator where the range denominator kept it
@@ -14726,14 +14721,14 @@ contrast IS the admission test being justified rather than inferred.
 
 **Reading (local TF-IDF snapshot reproducing the strict cells).**
 
-| panel | `positive` (shipped) | `log-evidence` | delta |
-| --- | --- | --- | --- |
-| RE1 Top@1 / 3 / 5 (375) | 361 / 369 / 375 | 361 / 369 / 375 | 0 / 0 / 0 |
-| RE2 Top@1 / 3 / 5 (270) | 256 / 262 / 266 | 256 / 262 / 266 | 0 / 0 / 0 |
-| RE3 Top@1 / 3 / 5 (90) | 80 / 84 / 87 | **81 / 85 / 88** | **+1 / +1 / +1** |
-| **total (735)** | 697 | **698** | **+1** |
-| FSE'26 Top@1 / 3 / 5 (1 422) | 1 395 / 1 409 / 1 416 | 1 395 / 1 409 / 1 416 | 0 / 0 / 0 |
-| Cloud-OpsBench six arms (156) | see baseline | all six byte-identical | 0 |
+| panel                         | `positive` (shipped)  | `log-evidence`         | delta            |
+| ----------------------------- | --------------------- | ---------------------- | ---------------- |
+| RE1 Top@1 / 3 / 5 (375)       | 361 / 369 / 375       | 361 / 369 / 375        | 0 / 0 / 0        |
+| RE2 Top@1 / 3 / 5 (270)       | 256 / 262 / 266       | 256 / 262 / 266        | 0 / 0 / 0        |
+| RE3 Top@1 / 3 / 5 (90)        | 80 / 84 / 87          | **81 / 85 / 88**       | **+1 / +1 / +1** |
+| **total (735)**               | 697                   | **698**                | **+1**           |
+| FSE'26 Top@1 / 3 / 5 (1 422)  | 1 395 / 1 409 / 1 416 | 1 395 / 1 409 / 1 416  | 0 / 0 / 0        |
+| Cloud-OpsBench six arms (156) | see baseline          | all six byte-identical | 0                |
 
 The nine cells: RE1 `116 / 122 / 123` (`361/375`), RE2 `84 / 89 / 83` (`256/270`), RE3 `26 / 28 / 27` (`81/90`),
 `TOTAL 698/735 = 94.97 %`, `Top@3 716`, `Top@5 729`, **no cell down**. The one moved case is
@@ -14934,12 +14929,12 @@ Baseline: the 709/735 readback of battery `52272915332` (iteration 540).
 
 **The nine-cell readback — the operator is worth +9 net (13 fixed, 4 broken):**
 
-| suite | shipped | operator off | delta | cells (shipped → off) |
-| ----- | ------: | -----------: | ----: | --------------------- |
-| RE1   | 361/375 | 356/375 | −5 | OB 116→116, SS 122→120, TT 123→120 |
-| RE2   | 258/270 | 254/270 | −4 | OB 86→84, SS 89→86, TT 83→**84** |
-| RE3   | 90/90 | 90/90 | 0 | all unchanged (30/30/30) |
-| **735** | **709 (96.46 %)** | **700 (95.24 %)** | **−9** | — |
+| suite   |           shipped |      operator off |  delta | cells (shipped → off)              |
+| ------- | ----------------: | ----------------: | -----: | ---------------------------------- |
+| RE1     |           361/375 |           356/375 |     −5 | OB 116→116, SS 122→120, TT 123→120 |
+| RE2     |           258/270 |           254/270 |     −4 | OB 86→84, SS 89→86, TT 83→**84**   |
+| RE3     |             90/90 |             90/90 |      0 | all unchanged (30/30/30)           |
+| **735** | **709 (96.46 %)** | **700 (95.24 %)** | **−9** | —                                  |
 
 By fault family the whole net gain is `delay` (RE1 74→72, RE2 40→37) and `loss` (RE1 63→60, RE2 39→38); `cpu`,
 `disk` and `mem` move in no suite, and RE2 `socket` trades one for one (44→44) because the arm recovers
@@ -15009,7 +15004,6 @@ re-anchor. Battery `52312899098` at `1755e844` on config `b5c27da508cf` (push-tr
 reproduces the nine cells and total: RE1 `116 / 121 / 123` (`360/375`), RE2 `89 / 88 / 84` (`261/270`), RE3
 `30 / 30 / 30` (`90/90`), `TOTAL 711/735 = 96.73 %`, its `signals:` line carrying `topoPrecedence=channel`. FSE'26
 1 422 is not re-run for this arm and is owed.
-
 
 ## §487 — Iteration 543: the 24-miss census, and the corroborated-callee arm is declined at +2 (713/735 ceiling, default stays `off`, digest `b5c27da508cf`)
 
@@ -15129,13 +15123,13 @@ candidate's own rise stays below ~2x → ln 0.7). Base 629/645 (the 16 misses). 
 raw `metrics.json` pre/post medians (≥ 3 samples a side, injection anchor), callers from
 `configs/topology/*.yaml`.
 
-| feature | w = 0.1: correct / gains / losses | max gains at any w (w): losses | best net |
-| --- | --- | --- | ---: |
-| `lat90_log` | 627 / 1 / 3 | 4 (0.5) : 9 | −2 |
-| `contrast_med` | 619 / 1 / 11 | 6 (0.5) : 295 | −10 |
-| `contrast_max` | 618 / 1 / 12 | 4 (0.5) : 314 | −11 |
-| `caller_max_log` | 625 / 1 / 5 | 3 (0.5) : 50 | −4 |
-| `quiet_caller` | 628 / 0 / 1 | 3 (0.5) : 30 | −1 |
+| feature          | w = 0.1: correct / gains / losses | max gains at any w (w): losses | best net |
+| ---------------- | --------------------------------- | ------------------------------ | -------: |
+| `lat90_log`      | 627 / 1 / 3                       | 4 (0.5) : 9                    |       −2 |
+| `contrast_med`   | 619 / 1 / 11                      | 6 (0.5) : 295                  |      −10 |
+| `contrast_max`   | 618 / 1 / 12                      | 4 (0.5) : 314                  |      −11 |
+| `caller_max_log` | 625 / 1 / 5                       | 3 (0.5) : 50                   |       −4 |
+| `quiet_caller`   | 628 / 0 / 1                       | 3 (0.5) : 30                   |       −1 |
 
 No feature yields a positive net at any pre-registered weight (all lose at least one case at their smallest
 weight). **Verdict: refused offline; no engine change, digest `95dee7f767b7` unchanged.** The deterministic
@@ -15209,7 +15203,8 @@ Run `52426982564` at `3a6346a4` re-ran the same pre-registered dispatch (`query_
 query_fallback=engine query_gate=contrast query_resolve=edge-novel`). Measure (01:40:49 -> 02:21:45) succeeded with
 `Containment replay: identical=1421 differs=0 unavailable=1`, Top@1 1 400 / Top@3 1 409 / Top@5 1 416, and the
 20-case sample again reading agent Top@1 10 = engine 10, repairs 0 / breaks 0, retained 10/10, repaired 0/10, 107 316
-+ 486 tokens, 76.33 % cache, est. ¥0.06. Study (02:21:53 -> 02:22:36) succeeded **exit 0**.
+
+- 486 tokens, 76.33 % cache, est. ¥0.06. Study (02:21:53 -> 02:22:36) succeeded **exit 0**.
 
 The study output replaces the previous `H2-gate: UNMEASURED — 6 case(s) did not reproduce the recorded top-1 (exit
 3)` with measured verdicts: `replay: identical=1421 differs=0 unavailable=1`; `rows=1422 replayable=1422
@@ -15244,16 +15239,16 @@ differs from the recorded order head because the published order passes through 
 (`pinHeadFirst`), which a score re-sort alone does not reproduce. The screen's own baseline is therefore 1 357,
 and every arm below is read against it.
 
-| family | reach (cases) | best weight | Top@1 | gains / losses | net |
-|---|---:|---:|---:|---:|---:|
-| hubble `p50` | 778 | 0.05 | 1 355 | +1 / −3 | −2 |
-| hubble `p90` | 778 | 0.05 | 1 355 | +1 / −3 | −2 |
-| hubble `p95` | 778 | 0.05 | 1 355 | +1 / −3 | −2 |
-| hubble `p99` | 778 | 0.05 | 1 357 | +2 / −2 | 0 (Top@5 1 414, −1) |
-| hubble `duration.max` | 0 | — | 1 357 | +0 / −0 | 0 (pre medians 0: ratio undefined, inert) |
-| `http.server.request.duration` | 1 421 | 0.05 | 1 352 | +3 / −8 | −5 (at 0.20: 1 247, −110) |
-| `http.server.request.duration.max` | 1 412 | 0.05 | 1 357 | +7 / −7 | 0 (at 0.30: 1 241, +15 / −131) |
-| `http.client.request.duration.max` | 1 401 | 0.05 | 1 343 | +2 / −16 | −14 (at 0.30: 1 192, −165) |
+| family                             | reach (cases) | best weight | Top@1 | gains / losses |                                       net |
+| ---------------------------------- | ------------: | ----------: | ----: | -------------: | ----------------------------------------: |
+| hubble `p50`                       |           778 |        0.05 | 1 355 |        +1 / −3 |                                        −2 |
+| hubble `p90`                       |           778 |        0.05 | 1 355 |        +1 / −3 |                                        −2 |
+| hubble `p95`                       |           778 |        0.05 | 1 355 |        +1 / −3 |                                        −2 |
+| hubble `p99`                       |           778 |        0.05 | 1 357 |        +2 / −2 |                       0 (Top@5 1 414, −1) |
+| hubble `duration.max`              |             0 |           — | 1 357 |        +0 / −0 | 0 (pre medians 0: ratio undefined, inert) |
+| `http.server.request.duration`     |         1 421 |        0.05 | 1 352 |        +3 / −8 |                 −5 (at 0.20: 1 247, −110) |
+| `http.server.request.duration.max` |         1 412 |        0.05 | 1 357 |        +7 / −7 |            0 (at 0.30: 1 241, +15 / −131) |
+| `http.client.request.duration.max` |         1 401 |        0.05 | 1 343 |       +2 / −16 |                −14 (at 0.30: 1 192, −165) |
 
 Every family loses or is flat with a Top@5 loss; the largest single-arm gain (+15) pays 131 losses. Refused by
 the pre-registered rule; no engine change, digest `95dee7f767b7` unchanged, golden 735 unchanged. The amplitude
@@ -15270,15 +15265,15 @@ reported head more than the highest-ranked accepted candidate). Carriers (the la
 
 By fault type (22 misses):
 
-| block | n | what carries the head's lead |
-|---|---:|---|
-| NetworkBandwidth | 10 | `fanout` 5 (all five heads `ts-ui-dashboard`, share 1, plus `lat` credit), `logTransfer` 2 (relays), `selfAnomalyLog1p` 2, `lat` 1 |
-| NetworkPartition | 3 | `selfAnomalyLog1p` 2, `lat` 1 |
-| NetworkCorrupt | 3 | `failedEdge` 1 (Δ +3.00, the largest single margin: head `ts-seat-service`, truth `ts-config-service`), `log` 1, `dualFamily` 1 |
-| TimeSkew | 2 | `lat` 2 |
-| HTTPRequestReplaceMethod | 2 | `log` 1, `logTransfer` 1 |
-| NetworkDelay | 1 | `selfAnomalyLog1p` 1 |
-| DNSRandom | 1 | `labelPrior` 1 |
+| block                    |   n | what carries the head's lead                                                                                                       |
+| ------------------------ | --: | ---------------------------------------------------------------------------------------------------------------------------------- |
+| NetworkBandwidth         |  10 | `fanout` 5 (all five heads `ts-ui-dashboard`, share 1, plus `lat` credit), `logTransfer` 2 (relays), `selfAnomalyLog1p` 2, `lat` 1 |
+| NetworkPartition         |   3 | `selfAnomalyLog1p` 2, `lat` 1                                                                                                      |
+| NetworkCorrupt           |   3 | `failedEdge` 1 (Δ +3.00, the largest single margin: head `ts-seat-service`, truth `ts-config-service`), `log` 1, `dualFamily` 1    |
+| TimeSkew                 |   2 | `lat` 2                                                                                                                            |
+| HTTPRequestReplaceMethod |   2 | `log` 1, `logTransfer` 1                                                                                                           |
+| NetworkDelay             |   1 | `selfAnomalyLog1p` 1                                                                                                               |
+| DNSRandom                |   1 | `labelPrior` 1                                                                                                                     |
 
 No single statistic separates the 22; the `fanout` block is a coherent sub-family (the call-graph entry head on
 five NetworkBandwidth cases) and `failedEdge` is one extreme case. No engine change.
@@ -15320,19 +15315,19 @@ in scope (`fanout` alone, or `fanout` + positive `logTransfer`), `f` either a th
 Baseline: the weight-0 re-sort of the recorded scores reads **1 357 / 1 408 / 1 415**; the published order of
 the same dump reads 1 400 / 1 409 / 1 416 (the head pin difference disclosed in §495 again holds).
 
-| arm | reach | Top@1 | Top@3 | Top@5 | gains / losses |
-|---|---:|---:|---:|---:|---:|
-| baseline | 0 | 1 357 | 1 408 | 1 415 | — |
-| fanout gate 1.0 | 78 | 1 324 | 1 389 | 1 398 | +4 / −37 |
-| fanout gate 0.9 | 78 | 1 328 | 1 390 | 1 398 | +1 / −30 |
-| fanout gate 0.8 | 78 | 1 331 | 1 390 | 1 398 | +1 / −27 |
-| fanout gate 0.5 | 78 | 1 338 | 1 395 | 1 403 | +1 / −20 |
-| fanout share | 78 | 1 341 | 1 399 | 1 409 | +0 / −16 |
-| both gate 1.0 | 331 | 1 300 | 1 383 | 1 393 | +4 / −61 |
-| both gate 0.9 | 331 | 1 325 | 1 389 | 1 396 | +1 / −33 |
-| both gate 0.8 | 331 | 1 330 | 1 390 | 1 398 | +1 / −28 |
-| both gate 0.5 | 331 | 1 338 | 1 395 | 1 403 | +1 / −20 |
-| both share | 331 | 1 340 | 1 399 | 1 408 | +0 / −17 |
+| arm             | reach | Top@1 | Top@3 | Top@5 | gains / losses |
+| --------------- | ----: | ----: | ----: | ----: | -------------: |
+| baseline        |     0 | 1 357 | 1 408 | 1 415 |              — |
+| fanout gate 1.0 |    78 | 1 324 | 1 389 | 1 398 |       +4 / −37 |
+| fanout gate 0.9 |    78 | 1 328 | 1 390 | 1 398 |       +1 / −30 |
+| fanout gate 0.8 |    78 | 1 331 | 1 390 | 1 398 |       +1 / −27 |
+| fanout gate 0.5 |    78 | 1 338 | 1 395 | 1 403 |       +1 / −20 |
+| fanout share    |    78 | 1 341 | 1 399 | 1 409 |       +0 / −16 |
+| both gate 1.0   |   331 | 1 300 | 1 383 | 1 393 |       +4 / −61 |
+| both gate 0.9   |   331 | 1 325 | 1 389 | 1 396 |       +1 / −33 |
+| both gate 0.8   |   331 | 1 330 | 1 390 | 1 398 |       +1 / −28 |
+| both gate 0.5   |   331 | 1 338 | 1 395 | 1 403 |       +1 / −20 |
+| both share      |   331 | 1 340 | 1 399 | 1 408 |       +0 / −17 |
 
 No arm has a positive net Top@1; the least-bad (fanout share) loses 16 with zero gains; both halves are
 negative on every arm. Refused by the pre-registered rule; no engine change, digest `95dee7f767b7` unchanged.
@@ -15351,7 +15346,7 @@ hash. Held out of this iteration's screen; no impact on the 1 422-case reading.
 
 ## §501 — Iteration 549: the absolute-cap attribution screen on FSE'26 — all ten arms refused
 
-Pre-registration `docs-repository:PREREGISTRATION_549.md` asked whether an attribution credit is *unbounded*: keep the positive
+Pre-registration `docs-repository:PREREGISTRATION_549.md` asked whether an attribution credit is _unbounded_: keep the positive
 attribution credit `A_i` (`fanout`, or positive `fanout` + positive `logTransfer`), but trim only the part above
 `k × max(0, selfAnomaly_i)` — armed score `score_i − max(0, A_i − k·max(0, s_i))`, `s_i = selfAnomalyLog1p`.
 Ten arms: scope `{fanout, both}` × `k ∈ {0, 1, 2, 3, 4}`, where `k = 0` is the no-attribution counterfactual.
@@ -15360,19 +15355,19 @@ New benchmark module `benchmarks/src/attribution-cap-screen.ts` (8 unit tests), 
 Baseline: weight-0 re-sort of the recorded scores **1 357 / 1 408 / 1 415** (published order 1 400 / 1 409 /
 1 416; the head-pin difference again holds).
 
-| arm | reach | Top@1 | Top@3 | Top@5 | gains / losses |
-|---|---:|---:|---:|---:|---:|
-| baseline | 0 | 1 357 | 1 408 | 1 415 | — |
-| fanout cap 0 | 78 | 1 324 | 1 389 | 1 398 | +4 / −37 |
-| fanout cap 1 | 78 | 1 338 | 1 396 | 1 408 | +0 / −19 |
-| fanout cap 2 | 38 | 1 346 | 1 403 | 1 411 | +0 / −11 |
-| fanout cap 3 | 28 | 1 349 | 1 405 | 1 412 | +0 / −8 |
-| fanout cap 4 | 15 | 1 352 | 1 406 | 1 414 | +0 / −5 |
-| both cap 0 | 331 | 1 289 | 1 381 | 1 392 | +4 / −72 |
-| both cap 1 | 234 | 1 335 | 1 396 | 1 407 | +0 / −22 |
-| both cap 2 | 92 | 1 346 | 1 403 | 1 411 | +0 / −11 |
-| both cap 3 | 44 | 1 349 | 1 405 | 1 412 | +0 / −8 |
-| both cap 4 | 17 | 1 352 | 1 406 | 1 414 | +0 / −5 |
+| arm          | reach | Top@1 | Top@3 | Top@5 | gains / losses |
+| ------------ | ----: | ----: | ----: | ----: | -------------: |
+| baseline     |     0 | 1 357 | 1 408 | 1 415 |              — |
+| fanout cap 0 |    78 | 1 324 | 1 389 | 1 398 |       +4 / −37 |
+| fanout cap 1 |    78 | 1 338 | 1 396 | 1 408 |       +0 / −19 |
+| fanout cap 2 |    38 | 1 346 | 1 403 | 1 411 |       +0 / −11 |
+| fanout cap 3 |    28 | 1 349 | 1 405 | 1 412 |        +0 / −8 |
+| fanout cap 4 |    15 | 1 352 | 1 406 | 1 414 |        +0 / −5 |
+| both cap 0   |   331 | 1 289 | 1 381 | 1 392 |       +4 / −72 |
+| both cap 1   |   234 | 1 335 | 1 396 | 1 407 |       +0 / −22 |
+| both cap 2   |    92 | 1 346 | 1 403 | 1 411 |       +0 / −11 |
+| both cap 3   |    44 | 1 349 | 1 405 | 1 412 |        +0 / −8 |
+| both cap 4   |    17 | 1 352 | 1 406 | 1 414 |        +0 / −5 |
 
 Every `k ≥ 1` arm has **zero gains**: trimming never fixes a miss and only breaks correct heads. The losses
 shrink monotonically with `k` (reach 78→15, losses 19→5 for `fanout`), i.e. the credit is needed exactly where
@@ -15384,11 +15379,11 @@ in this entry).
 
 ## §502 — Iteration 549: the 10 NetworkBandwidth misses split into three blocks (read-only census)
 
-| block | n | head signature | truth rank | term signature |
-|---|---:|---|---|---|
-| A (entry credit) | 5 | `ts-ui-dashboard` | 2, 3, 3, 16, 2 | `fanout = 1.000` + `lat = 0.561` (0.377 on one) |
-| B (relay credit) | 2 | `ts-travel2-service`, `ts-travel-service` | 11, 4 | `logTransfer = 1.500` + `lat = 0.561` |
-| C (small margin) | 3 | `ts-consign-service`, `ts-food-service`, `ts-order-service` | 9, 3, 8 | own `selfAnomalyLog1p` only (+0.154, +0.010, +0.042 over truth) |
+| block            |   n | head signature                                              | truth rank     | term signature                                                  |
+| ---------------- | --: | ----------------------------------------------------------- | -------------- | --------------------------------------------------------------- |
+| A (entry credit) |   5 | `ts-ui-dashboard`                                           | 2, 3, 3, 16, 2 | `fanout = 1.000` + `lat = 0.561` (0.377 on one)                 |
+| B (relay credit) |   2 | `ts-travel2-service`, `ts-travel-service`                   | 11, 4          | `logTransfer = 1.500` + `lat = 0.561`                           |
+| C (small margin) |   3 | `ts-consign-service`, `ts-food-service`, `ts-order-service` | 9, 3, 8        | own `selfAnomalyLog1p` only (+0.154, +0.010, +0.042 over truth) |
 
 Block A: the entry's inbound edge (`loadgenerator → ts-ui-dashboard`) rises by 483 / 273 / 690 / 366 / 1 277 ms
 while the median outbound delta is 0 in four of the five (max outbound / inbound = 0.009, 0.098, 0.815, 3.69,
@@ -15420,13 +15415,13 @@ features file `/tmp/features550.json` (78 entrance cases, 1 422 cases screened, 
 
 Baselines: published order **1 400 / 1 409 / 1 416**; weight-0 re-sort **1 357 / 1 408 / 1 415**.
 
-| arm (best per feature) | reach | Top@1 | Top@3 | Top@5 | gains / losses |
-|---|---:|---:|---:|---:|---:|
-| re-sort baseline | 0 | 1 357 | 1 408 | 1 415 | — |
-| outToIn above 4 : fanout | 10 | 1 354 | 1 403 | 1 411 | +2 / −5 |
-| otherOutToIn above 0.5 : fanout | 33 | 1 332 | 1 393 | 1 401 | +1 / −26 |
-| serverRatio above 10 : fanout | 24 | 1 356 | 1 408 | 1 415 | +3 / −4 |
-| serverRatio below 2 : fanout | 8 | 1 352 | 1 405 | 1 413 | +0 / −5 |
+| arm (best per feature)          | reach | Top@1 | Top@3 | Top@5 | gains / losses |
+| ------------------------------- | ----: | ----: | ----: | ----: | -------------: |
+| re-sort baseline                |     0 | 1 357 | 1 408 | 1 415 |              — |
+| outToIn above 4 : fanout        |    10 | 1 354 | 1 403 | 1 411 |        +2 / −5 |
+| otherOutToIn above 0.5 : fanout |    33 | 1 332 | 1 393 | 1 401 |       +1 / −26 |
+| serverRatio above 10 : fanout   |    24 | 1 356 | 1 408 | 1 415 |        +3 / −4 |
+| serverRatio below 2 : fanout    |     8 | 1 352 | 1 405 | 1 413 |        +0 / −5 |
 
 Every one of the 24 arms has negative net Top@1; the least-bad (`serverRatio:above:10:fanout`) loses 1
 (+3/−4), and no arm comes near the published 1 400. Both `hashId % 2` halves are negative or zero on every
@@ -15458,10 +15453,10 @@ forwarded by `fse26-engine-options.ts`, and recorded by `fse26-run-config.ts` (t
 Panel: two full runs of the published configuration over all 1 422 cases — control without the flag, arm with
 `--callee-resource-promotion on` (profile digest `d13793d135e3900e`, `--failure-containment-scope global-measured`):
 
-| run | Top@1 | Top@3 | Top@5 | per-case rank changes |
-|---|---:|---:|---:|---:|
-| control (published) | 1 400 | 1 409 | 1 416 | — |
-| arm `calleeResourcePromotion=on` | 1 400 | 1 409 | 1 416 | **0 of 1 422** |
+| run                              | Top@1 | Top@3 | Top@5 | per-case rank changes |
+| -------------------------------- | ----: | ----: | ----: | --------------------: |
+| control (published)              | 1 400 | 1 409 | 1 416 |                     — |
+| arm `calleeResourcePromotion=on` | 1 400 | 1 409 | 1 416 |        **0 of 1 422** |
 
 Every fault-type cell identical; both `hashId(datapack) % 2` halves identical. **Refused by the pre-registered
 rule** (arm Top@1 not above 1 400); no engine change, digest `95dee7f767b7` unchanged.
@@ -15493,9 +15488,9 @@ builds the table, and RCAEval carries no OTel names.
 
 **Panel** (1 422 cases, profile digest `d13793d135e3900e`, `--failure-containment-scope global-measured`):
 
-| run | Top@1 | Top@3 | Top@5 | per-case rank changes |
-|---|---:|---:|---:|---:|
-| control (published, no flag) | 1 400 | 1 409 | 1 416 | — |
+| run                                                    |     Top@1 | Top@3 | Top@5 |       per-case rank changes |
+| ------------------------------------------------------ | --------: | ----: | ----: | --------------------------: |
+| control (published, no flag)                           |     1 400 | 1 409 | 1 416 |                           — |
 | arm `--callee-resource-promotion on` (OTel vocabulary) | **1 382** | 1 409 | 1 416 | **18 (0 gains, 18 losses)** |
 
 Cells that moved: HTTPResponseReplaceCode 231 → 225 (−6), HTTPRequestReplaceMethod 188 → 184 (−4),
@@ -15532,17 +15527,17 @@ only the excess above that candidate (`cap`) and the case is re-sorted; a non-fi
 order.
 
 | arm (best of each term; range over the grid) | reach | Top@1 | Top@3 | Top@5 | gains / losses |
-|---|---:|---:|---:|---:|---:|
-| published order (decision baseline) | 0 | 1 400 | 1 409 | 1 416 | — |
-| weight-0 re-sort (disclosed) | 0 | 1 357 | 1 408 | 1 415 | +0 / −43 |
-| `tiebreak:lat:0.03` (best tie-break) | 5 | 1 398 | 1 409 | 1 416 | +1 / −3 |
-| `tiebreak:selfAnomalyLog1p:0.03` | 33 | 1 372 | 1 409 | 1 416 | +1 / −29 |
-| `tiebreak:log:0.03` | 32 | 1 368 | 1 409 | 1 416 | +0 / −32 |
-| `tiebreak:dualFamily:0.03` | 7 | 1 393 | 1 409 | 1 416 | +0 / −7 |
-| `gate:lat:0:zero` (best gate) | 40 | 1 399 | 1 408 | 1 416 | +1 / −2 |
-| `gate:selfAnomalyLog1p:0:zero` | 1 078 | 1 166 | 1 358 | 1 401 | +2 / −236 |
-| `gate:log:0:zero` | 144 | 1 338 | 1 389 | 1 405 | +0 / −62 |
-| `gate:dualFamily:0:zero` | 206 | 1 390 | 1 410 | 1 416 | +0 / −10 |
+| -------------------------------------------- | ----: | ----: | ----: | ----: | -------------: |
+| published order (decision baseline)          |     0 | 1 400 | 1 409 | 1 416 |              — |
+| weight-0 re-sort (disclosed)                 |     0 | 1 357 | 1 408 | 1 415 |       +0 / −43 |
+| `tiebreak:lat:0.03` (best tie-break)         |     5 | 1 398 | 1 409 | 1 416 |        +1 / −3 |
+| `tiebreak:selfAnomalyLog1p:0.03`             |    33 | 1 372 | 1 409 | 1 416 |       +1 / −29 |
+| `tiebreak:log:0.03`                          |    32 | 1 368 | 1 409 | 1 416 |       +0 / −32 |
+| `tiebreak:dualFamily:0.03`                   |     7 | 1 393 | 1 409 | 1 416 |        +0 / −7 |
+| `gate:lat:0:zero` (best gate)                |    40 | 1 399 | 1 408 | 1 416 |        +1 / −2 |
+| `gate:selfAnomalyLog1p:0:zero`               | 1 078 | 1 166 | 1 358 | 1 401 |      +2 / −236 |
+| `gate:log:0:zero`                            |   144 | 1 338 | 1 389 | 1 405 |       +0 / −62 |
+| `gate:dualFamily:0:zero`                     |   206 | 1 390 | 1 410 | 1 416 |       +0 / −10 |
 
 Every one of the 40 arms has a **non-positive net Top@1** (maximum 0, held only by the no-op `cap` arms whose
 margin is already non-positive, reach 0, identical to the published order); no arm has a positive net in
@@ -15560,7 +15555,7 @@ is closed on FSE'26; the 22 misses are not separable by any single term's record
 
 Iteration 548 (`§500`) recorded that `data/rcabench/cases_500.txt` — cited by `docs/fanout-latency-excess.md`
 and `docs/pool-weight-resolve-523.md` — was absent from the tree and its history and that no list would be
-invented. The list is the case sample of the *Follow the Trace* replication package (Zenodo record `23114933`,
+invented. The list is the case sample of the _Follow the Trace_ replication package (Zenodo record `23114933`,
 `part1-code.zip`, member `follow-the-trace/data/rcabench/cases_500.txt`, zip SHA-256
 `a3333d0d74453129d9a686b0d3b7329a3f0f6272bb459e81f3c18476ac7397be`). Its uncompressed bytes are now vendored
 verbatim at `data/rcabench/cases_500.txt`: **21 168 bytes, 500 distinct ids, SHA-256
@@ -15572,8 +15567,8 @@ functions / lines) verifies the pin, refuses a wrong count or a repeated id, and
 recorded per-case verdict file; `benchmarks/src/run-follow-trace-subset.ts` prints it. On the shipped panel
 (an552 base per-case file, engine digest `95dee7f767b7`):
 
-| reading | Top@1 | Top@3 | Top@5 |
-|---|---:|---:|---:|
+| reading                                                      |                   Top@1 |                   Top@3 |                   Top@5 |
+| ------------------------------------------------------------ | ----------------------: | ----------------------: | ----------------------: |
 | Follow-the-Trace 500-case subset (scored 500/500, missing 0) | **486 / 500 = 97.20 %** | **491 / 500 = 98.20 %** | **495 / 500 = 99.00 %** |
 
 Two judgement rules agree to the case: the replication package's `gt_root_services` (a propagation chain)
@@ -15621,30 +15616,30 @@ In the table, `winner / truth` reads "published winner / the ground-truth servic
 against" (a fault names one or two); the truth's top channel is its own highest kept metric and the carrier is
 the term with the largest head-minus-truth contribution.
 
-| case | fault | winner / truth (relation) | truth top channel | carrier |
-|---|---|---|---|---|
-| ts0-ts-station-service-bandwidth-bp5k94 | NetworkBandwidth | ts-consign-service / mysql (winner is ancestor) | jvm.gc.duration.max (jvm) | selfAnomalyLog1p |
-| ts0-ts-travel-plan-service-time-rjdx4x | TimeSkew | ts-route-service / ts-travel-plan-service (winner is descendant) | jvm.class.loaded (jvm) | lat |
-| ts1-ts-consign-service-time-hslmgs | TimeSkew | ts-travel-service / ts-consign-service (unrelated) | k8s.pod.filesystem.usage (resource) | lat |
-| ts1-ts-route-service-corrupt-5z9zfl | NetworkCorrupt | ts-basic-service / mysql (winner is ancestor) | hubble_http_request_duration_p90_seconds (network) | log |
-| ts1-ts-seat-service-partition-gtmt4k | NetworkPartition | ts-order-service / ts-seat-service (winner is descendant) | container.cpu.usage (resource) | lat |
-| ts1-ts-travel2-service-request-replace-method-s99vbn | HTTPRequestReplaceMethod | ts-route-plan-service / ts-travel2-service (winner is ancestor) | k8s.pod.cpu_limit_utilization (resource) | log |
-| ts1-ts-ui-dashboard-partition-99sdlj | NetworkPartition | ts-security-service / ts-order-other-service (winner is ancestor) | jvm.system.cpu.load_1m (jvm) | selfAnomalyLog1p |
-| ts2-ts-consign-service-bandwidth-x9qdzm | NetworkBandwidth | ts-food-service / mysql (winner is ancestor) | k8s.pod.filesystem.usage (resource) | lat |
-| ts2-ts-food-service-bandwidth-b5qvk5 | NetworkBandwidth | ts-basic-service / ts-food-service (winner is descendant) | jvm.system.cpu.load_1m (jvm) | selfAnomalyLog1p |
-| ts2-ts-station-service-dns-nn49s2 | DNSRandom | ts-order-service / ts-station-service (winner is ancestor) | db.client.connections.wait_time.max (db) | labelPrior |
-| ts3-mysql-delay-lqx2zv | NetworkDelay | ts-seat-service / mysql (winner is ancestor) | db.client.connections.wait_time.max (db) | dualFamily |
-| ts3-ts-basic-service-partition-w5hbjw | NetworkPartition | ts-consign-price-service / ts-basic-service (unrelated) | jvm.system.cpu.load_1m (jvm) | lat |
-| ts3-ts-config-service-corrupt-7r594z | NetworkCorrupt | ts-seat-service / mysql (winner is ancestor) | http.server.request.duration.max (http) | failedEdge |
-| ts4-ts-basic-service-bandwidth-fn4pnv | NetworkBandwidth | ts-ui-dashboard / ts-basic-service (winner is ancestor) | jvm.cpu.recent_utilization (jvm) | fanout |
-| ts4-ts-route-plan-service-bandwidth-q5lcsx | NetworkBandwidth | ts-ui-dashboard / ts-route-plan-service (winner is ancestor) | queueSize (pipeline) | fanout |
-| ts4-ts-route-plan-service-bandwidth-z6g6ng | NetworkBandwidth | ts-ui-dashboard / ts-route-plan-service (winner is ancestor) | otlp.exporter.seen (pipeline) | fanout |
-| ts4-ts-seat-service-bandwidth-k2bwt2 | NetworkBandwidth | ts-travel2-service / ts-config-service (winner is ancestor) | http.server.request.duration.max (http) | logTransfer |
-| ts4-ts-seat-service-request-replace-method-9wfmmb | HTTPRequestReplaceMethod | ts-travel2-service / ts-seat-service (winner is ancestor) | jvm.gc.duration.max (jvm) | logTransfer |
-| ts4-ts-security-service-bandwidth-cs99dm | NetworkBandwidth | ts-ui-dashboard / ts-preserve-service (winner is ancestor) | jvm.cpu.recent_utilization (jvm) | fanout |
-| ts4-ts-station-service-bandwidth-nfljv5 | NetworkBandwidth | ts-travel-service / ts-basic-service (winner is ancestor) | k8s.pod.cpu_limit_utilization (resource) | logTransfer |
-| ts6-ts-basic-service-corrupt-zg68ql | NetworkCorrupt | ts-travel-plan-service / ts-basic-service (winner is ancestor) | container.cpu.usage (resource) | dualFamily |
-| ts7-ts-basic-service-bandwidth-mgb7rl | NetworkBandwidth | ts-ui-dashboard / ts-basic-service (winner is ancestor) | jvm.gc.duration.max (jvm) | fanout |
+| case                                                 | fault                    | winner / truth (relation)                                         | truth top channel                                  | carrier          |
+| ---------------------------------------------------- | ------------------------ | ----------------------------------------------------------------- | -------------------------------------------------- | ---------------- |
+| ts0-ts-station-service-bandwidth-bp5k94              | NetworkBandwidth         | ts-consign-service / mysql (winner is ancestor)                   | jvm.gc.duration.max (jvm)                          | selfAnomalyLog1p |
+| ts0-ts-travel-plan-service-time-rjdx4x               | TimeSkew                 | ts-route-service / ts-travel-plan-service (winner is descendant)  | jvm.class.loaded (jvm)                             | lat              |
+| ts1-ts-consign-service-time-hslmgs                   | TimeSkew                 | ts-travel-service / ts-consign-service (unrelated)                | k8s.pod.filesystem.usage (resource)                | lat              |
+| ts1-ts-route-service-corrupt-5z9zfl                  | NetworkCorrupt           | ts-basic-service / mysql (winner is ancestor)                     | hubble_http_request_duration_p90_seconds (network) | log              |
+| ts1-ts-seat-service-partition-gtmt4k                 | NetworkPartition         | ts-order-service / ts-seat-service (winner is descendant)         | container.cpu.usage (resource)                     | lat              |
+| ts1-ts-travel2-service-request-replace-method-s99vbn | HTTPRequestReplaceMethod | ts-route-plan-service / ts-travel2-service (winner is ancestor)   | k8s.pod.cpu_limit_utilization (resource)           | log              |
+| ts1-ts-ui-dashboard-partition-99sdlj                 | NetworkPartition         | ts-security-service / ts-order-other-service (winner is ancestor) | jvm.system.cpu.load_1m (jvm)                       | selfAnomalyLog1p |
+| ts2-ts-consign-service-bandwidth-x9qdzm              | NetworkBandwidth         | ts-food-service / mysql (winner is ancestor)                      | k8s.pod.filesystem.usage (resource)                | lat              |
+| ts2-ts-food-service-bandwidth-b5qvk5                 | NetworkBandwidth         | ts-basic-service / ts-food-service (winner is descendant)         | jvm.system.cpu.load_1m (jvm)                       | selfAnomalyLog1p |
+| ts2-ts-station-service-dns-nn49s2                    | DNSRandom                | ts-order-service / ts-station-service (winner is ancestor)        | db.client.connections.wait_time.max (db)           | labelPrior       |
+| ts3-mysql-delay-lqx2zv                               | NetworkDelay             | ts-seat-service / mysql (winner is ancestor)                      | db.client.connections.wait_time.max (db)           | dualFamily       |
+| ts3-ts-basic-service-partition-w5hbjw                | NetworkPartition         | ts-consign-price-service / ts-basic-service (unrelated)           | jvm.system.cpu.load_1m (jvm)                       | lat              |
+| ts3-ts-config-service-corrupt-7r594z                 | NetworkCorrupt           | ts-seat-service / mysql (winner is ancestor)                      | http.server.request.duration.max (http)            | failedEdge       |
+| ts4-ts-basic-service-bandwidth-fn4pnv                | NetworkBandwidth         | ts-ui-dashboard / ts-basic-service (winner is ancestor)           | jvm.cpu.recent_utilization (jvm)                   | fanout           |
+| ts4-ts-route-plan-service-bandwidth-q5lcsx           | NetworkBandwidth         | ts-ui-dashboard / ts-route-plan-service (winner is ancestor)      | queueSize (pipeline)                               | fanout           |
+| ts4-ts-route-plan-service-bandwidth-z6g6ng           | NetworkBandwidth         | ts-ui-dashboard / ts-route-plan-service (winner is ancestor)      | otlp.exporter.seen (pipeline)                      | fanout           |
+| ts4-ts-seat-service-bandwidth-k2bwt2                 | NetworkBandwidth         | ts-travel2-service / ts-config-service (winner is ancestor)       | http.server.request.duration.max (http)            | logTransfer      |
+| ts4-ts-seat-service-request-replace-method-9wfmmb    | HTTPRequestReplaceMethod | ts-travel2-service / ts-seat-service (winner is ancestor)         | jvm.gc.duration.max (jvm)                          | logTransfer      |
+| ts4-ts-security-service-bandwidth-cs99dm             | NetworkBandwidth         | ts-ui-dashboard / ts-preserve-service (winner is ancestor)        | jvm.cpu.recent_utilization (jvm)                   | fanout           |
+| ts4-ts-station-service-bandwidth-nfljv5              | NetworkBandwidth         | ts-travel-service / ts-basic-service (winner is ancestor)         | k8s.pod.cpu_limit_utilization (resource)           | logTransfer      |
+| ts6-ts-basic-service-corrupt-zg68ql                  | NetworkCorrupt           | ts-travel-plan-service / ts-basic-service (winner is ancestor)    | container.cpu.usage (resource)                     | dualFamily       |
+| ts7-ts-basic-service-bandwidth-mgb7rl                | NetworkBandwidth         | ts-ui-dashboard / ts-basic-service (winner is ancestor)           | jvm.gc.duration.max (jvm)                          | fanout           |
 
 ## §511 — Iteration 555: RCAtlas-Core is re-checked and remains unobtainable; no case of the 90 can be replayed
 
@@ -15679,26 +15674,26 @@ functions / 100 % lines).
 Baselines over the 1 422-case panel: published order **1 400 / 1 409 / 1 416** (500-subset 486 / 491 / 495);
 weight-0 re-sort 1 357 / 1 408 / 1 415 (473 / 491 / 495).
 
-| arm | reach | Top@1 | Top@3 | Top@5 | gains / losses | net | half 0 net | half 1 net |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| published | 0 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
-| `childExcess:0.5` | 47 | 1 370 | 1 393 | 1 402 | +2 / −32 | −30 | −18 | −12 |
-| `childExcess:0.9` | 39 | 1 371 | 1 393 | 1 402 | +2 / −31 | −29 | −17 | −12 |
-| `childExcess:1` | 37 | 1 371 | 1 393 | 1 402 | +1 / −30 | −29 | −17 | −12 |
-| `childExcess:1.5` | 31 | 1 376 | 1 394 | 1 403 | +1 / −25 | −24 | −15 | −9 |
-| `childExcess:2` | 25 | 1 382 | 1 395 | 1 403 | +1 / −19 | −18 | −11 | −7 |
-| `ratioSparse:2:1` | 4 | 1 398 | 1 409 | 1 416 | +0 / −2 | −2 | −2 | 0 |
-| `ratioSparse:2:2` | 8 | 1 399 | 1 408 | 1 415 | +2 / −3 | −1 | −2 | +1 |
-| `ratioSparse:2:3` | 11 | 1 397 | 1 407 | 1 414 | +2 / −5 | −3 | −3 | 0 |
-| `ratioSparse:3:1` | 4 | 1 398 | 1 409 | 1 416 | +0 / −2 | −2 | −2 | 0 |
-| `ratioSparse:3:2` | 7 | 1 400 | 1 409 | 1 416 | +2 / −2 | 0 | −1 | +1 |
-| `ratioSparse:3:3` | 8 | 1 400 | 1 409 | 1 416 | +2 / −2 | 0 | −1 | +1 |
-| `ratioSparse:4:1` | 1 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
-| **`ratioSparse:4:2`** | 3 | **1 401** | 1 409 | 1 416 | +1 / −0 | **+1** | **+1** | 0 |
-| **`ratioSparse:4:3`** | 4 | **1 401** | 1 409 | 1 416 | +1 / −0 | **+1** | **+1** | 0 |
-| `ratioSparse:5:1` | 1 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
-| `ratioSparse:5:2` | 2 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
-| `ratioSparse:5:3` | 2 | 1 400 | 1 409 | 1 416 | +0 / −0 | 0 | 0 | 0 |
+| arm                   | reach |     Top@1 | Top@3 | Top@5 | gains / losses |    net | half 0 net | half 1 net |
+| --------------------- | ----: | --------: | ----: | ----: | -------------: | -----: | ---------: | ---------: |
+| published             |     0 |     1 400 | 1 409 | 1 416 |        +0 / −0 |      0 |          0 |          0 |
+| `childExcess:0.5`     |    47 |     1 370 | 1 393 | 1 402 |       +2 / −32 |    −30 |        −18 |        −12 |
+| `childExcess:0.9`     |    39 |     1 371 | 1 393 | 1 402 |       +2 / −31 |    −29 |        −17 |        −12 |
+| `childExcess:1`       |    37 |     1 371 | 1 393 | 1 402 |       +1 / −30 |    −29 |        −17 |        −12 |
+| `childExcess:1.5`     |    31 |     1 376 | 1 394 | 1 403 |       +1 / −25 |    −24 |        −15 |         −9 |
+| `childExcess:2`       |    25 |     1 382 | 1 395 | 1 403 |       +1 / −19 |    −18 |        −11 |         −7 |
+| `ratioSparse:2:1`     |     4 |     1 398 | 1 409 | 1 416 |        +0 / −2 |     −2 |         −2 |          0 |
+| `ratioSparse:2:2`     |     8 |     1 399 | 1 408 | 1 415 |        +2 / −3 |     −1 |         −2 |         +1 |
+| `ratioSparse:2:3`     |    11 |     1 397 | 1 407 | 1 414 |        +2 / −5 |     −3 |         −3 |          0 |
+| `ratioSparse:3:1`     |     4 |     1 398 | 1 409 | 1 416 |        +0 / −2 |     −2 |         −2 |          0 |
+| `ratioSparse:3:2`     |     7 |     1 400 | 1 409 | 1 416 |        +2 / −2 |      0 |         −1 |         +1 |
+| `ratioSparse:3:3`     |     8 |     1 400 | 1 409 | 1 416 |        +2 / −2 |      0 |         −1 |         +1 |
+| `ratioSparse:4:1`     |     1 |     1 400 | 1 409 | 1 416 |        +0 / −0 |      0 |          0 |          0 |
+| **`ratioSparse:4:2`** |     3 | **1 401** | 1 409 | 1 416 |        +1 / −0 | **+1** |     **+1** |          0 |
+| **`ratioSparse:4:3`** |     4 | **1 401** | 1 409 | 1 416 |        +1 / −0 | **+1** |     **+1** |          0 |
+| `ratioSparse:5:1`     |     1 |     1 400 | 1 409 | 1 416 |        +0 / −0 |      0 |          0 |          0 |
+| `ratioSparse:5:2`     |     2 |     1 400 | 1 409 | 1 416 |        +0 / −0 |      0 |          0 |          0 |
+| `ratioSparse:5:3`     |     2 |     1 400 | 1 409 | 1 416 |        +0 / −0 |      0 |          0 |          0 |
 
 **Decision: refused.** No arm has a positive net in both `hashId(datapack) % 2` halves (the only two +1 arms
 fire on one case, `ts7-ts-basic-service-bandwidth-mgb7rl`, in half 0; half 1 is exactly 0). The +1 is a
@@ -15726,13 +15721,13 @@ recorded `lat` terms on every case: **860 credited cases, 11 746 credits, same s
 relation on the case's `traceEdges`; `raw`/`shr` are the strongest admitted inbound rise and its 3 ms
 shrunk value):
 
-| case | fault | head `lat` (raw, shr, via) | truth `lat` (raw, shr, via) | relation | floor | margin |
-|---|---|---|---|---|---|---|
-| `ts0-ts-travel-plan-service-time-rjdx4x` | TimeSkew | `ts-route-service` 1.000 (34.38, 24.94, `ts-route-plan-service` 7.60→261.40) | `ts-travel-plan-service` 0.690 (12.38, 12.32, `ts-ui-dashboard` 630.57→7805.28) | descendant | 10.30 | 0.0565 |
-| `ts1-ts-consign-service-time-hslmgs` | TimeSkew | `ts-travel-service` 1.000 (19.32, 16.60, `ts-food-service` 17.21→332.63) | `ts-consign-service` absent (no admitted edge) | unrelated | 10.30 | 0.7084 |
-| `ts1-ts-seat-service-partition-gtmt4k` | NetworkPartition | `ts-order-service` 1.000 (26.62, 21.42, `ts-ui-dashboard` 11.77→313.32) | `ts-seat-service` absent (raw 4.02, shr 3.63 via `ts-travel-service`, masked by the floor); `ts-travel2-service` 0.000 (raw 0.80) | descendant | 10.30 | 0.5562 |
-| `ts2-ts-consign-service-bandwidth-x9qdzm` | NetworkBandwidth | `ts-food-service` 1.000 (15.21, 12.57, `ts-preserve-service` 13.16→200.23) | `ts-consign-service` 0.000 (raw 0.92, shr 0.94 via `ts-ui-dashboard` 11.40→10.50); `mysql` absent | unrelated | 10.30 | 0.6339 |
-| `ts3-ts-basic-service-partition-w5hbjw` | NetworkPartition | `ts-consign-price-service` 0.521 (3.93, 3.31, `ts-consign-service` 11.19→44.02) | `ts-travel-service` 0.000 (raw 1.00 via `ts-ui-dashboard`); `ts-basic-service` 0.000 (raw 0.98 via `ts-preserve-service`) | unrelated | 3.869 (relative; champion 6.74 `ts-cancel-service`) | 0.5237 |
+| case                                      | fault            | head `lat` (raw, shr, via)                                                      | truth `lat` (raw, shr, via)                                                                                                       | relation   | floor                                               | margin |
+| ----------------------------------------- | ---------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------------------------- | ------ |
+| `ts0-ts-travel-plan-service-time-rjdx4x`  | TimeSkew         | `ts-route-service` 1.000 (34.38, 24.94, `ts-route-plan-service` 7.60→261.40)    | `ts-travel-plan-service` 0.690 (12.38, 12.32, `ts-ui-dashboard` 630.57→7805.28)                                                   | descendant | 10.30                                               | 0.0565 |
+| `ts1-ts-consign-service-time-hslmgs`      | TimeSkew         | `ts-travel-service` 1.000 (19.32, 16.60, `ts-food-service` 17.21→332.63)        | `ts-consign-service` absent (no admitted edge)                                                                                    | unrelated  | 10.30                                               | 0.7084 |
+| `ts1-ts-seat-service-partition-gtmt4k`    | NetworkPartition | `ts-order-service` 1.000 (26.62, 21.42, `ts-ui-dashboard` 11.77→313.32)         | `ts-seat-service` absent (raw 4.02, shr 3.63 via `ts-travel-service`, masked by the floor); `ts-travel2-service` 0.000 (raw 0.80) | descendant | 10.30                                               | 0.5562 |
+| `ts2-ts-consign-service-bandwidth-x9qdzm` | NetworkBandwidth | `ts-food-service` 1.000 (15.21, 12.57, `ts-preserve-service` 13.16→200.23)      | `ts-consign-service` 0.000 (raw 0.92, shr 0.94 via `ts-ui-dashboard` 11.40→10.50); `mysql` absent                                 | unrelated  | 10.30                                               | 0.6339 |
+| `ts3-ts-basic-service-partition-w5hbjw`   | NetworkPartition | `ts-consign-price-service` 0.521 (3.93, 3.31, `ts-consign-service` 11.19→44.02) | `ts-travel-service` 0.000 (raw 1.00 via `ts-ui-dashboard`); `ts-basic-service` 0.000 (raw 0.98 via `ts-preserve-service`)         | unrelated  | 3.869 (relative; champion 6.74 `ts-cancel-service`) | 0.5237 |
 
 **Reading.** In all five the head is the case's `lat` champion (share 1.000 in four; 0.521 in `w5hbjw`
 where the champion `ts-cancel-service` is not the winner) and its admitting edge rose 13–34×, while the
@@ -15756,20 +15751,20 @@ credit against the recorded values before any arm is read (`lat replay verified 
 that fires re-sorts its case by score descending, service id ascending; a case where no gate fires
 keeps the published order.
 
-| family | arm | reach | top1 | top3 | top5 | + / − | net | halves net (0 / 1) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| A own-evidence share | `ownShare:0.5` | 132 | 1 399 | 1 409 | 1 416 | +0 / −1 | −1 | 0 / −1 |
-| A | `ownShare:0.8` | 354 | 1 391 | 1 404 | 1 413 | +0 / −9 | −9 | −3 / −6 |
-| A | `ownShare:0.9` | 504 | 1 379 | 1 402 | 1 409 | +0 / −21 | −21 | −7 / −14 |
-| A | `ownShare:1` | 787 | 1 363 | 1 396 | 1 408 | +1 / −38 | −37 | −12 / −25 |
-| B forward-rise residual | `residual:1` | 435 | 1 394 | 1 409 | 1 415 | +1 / −7 | −6 | −2 / −4 |
-| B | `residual:1.5` | 484 | 1 395 | 1 409 | 1 415 | +2 / −7 | −5 | −1 / −4 |
-| B | `residual:2` | 511 | 1 395 | 1 409 | 1 415 | +2 / −7 | −5 | −1 / −4 |
-| C absolute magnitude | `magnitude:100` | 181 | 1 397 | 1 410 | 1 416 | +0 / −3 | −3 | −2 / −1 |
-| C | `magnitude:300` | 310 | 1 398 | 1 410 | 1 415 | +1 / −3 | −2 | −1 / −1 |
-| C | `magnitude:1000` | 476 | 1 396 | 1 410 | 1 415 | +1 / −5 | −4 | −2 / −2 |
-| D caller propagation | `callerRise:1` | 234 | 1 394 | 1 406 | 1 416 | +0 / −6 | −6 | −1 / −5 |
-| D | `callerRise:1.5` | 134 | 1 396 | 1 408 | 1 416 | +0 / −4 | −4 | −1 / −3 |
+| family                  | arm              | reach |  top1 |  top3 |  top5 |    + / − | net | halves net (0 / 1) |
+| ----------------------- | ---------------- | ----: | ----: | ----: | ----: | -------: | --: | -----------------: |
+| A own-evidence share    | `ownShare:0.5`   |   132 | 1 399 | 1 409 | 1 416 |  +0 / −1 |  −1 |             0 / −1 |
+| A                       | `ownShare:0.8`   |   354 | 1 391 | 1 404 | 1 413 |  +0 / −9 |  −9 |            −3 / −6 |
+| A                       | `ownShare:0.9`   |   504 | 1 379 | 1 402 | 1 409 | +0 / −21 | −21 |           −7 / −14 |
+| A                       | `ownShare:1`     |   787 | 1 363 | 1 396 | 1 408 | +1 / −38 | −37 |          −12 / −25 |
+| B forward-rise residual | `residual:1`     |   435 | 1 394 | 1 409 | 1 415 |  +1 / −7 |  −6 |            −2 / −4 |
+| B                       | `residual:1.5`   |   484 | 1 395 | 1 409 | 1 415 |  +2 / −7 |  −5 |            −1 / −4 |
+| B                       | `residual:2`     |   511 | 1 395 | 1 409 | 1 415 |  +2 / −7 |  −5 |            −1 / −4 |
+| C absolute magnitude    | `magnitude:100`  |   181 | 1 397 | 1 410 | 1 416 |  +0 / −3 |  −3 |            −2 / −1 |
+| C                       | `magnitude:300`  |   310 | 1 398 | 1 410 | 1 415 |  +1 / −3 |  −2 |            −1 / −1 |
+| C                       | `magnitude:1000` |   476 | 1 396 | 1 410 | 1 415 |  +1 / −5 |  −4 |            −2 / −2 |
+| D caller propagation    | `callerRise:1`   |   234 | 1 394 | 1 406 | 1 416 |  +0 / −6 |  −6 |            −1 / −5 |
+| D                       | `callerRise:1.5` |   134 | 1 396 | 1 408 | 1 416 |  +0 / −4 |  −4 |            −1 / −3 |
 
 Published baseline: 1 422 cases, 1 400 / 1 409 / 1 416. Weight-0 re-sort: 1 357 / 1 408 / 1 415. The
 500-case subset reads the same: published 486 / 491 / 495; every arm 486 or lower (best
@@ -15853,16 +15848,16 @@ id ascending (code-unit order). Baselines: published **1 400 / 1 409 / 1 416**; 
 recorded score **1 357 / 1 408 / 1 415**; 500-case subset published **486 / 491 / 495** (re-sort
 473 / 491 / 495).
 
-| family | arm | reach | top1 | top3 | top5 | + / − | net | halves net (0 / 1) | 500-subset top1 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| A multiplicity | `capMax` | 121 | 1 395 | 1 409 | 1 416 | +0 / −5 | **−5** | −1 / −4 | 483 (−3) |
-| A | `split` | 121 | 1 396 | 1 409 | 1 416 | +0 / −4 | −4 | −1 / −3 | 484 (−2) |
-| B relay descent | `descent:base` | 91 | 1 365 | 1 396 | 1 410 | +1 / −36 | −35 | −14 / −21 | 475 (−11) |
-| B | `descent:self` | 91 | 1 364 | 1 395 | 1 410 | +1 / −37 | −36 | −15 / −21 | 474 (−12) |
-| B | `descent:lat` | 91 | 1 376 | 1 401 | 1 410 | +0 / −24 | −24 | −8 / −16 | 476 (−10) |
-| C measured edge | `measuredEdge:measured` | 73 | 1 386 | 1 407 | 1 416 | +0 / −14 | −14 | −7 / −7 | 480 (−6) |
-| C | `measuredEdge:risen` | 80 | 1 386 | 1 407 | 1 416 | +0 / −14 | −14 | −7 / −7 | 480 (−6) |
-| D measured argmax | `measuredArgmax` | 86 | 1 384 | 1 408 | 1 416 | +0 / −16 | −16 | −7 / −9 | 480 (−6) |
+| family            | arm                     | reach |  top1 |  top3 |  top5 |    + / − |    net | halves net (0 / 1) | 500-subset top1 |
+| ----------------- | ----------------------- | ----: | ----: | ----: | ----: | -------: | -----: | -----------------: | --------------: |
+| A multiplicity    | `capMax`                |   121 | 1 395 | 1 409 | 1 416 |  +0 / −5 | **−5** |            −1 / −4 |        483 (−3) |
+| A                 | `split`                 |   121 | 1 396 | 1 409 | 1 416 |  +0 / −4 |     −4 |            −1 / −3 |        484 (−2) |
+| B relay descent   | `descent:base`          |    91 | 1 365 | 1 396 | 1 410 | +1 / −36 |    −35 |          −14 / −21 |       475 (−11) |
+| B                 | `descent:self`          |    91 | 1 364 | 1 395 | 1 410 | +1 / −37 |    −36 |          −15 / −21 |       474 (−12) |
+| B                 | `descent:lat`           |    91 | 1 376 | 1 401 | 1 410 | +0 / −24 |    −24 |           −8 / −16 |       476 (−10) |
+| C measured edge   | `measuredEdge:measured` |    73 | 1 386 | 1 407 | 1 416 | +0 / −14 |    −14 |            −7 / −7 |        480 (−6) |
+| C                 | `measuredEdge:risen`    |    80 | 1 386 | 1 407 | 1 416 | +0 / −14 |    −14 |            −7 / −7 |        480 (−6) |
+| D measured argmax | `measuredArgmax`        |    86 | 1 384 | 1 408 | 1 416 | +0 / −16 |    −16 |            −7 / −9 |        480 (−6) |
 
 **Reading.** No arm has a positive net Top@1; every arm is negative in both halves and on the 500-case
 subset. The three `logTransfer` misses need the whole 1.5 score moved onto the truth (margins 2.18,
@@ -15896,18 +15891,19 @@ exactly: `fanout` 5, `lat` 5, `logTransfer` 3, `selfAnomalyLog1p` 3, `dualFamily
 profiled because `lqx2zv` (accepted truth `mysql`) and `w5hbjw` (accepted truth `ts-basic-service`)
 also have a self-carrier row on their truth, even though their headline carrier is `dualFamily`.
 
-| case (head → witness) | score h / w | margin | self h / w | selfGap | margin − selfGap | selfRank h / w | anomaly h / w | raw h / w |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| bp5k94 (ts-consign-service → ts-station-service) | 0.2972 / 0.2222 | 0.0750 | 0.6829 / 0.6408 | 0.0421 | 0.0329 | 2 / 6 | 0.9796 / 0.8980 | 2.3295 / 2.0058 |
-| bp5k94 (ts-consign-service → mysql) | 0.2972 / −0.1929 | 0.4902 | 0.6829 / 0.0972 | 0.5857 | −0.0956 | 2 / 45 | 0.9796 / 0.1020 | 2.3295 / 0.3382 |
-| 99sdlj (ts-train-service → ts-ui-dashboard) | 0.4431 / −0.0407 | 0.4838 | 0.6300 / 0.1686 | 0.4613 | 0.0225 | 7 / 41 | 0.8776 / 0.1837 | 0.9860 / 0.4434 |
-| 99sdlj (ts-train-service → ts-order-other-service) | 0.4431 / −0.1165 | 0.5596 | 0.6300 / 0.2748 | 0.3551 | 0.2045 | 7 / 37 | 0.8776 / 0.3163 | 0.9860 / 0.5516 |
-| b5qvk5 (ts-order-service → ts-food-service) | 0.3496 / 0.2136 | 0.1359 | 0.6931 / 0.5390 | 0.1542 | −0.0182 | 1 / 15 | 1.0000 / 0.7143 | 2.7009 / 2.1624 |
-| b5qvk5 (ts-order-service → ts-ui-dashboard) | 0.3496 / −0.0579 | 0.4074 | 0.6931 / 0.1512 | 0.5419 | −0.1345 | 1 / 42 | 1.0000 / 0.1633 | 2.7009 / 0.8078 |
-| lqx2zv (ts-inside-payment-service → mysql) | 0.8685 / 0.0040 | 0.8644 | 0.6829 / 0.2978 | 0.3851 | 0.4794 | 2 / 33 | 0.9796 / 0.3469 | 3.8583 / 0.6930 |
-| w5hbjw (ts-consign-price-service → ts-basic-service) | 0.7312 / 0.0120 | 0.7192 | 0.6931 / 0.2025 | 0.4906 | 0.2286 | 1 / 39 | 1.0000 / 0.2245 | 4.2293 / 0.9567 |
+| case (head → witness)                                |      score h / w | margin |      self h / w | selfGap | margin − selfGap | selfRank h / w |   anomaly h / w |       raw h / w |
+| ---------------------------------------------------- | ---------------: | -----: | --------------: | ------: | ---------------: | -------------: | --------------: | --------------: |
+| bp5k94 (ts-consign-service → ts-station-service)     |  0.2972 / 0.2222 | 0.0750 | 0.6829 / 0.6408 |  0.0421 |           0.0329 |          2 / 6 | 0.9796 / 0.8980 | 2.3295 / 2.0058 |
+| bp5k94 (ts-consign-service → mysql)                  | 0.2972 / −0.1929 | 0.4902 | 0.6829 / 0.0972 |  0.5857 |          −0.0956 |         2 / 45 | 0.9796 / 0.1020 | 2.3295 / 0.3382 |
+| 99sdlj (ts-train-service → ts-ui-dashboard)          | 0.4431 / −0.0407 | 0.4838 | 0.6300 / 0.1686 |  0.4613 |           0.0225 |         7 / 41 | 0.8776 / 0.1837 | 0.9860 / 0.4434 |
+| 99sdlj (ts-train-service → ts-order-other-service)   | 0.4431 / −0.1165 | 0.5596 | 0.6300 / 0.2748 |  0.3551 |           0.2045 |         7 / 37 | 0.8776 / 0.3163 | 0.9860 / 0.5516 |
+| b5qvk5 (ts-order-service → ts-food-service)          |  0.3496 / 0.2136 | 0.1359 | 0.6931 / 0.5390 |  0.1542 |          −0.0182 |         1 / 15 | 1.0000 / 0.7143 | 2.7009 / 2.1624 |
+| b5qvk5 (ts-order-service → ts-ui-dashboard)          | 0.3496 / −0.0579 | 0.4074 | 0.6931 / 0.1512 |  0.5419 |          −0.1345 |         1 / 42 | 1.0000 / 0.1633 | 2.7009 / 0.8078 |
+| lqx2zv (ts-inside-payment-service → mysql)           |  0.8685 / 0.0040 | 0.8644 | 0.6829 / 0.2978 |  0.3851 |           0.4794 |         2 / 33 | 0.9796 / 0.3469 | 3.8583 / 0.6930 |
+| w5hbjw (ts-consign-price-service → ts-basic-service) |  0.7312 / 0.0120 | 0.7192 | 0.6931 / 0.2025 |  0.4906 |           0.2286 |         1 / 39 | 1.0000 / 0.2245 | 4.2293 / 0.9567 |
 
 **Reading.**
+
 1. **The term points at the winner on every row.** The head's self slope is larger than the witness's
    on all 8 rows (`selfGap` 0.0421–0.5857), and the head is the more anomalous node in the raw graph
    too (`raw` 2.33–4.23 against 0.34–2.16). The keeper's own top metrics are the loud ones
@@ -15959,12 +15955,13 @@ membership sets agree on 1422 cases (1914 members)`. The scan finds 22 misses an
 **The two `dualFamily` carrier rows** (highest-scoring accepted witness; gate 0.25, mode
 `channel-rise`; gate share = the largest gate at which a service stays a member):
 
-| case (head → witness) | score h / w | margin | dual h / w | margin − dualGap | members | gateShare h / w | internal h / w | external h / w | thresholds I / E | max I / E |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| lqx2zv (ts-inside-payment-service → ts-order-service) | 0.8685 / 0.8457 | 0.0228 | 0.25 / 0 | **−0.2272** | 1 | 0.7846 / 0.0686 | 14.130 / 3.003 | 6803.404 / 467.004 | 4.502 / 1700.851 | 18.009 / 6803.404 |
-| zg68ql (ts-travel-plan-service → ts-basic-service) | 0.9774 / 0.9205 | 0.0568 | 0.25 / 0 | **−0.1932** | 2 | 0.4889 / 0.1707 | 8.767 / 3.060 | 25.810 / 25.036 | 4.483 / 12.568 | 17.931 / 50.270 |
+| case (head → witness)                                 |     score h / w | margin | dual h / w | margin − dualGap | members | gateShare h / w | internal h / w |     external h / w | thresholds I / E |         max I / E |
+| ----------------------------------------------------- | --------------: | -----: | ---------: | ---------------: | ------: | --------------: | -------------: | -----------------: | ---------------: | ----------------: |
+| lqx2zv (ts-inside-payment-service → ts-order-service) | 0.8685 / 0.8457 | 0.0228 |   0.25 / 0 |      **−0.2272** |       1 | 0.7846 / 0.0686 | 14.130 / 3.003 | 6803.404 / 467.004 | 4.502 / 1700.851 | 18.009 / 6803.404 |
+| zg68ql (ts-travel-plan-service → ts-basic-service)    | 0.9774 / 0.9205 | 0.0568 |   0.25 / 0 |      **−0.1932** |       2 | 0.4889 / 0.1707 |  8.767 / 3.060 |    25.810 / 25.036 |   4.483 / 12.568 |   17.931 / 50.270 |
 
 **Reading.**
+
 1. **On both rows the term is the whole margin.** `dualGap` is the full 0.25 on both rows and the
    margin is 0.0228 / 0.0568, so `margin − dualGap` is negative on both (−0.2272 / −0.1932): with the
    bonus removed the truth leads the head. The head is a member, the witness is not; the factor is
@@ -16144,7 +16141,6 @@ regression against `1 400 / 1 422` is reverted/rejected. The proposal replay sur
 (`replayProposals`: `noop` / `refusedUnlisted` / `refusedGate` / `repair` / `break`, `net`,
 `precision`) is built for 565 and unchanged engine arithmetic.
 
-
 ## §522 — Iteration 565: the claim-verifier readback on FSE'26 recorded fingerprints — the truthful claim lattice, 20 content claim families and the 0.902439 bar (refused, no model call)
 
 Pre-registered in `docs-repository:PREREGISTRATION_565.md` (pushed before the module was written).
@@ -16195,7 +16191,6 @@ separate the accessible misses from the hits. No hosted arm of this design on th
 authorised — the 566 hosted budget is not spent on it — and any later arm must clear the 564 kill
 criterion on its own gate or bring an admission mechanism outside this fingerprint claim grammar.
 
-
 ## §523 — Iteration 566: the two-literal conjunction discriminator screen on FSE'26 recorded fingerprints — 1 596 conjunctions over 57 literals (refused, no model call)
 
 Pre-registered in `docs-repository:PREREGISTRATION_566.md` (pushed before the module was written).
@@ -16219,7 +16214,7 @@ repairs − breaks`).
 **Readings.**
 
 - best `ceilingPrecision` overall **0.500000** (`ninf-diff>=3 && exc>8x`, also `ninf-diff>=4 &&
-  exc>4x` and `ninf-diff>=4 && exc>8x`: admitted 2, ceiling 1, repairs 1, breaks 1, net 0) — a
+exc>4x` and `ninf-diff>=4 && exc>8x`: admitted 2, ceiling 1, repairs 1, breaks 1, net 0) — a
   two-case coincidence;
 - best supported `ceilingPrecision` **0.333333** (`nout-diff>=1 && head-score<=1`: admitted 12,
   ceiling 4, repairs 4, breaks 8, break-even 0.666667, net −4); next `nout-diff>=1 && margin<=0.1`
@@ -16239,7 +16234,6 @@ deterministic or verifier gate expressible over the current fingerprints authori
 566 hosted budget is not spent on it. Any later arm needs an admission mechanism over evidence the
 engine has not already folded into these features (raw telemetry re-computation) or a different
 candidate-generation signal.
-
 
 ## §524 — Iteration 567: the causal-ordering screen over FSE'26 raw trace topology, edge latency and raw telemetry onset — 33 literals, 528 conjunctions (refused, no model call)
 
@@ -16268,7 +16262,7 @@ and departure, score and channel-count references — and all 528 unordered pair
 `ceiling`, `repairs`, `breaks`, break-even, ceiling precision, `ceilingNet`):
 
 - best ceiling precision **0.333333**, a tie between `head-raw-onset-ge-30000 &&
-  head-score-le-1` (18 admitted, 6 ceiling, 4 repairs, 8 breaks, break-even 0.555556, net −4) and
+head-score-le-1` (18 admitted, 6 ceiling, 4 repairs, 8 breaks, break-even 0.555556, net −4) and
   `nout-greater && head-score-le-1` (12, 4, 4, 8, break-even 0.666667, net −4); next
   `raw-rel-1.5x-head && head-score-le-1` 0.227273 (22, 5, 3, 13);
 - best supported ceiling precision **0.333333** (same tie); 248 supported conjunctions, 512 of 528
@@ -16287,7 +16281,6 @@ authorised on this panel; the 567 hosted budget is not spent on it. With §521, 
 closes every admission mechanism expressible over the recorded fingerprints and the raw
 topology/latency/telemetry evidence the corpus carries for the five recorded candidates; any later
 arm needs a different candidate-generation signal or an evidence surface not in this corpus.
-
 
 ## §525 — Iteration 568: the candidate-generation audit — coverage-out six, pool of 49, selector defect census (no defect, audit only, no model call)
 
@@ -16326,7 +16319,6 @@ explanation of the coverage-out six is refuted, and the six are lost to the same
 sixteen. The only movable layer is presentation width for a downstream hosted arm (23-wide window
 covers the panel; 5-wide covers 1 416), which no gate authorises (0.902439 bar unmet). No 569
 change is opened on this audit; the coverage-out six join the closed ranking-signal axes.
-
 
 ## §526 — Iteration 569: the relaxed-rank base-anomaly proposal — one pre-registered non-monotone base function, identity-gated replay in 570 (no engine change, no model call)
 
@@ -16367,7 +16359,6 @@ not the published 1 400, because the final order applies post-processing after t
 pilot shape families moved that terms-only proxy by at most ±3. No threshold fitted; the pilot is
 context, not a reading.
 
-
 ## §527 — Iteration 570: the relaxed-rank base-anomaly screen — the identity gate passes, the proposal is refused (1 397 / 1 411 / 1 415), the axis is closed (no model call)
 
 The screen pre-registered in `docs-repository:PREREGISTRATION_569.md` §4, executed through the engine's own per-case
@@ -16394,12 +16385,13 @@ records `benchmarks/src/run-base-anomaly-screen.ts` as the seventh `derived` sit
 records it as a non-RCAEval loader.
 
 **Screen instrument.** `benchmarks/src/base-anomaly-screen.ts` (pure gates: H2 totals + case-exact
-+ population, H3 three thresholds + no cell loss, fault-type cells, gain/loss flips, mismatch list),
-`benchmarks/src/run-base-anomaly-screen.ts` (replays both arms on one graph per case, writes rows and
-JSON, prints the verdict), `benchmarks/__tests__/base-anomaly-screen.test.ts` (19 tests, **100 / 100
-/ 100 / 100**), `src/tree/__tests__/unit/base-anomaly-shape.test.ts` (13 tests, **100 / 100 / 100 /
-100**), shape parity +2 tests in `base-anomaly-proposal.test.ts` (now 10 tests, still 100 %). All
-others unchanged.
+
+- population, H3 three thresholds + no cell loss, fault-type cells, gain/loss flips, mismatch list),
+  `benchmarks/src/run-base-anomaly-screen.ts` (replays both arms on one graph per case, writes rows and
+  JSON, prints the verdict), `benchmarks/__tests__/base-anomaly-screen.test.ts` (19 tests, **100 / 100
+  / 100 / 100**), `src/tree/__tests__/unit/base-anomaly-shape.test.ts` (13 tests, **100 / 100 / 100 /
+  100**), shape parity +2 tests in `base-anomaly-proposal.test.ts` (now 10 tests, still 100 %). All
+  others unchanged.
 
 **What moved.** 13 cases changed the truth's rank. Top@1: 1 gain (`ts2-ts-station-service-dns-nn49s2`,
 DNSRandom, rank 4 → 1) and 4 losses (`ts0-ts-ui-dashboard-response-delay-zd6lz6`,
@@ -16730,6 +16722,7 @@ mismatch, duplicate ids throw by name per side, counts derived from inputs) and
 **Readings.** The archive streamed once: 19 991 members, **1 422** datapacks; list digest
 `7e0d7b80…b3799`. Local `/root/rcabench/json` = **1 422**; `onlyArchive 0`, `onlyLocal 0`,
 `commonCount 1 422`. Label mismatches **800** (`reconciliationDigest f5198802…9021`):
+
 - **799** strict subset: the archive's `ground_truth.service` is dual-label for HTTP/DNS/JVM
   families (1 053 cases dual, 369 single) while `scripts/fse26_convert.py` dual-labels only
   `Network*` faults; the local convention is stricter.
@@ -16749,3 +16742,44 @@ artefact has 1 422 and every one is scored. No converter change (it would change
 digest checked by `scripts/fse26_provenance.py`; a rebuild is the 578 candidate). No engine
 change; `src/` unchanged; engine digest `95dee7f767b7`; cost **¥0.00**. New doc
 `corpus-reconciliation.md`.
+
+## §535 — Iteration 578: FSE'26 label convention aligned to the archive's `ground_truth.service` — converter digest `b7fca80e…` → `0af0b51f…`, 1 422-case rebuild (1 053 dual / 369 single, 800 labels changed, 0 semantic diffs), cache republished and board re-run
+
+Pre-registered in `docs-repository:PREREGISTRATION_578.md` before the converter edit, its tests
+and the rebuild. No engine change, no `src/` change, no model call, cost **¥0.00**.
+
+**Converter change.** `scripts/fse26_convert.py::resolve_ground_truth_services` gained a fourth
+argument `ground_truth: dict | None = None`: when `ground_truth["service"]` is a list with at
+least one string, the archive record is authoritative — normalised (strip, lower-case, drop
+non-strings/empty, deduplicate in order) and returned; otherwise the previous derivation stays
+as the fallback (`Network*` edge → `[source, target]`, else the datapack name). `build_case`
+passes `injection.get("ground_truth")`. `SCHEMA_VERSION` stays 3 (shape unchanged); the
+provenance digest moves `sha256:b7fca80e…f12b0` → `sha256:0af0b51f93a0be1e04058c285c5e8a9549bf49f3e7ad664c555b5d5abbc5fd98`,
+so every cache built by the previous converter is refused by the gate.
+
+**Tests (TDD).** 8 new tests in `scripts/test_fse26_convert.py` written first (red: `TypeError:
+takes 3 positional arguments but 4 were given`), then the edit: 7 resolver tests (archive
+authoritative for a non-Network dual label; archive overrides the Network derivation;
+normalisation; empty list → Network rule; missing key → datapack name; non-list → datapack name;
+only non-strings → datapack name) and 1 end-to-end `build_case` test. Converter + sharder
+suite **219 tests OK**; scripts discovery with branch coverage total **99.79 %** (CI gate ≥ 95 %).
+
+**Coordinated rebuild.** Archive md5 `96d32ae290e06be7d4e251be02b36cb8` verified (a first
+parallel range fetch produced md5 `a58dee0a…` and was discarded; the archive was re-fetched via
+`hf_hub_download`, which verifies the LFS sha256, and the md5 then matched). One streaming pass
+with the new converter: **1 422 converted, 0 failed**, 37.1 GB in 39m18s. Per-case comparison
+against the 577 corpus snapshot: `groundTruthServices` equals the archive's
+`ground_truth.service` on **1 422 / 1 422** (including the archive-contradictory ContainerKill →
+`["ts-config-service"]`); cardinality **1 053 dual / 369 single** (was 254 / 1 168); **800**
+labels changed (799 dual-label additions + 1 contradiction); label-record digest
+`f4eb942c…18bab`. Other-field canonical hash equal on 141 / 1 422: the R3 gate fired and the
+investigation found the only difference is last-bit float drift in `traceEdgeLatency` (sampled
+across DNS/Time/JVM/Network/Pod: max `4.4e-15` relative, zero non-float differences) from the
+rebuild CPU/Python build, not a semantic change. The shard cache was republished as a new
+`AgentiX-E/rcabench-data` tag (`rcabench-gt-v1`) with the new converter digest; the FSE'26 board
+re-run on it is the iteration's reading (docs-repository audit).
+
+**Decision.** The converter now publishes the producer's label convention; the 577 local-strict
+numbers remain the historical reading of the previous cache. No engine change, no parameter
+change, no refit; engine digest `95dee7f767b7`; scoring-contract digest `80512ad0…`; cost
+**¥0.00**. New doc `fse26-label-convention.md`.
