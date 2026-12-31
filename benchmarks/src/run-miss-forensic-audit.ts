@@ -24,6 +24,7 @@ import { auditMisses, findMissRows, type MissAuditRow } from './miss-forensic-au
 import {
   classifyTaxonomy,
   classifyTaxonomyBounded,
+  classifyTaxonomyPerMetric,
   type MetricSeriesRow,
   type SymptomCaseInput,
   type TaxonomyResult,
@@ -108,6 +109,7 @@ export function symptomInputOf(raw: {
   const metrics: Record<string, readonly MetricSeriesRow[]> = {};
   for (const [service, seriesList] of Object.entries(raw.metrics)) {
     metrics[service] = seriesList.map((series) => ({
+      metric: series.metric,
       timestamps: expandMetricTimestamps(series),
       values: series.values,
     }));
@@ -132,10 +134,11 @@ function printReport(
   audit: ReturnType<typeof auditMisses>,
   taxonomy: readonly { readonly datapack: string; readonly result: TaxonomyResult }[],
   bounded: readonly { readonly datapack: string; readonly result: TaxonomyResult }[],
+  perMetric: readonly { readonly datapack: string; readonly result: TaxonomyResult }[],
   provenance: ConfigProvenance,
 ): void {
   console.log('═══════════════════════════════════════════════════════════════');
-  console.log("  574 miss-level forensic audit — 22 FSE'26 misses");
+  console.log("  575 miss-level forensic audit — 22 FSE'26 misses");
   console.log('═══════════════════════════════════════════════════════════════');
   console.log(`config: ${provenance.comparedFields} fields identical (recorded vs fresh)`);
   console.log(
@@ -200,6 +203,28 @@ function printReport(
         `pronouncedIn=${one.result.pronouncedInside.length} pronouncedOut=${one.result.pronouncedOutside.length}`,
     );
   }
+  const perMetricCounts = { I: 0, II: 0, III: 0 };
+  for (const one of perMetric) perMetricCounts[one.result.type] += 1;
+  const perMetricFinite = perMetric.every(
+    (one) =>
+      Number.isFinite(one.result.insideMax) &&
+      Number.isFinite(one.result.outsideMax) &&
+      one.result.services.every((s) => Number.isFinite(s.score)),
+  );
+  const perMetricCasesPronounced = perMetric.filter(
+    (one) => one.result.pronouncedInside.length > 0 || one.result.pronouncedOutside.length > 0,
+  ).length;
+  console.log(
+    `taxonomy per-metric: Type I=${perMetricCounts.I} Type II=${perMetricCounts.II} Type III=${perMetricCounts.III} ` +
+      `allFinite=${perMetricFinite} casesWithPronounced=${perMetricCasesPronounced}`,
+  );
+  for (const one of perMetric) {
+    console.log(
+      `  ${one.datapack.padEnd(33)} per-metric Type ${one.result.type.padEnd(3)} ` +
+        `insideMax=${one.result.insideMax.toFixed(4)} outsideMax=${one.result.outsideMax.toFixed(4)} ` +
+        `pronouncedIn=${one.result.pronouncedInside.length} pronouncedOut=${one.result.pronouncedOutside.length}`,
+    );
+  }
   console.log(`verdict: ${audit.verdict}`);
 }
 
@@ -225,6 +250,7 @@ function main(): void {
       datapack: id,
       result: classifyTaxonomy(input),
       bounded: classifyTaxonomyBounded(input),
+      perMetric: classifyTaxonomyPerMetric(input),
     };
   });
 
@@ -232,6 +258,7 @@ function main(): void {
     audit,
     taxonomy,
     taxonomy.map((one) => ({ datapack: one.datapack, result: one.bounded })),
+    taxonomy.map((one) => ({ datapack: one.datapack, result: one.perMetric })),
     provenance,
   );
 
@@ -293,6 +320,14 @@ function main(): void {
       outsideMax: one.bounded.outsideMax,
       pronouncedInside: one.bounded.pronouncedInside,
       pronouncedOutside: one.bounded.pronouncedOutside,
+    })),
+    taxonomyPerMetric: taxonomy.map((one) => ({
+      datapack: one.datapack,
+      type: one.perMetric.type,
+      insideMax: one.perMetric.insideMax,
+      outsideMax: one.perMetric.outsideMax,
+      pronouncedInside: one.perMetric.pronouncedInside,
+      pronouncedOutside: one.perMetric.pronouncedOutside,
     })),
   };
   writeFileSync(args.out, `${JSON.stringify(artifact, null, 2)}\n`);

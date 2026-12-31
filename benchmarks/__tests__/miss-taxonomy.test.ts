@@ -6,7 +6,10 @@ import {
   channelRatio,
   classifyTaxonomy,
   classifyTaxonomyBounded,
+  classifyTaxonomyPerMetric,
   errorLogRatio,
+  PER_METRIC_FLOOR_FRACTION,
+  perMetricScales,
   PRONOUNCED_RATIO,
   seriesWindowMeans,
   SYMPTOM_WINDOW_MS,
@@ -16,8 +19,9 @@ import {
 
 const T0 = 1_000_000;
 
-function series(pairs: readonly (readonly [number, number])[]): MetricSeriesRow {
-  return { timestamps: pairs.map(([t]) => t), values: pairs.map(([, v]) => v) };
+function series(pairs: readonly (readonly [number, number])[], metric?: string): MetricSeriesRow {
+  const row = { timestamps: pairs.map(([t]) => t), values: pairs.map(([, v]) => v) };
+  return metric === undefined ? row : { ...row, metric };
 }
 
 function input(
@@ -687,5 +691,396 @@ describe('bounded-ratio taxonomy (574)', () => {
     const svc = bounded.services[0]!;
     expect(svc.score).toBe(1);
     expect(svc.bestChannel).toBe('none');
+  });
+});
+
+describe('per-metric bounded taxonomy (575)', () => {
+  it('pins the pre-registered floor fraction at 0.01', () => {
+    expect(PER_METRIC_FLOOR_FRACTION).toBe(0.01);
+  });
+
+  it('computes one scale per metric name across services, clamping negatives and skipping unmeasured series', () => {
+    const scales = perMetricScales(
+      input({
+        accepted: [],
+        metrics: {
+          s1: [
+            series(
+              [
+                [T0 - 10, 5],
+                [T0 + 10, 2],
+              ],
+              'm1',
+            ),
+            series(
+              [
+                [T0 - 10, -4],
+                [T0 + 10, -1],
+              ],
+              'm2',
+            ),
+            series([[T0 + 10, 99]], 'm3'), // post-only: unmeasurable, contributes nothing
+          ],
+          s2: [
+            series(
+              [
+                [T0 - 10, 1],
+                [T0 + 10, 7],
+              ],
+              'm1',
+            ),
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 3],
+            ]), // unnamed series share the '' group
+          ],
+          s3: [
+            series(
+              [
+                [T0 - 10, 1],
+                [T0 + 10, 1],
+              ],
+              'm1',
+            ),
+          ],
+        },
+      }),
+    );
+    expect(scales.get('m1')).toBe(7);
+    expect(scales.get('m2')).toBe(0);
+    expect(scales.has('m3')).toBe(false);
+    expect(scales.get('')).toBe(3);
+  });
+
+  it('separates metric units: a small-scale channel is pronounced where the case-wide floor damped it', () => {
+    const raw = input({
+      accepted: ['svc-a'],
+      metrics: {
+        'svc-a': [
+          series(
+            [
+              [T0 - 10, 1000],
+              [T0 + 10, 2000],
+            ],
+            'cpu',
+          ),
+        ],
+        'svc-b': [
+          series(
+            [
+              [T0 - 10, 1000],
+              [T0 + 10, 1000],
+            ],
+            'cpu',
+          ),
+        ],
+        'svc-out': [
+          series(
+            [
+              [T0 - 10, 0],
+              [T0 + 10, 5],
+            ],
+            'latency',
+          ),
+        ],
+      },
+    });
+    const globalBounded = classifyTaxonomyBounded(raw);
+    // Case scale 2000, floor 20: cpu (2020/1020 = 1.98) and latency (25/20 = 1.25) are both quiet.
+    expect(globalBounded.type).toBe('II');
+    expect(globalBounded.pronouncedOutside).toEqual([]);
+
+    const perMetric = classifyTaxonomyPerMetric(raw);
+    // cpu scale 2000, floor 20; latency scale 5, floor 0.05: latency (5.05/0.05) reaches the bound.
+    expect(perMetric.type).toBe('III');
+    expect(perMetric.pronouncedOutside).toEqual(['svc-out']);
+    expect(perMetric.pronouncedInside).toEqual([]);
+    expect(perMetric.outsideMax).toBeCloseTo(101, 12);
+    expect(perMetric.insideMax).toBeCloseTo(2020 / 1020, 12);
+  });
+
+  it('is monotone in the floor: every per-metric service score is at least the case-wide bounded score', () => {
+    const raw = input({
+      accepted: ['svc-a'],
+      metrics: {
+        'svc-a': [
+          series(
+            [
+              [T0 - 10, 100],
+              [T0 + 10, 300],
+            ],
+            'cpu',
+          ),
+          series(
+            [
+              [T0 - 10, 4],
+              [T0 + 10, 9],
+            ],
+            'latency',
+          ),
+        ],
+        'svc-b': [
+          series(
+            [
+              [T0 - 10, 0],
+              [T0 + 10, 2],
+            ],
+            'latency',
+          ),
+          series(
+            [
+              [T0 - 10, 800],
+              [T0 + 10, 1600],
+            ],
+            'cpu',
+          ),
+        ],
+      },
+      errorLogTimesByService: { 'svc-b': [T0 - 5, T0 + 5, T0 + 6] },
+    });
+    const globalBounded = classifyTaxonomyBounded(raw);
+    const perMetric = classifyTaxonomyPerMetric(raw);
+    for (const boundedSvc of globalBounded.services) {
+      const metricSvc = perMetric.services.find((s) => s.service === boundedSvc.service)!;
+      expect(metricSvc.score).toBeGreaterThanOrEqual(boundedSvc.score);
+      if (boundedSvc.pronounced) expect(metricSvc.pronounced).toBe(true);
+    }
+  });
+
+  it('groups unnamed series under one shared scale', () => {
+    const base = {
+      accepted: ['svc-a'],
+    };
+    const pair = classifyTaxonomyPerMetric(
+      input({
+        ...base,
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 1],
+            ]),
+          ],
+          'svc-b': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 1],
+            ]),
+          ],
+        },
+      }),
+    );
+    // Shared '' scale 1, floor 0.01: (1.01)/(0.01) = 101 on both services, so the two maxima tie
+    // and the split stays Type I.
+    expect(pair.type).toBe('I');
+    const a = pair.services.find((s) => s.service === 'svc-a')!;
+    expect(a.score).toBeCloseTo(101, 12);
+    expect(a.pronounced).toBe(true);
+
+    const withGiant = classifyTaxonomyPerMetric(
+      input({
+        ...base,
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 1],
+            ]),
+          ],
+          'svc-b': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 1],
+            ]),
+          ],
+          'svc-c': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 100],
+            ]),
+          ],
+        },
+      }),
+    );
+    // '' scale 100, floor 1: svc-a and svc-b tie exactly at 2 (not pronounced), svc-c reaches 101.
+    const a2 = withGiant.services.find((s) => s.service === 'svc-a')!;
+    expect(a2.score).toBeCloseTo(2, 12);
+    expect(a2.pronounced).toBe(false);
+    expect(withGiant.type).toBe('III');
+    expect(withGiant.outsideMax).toBeCloseTo(101, 12);
+    expect(withGiant.pronouncedOutside).toEqual(['svc-c']);
+  });
+
+  it('bounds every score by 101 and keeps it finite on zero baselines', () => {
+    const perMetric = classifyTaxonomyPerMetric(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series(
+              [
+                [T0 - 10, 0],
+                [T0 + 10, 1],
+              ],
+              'm',
+            ),
+          ],
+          'svc-b': [
+            series(
+              [
+                [T0 - 10, 0],
+                [T0 + 10, 1e9],
+              ],
+              'm',
+            ),
+          ],
+        },
+      }),
+    );
+    for (const svc of perMetric.services) {
+      expect(Number.isFinite(svc.score)).toBe(true);
+      expect(svc.score).toBeLessThanOrEqual(101);
+    }
+    expect(perMetric.outsideMax).toBeCloseTo(101, 9);
+  });
+
+  it('keeps the 574 error-log scale', () => {
+    const raw = input({
+      accepted: ['svc-a'],
+      errorLogTimesByService: {
+        'svc-a': Array.from({ length: 100 }, (_, i) => (i < 50 ? T0 - 1000 + i : T0 + 1000 + i)),
+        'svc-out': [T0 + 5],
+      },
+    });
+    const perMetric = classifyTaxonomyPerMetric(raw);
+    const globalBounded = classifyTaxonomyBounded(raw);
+    expect(perMetric.type).toBe('III');
+    expect(perMetric.outsideMax).toBeCloseTo(3, 12);
+    expect(perMetric.outsideMax).toBeCloseTo(globalBounded.outsideMax, 12);
+    expect(perMetric.pronouncedOutside).toEqual(['svc-out']);
+  });
+
+  it('returns 1 and the none channel when every channel has a zero scale', () => {
+    const perMetric = classifyTaxonomyPerMetric(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series(
+              [
+                [T0 - 10, 0],
+                [T0 + 10, 0],
+              ],
+              'm',
+            ),
+          ],
+          'svc-b': [
+            series(
+              [
+                [T0 - 10, 5],
+                [T0 + 10, 5],
+              ],
+              'm',
+            ),
+          ],
+        },
+      }),
+    );
+    expect(perMetric.type).toBe('II');
+    expect(perMetric.services.every((s) => s.score === 1 && s.bestChannel === 'none')).toBe(true);
+  });
+
+  it('skips unmeasured series in the score loop as well', () => {
+    const perMetric = classifyTaxonomyPerMetric(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series(
+              [
+                [T0 - 10, 1],
+                [T0 + 10, 1],
+              ],
+              'm',
+            ),
+          ],
+          'svc-out': [series([[T0 + 10, 99]], 'm')],
+        },
+      }),
+    );
+    const out = perMetric.services.find((s) => s.service === 'svc-out')!;
+    expect(out.score).toBe(1);
+    expect(out.bestChannel).toBe('none');
+    expect(perMetric.type).toBe('II');
+  });
+
+  it('applies the equal-strength Type I and empty-accepted Type III rules', () => {
+    const tied = classifyTaxonomyPerMetric(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series(
+              [
+                [T0 - 10, 1],
+                [T0 + 10, 10],
+              ],
+              'm',
+            ),
+          ],
+          'svc-b': [
+            series(
+              [
+                [T0 - 10, 1],
+                [T0 + 10, 10],
+              ],
+              'm',
+            ),
+          ],
+        },
+      }),
+    );
+    expect(tied.insideMax).toBeCloseTo(tied.outsideMax, 12);
+    expect(tied.type).toBe('I');
+
+    const allOutside = classifyTaxonomyPerMetric(
+      input({
+        accepted: [],
+        metrics: {
+          'svc-c': [
+            series(
+              [
+                [T0 - 10, 1],
+                [T0 + 10, 5],
+              ],
+              'm',
+            ),
+          ],
+        },
+      }),
+    );
+    expect(allOutside.type).toBe('III');
+    expect(allOutside.insideMax).toBe(1);
+    expect(allOutside.outsideMax).toBeCloseTo(5.05 / 1.05, 12);
+  });
+
+  it('defaults the floor fraction to PER_METRIC_FLOOR_FRACTION', () => {
+    const raw = input({
+      accepted: ['svc-a'],
+      metrics: {
+        'svc-a': [
+          series(
+            [
+              [T0 - 10, 4],
+              [T0 + 10, 9],
+            ],
+            'm',
+          ),
+        ],
+      },
+    });
+    expect(classifyTaxonomyPerMetric(raw)).toEqual(
+      classifyTaxonomyPerMetric(raw, PER_METRIC_FLOOR_FRACTION),
+    );
   });
 });

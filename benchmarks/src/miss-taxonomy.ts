@@ -39,10 +39,24 @@ export const PRONOUNCED_RATIO = 2;
  */
 export const BOUNDED_FLOOR_FRACTION = 0.01;
 
+/**
+ * Floor of the per-metric classifier, as a fraction of its own metric's case scale
+ * (`docs-repository:PREREGISTRATION_575.md`).
+ *
+ * The 574 floor used one case-wide scale drawn from the largest metric in the case, which drowned
+ * every channel measured in smaller units. Here each metric name carries its own scale `S_m` (the
+ * largest non-negative post-window mean over every measured series of that name in any service),
+ * and the channel floor is `f * S_m` with the same `f = 0.01`. A series without a name shares the
+ * empty-name group.
+ */
+export const PER_METRIC_FLOOR_FRACTION = 0.01;
+
 /** One metric series reduced to what the classification reads: aligned timestamps and values. */
 export interface MetricSeriesRow {
   readonly timestamps: readonly number[];
   readonly values: readonly number[];
+  /** Metric name shared across services; unnamed series share the empty-name group. */
+  readonly metric?: string;
 }
 
 /** The compact per-case input the classification reads. */
@@ -60,7 +74,7 @@ export interface ServiceSymptom {
   readonly service: string;
   /** Maximum channel ratio; 1 when no channel is pronounced, `+Infinity` for a zero-to-positive channel. */
   readonly score: number;
-  /** Channel name that produced the maximum (`metric:<name>`, `logs:error`, or `none`). */
+  /** Channel name that produced the maximum (`metric`, `logs:error`, or `none`). */
   readonly bestChannel: string;
   readonly pronounced: boolean;
 }
@@ -291,6 +305,88 @@ export function classifyTaxonomyBounded(
       const means = seriesWindowMeans(series, input.injectTimeMs);
       if (means === null) continue;
       const ratio = boundedChannelRatio(means.pre, means.post, metricFloor);
+      if (ratio > best) {
+        best = ratio;
+        bestChannel = 'metric';
+      }
+    }
+    const counts = errorWindowCounts(
+      input.errorLogTimesByService[service] ?? [],
+      input.injectTimeMs,
+    );
+    const logRatio = boundedChannelRatio(counts.pre, counts.post, logFloor);
+    if (logRatio > best) {
+      best = logRatio;
+      bestChannel = 'logs:error';
+    }
+    services.push({ service, score: best, bestChannel, pronounced: best > PRONOUNCED_RATIO });
+  }
+  return classifyFromServices(services, accepted);
+}
+
+/** Name shared by series that carry no metric name. */
+function metricKeyOf(series: MetricSeriesRow): string {
+  return series.metric ?? '';
+}
+
+/**
+ * Per-metric case scales: for each metric name, the largest non-negative post-window mean over
+ * every measured series of that name in any service.
+ *
+ * @param input - The case's accepted labels, metrics and error-log timestamps.
+ * @returns A map from metric name to its scale; names with no measured series are absent.
+ */
+export function perMetricScales(input: SymptomCaseInput): Map<string, number> {
+  const scales = new Map<string, number>();
+  for (const seriesList of Object.values(input.metrics)) {
+    for (const series of seriesList) {
+      const means = seriesWindowMeans(series, input.injectTimeMs);
+      if (means === null) continue;
+      const key = metricKeyOf(series);
+      const value = Math.max(0, means.post);
+      const known = scales.get(key);
+      if (known === undefined || value > known) scales.set(key, value);
+    }
+  }
+  return scales;
+}
+
+/**
+ * Classify one case with the per-metric bounded ratio of iteration 575.
+ *
+ * Each metric channel `(service, metric name m)` is scored with the 574 bounded ratio using its own
+ * metric's floor `floorFraction * S_m`; the error-log channel keeps the 573-scale floor of 574.
+ * Windows, injected set, channel set, the `> 2` pronounced threshold and the I / II / III rule are
+ * unchanged. Every score is finite and at most `1 + 1/floorFraction`, and every per-service score is
+ * at least what the 574 case-wide floor produced for the same service.
+ *
+ * @param input - The case's accepted labels, metrics and error-log timestamps.
+ * @param floorFraction - Floor as a fraction of the metric's own scale (default `PER_METRIC_FLOOR_FRACTION`).
+ * @returns The class and the per-metric per-service symptom scores.
+ */
+export function classifyTaxonomyPerMetric(
+  input: SymptomCaseInput,
+  floorFraction: number = PER_METRIC_FLOOR_FRACTION,
+): TaxonomyResult {
+  const accepted = new Set(input.accepted);
+  const scales = perMetricScales(input);
+  let logScale = 0;
+  for (const times of Object.values(input.errorLogTimesByService)) {
+    const counts = errorWindowCounts(times, input.injectTimeMs);
+    logScale = Math.max(logScale, counts.pre, counts.post);
+  }
+  const logFloor = floorFraction * logScale;
+
+  const services: ServiceSymptom[] = [];
+  for (const service of serviceUniverse(input)) {
+    let best = 1;
+    let bestChannel = 'none';
+    for (const series of input.metrics[service] ?? []) {
+      const means = seriesWindowMeans(series, input.injectTimeMs);
+      if (means === null) continue;
+      // Every measured series seeded its metric's scale in perMetricScales.
+      const floor = floorFraction * scales.get(metricKeyOf(series))!;
+      const ratio = boundedChannelRatio(means.pre, means.post, floor);
       if (ratio > best) {
         best = ratio;
         bestChannel = 'metric';

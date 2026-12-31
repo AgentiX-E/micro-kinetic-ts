@@ -16623,3 +16623,40 @@ tests `result-config-guard.test.ts` (14), `miss-taxonomy.test.ts` (38),
 `miss-forensic-audit.test.ts` (23, unchanged), allow-list entry; the three covered modules
 **100 / 100 / 100 / 100**; `coverage-scope.test.ts` green; no `src/` change; engine digest
 `95dee7f767b7`; cost **¥0.00**. New doc `result-config-guard.md`.
+
+## §532 — Iteration 575: the per-metric bounded symptom taxonomy — finite on all 22 with every threshold fired, split I 5 / II 0 / III 17; three of the five Type I are cap ties; the classifier line is closed (no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_575.md`. Closes the classifier line 573 and 574
+left open: 573's unbounded ratio was `+∞`-governed (9 / 0 / 13), 574's case-wide floor drowned small
+units (0 / 19 / 3); 575 scales the floor by each metric name's own case-wide maximum.
+
+**Instrument I.** `benchmarks/src/miss-taxonomy.ts`: `PER_METRIC_FLOOR_FRACTION = 0.01`;
+`MetricSeriesRow.metric?`; `perMetricScales(input)` → largest `max(0, post mean)` per metric name
+over every measured series of that name in any service (unnamed series share the empty name);
+`classifyTaxonomyPerMetric(input, floorFraction)` scores a metric channel
+`(max(0, post) + f·S_m)/(max(0, pre) + f·S_m)` (1 when `S_m = 0`) and keeps 574's error-log scale;
+windows, injected set, channel set, `> 2` threshold and I/II/III rule unchanged. Two pre-registered
+theorems hold in the unit suite and on the data: every score finite and ≤ 101; every per-service
+score ≥ the 574 case-wide score (574 pronounced set ⊂ 575 pronounced set). Runner
+`run-miss-forensic-audit.ts` prints and stores the third classifier (`taxonomyPerMetric`); 574's
+audit blocks are deep-equal to the 574 artifact.
+
+**Readings (22 misses, matched replay, 82 config fields identical, 4.4 s).** Split **I 5 / II 0 /
+III 17** (573: 9/0/13; 574: 0/19/3); transitions 573→575: 13 III→III, 5 I→I, 4 I→III; 574→575:
+14 II→III, 5 II→I, 3 III→III. All scores finite; case maxima 19.321–101.000, all 22 above the `> 2`
+threshold (574: 3 of 22); pronounced 22 inside / 592 outside (6–45 per case), 47 distinct services,
+top `loadgenerator` 21, `ts-ui-dashboard` 21, `ts-route-plan-service` 20, `ts-travel-plan-service`
+20, `ts-security-service` 19 (of 22 cases). **Cap saturation:** a capped max (=101) on 10 cases
+(inside 4, outside 7); three of the five Type I are cap ties — `5z9zfl` 101/101, `7r594z`
+101/100.99999999999999 (one ULP, strict rule reads Type I), `cs99dm` 21/21 — and only two are
+genuinely inside-dominant (`x9qdzm` 101/38.657, `lqx2zv` 101/85.701). The pre-registered usability
+predicate holds (finite; 22/22 cases with a pronounced service ≥ 10; two non-empty classes; max
+class 17 ≤ 20), so the split is recorded as the first calibrated descriptive reading; the threshold
+now fires on nearly every service, the paper's 68/18/14 stays a population-different context, and
+the classifier line is closed (no path to Top@1).
+
+**Instrument.** `benchmarks/src/miss-taxonomy.ts`, `benchmarks/src/run-miss-forensic-audit.ts`,
+`miss-taxonomy.test.ts` 38 → 49 tests (86 total across the three suites); the three covered
+benchmark modules stay **100 / 100 / 100 / 100** (v8, no mocks); no `src/` change; engine digest
+`95dee7f767b7`; verdict unchanged (NO DEFECT, golden 719/735, FSE'26 1 400 / 1 409 / 1 416); cost
+**¥0.00**. New doc `per-metric-taxonomy.md`.
