@@ -105,6 +105,7 @@ export const NOT_REPORTED_FSE26_OPTION_KEYS = [
   'maxCases',
   'output',
   'perCaseOut',
+  'leaderboardOut',
   'diagnose',
   'diagnoseLimit',
   'diagnoseDecimals',

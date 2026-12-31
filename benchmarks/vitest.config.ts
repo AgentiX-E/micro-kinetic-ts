@@ -1048,6 +1048,10 @@ export default defineConfig({
         // Iteration 577: the FSE-072 corpus reconciliation — id-level difference lists and shared
         // case label comparison with a deterministic digest; its tests import it directly.
         'src/corpus-reconciliation.ts',
+        // Iteration 579: the official leaderboard result-file writer — one `result.json` per datapack
+        // over the FULL ranking in the schema OperationsPAI/rcabench-leaderboard's evaluator reads,
+        // with its validator and batch writer; its tests import it directly.
+        'src/leaderboard-result.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

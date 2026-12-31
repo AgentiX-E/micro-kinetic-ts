@@ -16791,3 +16791,28 @@ MicroDig (0.6361), p ≤ 1.1e-37 on every metric.
 numbers remain the historical reading of the previous cache. No engine change, no parameter
 change, no refit; engine digest `95dee7f767b7`; scoring-contract digest `80512ad0…`; cost
 **¥0.00**. New doc `fse26-label-convention.md`.
+
+## §536 — Iteration 579: the official leaderboard result-file writer (`--leaderboard-out`) — full-order per-datapack `result.json` for `OperationsPAI/rcabench-leaderboard`'s evaluator, 18 TDD tests, 100/100/100/100
+
+Pre-registered in `docs-repository:PREREGISTRATION_579.md` before any code. No engine change, no
+parameter change, no model call, cost **¥0.00**.
+
+The 578 board reading is computed by our own reporter over a five-wide verdict file; the producer's
+leaderboard scores a different artifact with its own code (`evaluation.py::evaluate`, pinned at
+`a045386370157f66c27de4d2c45895d088929c3b`): per-datapack `result.json`, service-level answers with
+integer ranks, ground truth from `injection.json` → `ground_truth.service` (the field 578 aligned
+labels to), `algorithm_error` as the auditable miss. New module `benchmarks/src/leaderboard-result.ts`
+owns the shape: `toLeaderboardResult` builds from the FULL order, `leaderboardError` serializes a
+thrown failure, `validateLeaderboardResult` collects every contract problem (schema, datapack path
+safety, duration, status/error consistency, answer level/name/rank, ranks exactly `1..n`, unique
+names), `writeLeaderboardResults` validates the whole batch before writing any file.
+`run-fse26.ts --leaderboard-out <dir>` writes the files beside the existing artifacts (default-off),
+and `fse26-benchmark.yml` passes the flag and uploads the directory.
+
+Preliminary read with the 578 five-wide verdict converted to the official shape and scored by the
+upstream evaluator (1 422 cases, 0 missing / 0 invalid / 0 empty / 0 duplicate / 0 algorithm error):
+`Top@1 0.9838255977`, `Top@3 0.9901547117`, `Top@5 0.9950773558`, `Avg@3 0.9868729489`,
+`Avg@5 0.9895921238` — equal to the board — and `MRR 0.9874941397`, short of the full-order
+`0.9879744481` by exactly `0.0004803083 = (1/1422)·Σ_{r∈{9,6,23,8,12,16,11}} 1/r`: the seven answers
+deeper than rank five. The full-order reading is the iteration's result. New doc
+`leaderboard-result.md`.

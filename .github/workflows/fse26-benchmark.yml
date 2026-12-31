@@ -613,6 +613,7 @@ jobs:
             "${DIAGNOSE_DECIMALS_ARG[@]}" \
             "${TERMS_ARG[@]}" \
             --per-case-out fse26-per-case.ndjson \
+            --leaderboard-out fse26-leaderboard \
             --output fse26-results.json 2>&1 | tee fse26-results.txt
 
       # The pre-registered measurement of `docs/depth-reranking-preregistration.md` §2–§3, taken over the dump the
@@ -663,5 +664,5 @@ jobs:
             fse26-board.json
             fse26-terms.ndjson
             fse26-terms-report.txt
-            manifest.json
+            fse26-leaderboard
           if-no-files-found: warn

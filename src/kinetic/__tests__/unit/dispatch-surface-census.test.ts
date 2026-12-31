@@ -264,6 +264,10 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
   perCaseOut:
     'writes one verdict line per case (datapack, label set, top-5) for a judgement chosen after the run; an ' +
     'output path, and the engine never reads it back — the ranking it exports is the one `top1` already counts',
+  leaderboardOut:
+    'writes one official leaderboard `result.json` per datapack (the FULL order, in the schema ' +
+    "`OperationsPAI/rcabench-leaderboard` scores) for a reading taken through the producer's own " +
+    'evaluator; an OUTPUT PATH, and the engine never reads it back',
   dropMetrics: 'load-time ablation of the INPUT, applied before the engine runs',
   eventExtraLabels:
     'the COMPLEMENT of dropMetrics: labels ADMITTED to the event family rather than removed from a case. A ' +

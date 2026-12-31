@@ -23,6 +23,7 @@
  *     [--max-cases N] [--log-weight <w>] [--no-rank-normalization] [--output <path>] \
  *     [--diagnose <fault-types>] [--diagnose-limit N] [--diagnose-decimals N] \
  *     [--containment-out <path>] [--containment-depth N] [--drop-metrics <names>]
+ *     [--leaderboard-out <dir>]
  *
  * `--drop-metrics` is the component-ablation switch: it filters the named
  * metric series out of every case before scoring, so a ranking change can be
@@ -94,6 +95,12 @@ import {
   summariseFailedEdgeCoverage,
   type FSE26RunConfig,
 } from './fse26-report.js';
+import {
+  leaderboardError,
+  toLeaderboardResult,
+  writeLeaderboardResults,
+  type LeaderboardResult,
+} from './leaderboard-result.js';
 
 /** The published FSE'26 anchor: 11 SOTA models average 0.21 Top@1 (best 0.37). */
 const ANCHOR_AVG = 0.21;
@@ -242,6 +249,9 @@ async function main(): Promise<void> {
   // The same answers, beside the labels, for a judgement that is chosen AFTER the run: an average over the
   // corpus cannot be re-scored, and RCABench's ground truth is a set (both endpoints of an edge-shaped fault).
   const verdicts: PerCaseVerdict[] = [];
+  // The same answers in the official leaderboard's per-datapack `result.json` shape, over the FULL order, and
+  // only when the run was asked for that artifact: an empty list costs nothing and is never written.
+  const leaderboardResults: LeaderboardResult[] = [];
   const acceptedPerCase: string[][] = [];
   const faultTypeOfCase: string[] = [];
   // One compact projection per case for the failed-edge coverage counter: the
@@ -314,9 +324,24 @@ async function main(): Promise<void> {
       if (loadErrors <= 3) {
         console.error(`[loadError] ${dir}: ${err instanceof Error ? err.message : String(err)}`);
       }
+      if (opts.leaderboardOut !== '') {
+        leaderboardResults.push(
+          toLeaderboardResult({
+            datapack: basename(dir),
+            ranking: [],
+            durationSeconds: 0,
+            error: leaderboardError(err),
+          }),
+        );
+      }
       continue;
     }
     if (dropSet.size > 0) raw = dropFSE26MetricNames(raw, dropSet);
+    // Wall-clock start of the scoring work for this case, read only by the leaderboard writer's duration field.
+    const caseStartedAt = Date.now();
+    // The engine failure of this case, kept so the leaderboard row can carry the evaluator's auditable
+    // `algorithm_error` status instead of a silent empty answer.
+    let caseError: ReturnType<typeof leaderboardError> | null = null;
     const benchCase = loader.toBenchmarkCase(raw);
     // The union takes the CASE's edges and nothing else, so there is no argument by which a label, a fault type or
     // the engine's answer could reach the brief. An edge observed in ten cases is one edge.
@@ -394,8 +419,9 @@ async function main(): Promise<void> {
           );
         }
       }
-    } catch {
+    } catch (err) {
       engineErrors++;
+      caseError = leaderboardError(err);
     }
 
     // The PUBLISHED order: the prefix every artifact that says "what this run answered" must be built from, so the
@@ -604,6 +630,18 @@ async function main(): Promise<void> {
       // the file's owner (`marginColumns`) so the runner cannot answer it with a second rule.
       ...marginColumns(ranking),
     });
+    if (opts.leaderboardOut !== '') {
+      // The FULL order, not the five-wide prefix: the official evaluator's MRR is the reciprocal of the
+      // accepted service's position over the whole ranking.
+      leaderboardResults.push(
+        toLeaderboardResult({
+          datapack: basename(dir),
+          ranking: ranking.map((r) => r.serviceId),
+          durationSeconds: (Date.now() - caseStartedAt) / 1000,
+          error: caseError,
+        }),
+      );
+    }
     acceptedPerCase.push(accepted);
     faultTypeOfCase.push(faultType);
 
@@ -713,6 +751,10 @@ async function main(): Promise<void> {
   if (opts.perCaseOut !== '') {
     const written = writePerCaseVerdicts(opts.perCaseOut, verdicts);
     console.log(`  Per-case verdicts: ${written} rows -> ${opts.perCaseOut}`);
+  }
+  if (opts.leaderboardOut !== '') {
+    const written = writeLeaderboardResults(opts.leaderboardOut, leaderboardResults);
+    console.log(`  Leaderboard result files: ${written} -> ${opts.leaderboardOut}`);
   }
   if (opts.depthOut !== '') {
     // The ladder is printed as well as written: the artifact is what an offline analysis joins on, and the table

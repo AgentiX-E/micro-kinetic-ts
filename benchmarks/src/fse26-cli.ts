@@ -377,6 +377,16 @@ export interface Fse26CliOptions {
    * whole corpus. This option is what makes the judgement a post-processing decision instead.
    */
   readonly perCaseOut: string;
+  /**
+   * Emit one official leaderboard `result.json` per datapack under this directory (empty = none).
+   *
+   * The per-case verdict file publishes the ranking five wide; the leaderboard evaluator reads a
+   * per-datapack result file whose `answers` are the FULL order, because its `MRR` is the reciprocal
+   * of the accepted service's position over the whole ranking. This option writes that artifact so a
+   * reading can be taken through the producer's own scoring path instead of only our re-scoring of a
+   * truncated row. Default-off: nothing about the score or the other artifacts changes.
+   */
+  readonly leaderboardOut: string;
   /** Fault types to dump a per-service signal diagnostic for (empty = none). */
   readonly diagnose: readonly string[];
   /** Max diagnostic dumps per matching fault type (0 = unlimited). */
@@ -1203,6 +1213,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     anomalyNormalizeNodeThreshold: ANOMALY_NORMALIZE_NODE_THRESHOLD,
     output: '',
     perCaseOut: '',
+    leaderboardOut: '',
     diagnose: [] as string[],
     diagnoseLimit: DEFAULT_DIAGNOSE_LIMIT,
     diagnoseDecimals: SERVICE_FIELD_DECIMALS,
@@ -1329,6 +1340,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
       );
     } else if (arg === '--output' && hasValue(argv, i + 1)) opts.output = argv[++i]!;
     else if (arg === '--per-case-out' && hasValue(argv, i + 1)) opts.perCaseOut = argv[++i]!;
+    else if (arg === '--leaderboard-out' && hasValue(argv, i + 1)) opts.leaderboardOut = argv[++i]!;
     else if (arg === '--diagnose' && hasValue(argv, i + 1)) opts.diagnose = csv(argv[++i]!);
     else if (arg === '--diagnose-limit' && hasValue(argv, i + 1))
       opts.diagnoseLimit = parseInt(argv[++i]!, 10) || 0;

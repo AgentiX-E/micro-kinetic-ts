@@ -293,6 +293,9 @@ export const NON_ENGINE_OPTION_KEYS = [
   // completeness test above checks — an option that reaches neither the engine nor this list is the silent
   // drop the test exists to catch.
   'perCaseOut',
+  // The leaderboard artifact writer, on the same rule: it serializes the engine's full order into the
+  // official per-datapack `result.json` shape, and the engine never reads it back.
+  'leaderboardOut',
   'diagnose',
   'diagnoseLimit',
   'diagnoseDecimals',
