@@ -89,21 +89,35 @@ aggregate mean), not a semantic change: the converter logic changed only in
 `ground_truth_services`. The gate therefore closed on evidence rather than assumption; the board
 re-run in §5 is the end-to-end check that the drift changes no rank.
 
-Shard cache: built with `scripts/fse26_shard.py --converter-revision <push commit>` and published
-as release tag `rcabench-gt-v1` on `AgentiX-E/rcabench-data` (manifest carries the new converter
-digest); 578 audit in the docs repository records the shard sizes, sha256s and the FSE'26 workflow
-run.
+Shard cache: `scripts/fse26_shard.py --out-dir json --converter-revision 90ddb2a09d0dff41de5027df310389750eac4092`
+→ 7 shards, 1 422 cases, manifest `converterDigest 0af0b51f…`, `converterRevision 90ddb2a0…`
+(DNS 1 case 2 931 056 B, HTTP 796 / 1 623 698 465 B, JVM 73 / 163 299 803 B, Network 254 /
+419 612 168 B, Pod 123 / 265 866 783 B, Resource 173 / 410 243 844 B, Time 2 / 3 281 796 B),
+published as release tag **`rcabench-gt-v1`** on `AgentiX-E/rcabench-data` (8 assets: manifest +
+7 shards; sha256s in the manifest). A consumer resolving by converter digest finds exactly this
+tag.
 
 ## 5. Readings
 
-The FSE'26 board on the rebuilt cache (unchanged engine digest `95dee7f767b7`, unchanged
-configuration, 1 422 cases) is recorded in the docs-repository 578 audit together with the
-workflow run; the pre-registered hypothesis was **1 399 / 1 408 / 1 415** (AC@1 / AC@3 / AC@5,
-absent 7), the archive-convention reading 577 computed offline from the same rankings. Note that
-the engine's label prior is built from the corpus labels (`buildCorpusLabelHistory`), so the
-re-run is a real replay, not a re-score of the 577 rankings: the label history moves from
-1 168 single / 254 dual to 369 single / 1 053 dual, and any rank change it produces is measured
-rather than assumed.
+FSE'26 board on the rebuilt cache (`fse26-benchmark.yml` run `53021292327`, 18:58:44 → 19:46:31
+UTC, success; unchanged engine digest `95dee7f767b7`, unchanged configuration, 1 422 cases,
+cache `rcabench-gt-v1`): **Top@1 1 399 (98.38 %), Top@3 1 408 (99.02 %), Top@5 1 415
+(99.51 %)**, MRR **0.9880**, Avg@3 98.69 %, Avg@5 98.96 %; 0 load errors, 0 engine errors, 0
+empty graphs. This equals the pre-registered hypothesis and 577's offline gate reading
+(1 399 / 1 408 / 1 415, MRR 0.9875 offline).
+
+Note that the engine's label prior is built from the corpus labels (`buildCorpusLabelHistory`),
+so the re-run was a real replay, not a re-score of the 577 rankings: the label history moved
+from 1 168 single / 254 dual to 369 single / 1 053 dual. Per-case comparison with the 577 run
+(`fse26-per-case.ndjson`): accepted labels differ on 800 cases (as designed); the moved history
+changes the `ranked` list of 18 cases, and the truth rank changes in exactly one case —
+`ts4-ts-food-service-container-kill-lv5htg`, 1 → 12, the archive-contradictory case. The other
+17 re-rankings preserve every truth rank.
+
+Against the official leaderboard at the same 1 422-case scope: Top@1 +45.78 pp over MicroRCA
+(52.60 %), Top@3 +24.12 pp over MicroDig (74.89 %), Top@5 +10.06 pp over SimpleRCA (89.45 %),
+MRR +35.19 pp over MicroDig (0.6361); the board report's Fisher/Hoeffding bounds give p ≤ 1.1e-37
+on every metric.
 
 ## 6. Decision
 

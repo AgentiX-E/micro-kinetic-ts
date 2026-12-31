@@ -16776,8 +16776,16 @@ labels changed (799 dual-label additions + 1 contradiction); label-record digest
 investigation found the only difference is last-bit float drift in `traceEdgeLatency` (sampled
 across DNS/Time/JVM/Network/Pod: max `4.4e-15` relative, zero non-float differences) from the
 rebuild CPU/Python build, not a semantic change. The shard cache was republished as a new
-`AgentiX-E/rcabench-data` tag (`rcabench-gt-v1`) with the new converter digest; the FSE'26 board
-re-run on it is the iteration's reading (docs-repository audit).
+`AgentiX-E/rcabench-data` tag (`rcabench-gt-v1`: manifest + 7 shards, `converterRevision
+90ddb2a0…`, `converterDigest 0af0b51f…`, 1 422 cases); the FSE'26 board re-run on it
+(`fse26-benchmark.yml` run `53021292327`, 18:58:44 → 19:46:31 UTC, success) reads **Top@1 1 399
+(98.38 %) / Top@3 1 408 (99.02 %) / Top@5 1 415 (99.51 %)**, MRR **0.9880**, Avg@3 98.69 %,
+Avg@5 98.96 %, 0 load/engine errors — equal to the pre-registered hypothesis. Per-case against
+the 577 run: accepted labels differ on 800 cases; the moved label-prior history re-ranks 18
+cases with the truth rank moving in exactly one (`ts4-ts-food-service-container-kill-lv5htg`, 1
+→ 12, the archive-contradictory case). Against the leaderboard at the same scope: Top@1 +45.78
+pp over MicroRCA (52.60 %), Top@5 +10.06 pp over SimpleRCA (89.45 %), MRR +35.19 pp over
+MicroDig (0.6361), p ≤ 1.1e-37 on every metric.
 
 **Decision.** The converter now publishes the producer's label convention; the 577 local-strict
 numbers remain the historical reading of the previous cache. No engine change, no parameter
