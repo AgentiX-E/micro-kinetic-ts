@@ -16581,3 +16581,45 @@ no model/embedding/network call.
 typecheck clean, scoring-contract digest
 `80512ad00abc35a93282770bcb05acb7e55a98bc44dd22780cb6378ca02f9550` (byte-identical, probes 3/3,
 boundary 14/14, host-boundary 0). New doc `docs/miss-forensic-audit.md`.
+
+## §531 — Iteration 574: the result-config provenance guard and the bounded-ratio symptom taxonomy — the 573 mismatch pair is now refused on the two differing fields, the matched pair passes on 82 fields; bounded ratios are finite but degenerate (0 / 19 / 3) (no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_574.md`. Closes the two instrument holes 573
+left (§530): a replay whose result config differs from the recorded reference was audited instead
+of refused, and the zero-baseline `+∞` ratio made the taxonomy split a convention rather than a
+class.
+
+**Instrument G — result-config provenance guard.** `benchmarks/src/result-config-guard.ts`:
+`compareResultConfigs` deep-compares the union of both result `config` objects (sorted differing
+fields with both values; missing key is a difference; arrays element-wise, plain objects
+recursively, else `Object.is`); `assertResultConfigsMatch` throws
+`Result-config provenance mismatch: <field> recorded=<v> fresh=<v>; ...`; `readResultConfig` refuses
+a results file without a plain-object `config`. `run-miss-forensic-audit.ts` gains required
+`--recorded-results` / `--fresh-results`, runs the guard **before** any verdict arithmetic and
+aborts with no artifact on a mismatch.
+
+**Readings (G1–G4, real artifacts).** G1 recorded `an546/fse2/fse26-results.json` vs the 573 as-run
+`fresh573.json`: **refused, exit 1**, naming exactly `containmentExcursions recorded="measured"
+fresh="absent"` and `faultFreeProfileDigest recorded="d13793d135e3900e" fresh=null`; no artifact
+written (G3). G4 a config-less results file: refused, exit 1, `lacks a config object`. G2 recorded
+vs matched `fresh573p.json`: **82 fields identical**, audit proceeds: `replay matched=1422
+mismatches=0`, `max|Σw·s−score| = 4.441e-16`, D1–D5 false, F1 none, **NO DEFECT**; every 573 audit
+block is deep-equal to the 573 matched artifact.
+
+**Instrument H — bounded-ratio taxonomy (`f = 0.01`, fixed pre-registered).** Case metric scale
+`S` = max non-negative post mean over measured series, log scale `C` = max window count; channel
+ratio `(max(0, post) + f·S)/(max(0, pre) + f·S)` (logs with `f·C`), non-positive floor → 1; windows,
+injected set and `> 2` threshold unchanged. Bounded by `1 + 1/f = 101`. **Bounded scores are finite
+on all 22** (unbounded non-finite on 21). Split: unbounded I 9 / II 0 / III 13; **bounded I 0 / II
+19 / III 3** (transitions III→II 11, I→II 8, III→III 2, I→III 1); pronounced services 0 inside / 4
+outside (unbounded 24 / 625); case-max bounded score < 1.10 on 10 cases, < 1.20 on 13, < 2 on 19.
+A single additive floor drawn from the case-wide maximum drowns channels measured in smaller units:
+a second degenerate split, not a paper-comparable taxonomy; a per-metric / rank-normalised scale
+is the 575 candidate. Descriptive only; no engine change.
+
+**Instrument.** `benchmarks/src/result-config-guard.ts`,
+`benchmarks/src/miss-taxonomy.ts` (bounded classifier), `benchmarks/src/run-miss-forensic-audit.ts`,
+tests `result-config-guard.test.ts` (14), `miss-taxonomy.test.ts` (38),
+`miss-forensic-audit.test.ts` (23, unchanged), allow-list entry; the three covered modules
+**100 / 100 / 100 / 100**; `coverage-scope.test.ts` green; no `src/` change; engine digest
+`95dee7f767b7`; cost **¥0.00**. New doc `result-config-guard.md`.

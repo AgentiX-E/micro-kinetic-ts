@@ -28,6 +28,17 @@ export const SYMPTOM_WINDOW_MS = 240_000;
 /** A channel is pronounced when its post-window value exceeds this multiple of its pre-window value. */
 export const PRONOUNCED_RATIO = 2;
 
+/**
+ * Floor of the bounded classifier, as a fraction of the case's own scale (`docs-repository:PREREGISTRATION_574.md`).
+ *
+ * The 573 ratio returns `+Infinity` for a zero pre-window mean with a positive post-window mean, so
+ * a silent service with a tiny blip outscores every measured channel. The bounded ratio adds
+ * `f * scale` to both sides, fixing the floor before any measurement (`f = 0.01`): a zero-baseline
+ * channel then scores at most `1 + 1/f = 101`, and a rise that is small next to the case scale is
+ * damped below the `> 2` threshold.
+ */
+export const BOUNDED_FLOOR_FRACTION = 0.01;
+
 /** One metric series reduced to what the classification reads: aligned timestamps and values. */
 export interface MetricSeriesRow {
   readonly timestamps: readonly number[];
@@ -77,6 +88,24 @@ export function channelRatio(pre: number, post: number): number {
 }
 
 /**
+ * Bounded ratio of a post-window value to its pre-window value.
+ *
+ * Both sides are clamped at zero and shifted by `floor`; a non-positive floor yields 1. With a
+ * positive floor the result is finite: `(post + floor) / (pre + floor)` never exceeds
+ * `(max post + floor) / floor`, so a zero-baseline channel cannot outscore a measured one by an
+ * unbounded factor.
+ *
+ * @param pre - Pre-window mean (or count).
+ * @param post - Post-window mean (or count).
+ * @param floor - The additive floor, already scaled for this case.
+ * @returns The bounded ratio, or 1 when the floor is non-positive.
+ */
+export function boundedChannelRatio(pre: number, post: number, floor: number): number {
+  if (floor <= 0) return 1;
+  return (Math.max(0, post) + floor) / (Math.max(0, pre) + floor);
+}
+
+/**
  * Window means of one metric series, or `null` when either window has no sample.
  *
  * The two arrays must be aligned; a length mismatch is refused rather than silently zipped short,
@@ -119,6 +148,23 @@ export function seriesWindowMeans(
   return { pre: preSum / preCount, post: postSum / postCount };
 }
 
+/** Error-log counts of one service in the pre and post windows. */
+function errorWindowCounts(
+  times: readonly number[],
+  injectTimeMs: number,
+  windowMs: number = SYMPTOM_WINDOW_MS,
+): { readonly pre: number; readonly post: number } {
+  let pre = 0;
+  let post = 0;
+  const start = injectTimeMs - windowMs;
+  const end = injectTimeMs + windowMs;
+  for (const t of times) {
+    if (t >= start && t < injectTimeMs) pre += 1;
+    else if (t >= injectTimeMs && t < end) post += 1;
+  }
+  return { pre, post };
+}
+
 /**
  * Ratio of a service's `ERROR`-log count in the post window to its count in the pre window.
  *
@@ -132,51 +178,16 @@ export function errorLogRatio(
   injectTimeMs: number,
   windowMs: number = SYMPTOM_WINDOW_MS,
 ): number {
-  let preCount = 0;
-  let postCount = 0;
-  const start = injectTimeMs - windowMs;
-  const end = injectTimeMs + windowMs;
-  for (const t of times) {
-    if (t >= start && t < injectTimeMs) preCount += 1;
-    else if (t >= injectTimeMs && t < end) postCount += 1;
-  }
-  if (preCount > 0) return postCount / preCount;
-  return postCount > 0 ? Number.POSITIVE_INFINITY : 1;
+  const { pre, post } = errorWindowCounts(times, injectTimeMs, windowMs);
+  if (pre > 0) return post / pre;
+  return post > 0 ? Number.POSITIVE_INFINITY : 1;
 }
 
-/**
- * Classify one case against the FSE'26 fault-propagation taxonomy.
- *
- * @param input - The case's accepted labels, metrics and error-log timestamps.
- * @returns The class and the per-service symptom scores it was derived from.
- */
-export function classifyTaxonomy(input: SymptomCaseInput): TaxonomyResult {
-  const accepted = new Set(input.accepted);
-  const serviceNames = new Set<string>(Object.keys(input.metrics));
-  for (const service of Object.keys(input.errorLogTimesByService)) serviceNames.add(service);
-  for (const service of input.accepted) serviceNames.add(service);
-
-  const services: ServiceSymptom[] = [];
-  for (const service of [...serviceNames].sort()) {
-    let best = 1;
-    let bestChannel = 'none';
-    for (const series of input.metrics[service] ?? []) {
-      const means = seriesWindowMeans(series, input.injectTimeMs);
-      if (means === null) continue;
-      const ratio = channelRatio(means.pre, means.post);
-      if (ratio > best) {
-        best = ratio;
-        bestChannel = 'metric';
-      }
-    }
-    const logRatio = errorLogRatio(input.errorLogTimesByService[service] ?? [], input.injectTimeMs);
-    if (logRatio > best) {
-      best = logRatio;
-      bestChannel = 'logs:error';
-    }
-    services.push({ service, score: best, bestChannel, pronounced: best > PRONOUNCED_RATIO });
-  }
-
+/** Aggregate per-service scores into the I / II / III outcome (shared by both classifiers). */
+function classifyFromServices(
+  services: readonly ServiceSymptom[],
+  accepted: ReadonlySet<string>,
+): TaxonomyResult {
   const pronouncedInside: string[] = [];
   const pronouncedOutside: string[] = [];
   let insideMax = 1;
@@ -197,4 +208,104 @@ export function classifyTaxonomy(input: SymptomCaseInput): TaxonomyResult {
   else type = 'I';
 
   return { type, services, pronouncedInside, pronouncedOutside, insideMax, outsideMax };
+}
+
+/** Every service the classification considers: metrics, error logs and the accepted labels. */
+function serviceUniverse(input: SymptomCaseInput): string[] {
+  const names = new Set<string>(Object.keys(input.metrics));
+  for (const service of Object.keys(input.errorLogTimesByService)) names.add(service);
+  for (const service of input.accepted) names.add(service);
+  return [...names].sort();
+}
+
+/**
+ * Classify one case against the FSE'26 fault-propagation taxonomy (unbounded ratios, iteration 573).
+ *
+ * @param input - The case's accepted labels, metrics and error-log timestamps.
+ * @returns The class and the per-service symptom scores it was derived from.
+ */
+export function classifyTaxonomy(input: SymptomCaseInput): TaxonomyResult {
+  const accepted = new Set(input.accepted);
+  const services: ServiceSymptom[] = [];
+  for (const service of serviceUniverse(input)) {
+    let best = 1;
+    let bestChannel = 'none';
+    for (const series of input.metrics[service] ?? []) {
+      const means = seriesWindowMeans(series, input.injectTimeMs);
+      if (means === null) continue;
+      const ratio = channelRatio(means.pre, means.post);
+      if (ratio > best) {
+        best = ratio;
+        bestChannel = 'metric';
+      }
+    }
+    const logRatio = errorLogRatio(input.errorLogTimesByService[service] ?? [], input.injectTimeMs);
+    if (logRatio > best) {
+      best = logRatio;
+      bestChannel = 'logs:error';
+    }
+    services.push({ service, score: best, bestChannel, pronounced: best > PRONOUNCED_RATIO });
+  }
+  return classifyFromServices(services, accepted);
+}
+
+/**
+ * Classify one case with the bounded (floored) channel ratio of iteration 574.
+ *
+ * Both scales are case-wide constants computed before any score: metric scale `S` is the largest
+ * non-negative post-window mean over every measured series, log scale `C` is the largest
+ * pre/post window count over every service. Each metric channel adds `floorFraction * S` to both
+ * sides; each error-log channel adds `floorFraction * C`. Windows, injected set, channel set and
+ * the `> 2` pronounced threshold are unchanged from `classifyTaxonomy`.
+ *
+ * @param input - The case's accepted labels, metrics and error-log timestamps.
+ * @param floorFraction - Floor as a fraction of the case scale (default `BOUNDED_FLOOR_FRACTION`).
+ * @returns The class and the bounded per-service symptom scores.
+ */
+export function classifyTaxonomyBounded(
+  input: SymptomCaseInput,
+  floorFraction: number = BOUNDED_FLOOR_FRACTION,
+): TaxonomyResult {
+  const accepted = new Set(input.accepted);
+  let metricScale = 0;
+  for (const seriesList of Object.values(input.metrics)) {
+    for (const series of seriesList) {
+      const means = seriesWindowMeans(series, input.injectTimeMs);
+      if (means === null) continue;
+      metricScale = Math.max(metricScale, Math.max(0, means.post));
+    }
+  }
+  let logScale = 0;
+  for (const times of Object.values(input.errorLogTimesByService)) {
+    const counts = errorWindowCounts(times, input.injectTimeMs);
+    logScale = Math.max(logScale, counts.pre, counts.post);
+  }
+  const metricFloor = floorFraction * metricScale;
+  const logFloor = floorFraction * logScale;
+
+  const services: ServiceSymptom[] = [];
+  for (const service of serviceUniverse(input)) {
+    let best = 1;
+    let bestChannel = 'none';
+    for (const series of input.metrics[service] ?? []) {
+      const means = seriesWindowMeans(series, input.injectTimeMs);
+      if (means === null) continue;
+      const ratio = boundedChannelRatio(means.pre, means.post, metricFloor);
+      if (ratio > best) {
+        best = ratio;
+        bestChannel = 'metric';
+      }
+    }
+    const counts = errorWindowCounts(
+      input.errorLogTimesByService[service] ?? [],
+      input.injectTimeMs,
+    );
+    const logRatio = boundedChannelRatio(counts.pre, counts.post, logFloor);
+    if (logRatio > best) {
+      best = logRatio;
+      bestChannel = 'logs:error';
+    }
+    services.push({ service, score: best, bestChannel, pronounced: best > PRONOUNCED_RATIO });
+  }
+  return classifyFromServices(services, accepted);
 }

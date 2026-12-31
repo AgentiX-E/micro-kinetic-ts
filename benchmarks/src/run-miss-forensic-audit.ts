@@ -23,10 +23,16 @@ import { readPerCaseVerdicts } from './fse26-per-case.js';
 import { auditMisses, findMissRows, type MissAuditRow } from './miss-forensic-audit.js';
 import {
   classifyTaxonomy,
+  classifyTaxonomyBounded,
   type MetricSeriesRow,
   type SymptomCaseInput,
   type TaxonomyResult,
 } from './miss-taxonomy.js';
+import {
+  assertResultConfigsMatch,
+  readResultConfig,
+  type ConfigProvenance,
+} from './result-config-guard.js';
 import { readTermsDump } from './terms-dump.js';
 
 /** Parsed runner arguments. */
@@ -34,6 +40,8 @@ interface AuditArgs {
   readonly recorded: string;
   readonly fresh: string;
   readonly freshDump: string;
+  readonly recordedResults: string;
+  readonly freshResults: string;
   readonly dataDir: string;
   readonly out: string;
 }
@@ -41,7 +49,15 @@ interface AuditArgs {
 /** Parse the required `--flag value` pairs, refusing unknown flags and missing arguments. */
 export function parseAuditArgs(argv: readonly string[]): AuditArgs {
   const values = new Map<string, string>();
-  const known = new Set(['--recorded', '--fresh', '--fresh-dump', '--data-dir', '--out']);
+  const known = new Set([
+    '--recorded',
+    '--fresh',
+    '--fresh-dump',
+    '--recorded-results',
+    '--fresh-results',
+    '--data-dir',
+    '--out',
+  ]);
   for (let i = 0; i < argv.length; i += 2) {
     const flag = argv[i]!;
     const value = argv[i + 1];
@@ -51,13 +67,17 @@ export function parseAuditArgs(argv: readonly string[]): AuditArgs {
   }
   for (const flag of known) {
     if (!values.has(flag)) {
-      throw new Error('--recorded, --fresh, --fresh-dump, --data-dir and --out are required');
+      throw new Error(
+        '--recorded, --fresh, --fresh-dump, --recorded-results, --fresh-results, --data-dir and --out are required',
+      );
     }
   }
   return {
     recorded: values.get('--recorded')!,
     fresh: values.get('--fresh')!,
     freshDump: values.get('--fresh-dump')!,
+    recordedResults: values.get('--recorded-results')!,
+    freshResults: values.get('--fresh-results')!,
     dataDir: values.get('--data-dir')!,
     out: values.get('--out')!,
   };
@@ -111,10 +131,13 @@ export function symptomInputOf(raw: {
 function printReport(
   audit: ReturnType<typeof auditMisses>,
   taxonomy: readonly { readonly datapack: string; readonly result: TaxonomyResult }[],
+  bounded: readonly { readonly datapack: string; readonly result: TaxonomyResult }[],
+  provenance: ConfigProvenance,
 ): void {
   console.log('═══════════════════════════════════════════════════════════════');
-  console.log("  573 miss-level forensic audit — 22 FSE'26 misses");
+  console.log("  574 miss-level forensic audit — 22 FSE'26 misses");
   console.log('═══════════════════════════════════════════════════════════════');
+  console.log(`config: ${provenance.comparedFields} fields identical (recorded vs fresh)`);
   console.log(
     `replay: recorded=${audit.replay.recorded} fresh=${audit.replay.fresh} matched=${audit.replay.matched} ` +
       `orderMatches=${audit.replay.orderMatches} missing=${audit.replay.missingInFresh.length} ` +
@@ -155,12 +178,38 @@ function printReport(
         `pronouncedOut=${one.result.pronouncedOutside.length}`,
     );
   }
+  const boundedCounts = { I: 0, II: 0, III: 0 };
+  for (const one of bounded) boundedCounts[one.result.type] += 1;
+  const finiteUnbounded = taxonomy.every(
+    (one) => Number.isFinite(one.result.insideMax) && Number.isFinite(one.result.outsideMax),
+  );
+  const boundedFinite = bounded.every(
+    (one) =>
+      Number.isFinite(one.result.insideMax) &&
+      Number.isFinite(one.result.outsideMax) &&
+      one.result.services.every((s) => Number.isFinite(s.score)),
+  );
+  console.log(
+    `taxonomy bounded: Type I=${boundedCounts.I} Type II=${boundedCounts.II} Type III=${boundedCounts.III} ` +
+      `boundedFinite=${boundedFinite} unboundedFinite=${finiteUnbounded}`,
+  );
+  for (const one of bounded) {
+    console.log(
+      `  ${one.datapack.padEnd(33)} bounded Type ${one.result.type.padEnd(3)} ` +
+        `insideMax=${one.result.insideMax.toFixed(4)} outsideMax=${one.result.outsideMax.toFixed(4)} ` +
+        `pronouncedIn=${one.result.pronouncedInside.length} pronouncedOut=${one.result.pronouncedOutside.length}`,
+    );
+  }
   console.log(`verdict: ${audit.verdict}`);
 }
 
 /** Entry point. */
 function main(): void {
   const args = parseAuditArgs(process.argv.slice(2));
+  const provenance = assertResultConfigsMatch(
+    readResultConfig(args.recordedResults),
+    readResultConfig(args.freshResults),
+  );
   const recordedRows = readPerCaseVerdicts(args.recorded);
   const freshRows = readPerCaseVerdicts(args.fresh);
   const dumpCases = readTermsDump(args.freshDump);
@@ -171,13 +220,23 @@ function main(): void {
   const loader = new FSE26Loader();
   const taxonomy = missIds.map((id) => {
     const raw = loader.loadCase(join(args.dataDir, id));
-    const result = classifyTaxonomy(symptomInputOf(raw));
-    return { datapack: id, result };
+    const input = symptomInputOf(raw);
+    return {
+      datapack: id,
+      result: classifyTaxonomy(input),
+      bounded: classifyTaxonomyBounded(input),
+    };
   });
 
-  printReport(audit, taxonomy);
+  printReport(
+    audit,
+    taxonomy,
+    taxonomy.map((one) => ({ datapack: one.datapack, result: one.bounded })),
+    provenance,
+  );
 
   const artifact = {
+    configProvenance: { comparedFields: provenance.comparedFields, match: provenance.match },
     misses: audit.misses,
     verdict: audit.verdict,
     defects: audit.defects,
@@ -226,6 +285,14 @@ function main(): void {
       outsideMax: one.result.outsideMax,
       pronouncedInside: one.result.pronouncedInside,
       pronouncedOutside: one.result.pronouncedOutside,
+    })),
+    taxonomyBounded: taxonomy.map((one) => ({
+      datapack: one.datapack,
+      type: one.bounded.type,
+      insideMax: one.bounded.insideMax,
+      outsideMax: one.bounded.outsideMax,
+      pronouncedInside: one.bounded.pronouncedInside,
+      pronouncedOutside: one.bounded.pronouncedOutside,
     })),
   };
   writeFileSync(args.out, `${JSON.stringify(artifact, null, 2)}\n`);

@@ -1037,6 +1037,9 @@ export default defineConfig({
         // Iteration 573: the FSE'26 fault-propagation taxonomy (Type I/II/III) classification of a
         // case from its metric series and ERROR-log timestamps; its tests import it directly.
         'src/miss-taxonomy.ts',
+        // Iteration 574: the result-config provenance guard that refuses an audit whose fresh
+        // replay config differs from the recorded reference; its tests import it directly.
+        'src/result-config-guard.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

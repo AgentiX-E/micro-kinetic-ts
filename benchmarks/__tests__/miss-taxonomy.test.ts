@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BOUNDED_FLOOR_FRACTION,
+  boundedChannelRatio,
   channelRatio,
   classifyTaxonomy,
+  classifyTaxonomyBounded,
   errorLogRatio,
   PRONOUNCED_RATIO,
   seriesWindowMeans,
@@ -363,5 +366,326 @@ describe('classifyTaxonomy', () => {
     expect(result.type).toBe('III');
     expect(result.insideMax).toBe(1);
     expect(result.outsideMax).toBe(5);
+  });
+});
+
+describe('bounded-ratio taxonomy (574)', () => {
+  it('pins the pre-registered floor fraction at 0.01', () => {
+    expect(BOUNDED_FLOOR_FRACTION).toBe(0.01);
+  });
+
+  it('smooths a ratio by the floor on both sides and clamps negative means to zero', () => {
+    expect(boundedChannelRatio(2, 5, 1)).toBeCloseTo(2, 12);
+    expect(boundedChannelRatio(1, 3, 0.5)).toBeCloseTo(7 / 3, 12);
+    expect(boundedChannelRatio(-5, 10, 0.1)).toBeCloseTo(101, 12);
+    expect(boundedChannelRatio(5, -2, 1)).toBeCloseTo(1 / 6, 12);
+    expect(boundedChannelRatio(0, 0, 0.1)).toBe(1);
+  });
+
+  it('returns 1 when the floor is non-positive', () => {
+    expect(boundedChannelRatio(0, 10, 0)).toBe(1);
+    expect(boundedChannelRatio(5, 10, -1)).toBe(1);
+  });
+
+  it('bounds a zero-baseline rise to the scale by 1 + 1/f = 101', () => {
+    const ratio = boundedChannelRatio(0, 1e9, 0.01 * 1e9);
+    expect(ratio).toBeCloseTo(101, 9);
+    expect(Number.isFinite(ratio)).toBe(true);
+  });
+
+  it('calls a silent-service small blip unpronounced where the unbounded ratio says +Infinity', () => {
+    const raw = input({
+      accepted: ['svc-a'],
+      metrics: {
+        'svc-a': [
+          series([
+            [T0 - 10, 100],
+            [T0 + 10, 1000],
+          ]),
+        ],
+        'svc-out': [
+          series([
+            [T0 - 10, 0],
+            [T0 + 10, 5],
+          ]),
+        ],
+      },
+    });
+    const unbounded = classifyTaxonomy(raw);
+    expect(unbounded.type).toBe('III');
+    expect(unbounded.outsideMax).toBe(Number.POSITIVE_INFINITY);
+
+    const bounded = classifyTaxonomyBounded(raw);
+    expect(bounded.type).toBe('I');
+    expect(bounded.outsideMax).toBeCloseTo(1.5, 12);
+    expect(bounded.insideMax).toBeCloseTo(1010 / 110, 12);
+    expect(bounded.pronouncedOutside).toEqual([]);
+    expect(bounded.pronouncedInside).toEqual(['svc-a']);
+    expect(bounded.services.every((s) => Number.isFinite(s.score))).toBe(true);
+  });
+
+  it('keeps a zero-baseline rise pronounced when it reaches the case scale', () => {
+    const bounded = classifyTaxonomyBounded(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 100],
+              [T0 + 10, 100],
+            ]),
+          ],
+          'svc-out': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 1000],
+            ]),
+          ],
+        },
+      }),
+    );
+    expect(bounded.type).toBe('III');
+    expect(bounded.outsideMax).toBeCloseTo(101, 12);
+    expect(bounded.pronouncedOutside).toEqual(['svc-out']);
+  });
+
+  it('smooths a silent service-log burst by the case log scale', () => {
+    const base = {
+      accepted: ['svc-a'],
+      errorLogTimesByService: {
+        'svc-a': Array.from({ length: 100 }, (_, i) => (i < 50 ? T0 - 1000 + i : T0 + 1000 + i)),
+      },
+    };
+    const one = classifyTaxonomyBounded(
+      input({
+        ...base,
+        errorLogTimesByService: { ...base.errorLogTimesByService, 'svc-out': [T0 + 5] },
+      }),
+    );
+    // Scale C = 50, floor = 0.5: (1 + 0.5) / (0 + 0.5) = 3 > 2 -> pronounced.
+    expect(one.pronouncedOutside).toEqual(['svc-out']);
+    expect(one.outsideMax).toBeCloseTo(3, 12);
+
+    const many = classifyTaxonomyBounded(
+      input({
+        accepted: ['svc-a'],
+        errorLogTimesByService: {
+          'svc-a': Array.from({ length: 400 }, (_, i) => (i < 200 ? T0 - 1000 + i : T0 + 1000 + i)),
+          'svc-out': Array.from({ length: 1 }, () => T0 + 5),
+        },
+      }),
+    );
+    // Scale C = 200, floor = 2: (1 + 2) / (0 + 2) = 1.5 -> not pronounced.
+    expect(many.pronouncedOutside).toEqual([]);
+    expect(many.outsideMax).toBeCloseTo(1.5, 12);
+  });
+
+  it('leaves the pronounced threshold strictly above 2 at the exact boundary', () => {
+    const bounded = classifyTaxonomyBounded(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 100],
+              [T0 + 10, 100],
+            ]),
+          ],
+        },
+        errorLogTimesByService: {
+          'svc-a': Array.from({ length: 200 }, (_, i) => (i < 100 ? T0 - 1000 + i : T0 + 1000 + i)),
+          'svc-out': [T0 + 5],
+        },
+      }),
+    );
+    const out = bounded.services.find((s) => s.service === 'svc-out')!;
+    expect(out.score).toBeCloseTo(2, 12);
+    expect(out.bestChannel).toBe('logs:error');
+    expect(out.pronounced).toBe(false);
+  });
+
+  it('is invariant to a common rescaling of every metric value', () => {
+    const make = (factor: number): SymptomCaseInput =>
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 4 * factor],
+              [T0 + 20, 9 * factor],
+            ]),
+          ],
+          'svc-b': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 20, 2 * factor],
+            ]),
+          ],
+        },
+      });
+    const one = classifyTaxonomyBounded(make(1));
+    const ten = classifyTaxonomyBounded(make(10));
+    expect(ten.type).toBe(one.type);
+    expect(ten.insideMax).toBeCloseTo(one.insideMax, 12);
+    expect(ten.outsideMax).toBeCloseTo(one.outsideMax, 12);
+    expect(ten.pronouncedOutside).toEqual(one.pronouncedOutside);
+  });
+
+  it('lets the floor fraction govern whether a small silent-service rise is pronounced', () => {
+    const raw = input({
+      accepted: ['svc-a'],
+      metrics: {
+        'svc-a': [
+          series([
+            [T0 - 10, 1],
+            [T0 + 10, 1],
+          ]),
+        ],
+        'svc-out': [
+          series([
+            [T0 - 10, 0],
+            [T0 + 10, 0.2],
+          ]),
+        ],
+      },
+    });
+    expect(classifyTaxonomyBounded(raw, 0.01).type).toBe('III'); // (0.2 + 0.01) / 0.01 = 21
+    const wide = classifyTaxonomyBounded(raw, 0.5); // (0.2 + 0.5) / 0.5 = 1.4, nothing pronounced
+    expect(wide.type).toBe('II');
+    expect(wide.outsideMax).toBeCloseTo(1.4, 12);
+    expect(wide.pronouncedOutside).toEqual([]);
+  });
+
+  it('defaults the floor fraction to the pinned constant', () => {
+    const raw = input({
+      accepted: ['svc-a'],
+      metrics: {
+        'svc-a': [
+          series([
+            [T0 - 10, 1],
+            [T0 + 10, 5],
+          ]),
+        ],
+      },
+    });
+    expect(classifyTaxonomyBounded(raw)).toEqual(classifyTaxonomyBounded(raw, 0.01));
+  });
+
+  it('skips series that cannot be measured on both sides from both scale and score', () => {
+    const bounded = classifyTaxonomyBounded(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 2],
+              [T0 + 10, 8],
+            ]),
+          ],
+          'svc-out': [
+            series([[T0 + 10, 999]]), // post-only: no pre sample
+            series([[T0 - 10, 999]]), // pre-only: no post sample
+          ],
+        },
+      }),
+    );
+    expect(bounded.type).toBe('I');
+    expect(bounded.outsideMax).toBe(1);
+    expect(bounded.services.find((s) => s.service === 'svc-out')!.bestChannel).toBe('none');
+  });
+
+  it('covers the +Infinity metric channel under the bounded classifier as 101 at most', () => {
+    const bounded = classifyTaxonomyBounded(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 1],
+              [T0 + 10, 1],
+            ]),
+          ],
+          'svc-out': [
+            series([
+              [T0 - 10, 0],
+              [T0 + 10, 1],
+            ]),
+          ],
+        },
+      }),
+    );
+    expect(bounded.type).toBe('III');
+    const out = bounded.services.find((s) => s.service === 'svc-out')!;
+    expect(out.score).toBeCloseTo(101, 12);
+    expect(out.bestChannel).toBe('metric');
+    expect(out.pronounced).toBe(true);
+    expect(Math.max(...bounded.services.map((s) => s.score))).toBeLessThanOrEqual(101);
+  });
+
+  it('applies the same all-silent Type II and equal-strength Type I rules', () => {
+    const silent = classifyTaxonomyBounded(input({ accepted: ['svc-a', 'svc-b'] }));
+    expect(silent.type).toBe('II');
+    expect(silent.services.every((s) => s.score === 1 && s.bestChannel === 'none')).toBe(true);
+
+    const tied = classifyTaxonomyBounded(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 1],
+              [T0 + 10, 10],
+            ]),
+          ],
+          'svc-b': [
+            series([
+              [T0 - 10, 1],
+              [T0 + 10, 10],
+            ]),
+          ],
+        },
+      }),
+    );
+    expect(tied.insideMax).toBeCloseTo(tied.outsideMax, 12);
+    expect(tied.type).toBe('I');
+  });
+
+  it('handles an empty accepted set as all-outside under the bounded classifier', () => {
+    const bounded = classifyTaxonomyBounded(
+      input({
+        accepted: [],
+        metrics: {
+          'svc-c': [
+            series([
+              [T0 - 10, 1],
+              [T0 + 10, 5],
+            ]),
+          ],
+        },
+      }),
+    );
+    expect(bounded.type).toBe('III');
+    expect(bounded.insideMax).toBe(1);
+    expect(bounded.outsideMax).toBeCloseTo(5.05 / 1.05, 12);
+  });
+
+  it('keeps the none channel label when every bounded channel ratio equals 1', () => {
+    const bounded = classifyTaxonomyBounded(
+      input({
+        accepted: ['svc-a'],
+        metrics: {
+          'svc-a': [
+            series([
+              [T0 - 10, 5],
+              [T0 + 10, 5],
+            ]),
+          ],
+        },
+        errorLogTimesByService: { 'svc-a': [T0 - 5, T0 + 5] },
+      }),
+    );
+    const svc = bounded.services[0]!;
+    expect(svc.score).toBe(1);
+    expect(svc.bestChannel).toBe('none');
   });
 });
