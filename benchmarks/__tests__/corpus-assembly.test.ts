@@ -107,6 +107,11 @@ const NOT_THE_RCAEVAL_CORPUS: readonly string[] = [
   // often one predicate over those columns would rename an answer the artifact already settled. The profile file
   // it writes is the case's own evidence, not a ranking input.
   'run-channel-split.ts',
+  // Iteration 573: the miss-level forensic audit. It loads FSE'26 cases one at a time to classify each
+  // recorded miss against the FSE-072 propagation taxonomy and to cross-check the recorded verdict's
+  // nine fields; it assembles no RCAEval corpus, ranks nothing, and writes only the audit artifact
+  // for the 22 pre-registered misses.
+  'run-miss-forensic-audit.ts',
 ];
 
 /**

@@ -16521,3 +16521,63 @@ model/embedding/network call.
 clean, scoring-contract digest `80512ad00abc35a93282770bcb05acb7e55a98bc44dd22780cb6378ca02f9550`
 (byte-identical, probes 3/3, boundary 14/14, host-boundary 0). New doc
 `docs/pairwise-dynamics-screen.md`.
+
+## §530 — Iteration 573: the FSE'26 miss-level forensic audit — arithmetic 4.4e-16, replay byte-identical under the published configuration, no engine defect; a pre-registration replay-command defect found and corrected (no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_573.md`; the erratum for its replay command is
+`docs-repository:PREREGISTRATION_573_ERRATUM.md`. After eight closed evidence axes (§508–§529) the
+recorded corpus has no unscreened surface left; 573 audits the engine's own computation on the 22
+misses for an implementation or design defect (arithmetic, tie-break, accumulation, truncation,
+ordering, stale cache) — an audit, not a refit.
+
+**Panel and instruments.** 22 misses of 1 422 (pool 49 each, `2 <= truthRank <= 23`, accepted in
+pool on all 22). Instrument A: fresh full-corpus replay of the shipped runner compared on the nine
+row fields. Instrument B: independent recomposition over the fresh terms dump — `Σw·s` in dump,
+name-sorted and Kahan orders, `ranked`/`truthRank`/`pool`/`top1Score`/`top2Score` recomputed from
+the dump, score-sorted order `(score desc, id asc)`, tie probe `|Δ| <= 1e-12`, margin probe
+`< 1e-6`. Instrument C: the pre-registered FSE-072 taxonomy (pre `[t0−240 s, t0)`, post
+`[t0, t0+240 s)`, service score = max metric / `ERROR`-log ratio, pronounced at `> 2`).
+
+**Readings (Instrument B, 22 misses).** `max |Σw·s − score| = 4.441e-16`, relative `3.756e-16`
+over three summation orders; 0 candidate mismatches, 0 null scores; recomputed fields match the
+recorded row on all 22; no accepted candidate within `1e-12` of the head; margins 0.022787
+(`ts3-mysql-delay-lqx2zv`) to 2.671571 (`ts3-ts-config-service-corrupt-7r594z`), none in the
+`1e-6` bin; score-sorted head differs from the published head on 4 cases, neither head accepted in
+any of them — **D1, D4, D5 false; F1 none**.
+
+**Instrument A — the as-run replay and its defect.** The verbatim pre-registered command (no
+`--fault-free-profile`) ran 1 422/1 422 (40 m 50 s, exit 0) at **1 395 / 1 409 / 1 416** and
+differed from the recorded reference on **95 rows** (`ranked` 95, `top2Score` 39, `truthRank` 5,
+`top1Score` 5; 5 head flips) — D3 true, D2 on one case (`ts0-ts-travel-plan-service-time-rjdx4x`).
+**Mechanically DEFECT FOUND.** Root cause: the recorded reference was produced by the published
+benchmark surface (`fse26-benchmark.yml`), which always supplies a fault-free profile (recorded
+config `faultFreeProfileDigest=d13793d135e3900e containmentExcursions=measured`); the
+pre-registered command omitted it, and exactly those two config fields differ. The runner itself
+warns the state costs `1 141 against 1 156 Top@1 (15 cases, 1.06 pp)`; the observed 5-case Top@1
+shift is inside that cost and every diff is a tail ordering of near-tied candidates. **The defect
+is in the 573 pre-registration's replay command, not the engine.**
+
+**Matched replay (disclosed deviation).** Adding the one flag (profile sha256 prefix
+`d13793d135e3900e`, identical to the recorded config digest) reproduces the recorded verdict file
+**byte-for-byte** over 1 422 rows (`cmp` clean, 1 422/1 422 matched, 40 m 38 s, exit 0) at
+**1 400 / 1 409 / 1 416**; audit D1–D5 all false, F1 empty → **NO DEFECT**. The 22 misses are a
+residual of the corpus, not of the implementation. Instrument C: **Type I 9, Type II 0, Type III
+13** (NetworkBandwidth 10 / NetworkCorrupt 3 / NetworkPartition 3 / TimeSkew 2 /
+HTTPRequestReplaceMethod 2 / DNSRandom 1 / NetworkDelay 1); 21 of 22 have an outside `+∞` ratio, so
+the split is driven by the zero-baseline ratio convention and is not a robust reproduction of the
+paper's 68/18/14 split — a revised classifier is a 574 candidate.
+
+**Decision.** No engine change, no `src/` change; 574 opens a TDD **instrument** fix (results-config
+provenance check in the audit runner that fails loudly on a config mismatch instead of reporting
+D3; erratum-reference template; floored taxonomy ratio before paper comparison).
+
+**Instrument.** `benchmarks/src/miss-forensic-audit.ts`, `benchmarks/src/miss-taxonomy.ts`,
+`benchmarks/src/run-miss-forensic-audit.ts`, `benchmarks/__tests__/miss-forensic-audit.test.ts`
+(23 tests), `benchmarks/__tests__/miss-taxonomy.test.ts` (22 tests), both modules **100 / 100 /
+100 / 100**, allow-list entries. No `src/` change; engine digest `95dee7f767b7`; cost **¥0.00**,
+no model/embedding/network call.
+
+**Verification.** `pnpm verify` green: 516 files / 12 232 tests, Prettier, oxlint 0 errors,
+typecheck clean, scoring-contract digest
+`80512ad00abc35a93282770bcb05acb7e55a98bc44dd22780cb6378ca02f9550` (byte-identical, probes 3/3,
+boundary 14/14, host-boundary 0). New doc `docs/miss-forensic-audit.md`.

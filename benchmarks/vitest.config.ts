@@ -1029,6 +1029,14 @@ export default defineConfig({
         // excess), the 18 fixed literals and their 153 two-literal conjunctions; its tests import it
         // directly.
         'src/pairwise-dynamics-screen.ts',
+        // Iteration 573: the miss-level forensic audit. Re-sums every candidate's recorded terms in
+        // three orders against its recorded score, re-derives the eight dump-derivable verdict fields,
+        // compares the fresh replay with the recorded run on all nine fields, and flags D1-D5 / F1;
+        // its tests import it directly.
+        'src/miss-forensic-audit.ts',
+        // Iteration 573: the FSE'26 fault-propagation taxonomy (Type I/II/III) classification of a
+        // case from its metric series and ERROR-log timestamps; its tests import it directly.
+        'src/miss-taxonomy.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
