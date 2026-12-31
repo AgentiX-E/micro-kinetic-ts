@@ -16473,3 +16473,51 @@ call.
 clean, scoring-contract digest `80512ad00abc35a93282770bcb05acb7e55a98bc44dd22780cb6378ca02f9550`
 (byte-identical, probes 3/3, boundary 14/14, host-boundary 0). New doc
 `docs/log-evidence-screen.md`.
+
+## §529 — Iteration 572: the FSE'26 pairwise cross-series dynamics screen — 18 literals and 153 conjunctions, best ceiling precision 0.042, refused; the axis is closed (no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_572.md`. Every per-service scalar had been
+measured; a relation between two services' ~5-second metric series had never been screened on
+FSE'26. **VERDICT: REFUSED** by the shared 566/567 kill rule; the pairwise cross-series dynamics
+axis is closed with no refit. With 571 and 572 the recorded corpus has no unscreened surface left.
+
+**Panel.** 1 422 cases, 7 110 candidates (the 565 join), 22 misses / 16 with an accepted candidate
+among the five. Every head has at least one defined signal bin (1 422), 1 099 heads cross the onset
+threshold, 1 268 cases have at least one alternative that does. All 1 422 logs-free prefixes
+streamed (`readRawCasePrefix` → `parseRawCase`) in 1 m 56 s, exit 0.
+
+**Fixed signal, features and grid.** 48 post-injection bins of 5 s; per series kept iff `pre ≥ 4`
+and `post ≥ 2`, baseline median/MAD with 567's scale fallbacks, bin value = mean `|z|`; a series
+sample at `t ≥ inj + 240 s` is ignored. Pair features for `head → x`: onsets (two consecutive bins
+`≥ 4`), earliest peaks, Pearson `corr(ℓ)` over ℓ = −6…+6 (≥ 10 defined pairs), `bestLag`/`bestCorr`,
+`leadCorrMax`, `trailCorrMax`, `leadExcess`. The 18 fixed literals (`x-anomalous`, `x-quiet`,
+`x-leads-onset`, `x-leads-onset-2`, `x-lags-onset`, `co-onset`, `x-peak-earlier`,
+`x-peak-earlier-2`, `x-peak-later`, `x-peak-higher`, `x-lead-corr`, `x-lead-corr-hi`,
+`x-trail-corr`, `x-lag-pos`, `x-lag-pos-2`, `lead-excess-pos`, `lead-excess-hi`, `corr-hi`) and all
+153 unordered pairs; singles are diagnostics only.
+
+**Readings.** Best single literal by ceiling precision `x-peak-later` 1 067 admitted / 25 ceiling /
+13 repairs / 1 034 breaks (0.023430); `x-quiet` 1 239 / 20 / 5 / 1 206 (0.016142);
+`x-lead-corr-hi` 0.010363; `x-leads-onset` 363 / 3 / 3 / 355 (0.008264). Best conjunction
+`x-trail-corr && lead-excess-pos` 24 / 1 / 1 / 23 (break-even 0.958333, ceiling precision
+**0.041667**); best supported conjunction (15 supported) `x-quiet && x-peak-later` 802 / 16 / 5 /
+776 (**0.019950**); max repairs 8 (`x-anomalous && x-peak-later`, 812 admitted, 795 breaks). 142 of
+153 conjunctions admit ≥ 1 (11 none), 74 have `repairs ≥ 1`. **Clearing 0.902439: none; supported
+clearing: none; authorising at 0.90: none.**
+
+**Mechanism.** The metric series broadcast the fault: the caller (the head the engine ranks first)
+carries the earliest and largest visible anomaly while the affected service moves later or not at
+all. Literals that credit the affected side (`x-peak-later`, `x-quiet`) break nearly everything they
+admit (1 034, 1 206), and conditioning on a positive lead sign selects against the truth (24
+admitted, 1 repair, 23 breaks). The best pair reaches 0.042, twenty-one times below the bar.
+
+**Instrument.** `benchmarks/src/pairwise-dynamics-screen.ts` (signal, features, 18 literals, 153
+conjunctions, row arithmetic), `benchmarks/src/run-pairwise-dynamics-screen.ts`,
+`benchmarks/__tests__/pairwise-dynamics-screen.test.ts` (25 tests, **100 / 100 / 100 / 100**),
+allow-list entry. No `src/` change; engine digest `95dee7f767b7`; cost **¥0.00**, no
+model/embedding/network call.
+
+**Verification.** `pnpm verify` green: 514 files / 12 187 tests, Prettier, oxlint 0 errors, typecheck
+clean, scoring-contract digest `80512ad00abc35a93282770bcb05acb7e55a98bc44dd22780cb6378ca02f9550`
+(byte-identical, probes 3/3, boundary 14/14, host-boundary 0). New doc
+`docs/pairwise-dynamics-screen.md`.

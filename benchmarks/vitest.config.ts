@@ -1024,6 +1024,11 @@ export default defineConfig({
         // the 60-second pre/post per-service summaries, the 19 fixed literals and their 171
         // two-literal conjunctions; its tests import it directly.
         'src/log-evidence-screen.ts',
+        // Iteration 572: the FSE'26 pairwise cross-series dynamics screen. Builds each service's
+        // 48-bin post-injection signal, the pair features (onsets, peaks, lag correlations, lead
+        // excess), the 18 fixed literals and their 153 two-literal conjunctions; its tests import it
+        // directly.
+        'src/pairwise-dynamics-screen.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
