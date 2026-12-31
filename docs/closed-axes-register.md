@@ -16660,3 +16660,54 @@ the classifier line is closed (no path to Top@1).
 benchmark modules stay **100 / 100 / 100 / 100** (v8, no mocks); no `src/` change; engine digest
 `95dee7f767b7`; verdict unchanged (NO DEFECT, golden 719/735, FSE'26 1 400 / 1 409 / 1 416); cost
 **¥0.00**. New doc `per-metric-taxonomy.md`.
+
+## §533 — Iteration 576: the external held-out reading protocol — four gates (completeness, scoring, comparability, identity) with 26 tests at 100/100/100/100; the FSE-072 file endpoints refused (HTTP 403), so no external reading is reported (no model call)
+
+Pre-registered in `docs-repository:PREREGISTRATION_576.md` before the module, its tests and any
+external reading existed. The register's remaining gap since 575 was an external held-out reading;
+576 builds the protocol and reports no external number because the corpus origin refused the
+files.
+
+**Instrument I.** `benchmarks/src/external-reading.ts` (`EXTERNAL_PROTOCOL_VERSION = 1`); an
+`ExternalReading` is protocol version, corpus id + digest, engine digest, config, expected case
+count, cases and cost. Four pure gates, no I/O:
+**G1** `validateExternalReading` — protocol 1, 64-hex corpus digest, non-empty engine digest,
+positive integer `expectedCases`, `cases.length === expectedCases`, unique case ids, non-empty
+`accepted` and `ranked`, finite non-negative cost; returns `{ ok, problems }` naming every
+violation.
+**G2** `scoreExternalReading` — refuses an invalid reading; per case rank = `hitRank(ranked,
+accepted)`; AC@1 / AC@5 / Avg@5 through `readCutoffs` from `cutoff-accuracy.ts`, overall and per
+dataset (sorted), plus the absent count.
+**G3** `compareExternalReadings` / `assertExternalReadingsComparable` — admissible only on equal
+protocol, corpus id + digest, config (574 `compareResultConfigs` over every union key) and case-id
+multiset; then every case is classified by its `hitRank` move (`improved` / `regressed` /
+`unchanged`; `null` when case sets differ), and the assertion names every failed gate and every
+differing config field.
+**G4** `readingDigest` — sha256 over canonical JSON (keys sorted recursively, cases ordered by
+case id, corpus digest lowercased).
+
+**Readings.** Tests 26 (`external-reading.test.ts`, written before the module): every G1 rule by
+name, all problems collected; G2 fixture ranks 1 / 2 / absent / 5 → overall `{cases 4, absent 1,
+acAt1 0.25, acAt5 0.75, avgAt5 0.5}`, by-dataset `OB` 0.5 / 1 / 0.9 and `TT` 0 / 0.5 / 0.1, the
+sandwich AC@5 ≥ Avg@5 ≥ AC@1, a two-label case at its best accepted rank; G3 six-case fixture
+split `improved 2 / regressed 2 / unchanged 2`, a one-field config change refused naming
+`weight recorded=1 fresh=2`, protocol / corpus / case-set mismatches each failing their gate, one
+refusal naming every failed gate; G4 deterministic, key-order and case-order invariant, changed by
+accepted set, cost, numeric config value and ranking order. Coverage of `external-reading.ts`
+**100 / 100 / 100 / 100** (v8, no mocks).
+
+**Corpus probe (not a reading).** Zenodo record `17105974` metadata HTTP 200: title "Rethinking
+the Evaluation of Microservice RCA with a Fault Propagation-Aware Benchmark", DOI
+`10.5281/zenodo.17105974`, licence CC-BY-4.0, record created 2025-09-12, three artifacts with md5
+`rcabench-platform-feat-fse26.zip` 557 891 B `b363d3a0fff3a1047c907648afbe8575`,
+`rcabench-fse-26.zip` 1 436 695 B `51b80c5d7b79c67e531c2639ec43412f`,
+`rcabench-absolute_anomaly.tar.gz` 13 444 974 981 B `96d32ae290e06be7d4e251be02b36cb8`. The record
+page returned HTTP 429 and both file endpoints (`/records/17105974/files/<key>?download=1` and
+`/api/records/17105974/files/<key>/content`) **HTTP 403** ("restricted due to unusual traffic from
+your network"); the 13.4 GB archive was never requested. No file downloaded, no label read, no
+external number reported.
+
+**Decision.** Protocol ready; no download; 577 (bounded propagation term) stays closed until a
+pre-registered external reading is obtained, passes G1–G4 and survives comparison without
+regressing golden 719/735 or FSE'26 1 400 / 1 409 / 1 416. No `src/` change; engine digest
+`95dee7f767b7`; cost **¥0.00**. New doc `external-reading-protocol.md`.

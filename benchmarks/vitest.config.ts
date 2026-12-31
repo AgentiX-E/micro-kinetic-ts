@@ -1040,6 +1040,11 @@ export default defineConfig({
         // Iteration 574: the result-config provenance guard that refuses an audit whose fresh
         // replay config differs from the recorded reference; its tests import it directly.
         'src/result-config-guard.ts',
+        // Iteration 576: the external held-out reading protocol. Four pure gates — completeness,
+        // scoring through the repository's cutoff definitions, comparability (config via the 574
+        // guard, corpus, protocol, case set) and canonical reading digest; its tests import it
+        // directly.
+        'src/external-reading.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than
