@@ -1045,6 +1045,9 @@ export default defineConfig({
         // guard, corpus, protocol, case set) and canonical reading digest; its tests import it
         // directly.
         'src/external-reading.ts',
+        // Iteration 577: the FSE-072 corpus reconciliation — id-level difference lists and shared
+        // case label comparison with a deterministic digest; its tests import it directly.
+        'src/corpus-reconciliation.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

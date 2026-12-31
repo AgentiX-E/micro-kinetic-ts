@@ -16711,3 +16711,41 @@ external number reported.
 pre-registered external reading is obtained, passes G1–G4 and survives comparison without
 regressing golden 719/735 or FSE'26 1 400 / 1 409 / 1 416. No `src/` change; engine digest
 `95dee7f767b7`; cost **¥0.00**. New doc `external-reading-protocol.md`.
+
+## §534 — Iteration 577: the FSE-072 corpus reconciliation — the archive has 1 422 datapacks (not 1 430), identical to the local set, and 800 label differences (799 strict-subset dual labels, 1 archive-internal contradiction); re-scored archive convention 1 399/1 408/1 415 vs local strict 1 400/1 409/1 416
+
+Pre-registered in `docs-repository:PREREGISTRATION_577.md` before the module, its tests, the
+archive listing or any label comparison existed. The Zenodo file endpoints refused in 576; the
+HuggingFace mirror `PolarBear2026/RCABench` served all three artifacts; md5 matches the Zenodo
+metadata for each (13 444 974 981 B `96d32ae290e06be7d4e251be02b36cb8`).
+
+**Instrument I.** `benchmarks/src/corpus-reconciliation.ts` — pure, no I/O:
+`reconcileCorpus(local, archive)` reconciles by datapack id, returns
+`{archiveCount, localCount, commonCount, onlyArchive[], onlyLocal[], labelMismatches[]}`
+(sets normalised trim/lower-case/dedupe, differences sorted, raw accepted arrays kept in a
+mismatch, duplicate ids throw by name per side, counts derived from inputs) and
+`reconciliationDigest(result)` (sha256 over canonical JSON in fixed field order). Tests 16
+(`corpus-reconciliation.test.ts`, written before the module), every rule asserted by name.
+
+**Readings.** The archive streamed once: 19 991 members, **1 422** datapacks; list digest
+`7e0d7b80…b3799`. Local `/root/rcabench/json` = **1 422**; `onlyArchive 0`, `onlyLocal 0`,
+`commonCount 1 422`. Label mismatches **800** (`reconciliationDigest f5198802…9021`):
+- **799** strict subset: the archive's `ground_truth.service` is dual-label for HTTP/DNS/JVM
+  families (1 053 cases dual, 369 single) while `scripts/fse26_convert.py` dual-labels only
+  `Network*` faults; the local convention is stricter.
+- **1** different service: `ts4-ts-food-service-container-kill-lv5htg` (ContainerKill injects on
+  `ts-food-service` pod, archive `ground_truth.service`/`pod`/`container` name `ts-config-service`)
+  — the archive contradicts its own injection point.
+
+Both conventions scored through the 576 `external-reading.ts` gates (G1 valid, config 82 fields
+equal, `corpusDigest 7e0d7b80…`, `engineDigest 95dee7f767b7`, expectedCases 1 422): local strict
+AC@1 1 400 (98.45 %) / AC@5 1 416 / Avg@5 0.99030 (digest `69ab7c0b…`); archive convention
+AC@1 1 399 (98.38 %) / AC@5 1 415 / Avg@5 0.98959 (digest `b75b9717…`). G3 admissible, moves
+improved 0 / regressed 1 / unchanged 1 421 — the regressed case is the self-contradictory
+ContainerKill; the 799 dual-label cases change no rank.
+
+**Decision.** No residual case; the previous "1 422 of 1 430" framing is corrected — the
+artefact has 1 422 and every one is scored. No converter change (it would change the converter
+digest checked by `scripts/fse26_provenance.py`; a rebuild is the 578 candidate). No engine
+change; `src/` unchanged; engine digest `95dee7f767b7`; cost **¥0.00**. New doc
+`corpus-reconciliation.md`.
