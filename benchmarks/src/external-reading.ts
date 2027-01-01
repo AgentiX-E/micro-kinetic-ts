@@ -199,6 +199,13 @@ export interface ExternalMoves {
   readonly unchanged: number;
 }
 
+/** One case whose `ranked` width differs between two readings. */
+export interface ExternalWidthDifference {
+  readonly caseId: string;
+  readonly recorded: number;
+  readonly fresh: number;
+}
+
 /** The outcome of G3. */
 export interface ExternalComparison {
   /** Both readings declare the same protocol version. */
@@ -209,9 +216,19 @@ export interface ExternalComparison {
   readonly config: ConfigProvenance;
   /** The case-id multisets are equal. */
   readonly caseSetMatch: boolean;
-  /** Per-case `hitRank` moves; `null` when the case sets differ. */
+  /**
+   * Every case's `ranked` list has the same width on both sides.
+   *
+   * A shorter list is a truncated window, not a claim that the answer is unreachable: the same
+   * five-wide verdict file against the full order reads seven cases `null -> r` and would be
+   * counted as improvements when no rank moved. Widths must agree before a move means anything.
+   */
+  readonly widthMatch: boolean;
+  /** The cases whose widths differ, in recorded order; empty when `widthMatch` is true. */
+  readonly widthDifferences: readonly ExternalWidthDifference[];
+  /** Per-case `hitRank` moves; `null` when the case sets or the widths differ. */
   readonly moves: ExternalMoves | null;
-  /** True only when all four comparability gates hold. */
+  /** True only when all five comparability gates hold. */
   readonly admissible: boolean;
 }
 
@@ -232,12 +249,13 @@ function moveKind(
 }
 
 /**
- * G3 — the comparability gate. Compares protocol, corpus, config (574 guard) and case-id multiset;
- * when the case sets agree, classifies every case's `hitRank` move.
+ * G3 — the comparability gate. Compares protocol, corpus, config (574 guard), case-id multiset and
+ * per-case ranking width; when the case sets and widths agree, classifies every case's `hitRank`
+ * move.
  *
  * @param recorded - The recorded reading.
  * @param fresh - The fresh replay.
- * @returns The four gates, the config provenance and the move counts.
+ * @returns The five gates, the config provenance and the move counts.
  */
 export function compareExternalReadings(
   recorded: ExternalReading,
@@ -252,9 +270,21 @@ export function compareExternalReadings(
   const caseSetMatch =
     recordedIds.length === freshIds.length &&
     recordedIds.every((id, index) => id === freshIds[index]);
-  let moves: ExternalMoves | null = null;
+  const freshById = new Map(fresh.cases.map((one) => [one.caseId, one]));
+  const widthDifferences: ExternalWidthDifference[] = [];
+  let widthMatch = false;
   if (caseSetMatch) {
-    const freshById = new Map(fresh.cases.map((one) => [one.caseId, one]));
+    widthMatch = true;
+    for (const one of recorded.cases) {
+      const width = freshById.get(one.caseId)!.ranked.length;
+      if (one.ranked.length !== width) {
+        widthMatch = false;
+        widthDifferences.push({ caseId: one.caseId, recorded: one.ranked.length, fresh: width });
+      }
+    }
+  }
+  let moves: ExternalMoves | null = null;
+  if (caseSetMatch && widthMatch) {
     let improved = 0;
     let regressed = 0;
     let unchanged = 0;
@@ -266,8 +296,17 @@ export function compareExternalReadings(
     }
     moves = { improved, regressed, unchanged };
   }
-  const admissible = protocolMatch && corpusMatch && config.match && caseSetMatch;
-  return { protocolMatch, corpusMatch, config, caseSetMatch, moves, admissible };
+  const admissible = protocolMatch && corpusMatch && config.match && caseSetMatch && widthMatch;
+  return {
+    protocolMatch,
+    corpusMatch,
+    config,
+    caseSetMatch,
+    widthMatch,
+    widthDifferences,
+    moves,
+    admissible,
+  };
 }
 
 /**
@@ -306,6 +345,13 @@ export function assertExternalReadingsComparable(
   }
   if (!comparison.caseSetMatch) {
     failed.push(`caseSet recorded=${recorded.cases.length} fresh=${fresh.cases.length}`);
+  }
+  if (comparison.caseSetMatch && !comparison.widthMatch) {
+    const shown = comparison.widthDifferences
+      .slice(0, 3)
+      .map((one) => `${one.caseId} recorded=${String(one.recorded)} fresh=${String(one.fresh)}`)
+      .join('; ');
+    failed.push(`width ${shown}`);
   }
   throw new Error(`External readings are not comparable: ${failed.join('; ')}`);
 }

@@ -16816,3 +16816,46 @@ upstream evaluator (1 422 cases, 0 missing / 0 invalid / 0 empty / 0 duplicate /
 `0.9879744481` by exactly `0.0004803083 = (1/1422)·Σ_{r∈{9,6,23,8,12,16,11}} 1/r`: the seven answers
 deeper than rank five. The full-order reading is the iteration's result. New doc
 `leaderboard-result.md`.
+
+## §537 — Iteration 580: RCAtlas release package expired (not obtainable); the FSE-072 full-order reading through G1–G4 (`557cef10…`) and the G3 width gate (a five-wide / full-order comparison can no longer report `improved 7`)
+
+Pre-registered in `docs-repository:PREREGISTRATION_580.md` before any code. No engine change, no
+parameter change, no model call, cost **¥0.00**.
+
+**RCAtlas availability, retaken 2027-01-01.** The authors' link `ufile.io/5ww9iyfb` now reads
+`File created: 10/26/2026, 7:18:53 PM`, `File expired on: 11/25/2026, 7:18:52 PM`, `File Size:
+51.3 KB`; GitHub repository search on `RCAtlas`, `rcatlas-core`, `core90_cases`, `rcatlas_release`
+returns 0 on every query; Hugging Face dataset search `rcatlas` returns 0; the arXiv API shows
+`2610.35767` at one version (2026-10-26T17:12:02Z) with the availability paragraph still pointing at
+the expired link. The case list and labels exist only inside that package, so the 90 cases cannot be
+identified and no RCAtlas number is reported; the corpus is recorded expired / unresolvable.
+
+**The full-order reading.** New module `benchmarks/src/external-reading-fse.ts` (plus
+`parseFseReadingArgs`, `formatFseReadingReport` and the runner
+`benchmarks/src/run-external-reading-fse.ts`) assembles the 576 `ExternalReading` from the 579
+artifacts: per-case `accepted` and `dataset = faultType` from the five-wide verdict file, `ranked` =
+the full order from `fse26-leaderboard/<case>/result.json` (service answers sorted by integer rank;
+names unique; ranks exactly `1..n`), `cases` and the 82-field `config` from `fse26-results.json`.
+On the 579 artifacts (`corpusId fse-072`, `corpusDigest 7e0d7b80…b3799`, `engineDigest 95dee7f767b7`,
+`expectedCases 1422`, `costYuan 0`): **G1 valid** (1 422 cases, 25 fault-type cells);
+**G2 `AC@1 0.9838255977496484` (1 399) / `AC@5 0.9950773558368495` (1 415) / `Avg@5
+0.989592123769339` / `absent 0`** — equal to the 579 board and the producer's evaluator to the last
+digit; **G4 digest `557cef102d90464e09ee149b791efd3ebbcfb21652fda5328af805f341b310f3`**.
+
+**The G3 width defect and its fix.** `compareExternalReadings` computed `moves` from `hitRank` alone
+and G1 required only a non-empty `ranked`. Comparing the same reading truncated to five (G2
+identical, `absent 7`, digest `d425ada0…`) with the full order returned `admissible = true` and
+`improved 7 / regressed 0 / unchanged 1 415` — the seven being exactly the cases whose accepted
+service sits at ranks `{9,6,23,8,12,16,11}` (the 579 MRR-delta seven), `null → r` only because the
+left window stopped at five. `ExternalComparison` now carries `widthMatch` and
+`widthDifferences`; `admissible` requires `widthMatch`; `moves` is withheld (`null`) when widths
+differ; the assertion names up to three differing cases with both widths. After the fix the same
+comparison reads `widthMatch = false`, `moves = null`, `admissible = false`, refusal
+`width ts0-mysql-container-kill-9t6n24 recorded=5 fresh=49; …`.
+
+**Tests and coverage (TDD, red first).** `external-reading.test.ts` 27 tests (width test added; the
+`moved` fixture made width-consistent; changed-case-set test also asserts `widthMatch === false`),
+new `external-reading-fse.test.ts` 24 tests; `external-reading.ts` and `external-reading-fse.ts`
+both **100 / 100 / 100 / 100** (v8, no mocks). CLI exercised on the 579 artifacts: report, `--out`,
+`--compare` self (`admissible=true improved=0 regressed=0 unchanged=1422`), `--compare` truncated
+(not admissible, width named), `--help`. New doc `external-reading-fse-072.md`.

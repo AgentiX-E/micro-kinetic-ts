@@ -1052,6 +1052,10 @@ export default defineConfig({
         // over the FULL ranking in the schema OperationsPAI/rcabench-leaderboard's evaluator reads,
         // with its validator and batch writer; its tests import it directly.
         'src/leaderboard-result.ts',
+        // Iteration 580: the FSE-072 full-order external reading — assembles the 576 `ExternalReading`
+        // from the 579 artifacts (five-wide verdicts + official-schema full rankings + results head),
+        // parses its CLI and renders the G1/G2/G4 report; its tests import it directly.
+        'src/external-reading-fse.ts',
       ],
       exclude: ['__tests__/integration/**'],
       // The repository's 95% bar, every dimension. Reaching it took more than

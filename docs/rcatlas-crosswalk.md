@@ -142,3 +142,20 @@ the nine-cell battery as a tenth cell with the upward mapping applied.
    RCAtlas (Table 8), and every Pareto-optimal run in the paper's cost/time frontier uses an LLM call. A
    deterministic engine at 85 % on the RCAEval source, at zero tokens and milliseconds per case, is a different
    point on that frontier rather than a worse one.
+
+## 7. 2027-01-01 (iteration 580) — the release package has expired; the corpus is not obtainable
+
+The availability check this iteration opened with closes §5's P0 without a fetch: the authors'
+link `ufile.io/5ww9iyfb` now reads `File created: 10/26/2026, 7:18:53 PM`,
+**`File expired on: 11/25/2026, 7:18:52 PM`**, `File Size: 51.3 KB`. No mirror exists: GitHub
+repository search on `RCAtlas`, `rcatlas-core`, `core90_cases`, `rcatlas_release` returns 0 on
+every query; Hugging Face dataset search `rcatlas` returns 0; the arXiv API shows `2610.35767` at
+one version (`published`/`updated` 2026-10-26T17:12:02Z) with §4 Availability still pointing at the
+old link. The case list and labels live only inside that package, so neither the 90 cases nor the
+27 RCAEval-sourced ones can be selected; the converted ~11 GB core set was never released. This
+corpus is therefore recorded **expired / unresolvable**, no RCAtlas number is reported, and the
+`P0` above is superseded: a future release that ships the case list with pinned upstream revisions
+is the only thing that reopens it.
+
+The iteration's measurement work went instead to the full-order FSE-072 reading and the 576
+protocol's width gate — see `docs/external-reading-fse-072.md`.

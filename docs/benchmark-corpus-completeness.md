@@ -919,6 +919,13 @@ Recorded rather than pursued, and re-checkable: the link, its size and its expir
 evidence, and a later release that ships per-case telemetry with pinned upstream revisions would reopen §10 on its
 merits.
 
+**Update 2027-01-01 (iteration 580).** The link now reads `File expired on: 11/25/2026, 7:18:52 PM` (size
+51.3 KB); GitHub repository search (`RCAtlas`, `rcatlas-core`, `core90_cases`, `rcatlas_release`) returns 0 on
+every query, Hugging Face dataset search `rcatlas` returns 0, and arXiv `2610.35767` still has one version
+(2026-10-26) pointing at the same link. With the case list inside the expired package, neither the 90 cases nor
+the 27 RCAEval-sourced ones can be selected: the corpus is recorded **expired / unresolvable** and no RCAtlas
+number is reported (`docs/rcatlas-crosswalk.md` §7).
+
 ## 11. Two more corpora found on 2026-10-30, and the one metric this record should publish next
 
 **`ORCA-bench` (Cornell, `arXiv` preprint 2026-07-31).** 1 079 RCA tasks over the OpenTelemetry Astronomy Shop

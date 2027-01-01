@@ -216,13 +216,15 @@ describe('compareExternalReadings (G3 comparability)', () => {
     return { recorded, fresh };
   }
 
+  // Every case's ranked list has the same WIDTH on both sides: G3 compares like with like, and a
+  // width mismatch is a truncation difference, not a rank move (see the width test below).
   const moved: ExternalCase[] = [
     caseOf({ caseId: 'a', accepted: ['x'], ranked: ['a1', 'x', 'a3', 'a4', 'a5'] }),
-    caseOf({ caseId: 'b', accepted: ['x'], ranked: ['b1', 'b2', 'b3', 'x'] }),
+    caseOf({ caseId: 'b', accepted: ['x'], ranked: ['b1', 'x'] }),
     caseOf({ caseId: 'c', accepted: ['x'], ranked: ['c1', 'x'] }),
     caseOf({ caseId: 'd', accepted: ['x'], ranked: ['x', 'd2'] }),
     caseOf({ caseId: 'e', accepted: ['x'], ranked: ['e1', 'e2'] }),
-    caseOf({ caseId: 'f', accepted: ['x'], ranked: ['f1', 'f2', 'f3', 'f4', 'f5'] }),
+    caseOf({ caseId: 'f', accepted: ['x'], ranked: ['f1', 'f2'] }),
   ];
 
   it('admits two identical readings with zero moves and a matching config', () => {
@@ -230,6 +232,7 @@ describe('compareExternalReadings (G3 comparability)', () => {
     const comparison = compareExternalReadings(recorded, fresh);
     expect(comparison.protocolMatch).toBe(true);
     expect(comparison.corpusMatch).toBe(true);
+    expect(comparison.widthMatch).toBe(true);
     expect(comparison.caseSetMatch).toBe(true);
     expect(comparison.config.match).toBe(true);
     expect(comparison.moves).toEqual({ improved: 0, regressed: 0, unchanged: 6 });
@@ -239,10 +242,33 @@ describe('compareExternalReadings (G3 comparability)', () => {
 
   it('classifies every case as improved, regressed or unchanged', () => {
     const { recorded, fresh } = pair(moved);
-    // a: 3 -> 2 improved; b: absent -> 4 improved; c: 1 -> 2 regressed;
+    // a: 3 -> 2 improved; b: absent -> 2 improved; c: 1 -> 2 regressed;
     // d: 1 -> 1 unchanged; e: absent -> absent unchanged; f: 2 -> absent regressed.
     const comparison = compareExternalReadings(recorded, fresh);
+    expect(comparison.widthMatch).toBe(true);
     expect(comparison.moves).toEqual({ improved: 2, regressed: 2, unchanged: 2 });
+  });
+
+  it('refuses a width mismatch and withholds the moves', () => {
+    // The 577-versus-579 shape: the left side stops at five while the right side carries the full
+    // order, so an accepted answer outside the window reads absent -> rank and would be counted
+    // as an improvement no rank movement produced.
+    const wide: ExternalCase[] = [
+      caseOf({ caseId: 'a', accepted: ['x'], ranked: ['a1', 'a2', 'x', 'a4', 'a5', 'a6', 'a7'] }),
+      caseOf({ caseId: 'b', accepted: ['x'], ranked: ['b1', 'b2', 'b3', 'x'] }),
+      caseOf({ caseId: 'c', accepted: ['x'], ranked: ['c1', 'x', 'c3'] }),
+      caseOf({ caseId: 'd', accepted: ['x'], ranked: ['x', 'd2', 'd3'] }),
+      caseOf({ caseId: 'e', accepted: ['x'], ranked: ['e1', 'e2', 'e3', 'x'] }),
+      caseOf({ caseId: 'f', accepted: ['x'], ranked: ['f1', 'f2', 'f3', 'f4', 'f5'] }),
+    ];
+    const { recorded, fresh } = pair(wide);
+    const comparison = compareExternalReadings(recorded, fresh);
+    expect(comparison.widthMatch).toBe(false);
+    expect(comparison.moves).toBeNull();
+    expect(comparison.admissible).toBe(false);
+    expect(() => assertExternalReadingsComparable(recorded, fresh)).toThrow(
+      /width a recorded=5 fresh=7; b recorded=2 fresh=4/,
+    );
   });
 
   it('refuses a one-field config difference and names the field with both values', () => {
@@ -281,6 +307,7 @@ describe('compareExternalReadings (G3 comparability)', () => {
     const { recorded, fresh } = pair(changed);
     const comparison = compareExternalReadings(recorded, fresh);
     expect(comparison.caseSetMatch).toBe(false);
+    expect(comparison.widthMatch).toBe(false);
     expect(comparison.moves).toBeNull();
     expect(comparison.admissible).toBe(false);
     expect(() => assertExternalReadingsComparable(recorded, fresh)).toThrow(/caseSet/);
