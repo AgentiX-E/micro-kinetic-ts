@@ -51,6 +51,37 @@ def _codes(report: dict) -> set[str]:
     return {v["code"] for v in report["violations"]}
 
 
+def _listing(entries: dict[str, int]) -> str:
+    """Render a synthetic OSS ListBucketResult XML from ``{key: size}``."""
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        "<ListBucketResult><Name>aiops-benchmark</Name><IsTruncated>false</IsTruncated>",
+    ]
+    for key, size in entries.items():
+        parts.append(
+            "<Contents>"
+            f"<Key>{key}</Key>"
+            "<LastModified>2026-05-22T05:25:57.000Z</LastModified>"
+            f'<ETag>"{size:032X}"</ETag>'
+            "<Type>Normal</Type>"
+            f"<Size>{size}</Size>"
+            "<StorageClass>Standard</StorageClass>"
+            "</Contents>"
+        )
+    parts.append("</ListBucketResult>")
+    return "".join(parts)
+
+
+def _served(summary: dict) -> dict[str, int]:
+    """Served short keys matching the synthetic release exactly."""
+    names = availability.FILE_NAMES
+    served: dict[str, int] = {}
+    for case_id, entry in summary["per_case"].items():
+        for name, meta in entry["files"].items():
+            served[f"{case_id}/{names.get(name, name)}"] = meta["bytes"]
+    return served
+
+
 class TestParseManifest(unittest.TestCase):
     def test_keeps_non_empty_lines_in_order(self) -> None:
         self.assertEqual(availability.parse_manifest("t001\n\nt002\n  t003 \n"), ["t001", "t002", "t003"])
@@ -170,6 +201,72 @@ class TestVerifyRelease(unittest.TestCase):
         self.assertIn("ROW_TOTAL", _codes(report))
 
 
+class TestParseListing(unittest.TestCase):
+    def test_reads_case_file_sizes_and_skips_directory_markers(self) -> None:
+        xml = _listing(
+            {
+                "rca/rca100/v1.0/cases/": 0,
+                "rca/rca100/v1.0/cases/t001/": 0,
+                "rca/rca100/v1.0/cases/t001/topology.json": 123,
+                "rca/rca100/v1.0/answer_key/t001.gt.json": 999,
+            }
+        )
+        self.assertEqual(availability.parse_listing(xml), {"t001/topology.json": 123})
+
+    def test_empty_listing_yields_empty_map(self) -> None:
+        self.assertEqual(availability.parse_listing("<ListBucketResult/>"), {})
+
+    def test_malformed_xml_yields_empty_map(self) -> None:
+        self.assertEqual(availability.parse_listing("<ListBucketResult><Contents>"), {})
+
+    def test_non_numeric_size_is_skipped(self) -> None:
+        xml = _listing({"rca/rca100/v1.0/cases/t001/task.json": 5}).replace(
+            "<Size>5</Size>", "<Size>five</Size>"
+        )
+        self.assertEqual(availability.parse_listing(xml), {})
+
+
+class TestServedComparison(unittest.TestCase):
+    def test_matching_listing_is_clean_and_reports_served_totals(self) -> None:
+        summary, ids = _release()
+        served = _served(summary)
+        report = availability.verify_release(summary, ids, served=served)
+        self.assertTrue(report["ok"], report["violations"])
+        self.assertEqual(report["servedFiles"], 721)
+        self.assertEqual(report["servedBytes"], 53560)
+
+    def test_served_byte_drift_is_reported_with_both_sizes(self) -> None:
+        summary, ids = _release()
+        served = _served(summary)
+        served["t001/topology.json"] -= 40
+        report = availability.verify_release(summary, ids, served=served)
+        self.assertFalse(report["ok"])
+        codes = _codes(report)
+        self.assertIn("SERVED_BYTES", codes)
+        message = next(v["message"] for v in report["violations"] if v["code"] == "SERVED_BYTES")
+        self.assertIn("10", message)
+        self.assertIn("-30", message)
+
+    def test_served_missing_and_extra_files_are_reported(self) -> None:
+        summary, ids = _release()
+        served = _served(summary)
+        del served["t002/metrics.parquet"]
+        served["t999/metrics.parquet"] = 5
+        report = availability.verify_release(summary, ids, served=served)
+        codes = _codes(report)
+        self.assertIn("SERVED_MISSING", codes)
+        self.assertIn("SERVED_EXTRA", codes)
+
+    def test_served_keys_for_unmapped_summary_names_are_ignored(self) -> None:
+        summary, ids = _release()
+        summary["per_case"]["t001"]["files"]["notes"] = {"bytes": 3}
+        summary["total_bytes"] += 3
+        served = _served(summary)
+        served.pop("t001/notes")
+        report = availability.verify_release(summary, ids, served=served)
+        self.assertTrue(report["ok"], report["violations"])
+
+
 class TestMain(unittest.TestCase):
     def _write(self, root: Path, summary: dict, ids: list[str]) -> tuple[str, str]:
         summary_path = root / "summary.json"
@@ -199,6 +296,36 @@ class TestMain(unittest.TestCase):
                 status = availability.main(["--summary", sp, "--manifest", mp])
         self.assertEqual(status, 1)
         self.assertIn("TOTAL_BYTES", _codes(json.loads(out.getvalue())))
+
+    def test_listing_flag_compares_served_sizes(self) -> None:
+        summary, ids = _release()
+        served = _served(summary)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sp, mp = self._write(root, summary, ids)
+            lp = root / "listing.xml"
+            lp.write_text(
+                _listing({f"rca/rca100/v1.0/cases/{k}": v for k, v in served.items()}), "utf-8"
+            )
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = availability.main(
+                    ["--summary", sp, "--manifest", mp, "--listing", str(lp)]
+                )
+            self.assertEqual(status, 0)
+            self.assertEqual(json.loads(out.getvalue())["servedFiles"], 721)
+
+            served["t003/logs.parquet"] = 77
+            lp.write_text(
+                _listing({f"rca/rca100/v1.0/cases/{k}": v for k, v in served.items()}), "utf-8"
+            )
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = availability.main(
+                    ["--summary", sp, "--manifest", mp, "--listing", str(lp)]
+                )
+            self.assertEqual(status, 1)
+            self.assertIn("SERVED_BYTES", _codes(json.loads(out.getvalue())))
 
 
 if __name__ == "__main__":

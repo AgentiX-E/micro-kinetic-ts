@@ -169,11 +169,15 @@ class TestConvertMetrics(unittest.TestCase):
                     ]
                 ),
             )
-            grouped, kept = convert.convert_metrics(path)
-            self.assertEqual(kept, 3)
-            self.assertEqual(set(grouped), {"frontend", "cart"})
-            self.assertEqual(len(grouped["frontend"]), 2)
-            self.assertEqual(grouped["frontend"][0], {"timestamp": 1.5, "metric_name": "cpu", "value": 2.5})
+            result = convert.convert_metrics(path)
+            self.assertEqual(result.kept, 3)
+            self.assertEqual(result.skipped_null_values, 0)
+            self.assertEqual(set(result.by_entity), {"frontend", "cart"})
+            self.assertEqual(len(result.by_entity["frontend"]), 2)
+            self.assertEqual(
+                result.by_entity["frontend"][0],
+                {"timestamp": 1.5, "metric_name": "cpu", "value": 2.5},
+            )
 
     def test_null_entity_name_falls_back_to_entity_id(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -182,25 +186,29 @@ class TestConvertMetrics(unittest.TestCase):
                 path,
                 _metrics_frame([{"time": 1_000_000, "entity_name": None, "entity_id": "id-x", "value": 1.0}]),
             )
-            grouped, _ = convert.convert_metrics(path)
-            self.assertEqual(list(grouped), ["id-x"])
+            result = convert.convert_metrics(path)
+            self.assertEqual(list(result.by_entity), ["id-x"])
 
-    def test_null_value_becomes_zero_and_non_numeric_timestamp_becomes_zero(self) -> None:
+    def test_null_value_is_skipped_and_counted_not_zeroed(self) -> None:
+        # The public release carries null values in `deployment_availability_rate`;
+        # converting them to 0.0 would fabricate an availability collapse.
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "metrics.parquet"
             _write_parquet(
                 path,
                 {
-                    "time": [1_000_000],
-                    "entity_name": ["frontend"],
-                    "metric": ["cpu"],
-                    "value": [None],
+                    "time": [1_000_000, 2_000_000, 3_000_000],
+                    "entity_name": ["frontend", "frontend", "frontend"],
+                    "metric": ["deployment_availability_rate"] * 3,
+                    "value": [1.0, None, 3.0],
                 },
             )
-            grouped, kept = convert.convert_metrics(path)
-            self.assertEqual(kept, 1)
-            self.assertEqual(grouped["frontend"][0]["value"], 0.0)
+            result = convert.convert_metrics(path)
+            self.assertEqual(result.kept, 2)
+            self.assertEqual(result.skipped_null_values, 1)
+            self.assertEqual([p["value"] for p in result.by_entity["frontend"]], [1.0, 3.0])
 
+    def test_non_numeric_timestamp_becomes_zero(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "traces.parquet"
             _write_parquet(
@@ -232,12 +240,12 @@ class TestConvertMetrics(unittest.TestCase):
                     ]
                 ),
             )
-            grouped, kept = convert.convert_metrics(path, window_us=(1_500_000, 3_500_000))
-            self.assertEqual(kept, 2)
-            self.assertEqual(set(grouped), {"b", "c"})
-            grouped, kept = convert.convert_metrics(path, max_rows=1)
-            self.assertEqual(kept, 1)
-            self.assertEqual(set(grouped), {"a"})
+            result = convert.convert_metrics(path, window_us=(1_500_000, 3_500_000))
+            self.assertEqual(result.kept, 2)
+            self.assertEqual(set(result.by_entity), {"b", "c"})
+            result = convert.convert_metrics(path, max_rows=1)
+            self.assertEqual(result.kept, 1)
+            self.assertEqual(set(result.by_entity), {"a"})
 
     def test_missing_column_raises(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -550,6 +558,7 @@ class TestConvertCase(unittest.TestCase):
             self.assertEqual(report["alerts"], 1)
             self.assertEqual(report["services"], 1)
             self.assertEqual(report["edges"], 2)
+            self.assertEqual(report["metricNullValues"], 0)
 
             self.assertEqual(json.loads((out / "metrics.json").read_text("utf-8"))["frontend"][0]["metric_name"], "cpu")
             self.assertEqual(json.loads((out / "topology.json").read_text("utf-8")), {"frontend": ["cart", "redis:6379"]})
@@ -582,6 +591,23 @@ class TestConvertCase(unittest.TestCase):
             self.assertFalse(report["windowOnly"])
             self.assertEqual(json.loads((root / "out" / "topology.json").read_text("utf-8")), {})
             self.assertEqual((root / "out" / "inject_time.txt").read_text("utf-8"), "0")
+
+    def test_null_metric_values_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            case = self._build_case(root)
+            _write_parquet(
+                case / "metrics.parquet",
+                _metrics_frame(
+                    [
+                        {"time": 1_777_094_292_000_000, "entity_name": "frontend", "metric": "up", "value": 1.0},
+                        {"time": 1_777_094_292_000_000, "entity_name": "frontend", "metric": "up", "value": None},
+                    ]
+                ),
+            )
+            report = convert.convert_case(case, root / "out")
+            self.assertEqual(report["metricRows"], 1)
+            self.assertEqual(report["metricNullValues"], 1)
 
     def test_non_object_topology_is_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +44,17 @@ REQUIRED_FILES: tuple[str, ...] = MODALITIES + SIDE_FILES
 #: The release this verifier was written against.
 EXPECTED_TASKS = 103
 
+#: ``summary.json`` names a file by its modality/side key; OSS serves it by file name.
+FILE_NAMES: dict[str, str] = {
+    "metrics": "metrics.parquet",
+    "logs": "logs.parquet",
+    "traces": "traces.parquet",
+    "events": "events.parquet",
+    "alerts": "alerts.parquet",
+    "task": "task.json",
+    "topology": "topology.json",
+}
+
 
 def parse_manifest(text: str) -> list[str]:
     """Return the non-empty lines of ``manifest.txt`` in file order."""
@@ -54,8 +66,55 @@ def _is_task_id(value: str) -> bool:
     return len(value) == 4 and value[0] == "t" and value[1:].isdigit()
 
 
-def verify_release(summary: dict[str, Any], manifest_ids: list[str]) -> dict[str, Any]:
-    """Check ``summary.json`` against ``manifest.txt``.
+def parse_listing(text: str) -> dict[str, int]:
+    """Read an OSS ``ListBucketResult`` document into ``{"tNNN/file": bytes}``.
+
+    Only entries under ``.../cases/tNNN/`` are kept; directory markers (keys
+    ending in ``/``) and sibling prefixes such as ``answer_key/`` are ignored.
+    A document that is not well-formed XML yields an empty map rather than
+    raising, so a truncated listing can never clear a byte check by accident:
+    every expected file then reads as ``SERVED_MISSING``.
+    """
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError:
+        return {}
+    served: dict[str, int] = {}
+    for item in root.iter():
+        if not item.tag.endswith("Contents"):
+            continue
+        key = None
+        size = None
+        for child in item:
+            if child.tag.endswith("Key"):
+                key = child.text
+            elif child.tag.endswith("Size"):
+                size = child.text
+        if key is None or size is None or key.endswith("/"):
+            continue
+        parts = key.split("/")
+        if len(parts) < 3 or parts[-3] != "cases":
+            continue
+        try:
+            served[f"{parts[-2]}/{parts[-1]}"] = int(size)
+        except ValueError:
+            continue
+    return served
+
+
+def verify_release(
+    summary: dict[str, Any],
+    manifest_ids: list[str],
+    *,
+    served: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """Check ``summary.json`` against ``manifest.txt`` and, optionally, served bytes.
+
+    ``served`` is the map from :func:`parse_listing` for the same release. When
+    it is given, ``summary.json``'s per-file sizes are compared with the sizes
+    the bucket actually serves: the two can drift when a file is rewritten after
+    the summary was generated, and a declared byte total is not evidence about
+    the bytes on offer.
 
     Returns a report ``{"ok": bool, "violations": [...], ...counts}``. Every
     check emits a stable violation code so a caller (and a test) can assert on
@@ -98,6 +157,7 @@ def verify_release(summary: dict[str, Any], manifest_ids: list[str]) -> dict[str
 
     computed_bytes = 0
     declared_row_sums: dict[str, int] = {m: 0 for m in MODALITIES}
+    expected_short: set[str] = set()
     for case_id in sorted(per_case):
         entry = per_case[case_id]
         files = entry.get("files") if isinstance(entry, dict) else None
@@ -113,6 +173,18 @@ def verify_release(summary: dict[str, Any], manifest_ids: list[str]) -> dict[str
                 add("BYTES_MISSING", f"{case_id}/{name}: no integer byte size")
                 continue
             computed_bytes += meta["bytes"]
+            if served is not None and name in FILE_NAMES:
+                short = f"{case_id}/{FILE_NAMES[name]}"
+                expected_short.add(short)
+                actual = served.get(short)
+                if actual is None:
+                    add("SERVED_MISSING", f"{short}: declared in summary.json, absent from listing")
+                elif actual != meta["bytes"]:
+                    add(
+                        "SERVED_BYTES",
+                        f"{short}: summary.json declares {meta['bytes']} bytes, the bucket serves "
+                        f"{actual} (delta {meta['bytes'] - actual})",
+                    )
             if meta["bytes"] <= 0:
                 add("BYTES_ZERO", f"{case_id}/{name}: byte size is {meta['bytes']}")
             if name in MODALITIES:
@@ -129,6 +201,11 @@ def verify_release(summary: dict[str, Any], manifest_ids: list[str]) -> dict[str
     if total_bytes != computed_bytes:
         add("TOTAL_BYTES", f"summary.total_bytes={total_bytes!r} != per-case sum {computed_bytes}")
 
+    if served is not None:
+        extra_served = sorted(key for key in served if key not in expected_short)
+        if extra_served:
+            add("SERVED_EXTRA", f"bucket serves files absent from summary.json: {extra_served[:5]}")
+
     type_counts = summary.get("type_record_counts")
     if not isinstance(type_counts, dict):
         add("TYPE_COUNTS_MISSING", "summary.type_record_counts is not an object")
@@ -142,7 +219,7 @@ def verify_release(summary: dict[str, Any], manifest_ids: list[str]) -> dict[str
                 f"{declared_row_sums[modality]}",
             )
 
-    return {
+    report: dict[str, Any] = {
         "ok": not violations,
         "violations": violations,
         "taskCount": len(manifest_ids),
@@ -150,17 +227,27 @@ def verify_release(summary: dict[str, Any], manifest_ids: list[str]) -> dict[str
         "totalBytes": computed_bytes,
         "modalityRows": declared_row_sums,
     }
+    if served is not None:
+        report["servedFiles"] = len(served)
+        report["servedBytes"] = sum(served.values())
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--summary", required=True, help="path to summary.json")
     parser.add_argument("--manifest", required=True, help="path to manifest.txt")
+    parser.add_argument(
+        "--listing",
+        default=None,
+        help="optional OSS ListBucketResult XML; compares summary sizes with served bytes",
+    )
     args = parser.parse_args(argv)
 
     summary = json.loads(Path(args.summary).read_text("utf-8"))
     manifest_ids = parse_manifest(Path(args.manifest).read_text("utf-8"))
-    report = verify_release(summary, manifest_ids)
+    served = parse_listing(Path(args.listing).read_text("utf-8")) if args.listing else None
+    report = verify_release(summary, manifest_ids, served=served)
     json.dump(report, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
     return 0 if report["ok"] else 1

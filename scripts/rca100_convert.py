@@ -54,6 +54,7 @@ import argparse
 import json
 import re
 import sys
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -178,10 +179,29 @@ def _task_services(topology: dict[str, Any]) -> tuple[dict[str, str], dict[str, 
     return names, adjacency
 
 
+@dataclass(frozen=True)
+class MetricConversion:
+    """Result of converting ``metrics.parquet``.
+
+    ``skipped_null_values`` is reported rather than silently applied: the
+    release's ``deployment_availability_rate`` series carries nulls, and writing
+    them as ``0.0`` would fabricate an availability collapse that the telemetry
+    never recorded.
+    """
+
+    by_entity: dict[str, list[dict[str, Any]]]
+    kept: int
+    skipped_null_values: int
+
+
 def convert_metrics(
     path: Path, *, window_us: tuple[int, int] | None = None, max_rows: int | None = None
-) -> tuple[dict[str, list[dict[str, Any]]], int]:
-    """Convert ``metrics.parquet`` into ``{entity: [{timestamp, metric_name, value}]}``."""
+) -> MetricConversion:
+    """Convert ``metrics.parquet`` into ``{entity: [{timestamp, metric_name, value}]}``.
+
+    Rows whose ``value`` is null are skipped and counted, never coerced to
+    ``0.0``: a missing sample is not a measurement of zero.
+    """
     frame = pl.read_parquet(path)
     required = {"time", "entity_name", "metric", "value"}
     missing = required - set(frame.columns)
@@ -190,11 +210,15 @@ def convert_metrics(
 
     grouped: dict[str, list[dict[str, Any]]] = {}
     kept = 0
+    skipped = 0
     for row in frame.iter_rows(named=True):
         if window_us is not None:
             stamp = _to_int(row["time"])
             if stamp < window_us[0] or stamp > window_us[1]:
                 continue
+        if row["value"] is None:
+            skipped += 1
+            continue
         if max_rows is not None and kept >= max_rows:
             break
         entity = row["entity_name"]
@@ -208,7 +232,7 @@ def convert_metrics(
             }
         )
         kept += 1
-    return grouped, kept
+    return MetricConversion(by_entity=grouped, kept=kept, skipped_null_values=skipped)
 
 
 def convert_logs(
@@ -416,9 +440,10 @@ def convert_case(
     window_us = _window_us(task) if window_only else None
     window_ms = ((window_us[0] // 1000, window_us[1] // 1000) if window_us else None)
 
-    metrics, metric_rows = convert_metrics(
+    metric_result = convert_metrics(
         case_dir / "metrics.parquet", window_us=window_us, max_rows=max_rows
     )
+    metrics = metric_result.by_entity
     logs, log_rows = convert_logs(case_dir / "logs.parquet", window_ms=window_ms, max_rows=max_rows)
     traces, trace_rows = convert_traces(
         case_dir / "traces.parquet", window_ms=window_ms, max_rows=max_rows
@@ -450,7 +475,8 @@ def convert_case(
         "windowOnly": window_only,
         "maxRows": max_rows,
         "metricEntities": len(metrics),
-        "metricRows": metric_rows,
+        "metricRows": metric_result.kept,
+        "metricNullValues": metric_result.skipped_null_values,
         "logs": log_rows,
         "traces": trace_rows,
         "events": event_rows,
