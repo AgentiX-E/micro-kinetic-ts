@@ -2,7 +2,7 @@
 
 Thank you for contributing to Micro-Kinetic — a deterministic root-cause analysis engine for
 microservices whose ranking is a multi-signal scorer calibrated on public benchmarks, shipped
-alongside a kinetic-theory-inspired analysis toolkit.
+alongside optional analysis stages (segmentation, denoising, fleet scaling, cascade simulation).
 
 ## Development setup
 

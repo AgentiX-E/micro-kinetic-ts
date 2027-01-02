@@ -4,9 +4,9 @@
 No LLM, no API key, no tokens, no per-case cost.
 
 The engine ranks fault candidates with a deterministic multi-signal scoring model over topology,
-metrics, logs, traces and per-edge evidence. It also ships a kinetic-theory-inspired analysis
-toolkit — cycle pruning, chronic-degradation segmentation, alert denoising, fleet scaling and
-cascade simulation — which is available as separate pipeline stages and library surfaces.
+metrics, logs, traces and per-edge evidence. It also ships separate analysis stages — chronic
+degradation segmentation, alert denoising, fleet scaling and cascade simulation — that never
+change the root-cause ranking.
 
 [![npm](https://img.shields.io/npm/v/@agentix-e/micro-kinetic?label=%40agentix-e%2Fmicro-kinetic)](https://www.npmjs.com/package/@agentix-e/micro-kinetic)
 [![node](https://img.shields.io/badge/node-%E2%89%A522.19-3c873a)](https://nodejs.org)
@@ -61,7 +61,7 @@ as the ranking stage; pass `{ scenario: 'acute' }` to run only the ranking stage
 ## What is enabled by default — and what is not
 
 The shipped ranking path is `TreePruner` (resolved from `DI_TOKENS.RCA_ENGINE`). Its behaviour is
-not a single theory formula; it is an additive score over bounded signals:
+an additive score over bounded signals:
 
 ```
 finalScore(v) = log1p(selfAnomaly(v))
@@ -69,7 +69,7 @@ finalScore(v) = log1p(selfAnomaly(v))
 ```
 
 The default weights are the values below (`DEFAULT_TREE_PRUNER_OPTIONS`). They were selected by
-measured ablation on public benchmarks, not derived from a physical equation.
+measured ablation on public benchmarks.
 
 | Signal | Default weight | Notes |
 | --- | ---: | --- |
@@ -103,21 +103,19 @@ Graph preprocessing still runs by default: cycles are enumerated with Johnson's 
 the weakest edge of **every** detected cycle is removed before scoring; a topological deduction
 and two relational passes (`containmentOrder`, `failureContainment`) are applied according to
 their options. Those steps shape the graph and candidate order, but the collision-energy score
-term itself is disabled and contributes zero. The internal ablation ledger records the collision
-term as `WEIGHT_ZERO` across all 19 084 weighted-term instances of the RCAEval run.
+term itself is disabled and contributes zero.
 
-The four other theory-named modules — cutting (`src/cutting`), alert denoising (`src/noise`),
-BBGKY / Boltzmann-Grad scaling (`src/scaling`) and wave cascade simulation (`src/wave`) — are
-**additional pipeline stages**. `analyzeDetailed()` with the default `full` scenario runs them and
-returns their results (`chronicDetected`, `denoiseResult`, `scalingResult`, `cascadeResult`), but
-none of them changes `rootCauses`. The benchmark numbers below exercise the ranking stage only.
-The causal direction-fusion library (`src/causal`) is exported for explicit use and is not called
-by the default engine.
+Four further analysis stages run only in the `full` scenario — and for cutting and denoising also
+in `chronic` and `alert-storm`: chronic degradation segmentation (`src/cutting`), alert denoising
+(`src/noise`), fleet scaling (`src/scaling`) and cascade simulation (`src/wave`).
+`analyzeDetailed()` returns their results (`chronicDetected`, `denoiseResult`, `scalingResult`,
+`cascadeResult`), but none of them changes `rootCauses`. The benchmark numbers below exercise the
+ranking stage only. The causal direction-fusion library (`src/causal`) is exported for explicit
+use and is not called by the default engine.
 
-In short: the package contains a kinetic-theory-inspired toolkit, but the default root-cause
-ranking is a deterministic multi-signal scorer whose constants are calibrated on data. Where this
-document names a theoretical construct, it describes the inspiration or the module's design
-motivation, not a claim that the ranking is derived from a theorem.
+In short: the default root-cause ranking is a deterministic multi-signal scorer whose constants
+are calibrated on measured data. The computation behind each module is documented in
+[ARCHITECTURE.md](./ARCHITECTURE.md#3-analysis-modules-what-each-computes).
 
 ---
 
@@ -143,27 +141,6 @@ On the same 500-case panel, the strongest published LLM agent reaches 90.0 % whi
 Full rankings, cohorts, provenance and reproduction notes are in [BENCHMARKS.md](./BENCHMARKS.md).
 Numbers are never compared across cohorts: a 500-case panel and a 1 422-case panel are different
 questions.
-
----
-
-## Where the kinetic-theory names come from
-
-Several modules are named after constructs from kinetic theory; the mapping is a design device,
-not a derivation of the ranking weights.
-
-![What ships by default in each theory-named module](./assets/theory-to-engineering.png)
-
-| Construct | Module | What the code does | Role in `analyze()` ranking | Benchmark runs |
-| --- | --- | --- | --- | --- |
-| Collision tree | `src/tree` | Johnson cycle enumeration; remove the weakest edge of each cycle to form a DAG; tree walk supplies depth and confidence | Graph preprocessing on; collision-energy score weight 0 | Graph build yes; score term disabled |
-| Cutting | `src/cutting` | Window segmentation with local `ε_j = C·r_j·δ_j²/2` bounds and an induction-style convergence check | Not used; separate stage | No |
-| Stosszahlansatz | `src/noise` | Alert grouping; coupling-sparsity matrix; empirical decomposition error plus statistical independence test | Not used; separate stage | No |
-| BBGKY hierarchy | `src/scaling` | Hierarchy construction and ratio-based truncation | Not used; separate stage | No |
-| Boltzmann-Grad limit | `src/scaling` | Closed-form fleet fault-probability estimate from `N·d²` | Not used; separate stage | No |
-| Wave kinetic equation | `src/wave` | Discrete cascade simulation from the top-ranked service | Not used; separate stage | No |
-
-The derivations and error bounds behind the formulas are documented in
-[ARCHITECTURE.md](./ARCHITECTURE.md), together with the defaults and limitations of each mapping.
 
 ---
 
@@ -261,7 +238,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the dependency layers and invariant
 | --- | --- |
 | [USER_GUIDE.md](./USER_GUIDE.md) | Install, concepts, five scenarios, CLI, tuning, FAQ |
 | [BENCHMARKS.md](./BENCHMARKS.md) | Full rankings, cohorts, provenance and how each number was measured |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Module map, default configuration, theory mapping, build toolchain |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | Module map, default configuration, analysis modules, build toolchain |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development setup, test and coverage rules, commit conventions |
 
 Internal working documents (audits, iteration logs, pre-registrations) live in the companion

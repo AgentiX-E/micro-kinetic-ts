@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": false,
   "type": "module",
-  "description": "Deterministic root-cause analysis for microservices: a multi-signal ranking engine with a kinetic-theory-inspired analysis toolkit",
+  "description": "Deterministic root-cause analysis for microservices: a multi-signal ranking engine with optional analysis stages",
   "keywords": [
     "aiops",
     "rca",

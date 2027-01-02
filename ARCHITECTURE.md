@@ -1,7 +1,7 @@
 # Architecture
 
-How the package is organized, what the default ranking actually computes, and what each
-theory-named module does — including which parts are enabled by default.
+How the package is organized, what the default ranking actually computes, and what each analysis
+module does — including which parts are enabled by default.
 
 ---
 
@@ -113,7 +113,13 @@ the default ranking is described as a calibrated multi-signal scorer rather than
 
 ---
 
-## 3. The theory-named modules: what each actually computes
+## 3. Analysis modules: what each computes
+
+Module names are labels borrowed from kinetic theory; no module implements a theorem from physics.
+This section states what each one computes, whether it is enabled by default, and what it
+contributes to `finalScore`.
+
+![What ships by default in each module](./assets/theory-to-engineering.png)
 
 ### 3.1 Collision tree → cycle pruning (`src/tree`)
 
