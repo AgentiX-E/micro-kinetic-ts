@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,13 @@ def build_case_document(src_dir: Path, datapack: str) -> dict[str, Any]:
     single-dict ground truth), and the FSE'26 bridge owns that shape while the
     OPS-Lite bridge owns the string kind.
 
+    Both builders derive the case identity from the directory basename, and the
+    leaderboard mounts every datapack's ``converted/`` directory at ``/input``.
+    The source is therefore reached through a temporary symlink named after the
+    real datapack, so the builder sees the identity without its source changing:
+    the FSE'26 converter's bytes are part of the cache provenance digest, and a
+    convenience parameter there would invalidate every cached shard.
+
     @param src_dir - The mounted `converted/` directory (or any datapack dir).
     @param datapack - The case's real id; the mount's basename is `input`.
     @returns The case document.
@@ -93,14 +101,19 @@ def build_case_document(src_dir: Path, datapack: str) -> dict[str, Any]:
     validate_datapack_name(datapack)
     injection = json.loads((src_dir / "injection.json").read_text("utf-8"))
     fault_type = injection.get("fault_type")
-    if isinstance(fault_type, int) and not isinstance(fault_type, bool):
-        return fse26_convert.build_case(src_dir, datapack_name=datapack)
-    if isinstance(fault_type, str) and fault_type:
-        return ops_lite_convert.build_case(src_dir, datapack_name=datapack)
-    raise ValueError(
-        "injection.json fault_type is neither an FSE'26 integer index nor an "
-        f"OPS-Lite name: {fault_type!r}"
-    )
+    is_fse = isinstance(fault_type, int) and not isinstance(fault_type, bool)
+    is_ops_lite = isinstance(fault_type, str) and bool(fault_type)
+    if not is_fse and not is_ops_lite:
+        raise ValueError(
+            "injection.json fault_type is neither an FSE'26 integer index nor an "
+            f"OPS-Lite name: {fault_type!r}"
+        )
+    with tempfile.TemporaryDirectory(prefix="micro-kinetic-src-") as scratch:
+        staged = Path(scratch) / datapack
+        os.symlink(src_dir.resolve(), staged, target_is_directory=True)
+        if is_fse:
+            return fse26_convert.build_case(staged)
+        return ops_lite_convert.build_case(staged)
 
 
 def write_case_document(document: dict[str, Any], data_root: Path, datapack: str) -> Path:

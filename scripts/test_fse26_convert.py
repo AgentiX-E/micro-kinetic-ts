@@ -1838,29 +1838,6 @@ class TestConvertDatapackEndToEnd(unittest.TestCase):
         self.assertEqual(case["faultType"], "NetworkDelay")
         self.assertEqual(case["groundTruthServices"], ["ts-travel-service"])
 
-    def test_datapack_name_override_renames_the_case_and_the_fallback_label(self) -> None:
-        # The leaderboard controller mounts every datapack's `converted/` folder
-        # at `/input`, so the directory basename is the literal `input` while the
-        # real id arrives beside it. The override has to reach BOTH the case's
-        # identity and the no-archive-ground-truth label fallback, which parses
-        # the datapack name — the default on a directory called `input` refuses.
-        src = _build_synthetic_datapack(self.root, "input")
-        injection = {"fault_type": 4, "display_config": "{}", "engine_config": "{}"}
-        (src / "injection.json").write_text(json.dumps(injection), "utf-8")
-
-        with self.assertRaises(ValueError):
-            conv.build_case(src)
-
-        case = conv.build_case(src, datapack_name="ts5-ts-order-service-stress-svfvxk")
-
-        self.assertEqual(case["datapack"], "ts5-ts-order-service-stress-svfvxk")
-        self.assertEqual(case["groundTruthServices"], ["ts-order-service"])
-
-    def test_empty_datapack_name_override_is_refused(self) -> None:
-        src = _build_synthetic_datapack(self.root, "ts5-ts-order-service-stress-svfvxk")
-        with self.assertRaisesRegex(ValueError, "datapack_name must be a non-empty string"):
-            conv.build_case(src, datapack_name="")
-
 
 # ── Converter CLI ────────────────────────────────────────────────────────
 

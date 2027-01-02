@@ -167,18 +167,8 @@ def ops_lite_category(fault_type: str) -> str:
     return fault_type or "Unknown"
 
 
-def build_case(src_dir: Path, datapack_name: str | None = None) -> dict[str, Any]:
-    """Build the FSE'26-schema case document for one OPS-Lite datapack.
-
-    ``datapack_name`` overrides the case's identity (default: the directory
-    name). The leaderboard mounts each datapack's ``converted/`` directory at
-    ``/input``, whose basename is the literal ``input``; the controller supplies
-    the real datapack id beside it.
-    """
-    name = src_dir.name if datapack_name is None else datapack_name
-    if not name:
-        raise ValueError("datapack_name must be a non-empty string")
-
+def build_case(src_dir: Path) -> dict[str, Any]:
+    """Build the FSE'26-schema case document for one OPS-Lite datapack."""
     injection = json.loads((src_dir / "injection.json").read_text("utf-8"))
     env = json.loads((src_dir / "env.json").read_text("utf-8"))
 
@@ -203,7 +193,7 @@ def build_case(src_dir: Path, datapack_name: str | None = None) -> dict[str, Any
     )
 
     case: dict[str, Any] = {
-        "datapack": name,
+        "datapack": src_dir.name,
         "faultType": fault_type,
         "faultCategory": ops_lite_category(fault_type),
         "groundTruthServices": ground_truth,

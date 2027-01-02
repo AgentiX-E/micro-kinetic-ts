@@ -181,10 +181,10 @@ class BuildCaseDocumentTests(unittest.TestCase):
     def test_integer_fault_type_dispatches_to_the_fse26_bridge(self):
         src = _write_fse_case(self.root)
         document = adapter.build_case_document(src, "ts5-ts-order-service-stress-x")
+        # The mount basename is `input`, which `get_service_name` would refuse;
+        # the staged symlink gives the builder the real datapack identity.
         self.assertEqual(document["datapack"], "ts5-ts-order-service-stress-x")
         self.assertEqual(document["faultType"], "CPUStress")
-        # The override also reaches the label fallback: the mount basename is
-        # `input`, which `get_service_name` would refuse.
         self.assertEqual(document["groundTruthServices"], ["ts-order-service"])
 
     def test_string_fault_type_dispatches_to_the_ops_lite_bridge(self):
