@@ -16859,3 +16859,17 @@ new `external-reading-fse.test.ts` 24 tests; `external-reading.ts` and `external
 both **100 / 100 / 100 / 100** (v8, no mocks). CLI exercised on the 579 artifacts: report, `--out`,
 `--compare` self (`admissible=true improved=0 regressed=0 unchanged=1422`), `--compare` truncated
 (not admissible, width named), `--help`. New doc `external-reading-fse-072.md`.
+
+## §538 — Iteration 584: RCA-100 v1.0 converter robustness on a stratified 8-case sample — null metric values skipped (136 fabricated zeros → 0) and served-byte drift made a violation (103 topology files, 34–51 B); no engine change, no model call
+
+A stratified eight-case sample of the public RCA-100 v1.0 release (one task at every per-modality
+extreme of `summary.json`, drawn before any task was fetched, 288.5 MB) converted and loaded end to
+end. Two defects were found and fixed TDD-first (red first, 11 new tests): metric rows with a null
+`value` were written as `0.0` — the release's `deployment_availability_rate` series carries nulls in
+all 103 tasks, and 136 fabricated zeros across the eight window slices became 0 after the fix; and
+`rca100_availability.py` could not see that `summary.json` declares 3 662 460 697 bytes while the
+bucket serves 3 662 456 456 (all 103 `topology.json` files are 34–51 bytes smaller than declared).
+`convert_metrics` now returns a `MetricConversion`, and `--listing` adds `SERVED_MISSING` /
+`SERVED_BYTES` / `SERVED_EXTRA`. `rca100_availability.py` (138 stmts / 70 br) and
+`rca100_convert.py` (263 stmts / 114 br) are both 100/100/100/100; 65 tests in the two suites.
+Verdict: `docs/rca100-converter-robustness-584.md`. Zero tokens, ¥0.00.
