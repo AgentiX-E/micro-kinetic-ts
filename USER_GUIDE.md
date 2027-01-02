@@ -1,443 +1,663 @@
-# 用户指南
+# User Guide
 
-> @agentix-e/micro-kinetic — 从零开始的微服务动理学 RCA
+A complete walkthrough of `@agentix-e/micro-kinetic` — from a single import to every engine in the
+package.
+
+## Contents
+
+1. [Install and requirements](#1-install-and-requirements)
+2. [Core concepts](#2-core-concepts)
+3. [The API at a glance](#3-the-api-at-a-glance)
+4. [Scenario 1 — Acute RCA](#4-scenario-1--acute-rca)
+5. [Scenario 2 — Chronic degradation](#5-scenario-2--chronic-degradation)
+6. [Scenario 3 — Alert storm denoising](#6-scenario-3--alert-storm-denoising)
+7. [Scenario 4 — Fleet scaling analysis](#7-scenario-4--fleet-scaling-analysis)
+8. [Scenario 5 — Cascade propagation forecast](#8-scenario-5--cascade-propagation-forecast)
+9. [CLI reference](#9-cli-reference)
+10. [Tuning and performance](#10-tuning-and-performance)
+11. [LLM and agent integration](#11-llm-and-agent-integration)
+12. [FAQ and error messages](#12-faq-and-error-messages)
 
 ---
 
-## 目录
-
-1. [安装与配置](#1-安装与配置)
-2. [核心概念](#2-核心概念)
-3. [场景一：急性故障 RCA](#3-场景一急性故障-rca)
-4. [场景二：慢性故障检测](#4-场景二慢性故障检测)
-5. [场景三：告警风暴降噪](#5-场景三告警风暴降噪)
-6. [场景四：系统规模分析](#6-场景四系统规模分析)
-7. [场景五：告警传播预测](#7-场景五告警传播预测)
-8. [CLI 使用](#8-cli-使用)
-9. [性能调优](#9-性能调优)
-10. [常见问题](#10-常见问题)
-
----
-
-## 1. 安装与配置
-
-### 安装
+## 1. Install and requirements
 
 ```bash
 pnpm add @agentix-e/micro-kinetic
 ```
 
-一个包即可：运行依赖（`numpy-ts`、`ubique`、`decimal.js`、`simple-statistics`）随包安装，无需手动加 peer，也无需判断要装哪个子包。
+- **Node.js ≥ 22.19**
+- Works with pnpm, npm or yarn — the package is a standard single-entry ESM/CJS package.
+- Runtime dependencies (`numpy-ts`, `ubique`, `decimal.js`, `simple-statistics`, `commander`) are
+  installed with it. `onnxruntime-node` is optional and only loaded if an offline embedding backend
+  is asked for.
 
-### 按需导入（仍是一个包）
-
-所有能力通过 14 个子路径导出，按需从对应子路径导入即可，不会拉起重依赖，且类身份与主入口一致：
+There is exactly one import specifier:
 
 ```typescript
-// 仅 RCA
-import { TreeRCAEngine } from '@agentix-e/micro-kinetic/tree';
-
-// 仅告警降噪
-import * as noise from '@agentix-e/micro-kinetic/noise';
-
-// 仅规模分析
-import * as scaling from '@agentix-e/micro-kinetic/scaling';
+import * as mk from '@agentix-e/micro-kinetic';
 ```
 
-### Node.js 版本要求
-
-- Node.js ≥ 22.0.0
-- 推荐 pnpm ≥ 9.0.0
+No subpath exports exist. Every type, engine, token and function shown below is a named export of
+that one path, and the CLI binary is `micro-kinetic`.
 
 ---
 
-## 2. 核心概念
+## 2. Core concepts
 
-### 2.1 服务调用图（ServiceCallGraph）
+### 2.1 Service call graph
 
-这是所有算法的输入端——表示微服务集群的拓扑：
+The topology your monitoring system already knows:
 
 ```typescript
 interface ServiceCallGraph {
-  nodes: Map<string, ServiceNode>;  // 服务 ID → 节点
-  edges: CallEdge[];                // 调用边列表
-  systemLoad: number;               // 系统负载（归一化到 [0,1]）
+  nodes: Map<string, ServiceNode>; // serviceId → node
+  edges: CallEdge[];
+  systemLoad: number; // 0..1
+}
+
+interface ServiceNode {
+  id: string;
+  name: string;
+  namespace: string;
+  labels: Record<string, string>;
 }
 
 interface CallEdge {
-  from: string;           // 源服务
-  to: string;             // 目标服务
-  type: EdgeType;         // REST | gRPC | MQ | CALLBACK | ASYNC
-  callRate: number;       // 调用频率（次/分钟）
-  p99Latency: number;     // P99 延迟（毫秒）
-  errorRate: number;      // 错误率 [0,1]
+  from: string;
+  to: string;
+  type: 'REST' | 'gRPC' | 'MQ' | 'CALLBACK' | 'ASYNC';
+  callRate: number;   // calls per minute
+  p99Latency: number; // milliseconds
+  errorRate: number;  // 0..1
 }
 ```
 
-### 2.2 时间序列数据（TimeSeries）
+### 2.2 Metrics
+
+A metric map keyed by service ID:
 
 ```typescript
+type MetricMap = Map<string, TimeSeries[]>;
+
 interface TimeSeries {
-  label: string;                // 指标名（cpu, mem_rss, gc_pause 等）
-  timestamps: number[];         // Unix 毫秒时间戳
-  values: Float64Array;         // 指标值
-  unit: string;                 // 单位（%, MB, ms 等）
+  label: string;   // 'cpu', 'mem_rss', 'gc_pause', ...
+  timestamps: number[]; // Unix ms
+  values: Float64Array;
+  unit: string;    // '%', 'MB', 'ms', ...
 }
 ```
 
-### 2.3 根因分析结果（RootCauseResult）
+If you hold plain JSON rather than Maps, convert it with the exported adapters:
+
+```typescript
+import { buildCallGraph, buildMetricMap, buildAlerts } from '@agentix-e/micro-kinetic';
+
+const graph = buildCallGraph(graphJson);
+const metrics = buildMetricMap(metricsJson);
+const alerts = buildAlerts(alertsJson);
+```
+
+`buildCallGraph` / `buildMetricMap` throw `KineticInputError` naming the offending field. The CLI
+uses these same adapters.
+
+### 2.3 Root cause results
 
 ```typescript
 interface RootCauseResult {
-  serviceId: string;                  // 根因服务
-  faultType: FaultType;              // 故障分类
-  confidence: number;                // 置信度 [0,1]
-  rank: number;                      // Top-K 排名
-  propagationDepth: number;          // 传播深度
-  propagationErrorBound: number;     // 传播误差界
-  viaTreeSearch: boolean;            // 是否通过树搜索
+  serviceId: string;
+  faultType: FaultType;        // { category, subType, ... }
+  confidence: number;          // 0..1, includes depth and error-bound penalties
+  rank: number;                // 1-based
+  propagationDepth: number;
+  propagationErrorBound: number;
+  viaTreeSearch: boolean;
+  finalScore?: number;         // raw ranking score the sort used
+  scoreContributions?: ...;    // named terms summing to finalScore
 }
 ```
 
----
+Use `confidence` when showing a result to a human; use `finalScore` when comparing two candidates or
+explaining why one outranked the other.
 
-## 3. 场景一：急性故障 RCA
-
-### 适用场景
-
-- API 网关延迟尖峰
-- 错误率突然上升
-- 明确的异常时间点
-
-### 示例代码
+### 2.4 Alerts
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
-import { registerTreeModule } from '@agentix-e/micro-kinetic/tree';
+interface AlertRecord {
+  id: string;
+  serviceId: string;
+  severity: 'critical' | 'warning' | 'info';
+  timestamp: number; // Unix ms
+  metric: string;
+  value: number;
+  threshold: number;
+  message: string;
+}
+```
+
+If you do not have observed alerts, the pipeline can derive them from metrics; see
+[Scenario 3](#6-scenario-3--alert-storm-denoising).
+
+---
+
+## 3. The API at a glance
+
+Three functions cover the common cases, and `createKinetic()` exposes the engines when you need
+them:
+
+| Function | Returns | Use when |
+| --- | --- | --- |
+| `analyze(graph, metrics, topK \| options)` | `Promise<RootCauseResult[]>` | You want ranked root causes |
+| `analyzeDetailed(graph, metrics, options)` | `Promise<RCAPipelineResult>` | You want every stage's output (denoise, scaling, cascade, timeline) |
+| `denoise(alerts)` | `DenoiseResult` | You have an alert storm and want the coincidental ones separated |
+| `createKinetic()` | `{ container, rcaEngine, cuttingEngine, denoiseEngine }` | You want direct engine access without wiring DI yourself |
+
+`AnalyzeOptions`:
+
+```typescript
+interface AnalyzeOptions {
+  topK?: number;                                          // default 5
+  scenario?: 'acute' | 'chronic' | 'alert-storm' | 'full'; // default 'full'
+  alerts?: readonly AlertRecord[];                        // observed alerts for denoising
+}
+```
+
+Scenario presets select which stages run:
+
+| Scenario | Stages enabled | Notes |
+| --- | --- | --- |
+| `acute` | Tree RCA only | Fastest; for live triage |
+| `chronic` | Tree RCA + cutting | `topK` 3, propagation depth 20 |
+| `alert-storm` | Tree RCA + denoising | |
+| `full` | All five stages | Default; postmortems and evaluation |
+
+### Dependency injection
+
+All engines are resolved from a `Container` with symbol tokens:
+
+```typescript
+import {
+  Container,
+  DI_TOKENS,
+  registerTreeModule,
+  registerCuttingFactories,
+  registerNoiseFactories,
+  registerScalingFactories,
+  registerWaveFactories,
+} from '@agentix-e/micro-kinetic';
 
 const container = new Container();
-registerTreeModule(container);
+registerTreeModule(container);       // RCA_ENGINE, ROOT_CAUSE_RANKER
+registerCuttingFactories(container); // CUTTING_ENGINE, CONVERGENCE_PROVER
+registerNoiseFactories(container);   // DENOISE_ENGINE, INDEPENDENCE_CHECKER
+registerScalingFactories(container); // SCALING_ANALYZER, HIERARCHY_TRUNCATOR
+registerWaveFactories(container);    // WAVE_PROPAGATION_MODEL
+
 const engine = container.resolve(DI_TOKENS.RCA_ENGINE);
-
-// 构建服务调用图（省略构建细节，见 README 快速开始）
-const callGraph = buildServiceCallGraph();
-const metrics = collectMetrics();
-
-// 运行 RCA
-const faultGraph = engine.buildFaultGraph(callGraph, metrics);
-const results = await engine.analyze(faultGraph, 5); // Top-5
-
-// 处理结果
-for (const r of results) {
-  if (r.confidence > 0.8) {
-    console.log(`根因: ${r.serviceId} (置信度: ${(r.confidence * 100).toFixed(1)}%)`);
-    console.log(`  故障类型: ${r.faultType.category}/${r.faultType.subType}`);
-    console.log(`  传播深度: ${r.propagationDepth} 跳`);
-  }
-}
 ```
 
-### 关键参数
-
-| 参数 | 默认值 | 说明 |
-|------|--------|------|
-| `pruneEpsilon` | 0.001 | 环贡献剪枝阈值 |
-| `criticalLoadThreshold` | 0.7 | 临界负载阈值 |
-| `defaultTopK` | 5 | Top-K 结果数 |
-| `maxPropagationDepth` | 10 | 最大传播深度 |
+`createDefaultContainer()` registers every module at once; `createKinetic()` resolves the three most
+used engines on top of it. Tokens are `Symbol.for('micro-kinetic:*')` values, never strings.
 
 ---
 
-## 4. 场景二：慢性故障检测
+## 4. Scenario 1 — Acute RCA
 
-### 适用场景
-
-- 内存泄漏（运行 72 小时后 OOM）
-- 连接池缓慢耗尽
-- 数据倾斜逐渐恶化
-- 无明确异常时间点
-
-### 示例代码
+Use when a fault has a clear onset: a gateway latency spike, a step change in error rate, an alert
+with a timestamp.
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
-import { registerCuttingFactories } from '@agentix-e/micro-kinetic/cutting';
+import { analyze, buildCallGraph, buildMetricMap } from '@agentix-e/micro-kinetic';
 
-const container = new Container();
-registerCuttingFactories(container);
-const engine = container.resolve(DI_TOKENS.CUTTING_ENGINE);
+const graph = buildCallGraph(graphJson);
+const metrics = buildMetricMap(metricsJson);
 
-// 准备 72 小时时序数据
-const memoryTS = prepare72HourTimeSeries();
+const results = await analyze(graph, metrics, { topK: 5, scenario: 'acute' });
 
-// 自适应切割
-const windows = engine.segment(memoryTS, {
-  maxWindows: 24,            // 24 个短窗（每 3 小时一段）
-  minWindowDurationMs: 3600000, // 最少 1 小时
-  adaptive: true,            // 启用自适应切割
+for (const r of results) {
+  console.log(`${r.rank}. ${r.serviceId}  ${r.faultType.category}  conf=${r.confidence.toFixed(3)}  depth=${r.propagationDepth}`);
+}
+```
+
+### How the ranking works
+
+1. The graph is scanned for cycles.
+2. Each cycle's propagation weight `w(C) = ∏ propagationWeight(e)` is compared against
+   `pruneEpsilon` (default `0.001`). Cycles below the threshold are broken at their weakest edge.
+3. The remaining tree is walked bottom-up, accumulating anomaly evidence per service.
+4. Candidates are ranked by `finalScore = log1p(selfAnomaly) + Σ signalWeight × signal`.
+
+The pruning error bound after `k` hops is `ε_k = 1 − α^k`, reported as `propagationErrorBound`.
+
+### Direct engine access
+
+```typescript
+import { createKinetic } from '@agentix-e/micro-kinetic';
+
+const { rcaEngine } = createKinetic();
+const faultGraph = rcaEngine.buildFaultGraph(graph, metrics);
+const results = await rcaEngine.analyze(faultGraph, 5);
+```
+
+`buildFaultGraph(graph, metrics, options?)` accepts optional context — logs, trace activity, failed
+edges, edge latency, a label prior — when your data has it. With no options it works from topology
+and metrics alone.
+
+---
+
+## 5. Scenario 2 — Chronic degradation
+
+Use for memory leaks, connection-pool exhaustion, skewed partitions and other slow drifts with no
+obvious onset time.
+
+```typescript
+import { createKinetic } from '@agentix-e/micro-kinetic';
+
+const { cuttingEngine } = createKinetic();
+
+// 72 h of memory samples at one-minute resolution
+const windows = cuttingEngine.segment(memorySeries, {
+  maxWindows: 24,
+  minWindowDurationMs: 3_600_000,
+  adaptive: true,
 });
 
-// 局部误差估计
-const localBounds = engine.estimateLocalBounds(windows, 'mem_rss');
+const bounds = cuttingEngine.estimateLocalBounds(windows, 'mem_rss');
+const proof = cuttingEngine.proveConvergence(bounds, 0.01);
 
-// 归纳证明收敛
-const convergence = engine.proveConvergence(localBounds, 0.01);
-
-if (convergence.converged) {
-  console.log(`收敛时刻上界: ${new Date(convergence.convergenceTime!)}`);
-  console.log(`总误差: ${convergence.totalError}`);
+if (proof.converged) {
+  console.log({
+    convergenceTime: proof.convergenceTime,
+    totalError: proof.totalError,
+    withinObservationWindow: proof.withinObservationWindow,
+    steps: proof.proofSteps.length,
+  });
 }
 ```
 
-### 支持的慢性故障类型
+### What each call does
 
-| 类型 | 劣化模式 | 检测器 |
-|------|---------|--------|
-| 内存泄漏 | 线性增长 r = Δmem/Δt | `MemoryLeakDetector` |
-| 连接池耗尽 | 指数型饱和 | `ConnectionPoolDetector` |
-| 数据倾斜 | 幂律分布集中 | `DegradationCurveAnalyzer` |
-| 渐进退化 | 对数型 | `PatternClassifier` |
+- `segment(ts, options)` splits `[0, T]` into windows, refining windows whose local error bound
+  changes sharply. `CuttingOptions` defaults to `{ maxWindows: 100, minWindowDurationMs: 60000,
+  adaptive: true }`; every field is required in the type, so pass all three or start from
+  `DEFAULT_CUTTING_OPTIONS`.
+- `estimateLocalBounds(windows, metric)` computes `ε_j = C · r_j · δ_j² / 2` per window, where `r_j`
+  is the estimated degradation rate and `δ_j` is the window duration.
+- `proveConvergence(bounds, globalTolerance)` runs the induction: base `ε_0 ≤ ε_local`, step
+  `ε_{j-1} bounded ⇒ ε_j bounded`, conclusion `Σ ε_j < ε_global ⇒ T_conv`. The result includes each
+  proof step's cumulative error and whether it stayed within tolerance.
 
----
+### Reading the proof
 
-## 5. 场景三：告警风暴降噪
+| Field | Meaning |
+| --- | --- |
+| `converged` | Total error stayed below `globalTolerance` |
+| `convergenceTime` | Timestamp at which the accumulated bound crossed the tolerance |
+| `totalError` | Sum of window bounds |
+| `withinObservationWindow` | Whether `convergenceTime` falls inside the supplied data |
+| `proofSteps` | Per-window `claim`, `cumulativeError`, `withinTolerance` |
 
-### 适用场景
-
-- 一次故障触发数百条告警
-- 告警疲劳 → SRE 忽略真正的根因
-
-### 核心概念：Stosszahlansatz 判据
-
-```
-条件 1: N ≥ 20（系统规模足够大）
-条件 2: S > 0.7（服务间耦合足够稀疏，S = 1 - ||C||₀/N²）
-结论:   大多数同时告警是巧合 → 可安全降噪
-误差界: sup|P(AB) - P(A)P(B)| ≤ K/N
-```
-
-### 示例代码
-
-```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
-import { registerNoiseFactories } from '@agentix-e/micro-kinetic/noise';
-
-const container = new Container();
-registerNoiseFactories(container);
-const engine = container.resolve(DI_TOKENS.DENOISE_ENGINE);
-
-// 计算耦合稀疏度
-const coupling = engine.computeCouplingSparsity(alertHistory, callGraph);
-console.log(`耦合稀疏度: ${coupling.sparsityScore.toFixed(3)}`);
-console.log(`满足 Stosszahlansatz: ${coupling.satisfiesStosszahlansatz}`);
-
-// 降噪
-const result = engine.denoise(allAlerts, coupling);
-
-console.log(`真告警: ${result.trueAlarms.length}`);
-console.log(`巧合告警（可降噪）: ${result.coincidentalAlarms.length}`);
-console.log(`分组告警: ${result.groupedAlarms.length}`);
-console.log(`假阳性降低率: ${(result.falsePositiveReduction * 100).toFixed(1)}%`);
-```
-
-### 预期效果
-
-| 系统规模 N | 预期降噪率 | 误判风险 |
-|-----------|-----------|---------|
-| N < 10 | 10-20% | 高（不建议） |
-| 10 ≤ N < 50 | 30-50% | 中 |
-| N ≥ 50 | 50-80% | 低（K/N → 0） |
+A `converged: false` is informative, not an error: it means the observed drift has not yet produced
+an error bound small enough to predict a failure time from this window schedule. Refine with more
+windows or a longer series.
 
 ---
 
-## 6. 场景四：系统规模分析
+## 6. Scenario 3 — Alert storm denoising
 
-### 适用场景
-
-- 微服务从 10 → 100 → 1000 个迁移
-- 预测规模增长对故障概率的影响
-- 验证熔断/限流策略是否足够
-
-### 核心概念：Boltzmann-Grad 极限
-
-```
-N → ∞（服务数量增长）
-d → 0（故障影响半径缩小）
-Nd² = 常数（全局故障密度不变）
-
-违反此约束 → 级联故障必然发生
-```
-
-### 示例代码
+Use when one fault fires hundreds of alerts and you need to know which ones carry information.
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
-import { registerScalingFactories } from '@agentix-e/micro-kinetic/scaling';
+import { denoise, buildAlerts } from '@agentix-e/micro-kinetic';
 
-const container = new Container();
-registerScalingFactories(container);
+const alerts = buildAlerts(alertsJson);
+const result = denoise(alerts);
+
+console.log({
+  trueAlarms: result.trueAlarms.length,
+  coincidental: result.coincidentalAlarms.length,
+  groups: result.groupedAlarms.length,
+  sparsity: result.sparsityScore,
+  falsePositiveReduction: result.falsePositiveReduction,
+});
+```
+
+### The criterion
+
+The Stosszahlansatz factorizes joint alert probabilities when the system is large enough and the
+coupling sparse enough:
+
+```
+Condition 1: N ≥ 20                    (enough services for the bound to apply)
+Condition 2: S > 0.7                   (S = 1 − ‖C‖₀ / N²)
+Conclusion:  P(a, b) ≈ P(a) · P(b), error ≤ K / N
+```
+
+Defaults live in `DEFAULT_STOSS_PARAMS`:
+
+| Parameter | Default | Meaning |
+| --- | --- | --- |
+| `minSystemSize` | 20 | Minimum N for the factorization to hold |
+| `sparsityThreshold` | 0.7 | Minimum coupling sparsity `S` |
+| `minConfidenceLevel` | 0.95 | Confidence required before declaring independence |
+| `maxDecompositionError` | 0.05 | Largest tolerable factorization error |
+
+`denoise()` takes observed alerts only. It builds the topology from the services the alerts name and
+computes the coupling matrix internally. For finer control use the engine:
+
+```typescript
+import { createKinetic } from '@agentix-e/micro-kinetic';
+
+const { denoiseEngine } = createKinetic();
+
+const coupling = denoiseEngine.computeCouplingSparsity(alerts, graph);
+console.log(coupling.sparsityScore, coupling.satisfiesStosszahlansatz, coupling.independentGroups);
+
+const result = denoiseEngine.denoise(alerts, coupling);
+
+// Per-group independence check
+for (const group of result.groupedAlarms) {
+  const verdict = denoiseEngine.checkIndependence(group, coupling);
+  console.log(group.id, verdict.isIndependent);
+}
+```
+
+If you have no observed alerts, `analyzeDetailed()` with the default `full` scenario derives them
+from metric anomalies (IDs prefixed `derived:`) and reports both the alerts it denoised
+(`denoiseInputAlerts`) and the result (`denoiseResult`):
+
+```typescript
+const detailed = await analyzeDetailed(graph, metrics, { scenario: 'full' });
+console.log(detailed.denoiseInputAlerts?.length, detailed.denoiseResult?.falsePositiveReduction);
+```
+
+Pass `{ alerts }` explicitly whenever you have real alert data — a derived alert set is a fallback,
+not a substitute.
+
+### Expected behaviour by scale
+
+| System size N | Typical reduction | Risk |
+| --- | --- | --- |
+| N < 10 | none recommended | High — do not enable the criterion |
+| 10 ≤ N < 50 | 30–50 % | Medium |
+| N ≥ 50 | 50–80 % | Low (`K/N → 0`) |
+
+`sparsityScore` is the measured `S`, and `satisfiesStosszahlansatz` records whether the threshold was
+met. If it is `false`, the denoiser still returns a grouping but does not claim independence.
+
+---
+
+## 7. Scenario 4 — Fleet scaling analysis
+
+Use when planning capacity or evaluating whether circuit breakers and rate limits scale as the
+service count grows.
+
+```typescript
+import { createKinetic, DI_TOKENS } from '@agentix-e/micro-kinetic';
+
+const { container } = createKinetic();
 const analyzer = container.resolve(DI_TOKENS.SCALING_ANALYZER);
 
-// 分析不同规模的故障概率
 for (const N of [10, 50, 100, 500, 1000]) {
-  const result = analyzer.estimateFaultProbability(N, 0.1 / Math.sqrt(N));
-  console.log(`N=${N}: P_fault=${(result.faultProbabilityAsymptotic * 100).toFixed(1)}% (${result.regime} regime)`);
+  const r = analyzer.estimateFaultProbability(N, 0.1 / Math.sqrt(N));
+  console.log(
+    `N=${N}  Nd²=${r.impactDensity.toFixed(3)}  P_fault=${(r.faultProbabilityAsymptotic * 100).toFixed(1)}%  regime=${r.regime}`,
+  );
 }
 ```
 
-### Regime 判定
+`estimateFaultProbability(N, impactRadius)` returns:
 
-| Nd² | Regime | 含义 |
-|------|--------|------|
-| < 0.5 | dilute | 故障概率低，系统健康 |
-| 0.5 - 1.5 | transition | 临界区，需要监控 |
-| > 1.5 | dense | 高风险，级联故障概率上升 |
+| Field | Meaning |
+| --- | --- |
+| `serviceCount` | `N` |
+| `impactRadius` | `d` |
+| `impactDensity` | `N·d²` — the Boltzmann-Grad invariant |
+| `faultProbabilityFirstOrder` / `SecondOrder` | `P₁(N)`, `P₂(N)` |
+| `faultProbabilityAsymptotic` | `P_∞` estimate |
+| `inBoltzmannGradRegime` | Whether `N·d²` stayed bounded |
+| `regime` | `'dilute' \| 'transition' \| 'dense'` |
+
+| `Nd²` | Regime | Interpretation |
+| --- | --- | --- |
+| < 0.5 | `dilute` | Individual faults stay local |
+| 0.5 – 1.5 | `transition` | Cascade risk rises; monitor |
+| > 1.5 | `dense` | Cascades become likely |
+
+### BBGKY truncation
+
+The k-service correlation tower is computed with `computeBBGKYHierarchy(options)` where
+`BBGKYOptions` is `{ maxOrder, truncationEta }`, and truncated with
+`truncateHierarchy(hierarchy, eta)` — return the order at which `E_k / E_{k-1} < η` (default
+`DEFAULTS.BBGKY_TRUNCATION_ETA = 0.01`).
 
 ---
 
-## 7. 场景五：告警传播预测
+## 8. Scenario 5 — Cascade propagation forecast
 
-### 适用场景
-
-- 预测一个服务故障后告警波的传播路径和速度
-- 估计最佳响应窗口时间
-
-### 核心概念：波动理学方程（WKE）
-
-告警强度 I(s,t) 满足：
-```
-I(s,t+Δt) = I(s,t) + Δt × Σ T(s,s',s'')[I(s')I(s'') - I(s)(I(s')+I(s''))] - γ × I(s,t)
-```
-
-关联衰减满足：
-```
-C(t) = C₀ × exp(-t/τ)，其中 τ = 1/spectralGap
-```
-
-### 示例代码
+Use to estimate how far and how quickly an incident will spread from a source service.
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic/core';
-import { registerWaveFactories } from '@agentix-e/micro-kinetic/wave';
+import { Container, DI_TOKENS, registerWaveFactories } from '@agentix-e/micro-kinetic';
 
 const container = new Container();
 registerWaveFactories(container);
 const model = container.resolve(DI_TOKENS.WAVE_PROPAGATION_MODEL);
 
-// 模拟从 db 服务发起的告警级联
-const result = model.simulateCascade('db', callGraph, {
+const result = model.simulateCascade('db', graph, {
   couplingStrength: 0.5,
   propagationSpeed: 1.0,
-  decayTimeConstant: 30000,   // 30 秒衰减
+  decayTimeConstant: 60_000,
   cascadeThreshold: 0.3,
-  timeHorizon: 60000,          // 模拟 60 秒
+  timeHorizon: 120_000,
 });
 
-console.log(`传播距离: ${result.propagationDistance} 跳`);
-console.log(`峰值强度: ${(result.peakIntensity * 100).toFixed(1)}%`);
-console.log(`到达峰值时间: ${result.timeToPeak}ms`);
-
-if (result.dissipated) {
-  console.log(`耗散时间: ${result.dissipationTime}ms`);
-}
+console.log({
+  distance: result.propagationDistance,
+  peak: result.peakIntensity,
+  timeToPeak: result.timeToPeak,
+  dissipated: result.dissipated,
+  dissipationTime: result.dissipationTime,
+});
 ```
+
+`WaveParams` requires all five fields:
+
+| Field | Meaning |
+| --- | --- |
+| `couplingStrength` | How strongly an edge transfers alert intensity |
+| `propagationSpeed` | Hops per unit time |
+| `decayTimeConstant` | `τ` in ms; `DEFAULTS.WAVE_DECAY_TIME_CONSTANT = 60000` |
+| `cascadeThreshold` | Intensity above which a hop continues; `DEFAULTS.WAVE_CASCADE_THRESHOLD = 0.3` |
+| `timeHorizon` | Simulation length in ms |
+
+The discrete wave kinetic equation steps intensity over `CascadeResult.intensityTrajectories`
+(per-service `AlertIntensity[]` of `{ serviceId, time, intensity }`).
+
+Correlation decay is available separately through
+`ICorrelationDecayEstimator.estimateDecay(graph, timeHorizon)`, returning a `DecayCurve` with
+`correlationValues` and the fitted `decayConstant` (`C(t) = C₀ · exp(−t/τ)`, `τ = 1 / spectralGap`).
 
 ---
 
-## 8. CLI 使用
+## 9. CLI reference
 
-### 安装 CLI
+The `micro-kinetic` binary ships with the package (`npx micro-kinetic …` or via a local install).
 
-```bash
-pnpm add @agentix-e/micro-kinetic
-```
-
-### 命令
+### `analyze`
 
 ```bash
-# 分析服务拓扑 + 指标数据
-aiops-kinetic analyze graph.json metrics.json \
-  --topK 5 \
-  --pruneEpsilon 0.001 \
-  --output json
-
-# 告警降噪
-aiops-kinetic denoise alerts.json \
-  --threshold 0.7 \
-  --output table
-
-# 运行 benchmark（需要提前下载数据集）
-aiops-kinetic benchmark \
-  --dataset rcaeval-re1 \
-  --output report.json
+micro-kinetic analyze <graphFile> <metricsFile> [options]
 ```
 
-### 输入格式
+| Option | Default | Values |
+| --- | --- | --- |
+| `-o, --output <format>` | `table` | `table` \| `json` |
+| `-v, --verbose` | `false` | prints stage detail |
+| `--top-k <number>` | `5` | |
+| `--scenario <scenario>` | `full` | `acute`, `chronic`, `alert-storm`, `full` |
+| `--alerts <file>` | derived from metrics | path to an alerts JSON file |
 
-**graph.json**：
+```bash
+micro-kinetic analyze graph.json metrics.json --top-k 5 --scenario full
+micro-kinetic analyze graph.json metrics.json --alerts alerts.json --output json
+```
+
+### `denoise`
+
+```bash
+micro-kinetic denoise <alertsFile> [-o table|json] [-v]
+```
+
+### `benchmark`
+
+```bash
+micro-kinetic benchmark --dataset <id> --data-dir <path> [-o table|json] [-v]
+```
+
+- `--dataset` is one of `rcaeval-re1`, `rcaeval-re2`, `rcaeval-re3`.
+- `--data-dir` points at the dataset directory containing case subdirectories.
+- Repeating `--dataset` with the same dataset and an undeclared layout fails with an actionable
+  message rather than printing a number.
+
+### Input formats
+
+`graph.json`:
+
 ```json
 {
   "nodes": {
-    "svc-a": {"id": "svc-a", "name": "orders", "namespace": "prod"},
-    "svc-b": {"id": "svc-b", "name": "payments", "namespace": "prod"}
+    "svc-a": { "id": "svc-a", "name": "orders", "namespace": "prod", "labels": {} },
+    "svc-b": { "id": "svc-b", "name": "payments", "namespace": "prod", "labels": {} }
   },
   "edges": [
-    {"from": "svc-a", "to": "svc-b", "type": "gRPC", "callRate": 100, "p99Latency": 5, "errorRate": 0.01}
+    { "from": "svc-a", "to": "svc-b", "type": "gRPC", "callRate": 100, "p99Latency": 5, "errorRate": 0.01 }
   ],
   "systemLoad": 0.6
 }
 ```
 
-**metrics.json**：
+`metrics.json`: an object keyed by service ID, each value an array of series:
+
 ```json
 {
-  "svc-a": [{
-    "label": "cpu",
-    "timestamps": [0, 60000, 120000],
-    "values": [30, 45, 80],
-    "unit": "%"
-  }]
+  "svc-a": [
+    { "label": "cpu", "timestamps": [0, 60000, 120000], "values": [30, 45, 80], "unit": "%" }
+  ]
 }
 ```
 
----
-
-## 9. 性能调优
-
-### 数学后端选择
-
-| 场景 | 推荐后端 | 理由 |
-|------|---------|------|
-| 通用 RCA | numpy-ts（默认） | 全面且快速 |
-| 大规模矩阵运算 | ubique（WASM） | det 快 26× |
-| 告警降噪精度敏感 | decimal.js | 50 位精度 |
-| WASM 不可用 | ml-matrix（回退） | 纯 JS |
-
-### 图规模建议
-
-| 节点数 | 推荐配置 | 预期耗时 |
-|--------|---------|---------|
-| < 100 | 默认 | < 100ms |
-| 100-500 | ε = 0.01 | < 1s |
-| 500-1000 | ε = 0.05, maxDepth=5 | < 5s |
-| > 1000 | 截断模式 | < 30s |
+Alerts accepted by `--alerts` are an array of `AlertRecord` (section [2.4](#24-alerts)) or documents
+accepted by `buildAlerts`.
 
 ---
 
-## 10. 常见问题
+## 10. Tuning and performance
 
-### Q: 我的服务调用图有 1000+ 个节点，RCA 太慢了
+### Defaults
 
-A: 增大 `pruneEpsilon`（如 0.01 → 0.05），减小 `maxPropagationDepth`（如 10 → 5），或对大规模图使用截断环枚举。
+`DEFAULTS` is exported so you can read or copy the exact values used by the pipeline:
 
-### Q: 告警降噪后漏掉了真正的根因
+| Key | Default | Used by |
+| --- | --- | --- |
+| `PRUNE_EPSILON` | `0.001` | Cycle-weight pruning threshold |
+| `CRITICAL_LOAD_THRESHOLD` | `0.7` | Load above which cycle contribution is treated as non-negligible |
+| `DEFAULT_TOP_K` | `5` | `analyze` default |
+| `MAX_PROPAGATION_DEPTH` | `10` | Tree traversal depth |
+| `COUPLING_SPARSITY_THRESHOLD` | `0.7` | Stosszahlansatz criterion |
+| `BBGKY_TRUNCATION_ETA` | `0.01` | Hierarchy truncation ratio |
+| `WAVE_DECAY_TIME_CONSTANT` | `60000` | Decay `τ` in ms |
+| `WAVE_CASCADE_THRESHOLD` | `0.3` | Cascade continuation threshold |
 
-A: 检查 `couplingSparsity` 是否过高导致误判。降低 `threshold`（默认 0.7，可调至 0.5）。N < 10 时不建议使用 Stosszahlansatz。
+### Graph size guidance
 
-### Q: chronic fault 检测没有发现内存泄漏
+| Nodes | Recommendation | Expected |
+| --- | --- | --- |
+| < 100 | Defaults | sub-100 ms |
+| 100–500 | Raise `pruneEpsilon` to ~`0.01` | ~1 s |
+| 500–1000 | `pruneEpsilon` ~`0.05`, depth 5 | seconds |
+| > 1000 | Depth-limited traversal; prefer `acute` | tens of seconds |
 
-A: 检查时序数据是否有足够的单调性。如数据噪音较大，增大 `minWindowDurationMs`（如 3600000 → 7200000）来平滑。
+The pruning threshold trades cycle removal for accuracy. Raise it only when cycle enumeration
+dominates runtime; the tree remainder is still exact for the kept edges, and the reported
+`propagationErrorBound` reflects the reduced depth.
 
-### Q: 如何贡献代码？
+### Reproducibility
 
-A: 见 [CONTRIBUTING.md](./CONTRIBUTING.md)。遵循 PR → CI → review → merge 流程。
+All engines are deterministic — the same graph, metrics and options produce the same ranking. For
+synthetic data, `SyntheticBenchmarkGenerator(seed)` produces reproducible suites (the test suite uses
+seed `42`).
+
+---
+
+## 11. LLM and agent integration
+
+The library is **deterministic by default**. No function documented above touches the network.
+
+Opt-in paths:
+
+- `LLMFaultClassifier` — classifies a fault from service context and metric names. Constructed
+  explicitly; reads `DEEPSEEK_API_KEY` from the environment and throws a named error if missing.
+- `PyramidFaultClassifier` — rule/statistical classifier stack; its LLM tier is only exercised when
+  an LLM classifier is supplied.
+- Provider-agnostic transport interfaces in the AI layer (`src/ai/`) accept any chat or embedding
+  provider; the engine code depends only on the interface.
+
+```typescript
+import { LLMFaultClassifier } from '@agentix-e/micro-kinetic';
+
+// Only runs if you instantiate it and call it.
+const classifier = new LLMFaultClassifier();
+const hypothesis = await classifier.classify({ serviceId: 'db', metricNames: ['cpu'] });
+```
+
+Configuration defaults live in `DEFAULT_LLM_CONFIG` (endpoint `https://api.deepseek.com/v1/chat/completions`,
+model `deepseek-chat`, `maxTokens: 512`, `temperature: 0`, `timeoutMs: 10000`). Override via the
+constructor. Never place keys in source files or repositories — inject them through the environment
+only.
+
+Embedding has a local fallback (optional `onnxruntime-node`) so pipelines can run without any
+external embedding service.
+
+---
+
+## 12. FAQ and error messages
+
+**`AnalysisInputError: graph.nodes must be a Map…`**
+You passed a plain JSON object to `analyze()`. Convert it with `buildCallGraph(json)` first.
+
+**`AnalysisInputError: graph.edges[0].to names 'x', which is not in graph.nodes`**
+An edge points at a missing node. Fix the topology or add the node — the engine does not invent
+nodes.
+
+**`KineticInputError`** (from `buildCallGraph` / `buildMetricMap` / `buildAlerts`)
+The document does not match the expected JSON shape; the message names the path and the expected
+type.
+
+**`denoise requires at least one alert: an empty history has no coupling`**
+The coupling matrix is defined over observed alerts. If your monitoring stack returned nothing, use
+`analyzeDetailed()` to derive alerts from metrics.
+
+**`DEEPSEEK_API_KEY environment variable is not set`**
+Only thrown when an `LLMFaultClassifier` is instantiated without a key. The deterministic path does
+not need it.
+
+**`degraded` on an `analyzeDetailed()` result**
+The input was structurally valid but degenerate (empty node set, no edges, or an empty metric map).
+The pipeline returns a structured `PipelineDegradation` instead of throwing, with `rootCauses: []`
+and the reason code. Normal analyses have no `degraded` field.
+
+**Why is `confidence` low on a correct answer?**
+`confidence` folds in propagation-depth and error-bound penalties for display. Check `finalScore`
+and `scoreContributions` to see what the sort actually used.
+
+**Alert denoising removed something important.**
+Check `coupling.satisfiesStosszahlansatz` and `sparsityScore`. Below `N = 20` the bound is not
+intended to hold. Raise evidence requirements (treat the denoiser's output as a ranking hint, not a
+delete list) and inspect `groupedAlarms`.
+
+**Why did a change in `pruneEpsilon` change only a few cases?**
+By design: the threshold only removes cycles whose product of edge weights is already below it at
+the current load. Most graphs in production have cycle weight well under `0.001`.
+
+**How do I contribute?** See [CONTRIBUTING.md](./CONTRIBUTING.md).

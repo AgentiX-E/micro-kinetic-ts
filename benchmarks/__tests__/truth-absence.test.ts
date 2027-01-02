@@ -5,7 +5,7 @@
  * deviated, or the topological deduction deleted it. The three have different owners — graph construction, the
  * signal layer, and the operator — and until iteration 166 the census could not tell them apart, which is how
  * twelve published misses came to be described as "unreachable" when the truth had in fact moved
- * (`docs/topo-discount-scope.md` §7.4).
+ * (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4).
  *
  * The classifier reads ONE measured number against ONE threshold, and the threshold is zero: a truth that moved
  * and is absent was explained away, a truth that did not move was silent. `unmeasured` exists for the artifact

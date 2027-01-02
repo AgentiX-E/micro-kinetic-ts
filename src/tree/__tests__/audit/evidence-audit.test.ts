@@ -70,7 +70,7 @@ describe('auditEvidence — the three families as predicates over the engine’s
     });
 
     it('does not charge a service the guard dropped, because nothing was measured to omit', () => {
-      // The distinction the census of `docs/level-blind-census.md` exists for: an unmeasured channel is an
+      // The distinction the census of `micro-kinetic-ts-docs/level-blind-census.md` exists for: an unmeasured channel is an
       // ABSENCE, and reporting it as an omission would conflate "the engine looked and discarded" with
       // "the engine never looked". Only the first is a candidate-floor defect.
       const audit = auditEvidence({

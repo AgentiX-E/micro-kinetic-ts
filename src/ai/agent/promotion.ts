@@ -28,7 +28,7 @@
  * ## The gap, and the two mistakes it took to get it right
  *
  * The obvious statistic is `(s₁ − s₂) / s₁`. It is wrong twice on this corpus, and both failures are documented in
- * `docs/agentic-promotion-gate.md` §2 because both were made here first:
+ * `micro-kinetic-ts-docs/agentic-promotion-gate.md` §2 because both were made here first:
  *
  * 1. **The published order is not score-sorted.** The containment pass reorders adjacent caller/callee pairs after
  *    scoring, so on 83 of 1 422 cases the published leader scores below the second row. A relative gap read on such
@@ -104,7 +104,7 @@ export type PromotionOutcome = (typeof PROMOTION_OUTCOMES)[number];
  *
  * `threshold` is the band's half-width as a fraction of the case's spread, and `null` switches the gate off. There
  * is no "default weight" and no second dial on purpose: the arm this module exists for is one rule with one number,
- * and `docs/agentic-promotion-gate.md` §4.1 states why the number is a plateau rather than a tuned maximum.
+ * and `micro-kinetic-ts-docs/agentic-promotion-gate.md` §4.1 states why the number is a plateau rather than a tuned maximum.
  */
 export interface PromotionOptions {
   readonly threshold: number | null;
@@ -155,7 +155,7 @@ export interface EvidenceReading {
  * The threshold the pre-registration fixed.
  *
  * `preregistration-304.md` names this value before the confirmatory replay is dispatched, and
- * `docs/agentic-promotion-gate.md` §4.1 records the curve it sits on — `+1 / +3 / +6 / +9 / +7 / +2 / +4 / −3`
+ * `micro-kinetic-ts-docs/agentic-promotion-gate.md` §4.1 records the curve it sits on — `+1 / +3 / +6 / +9 / +7 / +2 / +4 / −3`
  * across `0.005 … 0.20`, with both id-hash halves positive across `0.01–0.05`. It is the middle of a plateau and
  * not the argmax of a sweep, which is the difference between a pre-registered rule and a fitted one.
  */

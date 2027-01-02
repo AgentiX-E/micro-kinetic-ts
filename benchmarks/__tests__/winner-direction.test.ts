@@ -3,12 +3,12 @@
  *
  * ## The debt this pays
  *
- * `docs/topo-share.md` §11 reads the 94 misses of the enrolled arm and names a band: 31 cases where the truth
+ * `micro-kinetic-ts-docs/topo-share.md` §11 reads the 94 misses of the enrolled arm and names a band: 31 cases where the truth
  * is at rank 2, one promotion from correct. It then attributes them by NAME — six to `ts-admin-travel-service`,
  * three to `front-end`, "twenty-two to the truth's own CALLEE" — and that last attribution is a guess. A service
  * id does not carry its edge direction, and the census did not record the graph.
  *
- * So the record contains a claim it cannot count, which is the exact failure `docs/benchmark-corpus-completeness.md`
+ * So the record contains a claim it cannot count, which is the exact failure `micro-kinetic-ts-docs/benchmark-corpus-completeness.md`
  * §11 was written about: `Blast Radius Bench` publishes a **reversed-causality count** — "how many edges the
  * model inverted, claiming a downstream victim caused an upstream service" — and calls it the single most
  * diagnostic error in incident reasoning. This engine reports the truth's RANK in every artifact and the

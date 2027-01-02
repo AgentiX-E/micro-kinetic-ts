@@ -310,7 +310,7 @@ describe('computeDualFamilyServices', () => {
     ].sort();
 
   it("reads PRISM's own z-score, NOT the anomaly composition's log-ratio", () => {
-    // The statistic fence. `docs/re3-quiet-truth.md` §7 asserted that this engine's `Sⁱ`/`Sᵉ` were
+    // The statistic fence. `micro-kinetic-ts-docs/re3-quiet-truth.md` §7 asserted that this engine's `Sⁱ`/`Sᵉ` were
     // `log₁₀(1 + ratio)` over a max while PRISM's were z-scores of a mean shift, and made "the difference
     // between those two statistics" the next measurement. The code never had that difference:
     // `computeChannelExtremes` calls `deviationZScore`, which is PRISM's own scorer. This test is the VALUE
@@ -576,7 +576,7 @@ describe('computeDualFamilyServices — the internal family rise (channel-rise)'
     // the riser (cpu +2); the rise floor refuses the collapser itself (ip = 0 < 0.25 × 201), and the
     // riser still faces the same bar — so `channel-rise` is EMPTY here. A variant that let the internal
     // champion be the strongest RISE would lower the bar to 0.5 and admit the riser; that variant was
-    // measured and refused (`docs/dual-family-gate.md` §10).
+    // measured and refused (`micro-kinetic-ts-docs/dual-family-gate.md` §10).
     const metrics = metricsOf({
       fall: [
         makeSeries('mem', [100, 101], [0, 0]), // z = −201

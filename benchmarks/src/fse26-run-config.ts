@@ -9,7 +9,7 @@
  * `topoClosure=max` — the shipped value — because {@link FSE26RunConfig.topoClosure} is optional and the line
  * renders `?? DEFAULT_TOPO_CLOSURE`. The numbers were therefore a `sum` measurement published under a `max`
  * label: an artifact asserting a configuration the run did not have, which is the same failure
- * `docs/dispatch-surface-audit.md` records in the other direction (a knob that reaches the label and not the
+ * `micro-kinetic-ts-docs/dispatch-surface-audit.md` records in the other direction (a knob that reaches the label and not the
  * engine).
  *
  * The hole was structural rather than clerical. The golden half renders its line straight from the parsed
@@ -236,7 +236,7 @@ export function buildFse26RunConfig(
     // shipped default it used to be able to assume. Recorded at `off` too, so the artifact says which rule
     // produced it.
     calleeResourcePromotion: opts.calleeResourcePromotion,
-    // …and the SET the ranking covered, which is the field `docs/topo-discount-scope.md` §7.4 makes
+    // …and the SET the ranking covered, which is the field `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4 makes
     // load-bearing: a node the deduction explains in full is absent rather than last, so a run that widened the
     // set must say so on its own line rather than leave it to be inferred from the score column.
     poolAdmission: opts.poolAdmission,

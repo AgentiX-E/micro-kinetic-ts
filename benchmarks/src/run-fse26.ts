@@ -309,7 +309,7 @@ async function main(): Promise<void> {
   // There is no second engine here any more. A "quiet" pruner with both relational passes switched off used to
   // recover the sweep's input, and it was a SECOND computation of a list the one `analyze` call already holds: two
   // computations of one thing differ exactly where the difference is hardest to see, and on this corpus the
-  // difference reached the published head on five cases (`docs/gate-replay.md` §9.6). `analyzeWithFusion` reports
+  // difference reached the published head on five cases (`micro-kinetic-ts-docs/gate-replay.md` §9.6). `analyzeWithFusion` reports
   // the list its passes were given, so the row is an observation of the call rather than a reconstruction beside
   // it — and one construction site fewer for the census to attribute.
 
@@ -470,7 +470,7 @@ async function main(): Promise<void> {
     if (termDump !== undefined || depthDump !== undefined) {
       // The order at the POOL's width, which the scoring call above has ALREADY computed whenever the pool is at
       // least as wide as the reporting width — the usual case, and the only one where the two widths coincide.
-      // Re-ranking here would be a second computation of one thing (the failure mode `docs/gate-replay.md` §9.6
+      // Re-ranking here would be a second computation of one thing (the failure mode `micro-kinetic-ts-docs/gate-replay.md` §9.6
       // records), and it costs a full pass per case on every corpus. Below five candidates the two widths differ
       // and the narrower order is genuinely a different call.
       const poolWidth = Math.max(1, benchCase.callGraph.nodes.size);
@@ -493,7 +493,7 @@ async function main(): Promise<void> {
     // of a case, and deciding the population at write time would decide the measurement.
     if (containmentDump !== undefined) {
       // `0` is every candidate — the setting a reader reaches for when ρ's per-edge population is too thin. The
-      // shipped depth is the default, because every containment number in `docs/containment-order.md` was measured
+      // shipped depth is the default, because every containment number in `micro-kinetic-ts-docs/containment-order.md` was measured
       // on the five the engine publishes and a dump at another depth would describe a different population.
       //
       // It is a RECORDING width and no longer a sweep width: the sweep decides over the whole order the engine
@@ -504,7 +504,7 @@ async function main(): Promise<void> {
       // `0` is written as the word `pool`, not as the node count it resolves to. Every candidate is a RULE whose
       // resolved width follows the graph, and a dump that wrote 49 here and 12 there would state as many widths as
       // it has graphs — a census that cannot tell one rule from a corpus of configurations, and refuses both
-      // (`docs/gate-replay.md` §11). The number is not lost: it is the length of the order the same row carries.
+      // (`micro-kinetic-ts-docs/gate-replay.md` §11). The number is not lost: it is the length of the order the same row carries.
       const depth = opts.containmentDepth === 0 ? ('pool' as const) : opts.containmentDepth;
       containmentDump.record(
         buildContainmentRow({
@@ -538,7 +538,7 @@ async function main(): Promise<void> {
           attribution: engineOptions.signals.failureAttribution,
           // The scope the ENGINE applied, taken from the same object the pruner was built from rather than from
           // the CLI options: one option has one owner, and a dump that read the flag twice could state a
-          // configuration the engine never ran under (`docs/gate-replay.md` §8).
+          // configuration the engine never ran under (`micro-kinetic-ts-docs/gate-replay.md` §8).
           scope: engineOptions.signals.failureContainmentScope,
           fusionOrder,
           publishedOrder: ranking.map((result) => result.serviceId),

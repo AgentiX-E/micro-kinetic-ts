@@ -13,7 +13,7 @@
  * same edge set, so it carries no corpus's units and no corpus's latency scale, and it is computable on every cell
  * that carries a status column — including the four where `edgeLatency` is empty.
  *
- * The measurement that licenses it (`docs/failed-edge-gate.md`): on the 1 422 archive cases, the truth is the top
+ * The measurement that licenses it (`micro-kinetic-ts-docs/failed-edge-gate.md`): on the 1 422 archive cases, the truth is the top
  * callee by net failed calls in **321 of the 814 misses (39.4%)**, and the fraction separates those from the cases
  * where promoting that callee would displace a correct answer.
  */

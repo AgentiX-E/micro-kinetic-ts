@@ -1,5 +1,5 @@
 /**
- * Re-score `docs/rank-depth.md` §5's calibration curve against a supplied per-case artifact.
+ * Re-score `micro-kinetic-ts-docs/rank-depth.md` §5's calibration curve against a supplied per-case artifact.
  *
  * ## Usage
  *
@@ -113,7 +113,9 @@ function format(
   );
   lines.push(`    twin direction: ${twin}`);
   lines.push('');
-  lines.push('  comparison with docs/rank-depth.md §5 (written against the 1 141-rank-1 engine):');
+  lines.push(
+    '  comparison with micro-kinetic-ts-docs/rank-depth.md §5 (written against the 1 141-rank-1 engine):',
+  );
   lines.push(
     `    §5 recorded: ${DOC5.strataBelowGap} cases below ${STRATUM_GAP}, ${DOC5.strataTop1} top1, ` +
       `rank2=${DOC5.rank2} rank3=${DOC5.rank3}, twin=${DOC5.twin}`,

@@ -204,7 +204,7 @@ export function computeChannelSymmetry(
  * middle (it can never exceed `min(max Sⁱ, max Sᵉ)`, and on a split fleet it is far below it), so the `min` bar
  * is LOOSE exactly where the fleet is heterogeneous. `channel` keeps each family's own champion as its bar, which
  * is what two earlier refusals named as the precondition for retrying PRISM's axiom at all
- * (`docs/prism-symmetry-mask.md`, `docs/self-time-share.md`).
+ * (`micro-kinetic-ts-docs/prism-symmetry-mask.md`, `micro-kinetic-ts-docs/self-time-share.md`).
  *
  * `channel-rise` corrects a SECOND property of the same statistic: `Sⁱ` is a MAGNITUDE, so a component whose
  * internal series collapsed (memory released, cpu idle) was read as moving exactly like one whose internal
@@ -214,7 +214,7 @@ export function computeChannelSymmetry(
  * fall, never admit a component `channel` excluded — and at `g = 0` the floor is zero, so the two modes are
  * the same predicate (iteration 144's). Redefining the champion to the largest RISE instead was measured and
  * refused: it admitted risers the channel bar excluded (+141 members on FSE'26) and lost two FSE Top@1 answers
- * whose truth's internal move was a fall-dominated mixed signal (`docs/dual-family-gate.md` §10).
+ * whose truth's internal move was a fall-dominated mixed signal (`micro-kinetic-ts-docs/dual-family-gate.md` §10).
  *
  * Exhaustive by construction: a new mode is a COMPILE error here until it is named, and the keys are the
  * vocabulary a CLI parses against.
@@ -291,7 +291,7 @@ export function isDualFamilyGateMode(value: string): value is DualFamilyGateMode
  * `Sⁱ` and `Sᵉ` are the same extremes the symmetry mask reads, from the same walk, so the set and the ratio
  * cannot disagree about which channels moved. **The statistic is PRISM's own**: `computeChannelExtremes` calls
  * `deviationZScore`, the standardized mean shift the paper's `S(P)` defines. (An earlier revision of
- * `docs/re3-quiet-truth.md` §7 claimed this engine used `log₁₀(1 + ratio)` while PRISM used a z-score, and
+ * `micro-kinetic-ts-docs/re3-quiet-truth.md` §7 claimed this engine used `log₁₀(1 + ratio)` while PRISM used a z-score, and
  * made the difference the next measurement; the claim was false about the code, and
  * `prism-signal.test.ts`'s "reads PRISM's own z-score" fence pins the value so it cannot come back.)
  *

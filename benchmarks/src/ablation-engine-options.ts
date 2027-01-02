@@ -249,7 +249,7 @@ export interface AblationTopologyOptions {
    *
    * It is a field rather than an omission because the artifact must state the configuration it ran: a row
    * that left it out would describe an engine whose default nobody wrote down, which is the class of defect
-   * `docs/ablation-config-audit.md` exists for. No row VARIES it — the study's subject is Deng Yu's terms —
+   * `micro-kinetic-ts-docs/ablation-config-audit.md` exists for. No row VARIES it — the study's subject is Deng Yu's terms —
    * so it appears here as a constant and on the line below as a stated one.
    */
   readonly suppressDemandMetrics: boolean;
@@ -331,7 +331,7 @@ export interface AblationEngineOptions {
  *
  * It was, and the battery's SECOND gap closes with a field that is not a weight. `prismPooling` selects
  * WHICH OF PRISM'S TWO COMBINATION FUNCTIONS the fused signal is built with, and the two are not close
- * variants: the controlled head-to-head (`docs/prism-head-to-head.md`, the identical 735 cases) reads
+ * variants: the controlled head-to-head (`micro-kinetic-ts-docs/prism-head-to-head.md`, the identical 735 cases) reads
  * `additive` at **78.9% overall** while `conjunctive` resolves the code-level block at **RE3 TrainTicket
  * 76.7% against `additive`'s 33.3%** — the largest single-cell margin in the record, on the weakest cell of
  * the published nine. A record whose name promised numbers would have to lie about its member or keep the
@@ -418,7 +418,7 @@ export interface AblationEngineOverrides {
    *
    * Ships at 0, so unlike the others this override ENROLS a term rather than removing one. It is here because the
    * golden half has carried the knob all along (`--temporal-weight`) and the battery had no way to state it: a
-   * term one instrument can measure and the other cannot describe is the seam `docs/dispatch-forwarding.md` was
+   * term one instrument can measure and the other cannot describe is the seam `micro-kinetic-ts-docs/dispatch-forwarding.md` was
    * written about.
    */
   readonly temporalWeight?: number;
@@ -609,7 +609,7 @@ export interface ProductionWeightField {
  *
  * ## Why these ten and not "the eight"
  *
- * `docs/production-leave-one-out.md` counted eight defaults by reading the ablation's own construction site, and
+ * `micro-kinetic-ts-docs/production-leave-one-out.md` counted eight defaults by reading the ablation's own construction site, and
  * that site is exactly what omitted two of them: `emissionWeight` (**0.5**) and `failedEdgeWeight` (**3**) were
  * absent from the arguments the battery passed, so a count taken from that file could not see them. The table is
  * read from the SHIPPED LINE instead (`formatAblationConfigLine(productionFlags('re3'))`), which is the artifact a
@@ -643,7 +643,7 @@ export const PRODUCTION_WEIGHT_FIELDS: readonly ProductionWeightField[] = [
  *
  * The record exists so the partition is total: a new weight that ships non-zero and has no arm fails the fence
  * instead of quietly widening the unmeasured column. The distinction it draws is the one
- * `docs/ablation-input-census.md` draws — **an arm that reads `0.0` because its input is absent is not a
+ * `micro-kinetic-ts-docs/ablation-input-census.md` draws — **an arm that reads `0.0` because its input is absent is not a
  * measurement of the term** — and it is why `failedEdgeWeight` (whose gate refuses almost every case here) is
  * priced with that caveat stated beside its row, while `podStateWeight` is not priced at all.
  */
@@ -652,7 +652,7 @@ export const PRODUCTION_UNPRICED_WEIGHTS: Readonly<Record<string, string>> = {
     'the RCAEval corpora carry no pod-lifecycle channel: there is no restart counter, readiness probe or ' +
     'phase transition in any of the 735 cases, so the map the term reads is empty by construction and an arm ' +
     'would measure the corpus rather than the term. It is priced on the half that has the channel ' +
-    '(`docs/pod-state-term.md`, the archive sweep 31.7 / 99.3 / 100.0 / 100.0 at 0 / 4 / 8 / 16)',
+    '(`micro-kinetic-ts-docs/pod-state-term.md`, the archive sweep 31.7 / 99.3 / 100.0 / 100.0 at 0 / 4 / 8 / 16)',
 };
 
 /**
@@ -662,7 +662,7 @@ export const PRODUCTION_UNPRICED_WEIGHTS: Readonly<Record<string, string>> = {
  * {@link AblationEngineOverrides} that this table can name is a number, and `0` is the value at which each of
  * them is absent (`emissionWeight` is not even computed at 0, `latWeight` reads nothing, the anomaly shares fall
  * back to the deviation alone). Writing ten literal rows instead would put ten chances for a label to name a
- * weight its row does not carry — the defect `docs/ablation-config-audit.md` records.
+ * weight its row does not carry — the defect `micro-kinetic-ts-docs/ablation-config-audit.md` records.
  */
 export const PRODUCTION_WEIGHT_ROWS: readonly AblationProductionRow[] =
   PRODUCTION_WEIGHT_FIELDS.map((entry) => ({
@@ -712,7 +712,7 @@ function weightFieldOf(name: string): ProductionWeightField {
  *   been reporting the same case twice;
  * - if they are two independent cases, the pair is worth both and the two shares are additive.
  *
- * `docs/production-weight-leave-one-out.md` records `TREND` at `−1` (`RE1` and `RE2` down one) and `CV` at `+2`
+ * `micro-kinetic-ts-docs/production-weight-leave-one-out.md` records `TREND` at `−1` (`RE1` and `RE2` down one) and `CV` at `+2`
  * (`RE2` and `RE3` up one), with both arms landing on `RE3:TrainTicket`. The pair therefore separates the two
  * readings: `667` means the `RE2` gain and the `RE2` loss are the same case, `668` means they are not.
  *

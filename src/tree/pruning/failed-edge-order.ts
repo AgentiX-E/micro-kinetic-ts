@@ -6,7 +6,7 @@
  *
  * `computeFailedEdgeLedger` walks the case's failed calls once and charges each one to its CALLEE — the service
  * whose interface was failing. It is the only channel in this engine that carries the DIRECTION of a fault, and
- * the corpus says it is nearly total: on the 421 value-replacement datapacks of `docs/fse26-entry-point.md`,
+ * the corpus says it is nearly total: on the 421 value-replacement datapacks of `micro-kinetic-ts-docs/fse26-entry-point.md`,
  * **418 of 421 truths (99.3 %)** carry a positive credit, against **6.6 %** of all candidates (1 372 of 20 632).
  * In one sentence: the truth is almost always in that set, and the set is a fortieth of the graph (median three
  * members of forty-nine).

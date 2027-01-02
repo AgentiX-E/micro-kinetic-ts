@@ -360,7 +360,7 @@ export const NON_ENGINE_OPTION_KEYS: readonly string[] = [
   'lossCensus',
   // How many cases the loader holds at once. A property of the walk, not of the engine: the cell is folded from
   // the slices exactly as it would be folded from one pass (`mergeLoadStats`/`mergeRunResults`), so the published
-  // numbers must be identical at any chunk size — `docs/rcaeval-memory-bound.md` measures that invariance.
+  // numbers must be identical at any chunk size — `micro-kinetic-ts-docs/rcaeval-memory-bound.md` measures that invariance.
   'caseChunk',
   // Where the fault-free profile is read FROM. The profile itself reaches the engine through the projection's
   // second argument, because reading a file is IO and this module is the pure projection the fences check; the
@@ -546,7 +546,7 @@ export function formatSignalLine(opts: CliOptions): string {
     // omitted-when-default rule would render the measured arm and the shipped run identically.
     // Unconditional, unlike the FSE'26 twin's: this half's census test requires every REPORTED field to be
     // named on the line, and the scope is reported. On a half that prints the weight, printing it without the
-    // scale it multiplies is the one omission the artifact cannot survive — `docs/self-time-share.md` §6 refused
+    // scale it multiplies is the one omission the artifact cannot survive — `micro-kinetic-ts-docs/self-time-share.md` §6 refused
     // the `absolute` arm and this is the field that names its replacement.
     `selfTimeWeight=${opts.selfTimeWeight} selfTimeScope=${opts.selfTimeScope} ` +
     // The STATISTIC that weight reads, printed beside the scope of the term above it because both answer
@@ -603,7 +603,7 @@ export function formatSignalLine(opts: CliOptions): string {
       : ` calleeResourcePromotion=${opts.calleeResourcePromotion}`) +
     // UNCONDITIONAL, on the self-time rule: iteration 545 enrolled the term at 0.2 (719/735 = 97.82 %), so the
     // shipped run carries a value rather than an absence, and the 0 ablation must render differently from the
-    // shipped run on the one artifact whose job is to attribute the difference (`docs/latency-magnitude.md`).
+    // shipped run on the one artifact whose job is to attribute the difference (`micro-kinetic-ts-docs/latency-magnitude.md`).
     ` latencyMagnitudeWeight=${opts.latencyMagnitudeWeight}` +
     // The ONE field on this line that is CONDITIONAL, and the exception is the axis's own shape: every other
     // field here ships at a VALUE of its axis, so omitting it on the default would render an arm and the

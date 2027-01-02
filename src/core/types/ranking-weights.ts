@@ -210,9 +210,9 @@ export interface RankingWeights {
    * endpoints. That is why this term is rank-shaped and there is no magnitude-shaped sibling.
    *
    * Evidence: across the miss pairs of the shipped FSE'26 dump the true source's decisive `cv` bonus
-   * is the LOWER one (AUC 0.718 on the inventory-matched stratum, `docs/fse26-separator-verdict.md`
+   * is the LOWER one (AUC 0.718 on the inventory-matched stratum, `micro-kinetic-ts-docs/fse26-separator-verdict.md`
    * §6.2), and the zero-regression window solved over all 1422 cases of run `35107871516` gains SIX
-   * cases with none lost — `[0.029860, 0.030480]`, `docs/fse26-cv-screen.md` §4. That window is the
+   * cases with none lost — `[0.029860, 0.030480]`, `micro-kinetic-ts-docs/fse26-cv-screen.md` §4. That window is the
    * FSE'26 half ALONE, and its midpoint `0.030170` was REJECTED for moving four of the nine golden
    * cells, one by 15.8pp; what ships is the intersection's midpoint instead.
    *
@@ -260,7 +260,7 @@ export interface RankingWeights {
    *   finalScore(v) += dualFamilyWeight × 1[v has a moving channel in BOTH families]
    *
    * Imported as PRESENCE rather than as a score because the score form was measured in three variants and
-   * refused (`docs/prism-symmetry-mask.md`): each brought its own z-scale into a ranking fourteen terms already
+   * refused (`micro-kinetic-ts-docs/prism-symmetry-mask.md`): each brought its own z-scale into a ranking fourteen terms already
    * tune. Ships at **0.25**, enrolled on a sweep with no cell down (RE3 52 → 55, RE1 and RE2 byte-identical).
    */
   readonly dualFamilyWeight?: number;
@@ -293,7 +293,7 @@ export interface RankingWeights {
    * against its own baseline, so a victim carrying the fault's traffic can out-rise the source that created
    * it; an absolute change in errors per request cannot be inflated by traffic, which is why this is the
    * collision source's own reading of `t₀` rather than another view of the propagation. See
-   * `docs/emission-intensity.md`. OPTIONAL: absent means 0 (disabled).
+   * `micro-kinetic-ts-docs/emission-intensity.md`. OPTIONAL: absent means 0 (disabled).
    */
   readonly emissionWeight?: number;
   /**
@@ -304,7 +304,7 @@ export interface RankingWeights {
    *
    * The magnitude a ratio term cannot carry: the share and anomaly terms compress a 60× tail-latency rise and
    * a 1.5× rise into nearly the same rank once the case's largest anomaly is factored out. A node whose
-   * callers waited longer is a node whose boundary actually slowed. See `docs/latency-magnitude.md`.
+   * callers waited longer is a node whose boundary actually slowed. See `micro-kinetic-ts-docs/latency-magnitude.md`.
    * OPTIONAL: absent means 0 (disabled).
    */
   readonly latencyMagnitudeWeight?: number;

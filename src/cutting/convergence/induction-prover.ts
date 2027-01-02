@@ -2,7 +2,7 @@
  * InductionProver — mathematical induction proof of global convergence
  * following Deng Yu's cutting algorithm H-theorem.
  *
- * ## Theoretical Mapping (邓煜切割算法归纳证明)
+ * ## Theoretical Mapping (Deng Yu's cutting algorithm — inductive proof)
  *
  * Deng Yu's Fields Medal-winning work proves that the Boltzmann equation
  * converges to equilibrium via an inductive argument over cutting windows:
@@ -88,7 +88,7 @@ export class InductionProver implements IConvergenceProver {
   /**
    * Run the full inductive convergence proof.
    *
-   * ### Algorithm (邓煜归纳法)
+   * ### Algorithm (Deng Yu's induction)
    *
    * 1. **Initialize**: Set cumulative error Σ = 0, proof steps = []
    * 2. **Base case (j = 0)**: ε_0 is the local error of the first window.

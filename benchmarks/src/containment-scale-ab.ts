@@ -7,7 +7,7 @@
  * excursion is measured in BAND WIDTHS, i.e. each service's departure divided by its own fault-free dispersion,
  * and that division is not neutral: a 5 ms service that added 3 ms reads 2.8 band widths out while a 500 ms
  * service that added 30 ms reads 0.25. Iteration 458 priced the reading on RE1 — **4 gained, 11 lost** — and all
- * eleven losses were callers that yielded the head to their own callee (`docs/cell-band.md` §9).
+ * eleven losses were callers that yielded the head to their own callee (`micro-kinetic-ts-docs/cell-band.md` §9).
  *
  * `--containment-scale absolute` compares the two DEPARTURES in the channel's own units instead, which is the
  * quantity a call chain propagates: a caller waiting on a slow callee adds nothing of its own, so the callee's

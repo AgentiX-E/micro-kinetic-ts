@@ -47,7 +47,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../../../');
-const DOCS = resolve(repoRoot, 'docs');
 const FSE26_CLI = resolve(repoRoot, 'benchmarks/src/fse26-cli.ts');
 /**
  * The RCAEval parser, which moved out of `run-rcaeval.ts` for the reason the FSE'26 one already
@@ -273,16 +272,16 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
     'the COMPLEMENT of dropMetrics: labels ADMITTED to the event family rather than removed from a case. A ' +
     'membership rather than a coefficient — it decides which channels the idle guard may measure at all, and ' +
     'the run-wide arm it exists to re-measure is REFUSED (Top@1 1073 → 1082 with four fault types down, ' +
-    'docs/duty-cycle-window.md §5). Not a knob because a knob is multiplied by a magnitude this one decides ' +
+    'micro-kinetic-ts-docs/duty-cycle-window.md §5). Not a knob because a knob is multiplied by a magnitude this one decides ' +
     'whether to compute',
   caseChunk:
     'bounds how many cases one memory slice holds; a property of the LOADER, not of the ranking — two chunk ' +
-    'sizes are two ways of walking the same corpus, and `docs/rcaeval-memory-bound.md` pins the invariance ' +
+    'sizes are two ways of walking the same corpus, and `micro-kinetic-ts-docs/rcaeval-memory-bound.md` pins the invariance ' +
     'by comparing the two outputs line by line',
   latencyView:
     'selects which view of `edgeLatency` the CORPUS carries; a property of the INPUT rather than a term ' +
     'in the ranking — the knob it feeds is `latWeight`, which has a row of its own. It is the axis of the ' +
-    'floor interaction (`docs/latency-channel-views.md` §7.5): the floor and the corpus move no published ' +
+    'floor interaction (`micro-kinetic-ts-docs/latency-channel-views.md` §7.5): the floor and the corpus move no published ' +
     'cell alone and two of them together, so an instrument able to vary one of the two measures neither',
   termsOut:
     'writes the per-candidate TERM dump (--terms-dump); an OUTPUT PATH, and the engine never reads it back. It is not a ' +
@@ -291,21 +290,21 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
     'dispatched — 1.7 s for the whole corpus against a dispatch per point. Required on BOTH halves because a ' +
     'screen that reads one corpus cannot subtract it from the other otherwise, and measured: the dispatch ' +
     "that produced the FSE'26 dump reproduced that run's own reading exactly (1073/1227/1249 of 1422). " +
-    '`docs/architecture-audit-262.md` owns what it made measurable',
+    '`micro-kinetic-ts-docs/architecture-audit-262.md` owns what it made measurable',
   containmentPairs:
     'writes the containment sweep PAIR CENSUS (--containment-pairs); an OUTPUT PATH, and the engine never reads ' +
     'it back. It is not a knob because it multiplies nothing: it re-walks the sweep over the graph the engine ' +
     'already built and records every adjacent decision with the two excursions and the two own-channel ' +
     'surprises. It exists because the pass discards its verdicts — an arm that reads the same number as its ' +
     'control then cannot say whether it refused nothing or had no evidence — and it is present on every arm of ' +
-    'the source-screen A/B for that reason. `docs/cell-band.md` §13 owns the arm it was built for',
+    'the source-screen A/B for that reason. `micro-kinetic-ts-docs/cell-band.md` §13 owns the arm it was built for',
   faultFreeProfilePath:
     'reads the fault-free profile the weighting term scores against; a property of the CORPUS rather than a ' +
     'term in the ranking. It is the one option here that is neither an output path nor a selector of the ' +
     'population: the profile is built FROM the corpus by `build-fault-free-profile` and then read back, so ' +
     'the file IS the measurement the term consumes. A runner cannot invent it either — a non-zero weight ' +
     'without a profile is refused rather than silently read as zero — which is why it travels beside ' +
-    '`faultFreeWeight` instead of being defaultable. `docs/architecture-audit-265.md` owns the profile it names',
+    '`faultFreeWeight` instead of being defaultable. `micro-kinetic-ts-docs/architecture-audit-265.md` owns the profile it names',
   faultFreeBand:
     'selects WHERE the band comes from — `off`, or `corpus` (this run’s own cells, one band each, from their ' +
     'pre-injection segments). A selector of the estimator’s population and not a term: the pass it feeds is ' +
@@ -327,19 +326,19 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
     'engine already sorted, which is what separates a case ranked too low from a case the order never held. ' +
     'That split is a property of a configuration, not a degree of freedom — a depth at a second weight is a ' +
     'second reading of the same run, so it travels beside the fingerprint as an artifact rather than as an ' +
-    'input. `docs/agentic-headroom.md` §10 owns the reading it made possible',
+    'input. `micro-kinetic-ts-docs/agentic-headroom.md` §10 owns the reading it made possible',
   containmentOut:
     'writes the per-case CONTAINMENT SWEEP rows (--containment-out); an OUTPUT PATH, and the engine never reads it ' +
     'back. It is not a knob because it multiplies nothing: it records the adjacent pairs the sweep examined with ' +
     'a call edge between them — both arms’ decisions and both sides’ excursions — which is the only ' +
     'population a factorisation residual can be computed over, since a pair that was never inverted leaves no ' +
     'trace in the published answer. The pass it observes is the knob (`containmentOrder`, which has a row of its ' +
-    'own); `docs/containment-order.md` §14 owns the reading it made possible',
+    'own); `micro-kinetic-ts-docs/containment-order.md` §14 owns the reading it made possible',
   containmentDepth:
     'how many candidates the containment dump’s input order carries (--containment-depth); a property of the ' +
     'ARTIFACT rather than of the ranking. The sweep’s input is the FUSION order, so two depths are two ' +
     'populations of one run rather than two configurations of it: the default is 5 because that is the depth ' +
-    'every containment number in `docs/containment-order.md` was measured at, and a depth of 1 is refused by ' +
+    'every containment number in `micro-kinetic-ts-docs/containment-order.md` was measured at, and a depth of 1 is refused by ' +
     'name because it carries no adjacent pair at all',
   fingerprintTopK:
     'how many candidates the elimination FINGERPRINT carries (--fingerprint-top-k); a property of the ARTIFACT ' +
@@ -348,7 +347,7 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
     'rows, the same terms dump and the same `Top@1`: verified by running both and comparing the three artifacts ' +
     'byte for byte, not argued. It is not a knob because it multiplies nothing; it is the input a ' +
     "PRESENTATION-WIDTH arm needs, because that arm's question is what a model does with a wider table and the " +
-    'only honest way to ask it is to hand the arm an artifact that holds one. `docs/agentic-presentation-width.md` ' +
+    'only honest way to ask it is to hand the arm an artifact that holds one. `micro-kinetic-ts-docs/agentic-presentation-width.md` ' +
     'owns the reading it made possible',
   topologyBriefOut:
     'writes the corpus TOPOLOGY BRIEF (--topology-brief-out): the union of every case’s call graph, rendered as ' +
@@ -357,7 +356,7 @@ const OPERATIONAL_OPTIONS: Readonly<Record<string, string>> = {
     'not a presentation: it is the one input an OFFLINE arm needs that only a corpus pass can produce, since the ' +
     'call graph is built per case and released with it. The reason it is one string per corpus rather than one ' +
     'per case is the guard, not the budget — a text that differed by case would be a per-case input, and a ' +
-    'per-case input can carry the answer without printing it. `docs/agentic-topology-brief.md` owns the reading ' +
+    'per-case input can carry the answer without printing it. `micro-kinetic-ts-docs/agentic-topology-brief.md` owns the reading ' +
     'it exists for',
   presentationOut:
     'writes the second elimination FINGERPRINT, at the width `--fingerprint-top-k` asks for; an OUTPUT PATH, and ' +
@@ -518,7 +517,7 @@ const SHARED_INPUTS: Readonly<Record<string, readonly string[]>> = {
     // for the reason every post-ceiling knob is, and it is the member of this family whose measurement is the
     // reason the family exists: the channel the deduction reads is absent from RCABench's metric names (§316.3)
     // and the per-edge latency rise is the one measurement that encodes the same physical fact. The arm was
-    // measured on THIS corpus (`docs/topo-edge-explained.md` §4) and refused (§5).
+    // measured on THIS corpus (`micro-kinetic-ts-docs/topo-edge-explained.md` §4) and refused (§5).
     '--edge-explained',
     // Iteration 368: the label prior's PAIR, on THIS side. The same two flags also close the golden half's
     // `anomaly_knobs` block, and the pair appears in both for the reason the whole table exists: each list is the
@@ -646,7 +645,7 @@ const KNOBS: Readonly<
     // how much weight they carry (`logWeight`). FSE'26-only on the dispatch surface: the golden workflow is at
     // GitHub's 25-input ceiling, so a scale enumerated after it has no input of its own there — `rcaeval: null`
     // is a statement about the surface, not about the field, which the golden CLI accepts all the same.
-    // `docs/log-volume-scale.md` owns the measurement.
+    // `micro-kinetic-ts-docs/log-volume-scale.md` owns the measurement.
     flag: '--log-normalisation',
     owner: 'log-volume-scale.md',
     fse26: 'ranking_knobs',
@@ -656,7 +655,7 @@ const KNOBS: Readonly<
     // The restart-evidence term's weight: a service that logged a startup / restart signature after the
     // injection and none before it. Accepted by both parsers and reachable from neither workflow — the FSE'26
     // surface is at the 25-input ceiling and the golden surface at its own — so both halves are null and the
-    // flag is listed in UNDISPATCHABLE_ON_RCAEVAL. `docs/restart-evidence.md` owns the measurement.
+    // flag is listed in UNDISPATCHABLE_ON_RCAEVAL. `micro-kinetic-ts-docs/restart-evidence.md` owns the measurement.
     flag: '--restart-weight',
     owner: 'restart-evidence.md',
     fse26: null,
@@ -730,7 +729,7 @@ const KNOBS: Readonly<
     // knob the FSE'26 runner accepts, and one no dispatch can state — the packed block that carries the direction
     // term's configuration is at its input budget, the same statement the credit below makes. Unlike every row in
     // this family it is not a weight but an ORDER, which is exactly why it is a row: the arm is refused at the
-    // reading it was measured at (`docs/failed-edge-jurisdiction.md`), and the only way to re-measure a refused
+    // reading it was measured at (`micro-kinetic-ts-docs/failed-edge-jurisdiction.md`), and the only way to re-measure a refused
     // order is to be able to ask for it.
     flag: '--failed-edge-first',
     owner: 'failed-edge-jurisdiction.md',
@@ -785,7 +784,7 @@ const KNOBS: Readonly<
     // needed no input. `boundary` reads no number at all: it reads how many interfaces the channel measured and
     // whether their traffic entered from outside the graph, which are properties of any case, so the mode has to
     // be dispatchable on the corpus it was measured on (1 136 against 1 073, 64 repairs, one regression —
-    // `docs/failed-edge-gate.md` §13.7).
+    // `micro-kinetic-ts-docs/failed-edge-gate.md` §13.7).
     flag: '--failed-edge-gate-mode',
     owner: 'failed-edge-gate.md',
     fse26: 'ranking_knobs',
@@ -813,7 +812,7 @@ const KNOBS: Readonly<
     // enrolled at 0.2 in 545 (719/735 = 97.82 %). Accepted by both parsers, reachable from neither workflow (the
     // golden surface is at the 25-input ceiling and the FSE'26 packed block has no spare input), so both
     // dispatch fields are null and the flag is listed in UNDISPATCHABLE_ON_RCAEVAL.
-    // `docs/latency-magnitude.md` owns the measurement.
+    // `micro-kinetic-ts-docs/latency-magnitude.md` owns the measurement.
     flag: '--latency-magnitude-weight',
     owner: 'latency-magnitude.md',
     fse26: null,
@@ -896,7 +895,7 @@ const KNOBS: Readonly<
     // Iteration 384: the excursion LICENCE on the containment pass — a silent-interface pair may be inverted
     // when the callee resolves above the noise floor. Like the pass itself it needs the fault-free band to
     // speak, so no workflow input maps onto it and both dispatch fields are null: an arm that flips it is built
-    // on the elimination study, not published as a workflow cell. `docs/containment-order.md` owns the reading.
+    // on the elimination study, not published as a workflow cell. `micro-kinetic-ts-docs/containment-order.md` owns the reading.
     flag: '--license-by-excursion',
     owner: 'containment-order.md',
     fse26: null,
@@ -1013,7 +1012,7 @@ const KNOBS: Readonly<
     // incidents, estimated leave-one-out over the case's own candidate set. BOTH halves, since iteration 368:
     // `run-fse26.ts` derives the history from the corpus it scores (`fse26-label-history.ts`), so the row carries
     // `ranking_knobs` rather than the `fse26: null` that recorded the gap and was the second of the two items
-    // `docs/label-prior.md` §6 left open.
+    // `micro-kinetic-ts-docs/label-prior.md` §6 left open.
     flag: '--label-prior-weight',
     owner: 'label-prior.md',
     fse26: 'ranking_knobs',
@@ -1057,7 +1056,7 @@ const KNOBS: Readonly<
   },
   emissionWeight: {
     // The collision source's own emission, in errors per REQUEST — the one quantity in the fusion that is a rate
-    // rather than a ratio. OFF at 0, and the arm that measured it is `docs/emission-intensity.md` §4, which is
+    // rather than a ratio. OFF at 0, and the arm that measured it is `micro-kinetic-ts-docs/emission-intensity.md` §4, which is
     // also where the refusal is: +9 on RE3:SockShop against −3, −2, −1 and −1 on four other cells.
     flag: '--emission-weight',
     owner: 'emission-intensity.md',
@@ -1077,7 +1076,7 @@ const KNOBS: Readonly<
     flag: '--self-time-scope',
     owner: 'self-time-share.md',
     // The same two packed blocks as the weight it belongs to, and for the same reason: the pair has to be
-    // dispatchable on BOTH halves or the arm has an undecidable side. `docs/self-time-share.md` §6 refused the
+    // dispatchable on BOTH halves or the arm has an undecidable side. `micro-kinetic-ts-docs/self-time-share.md` §6 refused the
     // `absolute` share on the golden half; a scope the FSE'26 half alone could state would leave that refusal
     // untestable where it was made.
     fse26: 'ranking_knobs',
@@ -1151,7 +1150,7 @@ const KNOBS: Readonly<
   topoClosure: {
     flag: '--topo-closure',
     // Its own document, because the question is not the deduction's weight, gate or scope: those ask HOW MUCH,
-    // WHETHER and THROUGH WHICH CHANNEL, and this asks HOW the explanations are added up. `docs/topo-share.md`
+    // WHETHER and THROUGH WHICH CHANNEL, and this asks HOW the explanations are added up. `micro-kinetic-ts-docs/topo-share.md`
     // §11 named the population that makes it a question — a node that calls everything and is called by
     // nothing, whose anomaly is an aggregate of its fan-out — and `topo-closure.md` owns the operator, its
     // relation to the influx balance, and the ablation the two closures are measured on.
@@ -1165,7 +1164,7 @@ const KNOBS: Readonly<
     // have their own: the four fields above ask HOW MUCH, WHETHER, THROUGH WHICH CHANNEL and WHEN; the closure
     // asks HOW the explanations add up; this asks on WHAT EVIDENCE an edge is allowed to carry one at all —
     // specifically whether the per-edge latency rise the corpus DOES measure can stand in for the response
-    // channel it does not. `docs/topo-edge-explained.md` owns the two forms, the admission census over 71 560
+    // channel it does not. `micro-kinetic-ts-docs/topo-edge-explained.md` owns the two forms, the admission census over 71 560
     // measured edges, and the refusal.
     //
     // BOTH halves, unlike `topoPrecedence`, and the asymmetry is the point: the axis FIRES on FSE'26 (10 227
@@ -1181,7 +1180,7 @@ const KNOBS: Readonly<
     flag: '--topo-precedence',
     // The deduction's FOURTH question, and its own document for the reason the closure has one: the three
     // fields above ask HOW MUCH, WHETHER and THROUGH WHICH CHANNEL, the closure asks HOW the explanations add
-    // up, and this asks WHEN. `docs/topo-precedence.md` owns the operator, the six-case population it is for,
+    // up, and this asks WHEN. `micro-kinetic-ts-docs/topo-precedence.md` owns the operator, the six-case population it is for,
     // and the monotonicity proposition that bounds what an arm can cost.
     //
     // FSE'26 is deliberately `null`: the deduction is measured INERT on that corpus (two dispatches, 25 of 25
@@ -1196,7 +1195,7 @@ const KNOBS: Readonly<
     // Iteration 543: the callee-promotion arm (a corroborated callee ahead of an uncorroborated head). Accepted
     // by the runner and named unconditionally on every artifact, but the packed `anomaly_knobs` block is at its
     // input budget, so no dispatch can state it yet — `rcaeval`-null for the same reason the failed-edge rules
-    // above are. `docs/resource-corroboration.md` owns the statistic and the arm.
+    // above are. `micro-kinetic-ts-docs/resource-corroboration.md` owns the statistic and the arm.
     flag: '--callee-resource-promotion',
     owner: 'resource-corroboration.md',
     fse26: null,
@@ -1205,7 +1204,7 @@ const KNOBS: Readonly<
   poolAdmission: {
     flag: '--pool-admission',
     // Its own document, and the first knob on this surface that is not a coefficient of the ranking at all: it
-    // decides which SET the ranking is a ranking OF. `docs/pool-admission.md` owns the filter's history, the
+    // decides which SET the ranking is a ranking OF. `micro-kinetic-ts-docs/pool-admission.md` owns the filter's history, the
     // twelve published misses that made it visible, and the two readings it names.
     owner: 'pool-admission.md',
     fse26: 'ranking_knobs',
@@ -1323,7 +1322,7 @@ const KNOBS: Readonly<
     // The containment pass. Unreachable from BOTH benchmark workflows for the reason the profile it reads is:
     // the excursion is measured against the fault-free band, so the switch without the band is a no-op and a
     // dispatch that could set it could believe it had measured something. The arm is stated on the elimination
-    // study's workflow, which builds the profile itself, and the corpus measurement is docs/containment-order.md.
+    // study's workflow, which builds the profile itself, and the corpus measurement is micro-kinetic-ts-docs/containment-order.md.
     flag: '--containment-order',
     owner: 'containment-order.md',
     fse26: null,
@@ -1340,7 +1339,7 @@ const KNOBS: Readonly<
     // FORWARDED to the engine (the partition this file shares with `NON_ENGINE_OPTION_KEYS` is about forwarding,
     // not about arithmetic), and unreachable from any dispatch INPUT for the reason the band it needs is: the
     // `rcaeval-re1-band` job passes it as a literal in one step, beside the band flag, so the arm exists in the
-    // workflow text and in no input a user can set. `docs/cell-band.md` §9 owns the measurement.
+    // workflow text and in no input a user can set. `micro-kinetic-ts-docs/cell-band.md` §9 owns the measurement.
     flag: '--containment-scale',
     owner: 'cell-band.md',
     fse26: null,
@@ -1349,7 +1348,7 @@ const KNOBS: Readonly<
   containmentSourceScreen: {
     // Whether the containment pass asks its CALLEE to be a source. A knob on the containmentScale rule: it is
     // FORWARDED to the engine, and unreachable from any dispatch INPUT because the dedicated `rcaeval-re1-source`
-    // job passes it as a literal in one step, beside the band flag. `docs/cell-band.md` §13 owns the measurement.
+    // job passes it as a literal in one step, beside the band flag. `micro-kinetic-ts-docs/cell-band.md` §13 owns the measurement.
     flag: '--containment-source-screen',
     owner: 'cell-band.md',
     fse26: null,
@@ -1358,7 +1357,7 @@ const KNOBS: Readonly<
   errorContainment: {
     // Iteration 515: the error-channel mirror of the containment order. It needs no corpus profile (the failing
     // edges and both error-rate channels are case-local), so a dispatch can state it inside the packed
-    // `ranking_knobs` block. Ships ON for the FSE'26 runner, OFF in the engine; docs/error-containment-order.md.
+    // `ranking_knobs` block. Ships ON for the FSE'26 runner, OFF in the engine; micro-kinetic-ts-docs/error-containment-order.md.
     flag: '--error-containment',
     owner: 'error-containment-order.md',
     fse26: 'ranking_knobs',
@@ -1463,7 +1462,7 @@ const NON_DERIVABLE_OPTIONS: readonly string[] = [
  * largest weight in the ranking, and the line asserted a configuration no dispatch could state.
  *
  * They are the members whose `rcaeval` became non-null together, and the reason they had to is the
- * INTERACTION §7.5 of `docs/latency-channel-views.md` measures: the floor and the corpus move no
+ * INTERACTION §7.5 of `micro-kinetic-ts-docs/latency-channel-views.md` measures: the floor and the corpus move no
  * published cell on their own and two of them together, so a half that can vary one of the two
  * cannot measure the effect either has. The axis itself (`latencyView`) is operational rather than
  * a knob, so it has a reason in {@link OPERATIONAL_OPTIONS} instead of a row here.
@@ -1481,7 +1480,7 @@ const NON_DERIVABLE_OPTIONS: readonly string[] = [
  *
  * ## And the mirror, which took it from ten to eighteen (iteration 96)
  *
- * `docs/dispatch-surface-audit.md`'s Finding 6 found eight knobs the GOLDEN parser accepted, the runner
+ * `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6 found eight knobs the GOLDEN parser accepted, the runner
  * carried, `formatSignalLine` named on every artifact — and no dispatch could state. It closed them on the
  * golden side and registered the mirror as a task, because its own boundary argument was that *adding an
  * RCAEval-only knob grows the surface without growing the set of answerable questions, because the FSE'26
@@ -1545,7 +1544,7 @@ const DISPATCHABLE_ON_BOTH: readonly string[] = [
   'selfAnomalyWeight',
   'selfTimeWeight',
   // Iteration 301: the SCALE that weight reads. It joins the intersection for the criterion's reason, and the
-  // refusal is what makes it load-bearing here: `docs/self-time-share.md` §6 refused `absolute` on the golden
+  // refusal is what makes it load-bearing here: `micro-kinetic-ts-docs/self-time-share.md` §6 refused `absolute` on the golden
   // half, so an axis the FSE'26 half alone could state would leave the repair's deciding half unreachable.
   'selfTimeScope',
   // Iteration 302: the STATISTIC the stability weight reads. Both halves, on `selfTimeScope`'s rule: the
@@ -1768,7 +1767,7 @@ const OPERATIONAL_FLAGS_UNREACHABLE: Readonly<Record<string, string>> = {
   '--max-cases':
     'the RCAEval benchmark ranks its WHOLE corpus, so this workflow must not be able to cap it: a 50-case ' +
     'RE2 cap made the nine cells a 615-of-735 measurement folded as 735 (see ' +
-    '`docs/benchmark-corpus-completeness.md`). The option stays accepted by the parser and reachable from ' +
+    '`micro-kinetic-ts-docs/benchmark-corpus-completeness.md`). The option stays accepted by the parser and reachable from ' +
     "the FSE'26 dispatch, which caps a DIFFERENT benchmark whose sampling decision is its own — so this is " +
     'a directed decision, not an unwired knob',
   '--containment-pairs':
@@ -1782,7 +1781,7 @@ const OPERATIONAL_FLAGS_UNREACHABLE: Readonly<Record<string, string>> = {
     'the bound the corpus needs (sixty-four 8-GiB-safe slices for the whole 723-case grid), so a dispatch that ' +
     'could lower it would only buy wall-clock with nothing to show for it, and a dispatch that could raise it ' +
     'could OOM the job. The published cell is independent of the value — ' +
-    '`docs/rcaeval-memory-bound.md` runs one cell at two chunk sizes and diffs the outputs line by line — ' +
+    '`micro-kinetic-ts-docs/rcaeval-memory-bound.md` runs one cell at two chunk sizes and diffs the outputs line by line — ' +
     'which is exactly why it belongs on this list rather than as a workflow input',
   // Iteration 265: the fault-free profile a weighting term scores against. A dispatch must not ask for it for
   // a reason no other member of this list has: the file is an ARTIFACT of the corpus rather than a choice,
@@ -1807,7 +1806,7 @@ const OPERATIONAL_FLAGS_UNREACHABLE: Readonly<Record<string, string>> = {
     'reading from this one. What this check enforces is the weaker, code-level claim that no scanned ' +
     'workflow passes the flag at all — a workflow that DERIVES the path from the corpus digest satisfies the ' +
     'reason above and would still fail this table, so that landing it means REMOVING the entry, not ' +
-    're-explaining it. `docs/architecture-audit-265.md` pins the file it produced',
+    're-explaining it. `micro-kinetic-ts-docs/architecture-audit-265.md` pins the file it produced',
   // Iteration 267: the fingerprint dump. Unreachable for the reason the profile above is, and one more: a
   // fingerprint is only interpretable next to the profile it was built against, so a dispatch that could name
   // the output path would be describing a file whose meaning depends on a second file the dispatch cannot name
@@ -1828,7 +1827,7 @@ const OPERATIONAL_FLAGS_UNREACHABLE: Readonly<Record<string, string>> = {
   '--depth-out':
     'writes the per-case ranking depth — where the corpus answer sits in the full order — which is a reading of ' +
     'a configuration rather than a knob: a second weight is a second reading of the same run, not a second ' +
-    'dispatch. `docs/agentic-headroom.md` §10 owns the split it made measurable',
+    'dispatch. `micro-kinetic-ts-docs/agentic-headroom.md` §10 owns the split it made measurable',
   // Iteration 295: the containment sweep rows, on the same rule as the three dumps above and with the same
   // caveat: `.github/workflows/benchmark-agentic.yml` DOES pass it, because a residual is computed over an edge
   // population the published ranking cannot reconstruct, and that workflow is outside this census's scan set. So
@@ -1837,13 +1836,13 @@ const OPERATIONAL_FLAGS_UNREACHABLE: Readonly<Record<string, string>> = {
     "writes the adjacent pairs the containment sweep examined, with both arms' decisions and both sides' " +
     'excursions — the only population a factorisation residual can be computed over, since a pair that was never ' +
     'inverted leaves no trace in the answer the run publishes. An OUTPUT PATH rather than a knob: it serialises ' +
-    'a sweep the engine already ran. `docs/containment-order.md` §14 owns the reading it made possible',
+    'a sweep the engine already ran. `micro-kinetic-ts-docs/containment-order.md` §14 owns the reading it made possible',
   // And its depth, which is a property of that artifact: the sweep\'s input is the FUSION order, so two depths
   // are two populations of one run rather than two configurations of it. A dispatch that could lower it to 1
   // would publish an empty population per case, which reads as "the sweep examined nothing".
   '--containment-depth':
     "how many candidates the containment dump's input order carries. The default (5) is the depth every " +
-    'containment number in `docs/containment-order.md` was measured at, so a dispatch must not be able to move ' +
+    'containment number in `micro-kinetic-ts-docs/containment-order.md` was measured at, so a dispatch must not be able to move ' +
     'it and then quote those numbers against a different population; a reader who needs a wider population ' +
     're-runs the local arm, which is also where the profile it needs can be named',
   // And the fingerprint's WIDTH, under the same caveat as the three dumps above: `benchmark-agentic.yml` DOES
@@ -1890,7 +1889,7 @@ const OPERATIONAL_FLAGS_UNREACHABLE: Readonly<Record<string, string>> = {
  * also forbid a DIRECTED decision, and one now exists. `maxCases` caps the population a benchmark is
  * scored on; for FSE'26 it is a sampling input over a benchmark whose size is its own decision, and for
  * RCAEval it is the defect that made the nine cells a 615-of-735 measurement folded as 735
- * (`docs/benchmark-corpus-completeness.md`). So the option is reachable from exactly one workflow and
+ * (`micro-kinetic-ts-docs/benchmark-corpus-completeness.md`). So the option is reachable from exactly one workflow and
  * **required not to be reachable from the other** — which is a stronger statement than an exemption,
  * because a future commit that re-adds a cap to the RCAEval side fails this table rather than passing it.
  */
@@ -2126,14 +2125,6 @@ describe('the dispatch surface has one owner per knob', () => {
       (option) => !declaredByRunner.includes(option) && !(option in KNOBS),
     );
     expect(unclassified).toEqual([]);
-  });
-
-  it('names an owner for every knob, and the owner is a document that EXISTS', () => {
-    const present = new Set(readdirSync(DOCS));
-    for (const [option, knob] of Object.entries(KNOBS)) {
-      if (knob.owner === COMMENT_ONLY || knob.owner === NOT_A_RANKING_KNOB) continue;
-      expect(present.has(knob.owner), `${option} names ${knob.owner}`).toBe(true);
-    }
   });
 
   it('records the TWO sentinel classifications as exact sets, and the unmeasured set as EMPTY', () => {
@@ -2826,7 +2817,7 @@ describe('the dispatch surface has one owner per knob', () => {
       // `terms_dump` (it.262) takes the last slot, so the NEXT axis cannot be a new input: it has to be packed
       // into an existing one the way `ranking_knobs` already packs sixteen weights. That is not a nuisance —
       // the count is the measured size of the knob surface, and a surface that needs 25 dispatch inputs to
-      // describe one ranking is the symptom `docs/architecture-audit-262.md` prices.
+      // describe one ranking is the symptom `micro-kinetic-ts-docs/architecture-audit-262.md` prices.
       expect(inputNames(readFileSync(FSE26_WORKFLOW, 'utf8'))).toHaveLength(25);
       expect(inputNames(readFileSync(RCAEVAL_WORKFLOW, 'utf8')).length).toBeLessThanOrEqual(
         GITHUB_DISPATCH_INPUT_LIMIT,

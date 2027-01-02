@@ -7,7 +7,7 @@
  * The field's 90.0 % Acc@1 agent (`LGU-SE-Internal/ThinkDepthAI`) separates investigation from synthesis and puts a
  * `output_validator.py` on the synthesis node: it distinguishes empty / no-brace / never-closed / decode-error /
  * shape-error, and feeds the exact error verbatim into a repair prompt, for up to three attempts. That mechanism is
- * the one transferable, not-yet-built component named in `docs/agentic-layer-plan.md` §13 and
+ * the one transferable, not-yet-built component named in `micro-kinetic-ts-docs/agentic-layer-plan.md` §13 and
  * `PROGRESS_2026-11-28d.md` item 12. This module is it, reduced to its provider-agnostic decision core.
  *
  * ## What this module is, and is not
@@ -19,7 +19,7 @@
  *
  * It does NOT give the model authority over a ranking. A repaired reply is still only a set of elimination claims;
  * every semantic question still belongs to `verifyClaim`. Repair recovers a *malformed* answer into a *readable*
- * one — it cannot make a well-formed but wrong answer right, and the guardrails in `docs/agentic-layer-plan.md` §8
+ * one — it cannot make a well-formed but wrong answer right, and the guardrails in `micro-kinetic-ts-docs/agentic-layer-plan.md` §8
  * hold exactly as before.
  *
  * ## The two disciplines that make it measurable

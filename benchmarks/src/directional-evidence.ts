@@ -579,7 +579,7 @@ export const TERM_CHANNELS: Readonly<Record<string, SignalChannel>> = {
  *
  * That is not a bookkeeping gap, because it is the channel a competitor's published allegation is about:
  * `arXiv:2609.27069` claims a *"non-uniform column schema that silently zeroes telemetry for 250 of 375 RE1
- * cases"*, and `docs/benchmark-corpus-completeness.md` §8 refutes it on the converted corpus. **Those two are
+ * cases"*, and `micro-kinetic-ts-docs/benchmark-corpus-completeness.md` §8 refutes it on the converted corpus. **Those two are
  * different MECHANISMS with the same signature in a count** — an allegation of `COLUMN-ABSENT` against a finding
  * of `ALL-ZERO`/`FILE-ABSENT` — and an instrument that reports one bare zero for both cannot tell a reader which
  * one it measured. So the levels exist, and `ALL-ZERO` is the degenerate class §8 already defines: telemetry

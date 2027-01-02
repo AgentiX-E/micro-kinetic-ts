@@ -50,6 +50,9 @@ export * from '../ai/index.js';
 // Optimize (auto-tune: coordinate descent, Gaussian process, evolutionary search)
 export * from '../optimize/index.js';
 
+// Causal (direction-fusion providers and orchestrators)
+export * from '../causal/index.js';
+
 // Storage (persistence ports: filesystem, browser, remote)
 export * from '../storage-browser/index.js';
 export * from '../storage-fs/index.js';

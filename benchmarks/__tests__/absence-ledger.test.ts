@@ -1,7 +1,7 @@
 /**
  * The absence LEDGER — an absent truth's owner, per cell and by name.
  *
- * `docs/pool-absence-ledger.md` opens with the number this instrument exists for: nine of the sixty-nine misses on
+ * `micro-kinetic-ts-docs/pool-absence-ledger.md` opens with the number this instrument exists for: nine of the sixty-nine misses on
  * the nine cells have no rank at all, and the census that counts them cannot say who deleted them. `explained` was
  * an inference — measured before, absent now, therefore the operator — and it is an inference that is only valid
  * where the pool filter reads the space the operator wrote. On a graph the builder normalised it is not: the

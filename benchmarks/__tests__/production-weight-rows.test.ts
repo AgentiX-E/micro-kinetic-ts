@@ -3,7 +3,7 @@
  *
  * ## The gap this closes
  *
- * `docs/production-leave-one-out.md` prices three members of the configuration that produced `666/735`
+ * `micro-kinetic-ts-docs/production-leave-one-out.md` prices three members of the configuration that produced `666/735`
  * (`traceWeight`, `logWeight`, `rankNormalization`) and reports the reason it can price no more: the
  * ablation battery's production rows were four FLAGS, and the weights `RE1`'s `92.0` is made of are not
  * flags at all. The accounting therefore had two columns — one measured, one prose.
@@ -14,7 +14,7 @@
  * ## Why the arms are derived rather than written out
  *
  * Eight literal rows is eight chances for a label to name a weight the row does not carry — the defect
- * `docs/ablation-config-audit.md` records, where `BASELINE (all OFF)` ran with four dominant terms on. So the
+ * `micro-kinetic-ts-docs/ablation-config-audit.md` records, where `BASELINE (all OFF)` ran with four dominant terms on. So the
  * arms come from ONE table of `(field, shipped, label)` and the rows are built from it, which makes the two
  * readable against each other by construction.
  *

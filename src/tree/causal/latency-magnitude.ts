@@ -33,7 +33,7 @@
  * against the 711 anchor (+9 gains, −1 loss, no cell down, RE3 90/90, exact McNemar two-sided p = 0.0215); the
  * weight was first found in-sample in iteration 544 and re-validated on a pre-registered held-out half in 545
  * (held-in re-selection 0.2, held-out 3 gains / 1 loss). The in-sample discovery is disclosed in
- * `docs/latency-magnitude.md`, which owns the measurement. Its input is a plain metric channel
+ * `micro-kinetic-ts-docs/latency-magnitude.md`, which owns the measurement. Its input is a plain metric channel
  * (`latency-90`) the golden corpus carries; the term is inert on corpora whose labels are not that channel.
  *
  * @module tree/causal/latency-magnitude

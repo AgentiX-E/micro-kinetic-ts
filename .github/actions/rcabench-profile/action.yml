@@ -17,7 +17,7 @@ description: >-
 
 
   Copying the key derivation into the second workflow is the defect this repository keeps finding one level up
-  (`docs/sota-comparison.md` §0p, `cell-baseline.ts`, and `.github/actions/rcabench-shards`): two copies of a
+  (`micro-kinetic-ts-docs/sota-comparison.md` §0p, `cell-baseline.ts`, and `.github/actions/rcabench-shards`): two copies of a
   guard are a guard enforced in one place and skipped in another. So the four steps become one action, and both
   workflows call it.
 

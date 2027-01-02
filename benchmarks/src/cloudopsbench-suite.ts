@@ -4,7 +4,7 @@
  *
  * ## What a case can and cannot be scored on
  *
- * `docs/cloud-opsbench-connection.md` §7 counted the corpus: **754 case directories, 170 with
+ * `micro-kinetic-ts-docs/cloud-opsbench-connection.md` §7 counted the corpus: **754 case directories, 170 with
  * `raw_data/metrics.csv`, 166 whose labelled entity is one of their own series.** This module turns those into the
  * only thing the engine consumes, and it REFUSES a case rather than repairing it, because every repair would be a
  * number attributed to the engine that no one could reproduce:

@@ -1,7 +1,7 @@
 /**
  * FixedWindowCutter — simple N-equal-partition cutting strategy.
  *
- * ## Theoretical Mapping (邓煜切割算法)
+ * ## Theoretical Mapping (Deng Yu's cutting algorithm)
  *
  * In Deng Yu's cutting algorithm, the simplest strategy is to partition
  * the long-time interval [0,T] into N equal segments. While not adaptive,

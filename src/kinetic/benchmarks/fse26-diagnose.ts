@@ -40,7 +40,7 @@ export interface FSE26DiagnosticService {
    * value is the RAW deviation, unbounded in the rise direction. A reader that assumed the
    * rescaled form was reading a different quantity for every case below the threshold —
    * one with the engine's order (any rescale here is monotone) and not the engine's gaps —
-   * which is the defect `docs/fse26-cv-screen.md` §"The cause, and the fix" records. Print the value and
+   * which is the defect `micro-kinetic-ts-docs/fse26-cv-screen.md` §"The cause, and the fix" records. Print the value and
    * read it; do not rebuild it from the row order.
    */
   readonly selfAnomaly: number;

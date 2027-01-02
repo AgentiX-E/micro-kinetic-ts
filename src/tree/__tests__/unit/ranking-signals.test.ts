@@ -1154,7 +1154,7 @@ describe('computeSelfTimeScores', () => {
 
   it('leaves a caller UNDECIDED when a callee carries no latency channel', () => {
     // The guard that deletes a propagation-symptom latency channel deletes the SOURCE's channel too
-    // (`docs/transient-guard-window.md` records fourteen RE1 failure blocks where the truth's own
+    // (`micro-kinetic-ts-docs/transient-guard-window.md` records fourteen RE1 failure blocks where the truth's own
     // latency was discarded). Reading the absent level as 0 would make the caller's entire rise look
     // self-created — the term would vote for exactly the wrong service on exactly the cases it was
     // built for. Unknown is therefore ABSENT, and an absent entry contributes nothing.
@@ -1422,7 +1422,7 @@ describe('computeFleetSelfTimeResiduals', () => {
     new Map(Object.entries(entries));
 
   it('removes the leaf bonus: a leaf that moved like its peers scores NOTHING', () => {
-    // The refusal's mechanism, stated as an assertion. `docs/self-time-share.md` §6 refused the absolute
+    // The refusal's mechanism, stated as an assertion. `micro-kinetic-ts-docs/self-time-share.md` §6 refused the absolute
     // share because `1.0` is what a leaf scores whenever it moved, so on a graph that is mostly leaves the
     // term pays the entire fleet the same maximum and its only effect is to push the hubs DOWN — which is
     // what took TrainTicket 98 → 47. Three leaves that all moved score zero here, and that is the repair
@@ -2201,7 +2201,7 @@ describe('computeLogScores — a suppression must never manufacture signal', () 
 });
 
 describe('computeHttpVictimSet — invariant under monotone rescaling', () => {
-  // `docs/fse26-logicHttpJoint-falsified.md` attributes the mode's -19.4 pp to
+  // `micro-kinetic-ts-docs/fse26-logicHttpJoint-falsified.md` attributes the mode's -19.4 pp to
   // `rankNormalization`: "the relative callee comparison operates on
   // RANK-NORMALISED scores (rank positions, not anomaly magnitudes), so a
   // cascade that raises every service's latency puts the source's own callees

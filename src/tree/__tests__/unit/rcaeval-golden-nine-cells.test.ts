@@ -1,7 +1,7 @@
 /**
  * The RCAEval **nine cells**, fenced at the SHIPPED default.
  *
- * `docs/fse26-discriminator-verdict.md` §22 licences a benchmark arm; it does not licence an engine
+ * `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` §22 licences a benchmark arm; it does not licence an engine
  * change, and the sentence it ends on is the reason this file exists: *a benchmark arm is not an
  * engine change*. The engine's second condition is the RCAEval golden nine-cell — the nine published
  * cells of the 735-case benchmark, which are measured by `.github/workflows/benchmark-rcaeval.yml`

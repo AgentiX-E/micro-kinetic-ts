@@ -3,7 +3,7 @@
  *
  * ## Why this file exists at all
  *
- * `docs/sota-comparison.md` names one metric axis it does not score: whether an answer was supported by the
+ * `micro-kinetic-ts-docs/sota-comparison.md` names one metric axis it does not score: whether an answer was supported by the
  * evidence the agent actually collected. `arXiv:2603.00468` publishes exactly that, jointly with the root cause,
  * over 754 runtime-verified cases on two of our own systems — so the axis can be **adopted from a competitor's
  * labels instead of invented here**, which is cheaper than every other route this programme has.

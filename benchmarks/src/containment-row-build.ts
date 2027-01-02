@@ -9,7 +9,7 @@
  * reordered, a different set of adjacencies altogether.
  *
  * This module used to take that order from a SECOND engine with both passes switched off, which is the defect
- * `docs/gate-replay.md` §9.6 records: two computations of one thing, and on the five cases where the difference
+ * `micro-kinetic-ts-docs/gate-replay.md` §9.6 records: two computations of one thing, and on the five cases where the difference
  * reached the head the artifact recorded an order the passes never saw. It is not a difference at all now —
  * `TreePruner.analyzeWithFusion` REPORTS the list its passes were given, and this builder takes that list.
  *
@@ -142,7 +142,7 @@ export interface BuildContainmentRowInput {
    *
    * REQUIRED, and required for the reason the engine's own options are: a builder that fell back to the engine's
    * default would write a configuration the dispatch never stated, and the replay would reproduce the dump's own
-   * default rather than the run's answer. `docs/gate-replay.md` §8 is the measured cost of exactly that (`1 179`
+   * default rather than the run's answer. `micro-kinetic-ts-docs/gate-replay.md` §8 is the measured cost of exactly that (`1 179`
    * against `1 186`).
    */
   readonly scope: FailureContainmentScope;
@@ -188,7 +188,7 @@ export function buildContainmentRow(input: BuildContainmentRowInput): Containmen
   const excursions = input.excursions ?? new Map<ServiceId, number>();
   // An EMPTY record rather than `undefined` for a case with no failed-call channel: `undefined` is the refused
   // arm (no requirement at all), while a case that measured "nothing failed" still requires the pair's interface
-  // to be among the ones that did. See `docs/containment-order.md` §12.2.
+  // to be among the ones that did. See `micro-kinetic-ts-docs/containment-order.md` §12.2.
   //
   // Both arms sweep the WHOLE order and record the head of it: the pass the run publishes is defined over the list
   // it was handed, and a window over the DECISIONS would be a different pass. `recordWindow` narrows the record

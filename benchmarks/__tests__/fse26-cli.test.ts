@@ -359,7 +359,7 @@ describe('parseFSE26Args — other flags', () => {
       // A widening changes the WIDTH of an artifact and not the ranking the run publishes: the ranking is
       // computed from `analyze(graph, 5)` before this flag is consulted. The list is asserted here rather than
       // left to the parity test, because a field that leaves the list silently changes every config digest in
-      // `docs/sota-comparison.md`, and an anchor moving is easier to miss than an assertion failing.
+      // `micro-kinetic-ts-docs/sota-comparison.md`, and an anchor moving is easier to miss than an assertion failing.
       expect(NOT_REPORTED_FSE26_OPTION_KEYS).toContain('fingerprintTopK');
     });
   });
@@ -745,7 +745,7 @@ describe('parseFSE26Args — other flags', () => {
 /**
  * The eight ranking knobs only the GOLDEN half could state, and what this fence is.
  *
- * `docs/dispatch-surface-audit.md`'s Finding 6 found them by the third seam: options the engine carried,
+ * `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6 found them by the third seam: options the engine carried,
  * the artifact NAMED, and no dispatch could state. Its own boundary argument then said the consequence out
  * loud — *adding an RCAEval-only knob grows the surface without growing the set of answerable questions,
  * because the FSE'26 half would still be unreachable* — and registered the mirror as a task. This is the

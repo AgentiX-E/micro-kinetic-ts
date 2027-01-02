@@ -370,7 +370,7 @@ export interface FaultPropagationGraph {
    *
    * `ratioContrib` used to feed the (opt-in) `collisionWeight` ranking signal and no longer does: that term is
    * keyed on {@link collisionShapes}, because on the published populations a propagated rise is what the
-   * topology and direction terms already read (see `docs/transient-guard-evidence.md` §13). The field is still
+   * topology and direction terms already read (see `micro-kinetic-ts-docs/transient-guard-evidence.md` §13). The field is still
    * computed and reported — it is a property of the aggregation, and an entry a reader can check is not the
    * same thing as an entry the ranking spends.
    *
@@ -400,7 +400,7 @@ export interface FaultPropagationGraph {
    * restart signature in its log stream at or after the injection time and none before it, `0` otherwise.
    * Optional: absent when the case carries no logs, no anchor, or nothing flagged — feeds the
    * `restartWeight` ranking term and the `log-evidence` pool admission. See
-   * {@link computeRestartScores} and `docs/restart-evidence.md`.
+   * {@link computeRestartScores} and `micro-kinetic-ts-docs/restart-evidence.md`.
    */
   readonly restartScores?: ReadonlyMap<ServiceId, number>;
   /**
@@ -442,25 +442,25 @@ export interface FaultPropagationGraph {
    * Per-entry fan-out-excess share (0-1): the part of an entry service's inbound latency
    * increment that its outbound edges do not account for, normalised by the case maximum.
    * Optional and absent unless `fanoutLatencyWeight` is non-zero. See
-   * {@link computeFanoutExcessScores} and `docs/fanout-latency-excess.md`.
+   * {@link computeFanoutExcessScores} and `micro-kinetic-ts-docs/fanout-latency-excess.md`.
    */
   readonly fanoutLatencyScores?: ReadonlyMap<ServiceId, number>;
   /**
    * Per-entry ingress-abort claim (0 or 1): the source's own error rate rose while no server reported errors
    * and the entry's server duration stayed flat or fell. Optional and absent unless `ingressAbortWeight` is
-   * non-zero. See {@link computeIngressAbortScores} and `docs/ingress-abort-evidence.md`.
+   * non-zero. See {@link computeIngressAbortScores} and `micro-kinetic-ts-docs/ingress-abort-evidence.md`.
    */
   readonly ingressAbortScores?: ReadonlyMap<ServiceId, number>;
   /**
    * Per-node signed log-share reallocation: negative at a reporting caller whose error log is explained by a
    * callee, positive at the callee whose inbound latency carries the case maximum. Optional and absent unless
-   * `logTransferWeight` is non-zero. See {@link computeLogCalleeTransferScores} and `docs/log-callee-transfer.md`.
+   * `logTransferWeight` is non-zero. See {@link computeLogCalleeTransferScores} and `micro-kinetic-ts-docs/log-callee-transfer.md`.
    */
   readonly logTransferScores?: ReadonlyMap<ServiceId, number>;
   /**
    * Per-node container filesystem-rise share in `[0, 1]`: the `container.filesystem.usage` post/pre mean
    * ratio across the injection instant, normalised by log1p and saturated at 5x. Optional and absent unless
-   * `filesystemRiseWeight` is non-zero. See {@link computeFilesystemRiseScores} and `docs/filesystem-rise.md`.
+   * `filesystemRiseWeight` is non-zero. See {@link computeFilesystemRiseScores} and `micro-kinetic-ts-docs/filesystem-rise.md`.
    */
   readonly filesystemRiseScores?: ReadonlyMap<ServiceId, number>;
   /**
@@ -595,7 +595,7 @@ export interface FaultPropagationGraph {
    *
    * SPARSE by construction, and the sparseness is the semantics: a service is ABSENT when it carries
    * no measurable latency channel, or when any callee it has carries none. The second case is the one
-   * that matters — `docs/transient-guard-window.md` records fourteen RE1 failure blocks whose truth
+   * that matters — `micro-kinetic-ts-docs/transient-guard-window.md` records fourteen RE1 failure blocks whose truth
    * lost its own latency channel to the transient guard, and reading that absence as a level of 0
    * would report the CALLER's whole rise as self-created on precisely the cases the term exists for.
    */
@@ -606,7 +606,7 @@ export interface FaultPropagationGraph {
    *
    * The only map here whose unit is a rate rather than a ratio, and the reason it exists: a relative rise
    * cannot separate a source from a victim that carries more traffic, because the node with the smaller
-   * baseline wins the ratio. `docs/rcaeval-error-scale.md` §1 states the corpus case (`0.84` against `0.07`
+   * baseline wins the ratio. `micro-kinetic-ts-docs/rcaeval-error-scale.md` §1 states the corpus case (`0.84` against `0.07`
    * errors per request under relative rises of 8.8× and 6.1×).
    *
    * ABSENT (not empty) when the weight is 0, when the injection instant is unknown, or when the case's best

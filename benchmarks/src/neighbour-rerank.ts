@@ -10,7 +10,7 @@
  *
  * It is **not** a re-run of `topoWeight`. That field is an ADDITIVE prior on the engine's own score scale, and it
  * was refused twice for a reason the register names: on TrainTicket the graph builder rank-normalises the anomaly,
- * so an additive term's relative effect is linear in the population (§`docs/closed-axes-register.md`, and the
+ * so an additive term's relative effect is linear in the population (§`micro-kinetic-ts-docs/closed-axes-register.md`, and the
  * `topoDiscount` docblock in `src/tree/pruning/pruner.ts` records −46.4 pp on RE1-TrainTicket at
  * `topoWeight = 0.1`). This probe's operator is scale-free BY CONSTRUCTION: every score is first mapped into
  * `[0, 1]` within its own case, so the blend is a convex combination of two quantities on one scale and cannot

@@ -76,7 +76,7 @@ export interface RootCauseResult {
    * while the prior's contribution is still summed into every `finalScore`. On a case where the prior speaks and
    * its swing exceeds the head-to-tail separation, the printed order is therefore NOT the order of the printed
    * numbers, and the gap between the head's and the runner-up's `finalScore` is not a margin the engine used.
-   * Measured on the 19 TrainTicket near-ties (`docs/head-pin-price.md` §2): 16 of them print the truth's score
+   * Measured on the 19 TrainTicket near-ties (`micro-kinetic-ts-docs/head-pin-price.md` §2): 16 of them print the truth's score
    * ABOVE the score of the answer placed ahead of it. A reader differencing two candidates' breakdowns to ask
    * what a case was lost on must check that pin first — the arithmetic is sound, the ORDER is what the pin
    * decides, and the difference is not visible in either number.

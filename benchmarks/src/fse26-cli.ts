@@ -183,7 +183,7 @@ import {
  * `log1p` anomaly gap; the two 506 losses it was introduced behind are
  * recovered and the seven 506 gains are kept. History: the pre-506 panel
  * measured `logicHttp` 47.3 % (673/1422, run 34604105028) vs `count` 23.1 %
- * (328/1422, run 34604119657). See `docs/log-endpoint-direction.md`.
+ * (328/1422, run 34604119657). See `micro-kinetic-ts-docs/log-endpoint-direction.md`.
  */
 /**
  * The FSE'26 runner's declared jurisdiction for the latency floor: `'unadjudicated'`,
@@ -213,7 +213,7 @@ export const DEFAULT_FSE26_LAT_CREDIT_SHAPE: LatencyCreditShape = 'convex';
  * cut; larger pseudocounts (4-10) gain more Top@1 but demote a Top@3 truth (`d56qn8`) through the compressed
  * denominator, and 7+ demotes a Top@1 truth (`5ldf2c`). Declared HERE and not on the engine, whose default
  * stays `0`: the golden RCAEval anchor reads the engine's own options and every published cell was measured
- * without the shrink. See `docs/latency-baseline-shrink.md`.
+ * without the shrink. See `micro-kinetic-ts-docs/latency-baseline-shrink.md`.
  */
 export const DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS: number = 3;
 
@@ -227,7 +227,7 @@ export const DEFAULT_FSE26_LAT_BASELINE_SHRINK_MS: number = 3;
  * Measured on the 1 422-case panel against the 510 default (1 318 / 1 361 / 1 374): **1 355 / 1 383 /
  * 1 393** Top@1/Top@3/Top@5 (+37/+22/+19); on the 500-case Follow-the-Trace subset **473 / 486 / 491**.
  * Without the dominance test the same weight loses 13 Top@1 cases and reads 1 340 / 1 383 / 1 393;
- * 0.30 shipped in iteration 511 before the test existed. See `docs/fanout-latency-excess.md`.
+ * 0.30 shipped in iteration 511 before the test existed. See `micro-kinetic-ts-docs/fanout-latency-excess.md`.
  */
 export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 1.0;
 
@@ -237,7 +237,7 @@ export const DEFAULT_FSE26_FANOUT_LATENCY_WEIGHT: number = 1.0;
  * Credits the sole downstream entry of an external caller when the caller's own
  * `http.response.error_rate` rises by at least 0.5 points, no server reports errors, and the entry's
  * `http.server.request.duration` mean does not rise above 1.1x. The engine default stays `0`; the
- * golden RCAEval loader carries no `http.response.error_rate` spelling. See `docs/ingress-abort-evidence.md`.
+ * golden RCAEval loader carries no `http.response.error_rate` spelling. See `micro-kinetic-ts-docs/ingress-abort-evidence.md`.
  */
 export const DEFAULT_FSE26_INGRESS_ABORT_WEIGHT: number = 1.0;
 
@@ -246,7 +246,7 @@ export const DEFAULT_FSE26_INGRESS_ABORT_WEIGHT: number = 1.0;
  *
  * Moves a reporting caller's error-log credit to the callee whose inbound latency carries the case maximum,
  * when the caller itself has a non-zero latency share: the error lines are a report about that callee's
- * endpoint. `0` is the engine default (off). See `docs/log-callee-transfer.md`.
+ * endpoint. `0` is the engine default (off). See `micro-kinetic-ts-docs/log-callee-transfer.md`.
  */
 export const DEFAULT_FSE26_LOG_TRANSFER_WEIGHT: number = 0.75;
 
@@ -256,7 +256,7 @@ export const DEFAULT_FSE26_LOG_TRANSFER_WEIGHT: number = 0.75;
  * A container whose `container.filesystem.usage` mean steps up across the injection instant receives
  * `3 x min(1, log1p(ratio - 1) / log1p(4))`. `0` is the engine default (off). The offline screen over the
  * 1 348 faithful cases gains 8 Top@1 at weight 2 through 5 with zero losses, and loses its first case at 6;
- * 3 sits inside the safe plateau. See `docs/filesystem-rise.md`.
+ * 3 sits inside the safe plateau. See `micro-kinetic-ts-docs/filesystem-rise.md`.
  */
 export const DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT: number = 3;
 
@@ -266,7 +266,7 @@ export const DEFAULT_FSE26_FILESYSTEM_RISE_WEIGHT: number = 3;
  * Under it the `tail` jurisdiction's pin steps aside when the fused head carries a saturated entrance-scope
  * term (`ingressAbort` or `fanout` at share 1) — the case's own evidence names the entrance the prior promoted.
  * `always` is the engine default and the pre-520 arm. Measured: +7 Top@1 / 0 loss on the 1 422-case panel;
- * see `docs/label-prior-corroborated-pin.md`.
+ * see `micro-kinetic-ts-docs/label-prior-corroborated-pin.md`.
  */
 export const DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN: LabelPriorHeadPin = 'corroborated';
 
@@ -275,7 +275,7 @@ export const DEFAULT_FSE26_LABEL_PRIOR_HEAD_PIN: LabelPriorHeadPin = 'corroborat
  *
  * The pass lifts a callee above an adjacent caller when the caller/callee interface failed with NO novel request
  * shapes and both ends' error rates rose by at least 0.5 points. Full-corpus screen over the 513 ship: +6 / -0;
- * the engine default stays `false` until RCAEval is re-read under it. See `docs/error-containment-order.md`.
+ * the engine default stays `false` until RCAEval is re-read under it. See `micro-kinetic-ts-docs/error-containment-order.md`.
  */
 export const DEFAULT_FSE26_ERROR_CONTAINMENT: boolean = true;
 
@@ -305,14 +305,14 @@ export function isFailedEdgeMode(value: string): value is FailedEdgeMode {
  * How many candidates of the fusion order the containment dump's PAIR ROWS describe unless asked otherwise.
  *
  * `5` is not a convenient number, it is the DEPTH every containment measurement in
- * `docs/containment-order.md` was taken at, and a dump taken at another depth describes a sweep with another
+ * `micro-kinetic-ts-docs/containment-order.md` was taken at, and a dump taken at another depth describes a sweep with another
  * population — ρ is fitted per edge over the pairs a run examined, so the width is a configuration and the row
  * states it rather than leaving its reader to infer it from a length.
  *
  * It is a RECORDING width. The sweep decides over the whole order the engine handed its relational passes (see
  * `TreePruner.analyzeWithFusion`), because that is the order the engine's own containment stage ran over, and a
  * window applied to the decisions would make the artifact report an answer the run never published. The two were
- * one number until `docs/gate-replay.md` §9.6: the dump stored a five-wide window of a pool-wide traversal and
+ * one number until `micro-kinetic-ts-docs/gate-replay.md` §9.6: the dump stored a five-wide window of a pool-wide traversal and
  * could not replay a head the wide flow pass had lifted into it from position six.
  */
 export const DEFAULT_CONTAINMENT_DEPTH = 5;
@@ -331,7 +331,7 @@ export const DEFAULT_FINGERPRINT_TOP_K = 5;
 /**
  * The width of the ranking a run PUBLISHES.
  *
- * A constant and not an option, because every number in `docs/sota-comparison.md` is the accuracy of a ranking
+ * A constant and not an option, because every number in `micro-kinetic-ts-docs/sota-comparison.md` is the accuracy of a ranking
  * cut here: `Top@1` and `Top@3` are properties of the order, `Top@5` is its length, and a run whose published
  * width was a flag would print `Top@5` for a five-wide answer and a five-wide answer for a twenty-wide one. It is
  * named so that the one place that widens an ARTIFACT can say what it is widening relative to.
@@ -352,7 +352,7 @@ export interface Fse26CliOptions {
    * count, `saturating` divides by a fixed volume instead.
    *
    * Read `LogNormalisation` in `packages/tree` for why the shipped rule cannot express "this flood is
-   * small", and `docs/log-volume-scale.md` for the measurement this flag exists to take.
+   * small", and `micro-kinetic-ts-docs/log-volume-scale.md` for the measurement this flag exists to take.
    */
   readonly logNormalisation: LogNormalisation;
   /** Rank-based anomaly-score normalization on large topologies (≥ 20 nodes). */
@@ -527,7 +527,7 @@ export interface Fse26CliOptions {
    * How many candidates the sweep's input order carries (0 = every candidate).
    *
    * Defaults to 5 because that is what the shipped run publishes and what every containment measurement in
-   * `docs/containment-order.md` was taken on: a dump taken at a different depth would describe a sweep with a
+   * `micro-kinetic-ts-docs/containment-order.md` was taken on: a dump taken at a different depth would describe a sweep with a
    * different population, and the +47/−5 arm it is meant to explain would no longer be the arm it explains.
    * A larger depth is what a reader reaches for when ρ's per-edge population turns out too thin, and the
    * artifact records the depth it used through the row count rather than through a comment.
@@ -555,7 +555,7 @@ export interface Fse26CliOptions {
    * The anomaly score is `max` over a service's metrics and the RISE direction
    * is unbounded, so a symptom with a wide dynamic range can out-score the
    * source's own signature — measured at 29.2x against 8.5x median rise on the
-   * FSE'26 silent block (`docs/fse26-metric-competition-verdict.md`). This is
+   * FSE'26 silent block (`micro-kinetic-ts-docs/fse26-metric-competition-verdict.md`). This is
    * the ablation switch for that bound; the default is off.
    */
   readonly metricRiseCeiling: number;
@@ -782,11 +782,11 @@ export interface Fse26CliOptions {
   /**
    * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a magnitude
    * rather than a share. Shipped at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = 0 (OFF) until
-   * `docs/latency-magnitude.md` records the readback; accepted here so a panel run can arm it.
+   * `micro-kinetic-ts-docs/latency-magnitude.md` records the readback; accepted here so a panel run can arm it.
    */
   readonly latencyMagnitudeWeight: number;
   /**
-   * Which scale that weight reads: `absolute` (the share itself, the arm `docs/self-time-share.md` §6
+   * Which scale that weight reads: `absolute` (the share itself, the arm `micro-kinetic-ts-docs/self-time-share.md` §6
    * refused) or `fleet` (the same share minus the median of the node's own OUT-DEGREE class).
    *
    * Exposed on this half for the reason every other scope is: a mechanism measurable on one half only has
@@ -846,13 +846,13 @@ export interface Fse26CliOptions {
    *
    * Inert while `temporalWeight` is 0 — the term is multiplied by the weight — which is
    * why the shape could be enrolled, screened and dispatched before the weight was
-   * chosen. `docs/fse26-onset-verdict.md` carries the measured menu.
+   * chosen. `micro-kinetic-ts-docs/fse26-onset-verdict.md` carries the measured menu.
    */
   readonly onsetShape: OnsetShape;
   /**
    * Weight on the trace-activity term — whether a service appears in the failed-call traces.
    *
-   * One of the eight knobs `docs/dispatch-surface-audit.md`'s Finding 6 found by the third seam: the
+   * One of the eight knobs `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6 found by the third seam: the
    * golden runner accepted the flag, carried it into `RCAEvalSignalOptions` and NAMED it on every
    * artifact, while no dispatch could state it. The audit document's own boundary argument is why the
    * mirror had to exist rather than the input alone — *adding an RCAEval-only knob grows the surface
@@ -865,7 +865,7 @@ export interface Fse26CliOptions {
    * `1`, with no magnitude). The earlier reading — "it pushed for the wrong service on all six occasions it
    * moved a deciding gap, which is why the default stayed at 0" — was taken against a control that also had
    * `noInjectTime` on; the unconfounded nine-cell A/B is on the constant and on
-   * `docs/trace-weight-default.md`.
+   * `micro-kinetic-ts-docs/trace-weight-default.md`.
    */
   readonly traceWeight: number;
   /**
@@ -913,7 +913,7 @@ export interface Fse26CliOptions {
    * Ships at `DEFAULT_FAILURE_CONTAINMENT` = false. Unlike `containmentOrder` it needs NO corpus profile — the
    * flow is a property of the case — so the switch is live on any dispatch that can name it. What withholds it is
    * the measurement: +72 top-1 gains against one loss in 711 cases, and that loss is a single conduit whose
-   * counts carry no direction (docs/containment-order.md §5). The flag exists so the arm is reproducible and so
+   * counts carry no direction (micro-kinetic-ts-docs/containment-order.md §5). The flag exists so the arm is reproducible and so
    * the day the conduit is guarded the pipe is one workflow input away.
    */
   readonly failureContainment: boolean;
@@ -938,7 +938,7 @@ export interface Fse26CliOptions {
    * opinion about an option the engine declares, and `packages/kinetic/__tests__/unit/ranking-default-owners.test.ts`
    * enforces exactly that. The flag remains reachable as an explicit ablation pole — `--failure-containment-scope
    * adjacent` reads the pre-503 traversal and the configuration line prints the token because it deviates from the
-   * constant. `docs/failure-containment-reach.md` §6 states the block.
+   * constant. `micro-kinetic-ts-docs/failure-containment-reach.md` §6 states the block.
    */
   readonly failureContainmentScope: FailureContainmentScope;
   /**
@@ -948,7 +948,7 @@ export interface Fse26CliOptions {
    * The ledger contains the truth in 418 of 421 value-replacement datapacks while naming 6.6 % of candidates, and
    * the shipped gate can only substitute a champion rather than change the question. Ships at
    * `DEFAULT_FAILED_EDGE_FIRST` = false so the arm and its control run on ONE commit; the corpus reading that
-   * decides the default is `docs/failed-edge-jurisdiction.md`.
+   * decides the default is `micro-kinetic-ts-docs/failed-edge-jurisdiction.md`.
    */
   readonly failedEdgeFirst: boolean;
   /**
@@ -956,7 +956,7 @@ export interface Fse26CliOptions {
    * (its own calls do not account for the failures reported at it). Travels in the packed `ranking_knobs` block as
    * `failed_edge_first_scope=…`.
    *
-   * `credited` is the measured reading and it is REFUSED (−170, `docs/failed-edge-jurisdiction.md`); `unexplained`
+   * `credited` is the measured reading and it is REFUSED (−170, `micro-kinetic-ts-docs/failed-edge-jurisdiction.md`); `unexplained`
    * is the arm registered against it, and its prediction is written down before it runs.
    */
   readonly failedEdgeFirstScope: FailedEdgeFirstScope;
@@ -970,7 +970,7 @@ export interface Fse26CliOptions {
    * the only reading of the axis whose evidence is the channel's OWN account of the case rather than a number
    * in the corpus's units — one measured interface, fed from outside the graph. It answers 1 136 against the
    * shipped 1 073 with 64 repairs and one regression on this corpus
-   * (`docs/failed-edge-gate.md` §13.7), so it has to be dispatchable to be accepted or refused on a runner.
+   * (`micro-kinetic-ts-docs/failed-edge-gate.md` §13.7), so it has to be dispatchable to be accepted or refused on a runner.
    */
   readonly failedEdgeGateMode: FailedEdgeGateMode;
   /**
@@ -992,7 +992,7 @@ export interface Fse26CliOptions {
    * the corpus every cell before this release was published on. The enrolment was read on THIS population
    * first: the arm is byte-identical to the bare dispatch on all three headline numbers and on all
    * twenty-five fault types, which is why it costs nothing here. The form and its two refused predecessors
-   * are recorded on `TreePrunerOptions.topoDiscount`; `docs/topo-discount-scope.md` carries the sweep.
+   * are recorded on `TreePrunerOptions.topoDiscount`; `micro-kinetic-ts-docs/topo-discount-scope.md` carries the sweep.
    */
   readonly topoDiscount: number;
   /**
@@ -1007,7 +1007,7 @@ export interface Fse26CliOptions {
    * The smallest share of a node's anomaly its callees must account for before {@link topoDiscount} may
    * charge it — see `TreePrunerOptions.topoDiscountGate`. The shipped value is the BOUNDARY, 1, and `0` is
    * the ungated ablation: at 0 every node a callee explains at all is charged, which is not a filter but a
-   * proportional demotion, and `docs/topo-share.md` §9 reads the plane between the two.
+   * proportional demotion, and `micro-kinetic-ts-docs/topo-share.md` §9 reads the plane between the two.
    */
   readonly topoDiscountGate: number;
   /**
@@ -1015,7 +1015,7 @@ export interface Fse26CliOptions {
    *
    * The golden half's fourth topological knob, printed on this half's `signals:` line because a run must be
    * able to say which aggregation produced its number: `max` and `sum` agree on a tree and differ on every
-   * fan-out, which is the shape `docs/topo-share.md` §11 found in the rank-2 band.
+   * fan-out, which is the shape `micro-kinetic-ts-docs/topo-share.md` §11 found in the rank-2 band.
    */
   readonly topoClosure: TopoClosure;
   /**
@@ -1120,7 +1120,7 @@ export interface Fse26CliOptions {
    *
    * `false` is the shipped value, and the pair of switches is NOT symmetric: its sibling below is a
    * measured no-op, while this one was unmeasured until it was dispatched as the iteration-95 candidate.
-   * `docs/near-zero-rise-suppression-falsified.md` asserted the two were consistent without measuring
+   * `micro-kinetic-ts-docs/near-zero-rise-suppression-falsified.md` asserted the two were consistent without measuring
    * this one, and the dispatch is what replaced that assertion with a number.
    */
   readonly suppressIdleTransients: boolean;
@@ -1131,7 +1131,7 @@ export interface Fse26CliOptions {
    * A measured no-op on the golden corpus: the guard never fires, because the production top-1's own
    * baseline ranges from `0.008` to `8.3e7` and none is at or below the epsilon. Reachable here so the
    * no-op can be re-read on THIS corpus rather than assumed to transfer — the correction
-   * `docs/near-zero-rise-suppression-falsified.md` records is precisely that a raw-deviation reading of a
+   * `micro-kinetic-ts-docs/near-zero-rise-suppression-falsified.md` records is precisely that a raw-deviation reading of a
    * case is not a reading of the ranking.
    */
   readonly suppressNearZeroBaselineRise: boolean;
@@ -1151,7 +1151,7 @@ export interface Fse26CliOptions {
    *
    * Reachable here even though this corpus carries no member of the family — `grep -c 'workload=' on run
    * 34928980425's dump over 7781 service lines` is **0** — because a knob that only one half can state is the
-   * defect `docs/dispatch-surface-audit.md` records: the flag would be unmeasurable on the half that cannot
+   * defect `micro-kinetic-ts-docs/dispatch-surface-audit.md` records: the flag would be unmeasurable on the half that cannot
    * say it, and a future corpus that DID carry the family would have no way to ablate it.
    */
   suppressDemandMetrics: boolean;
@@ -1264,7 +1264,7 @@ export function parseFSE26Args(argv: readonly string[]): Fse26CliOptions {
     dualFamilyGateMode: DEFAULT_DUAL_FAMILY_GATE_MODE,
     temporalWeight: DEFAULT_TEMPORAL_WEIGHT,
     onsetShape: DEFAULT_ONSET_SHAPE,
-    // The eight the golden runner could state alone until `docs/dispatch-surface-audit.md`'s Finding 6
+    // The eight the golden runner could state alone until `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6
     // registered the mirror. Every default is the SHIPPED value rather than a plausible one, which is the
     // rule the whole default block follows: a flag nobody passes must reproduce a published configuration.
     // Named rather than literal since iteration 98: a literal here and the constant in the fallbacks below

@@ -235,7 +235,7 @@ describe('the deduction formula, fenced at the source', () => {
     );
     // The SHARE is not mapped through that transform, and that is the point of the instrument: a share
     // read back from a rank surface is a fraction of a step count, not of an anomaly (§3 of
-    // `docs/topo-share.md`). Pinned here because the one-word edit that would do it —
+    // `micro-kinetic-ts-docs/topo-share.md`). Pinned here because the one-word edit that would do it —
     // `applyAnomalyNormalization(deducted.share, …)` — compiles and returns a plausible number.
     expect(pruner).not.toMatch(/applyAnomalyNormalization\(deducted\.share/);
   });

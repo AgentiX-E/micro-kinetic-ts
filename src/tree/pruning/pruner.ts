@@ -360,7 +360,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * made the largest single contribution to every score the one weight no ablation could state — not even at 0.
    *
    * Default {@link DEFAULT_SELF_ANOMALY_WEIGHT} = **1**, i.e. bit-identical to the literal. A value other than 1
-   * is a measurement, not a tuning: `docs/base-term-price.md` holds the sweep and the reading.
+   * is a measurement, not a tuning: `micro-kinetic-ts-docs/base-term-price.md` holds the sweep and the reading.
    *
    * Required, not optional, on the same rule as the pool penalty and the stability prior: the score term reads
    * it without a fallback, because an `?? 1` on a field the constructor always fills is a branch no run can
@@ -491,7 +491,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * RCAEval RE1-OnlineBoutique the old direction reads **57.6% at weight 0.5** (−24.8 pp) while the
    * corrected one reads 82.4% at the same weight and **85.6% at 0.1**. It also explains the −42.4 /
    * −37.8 / −3.1 case verdict this term carries from FSE'26: those numbers were taken with the sign
-   * `docs/transient-guard-window.md`'s successor records as backwards. See
+   * `micro-kinetic-ts-docs/transient-guard-window.md`'s successor records as backwards. See
    * {@link computeTopoSourceScores} for the table.
    *
    * Default: 0 (opt-in), and that default is unchanged by the correction — a weight of zero makes
@@ -524,15 +524,15 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * **The earlier form was a ratio and it was refused twice.** `anomaly × (1 − ρ·(1 − topoSource))`
    * applies the discount to the node's WHOLE anomaly, so on RE3/SockShop it deducted the callee-origin's
    * own `cpu` anomaly by the caller's response anomaly and lost cases at every weight (RE1 83.47 → 68.53
-   * at ρ = 0.25, `docs/dispatch-forwarding.md` §7; RE3/SockShop −2.5 pp at ρ = 0.25 on this corpus).
+   * at ρ = 0.25, `micro-kinetic-ts-docs/dispatch-forwarding.md` §7; RE3/SockShop −2.5 pp at ρ = 0.25 on this corpus).
    * Restricting the deduction to {@link isResponseChannel} channels — the only ones a callee can explain
    * — removes that: RE3/SockShop is unmoved at ρ = 0.25 and 0.5 while RE1/OnlineBoutique gains, and
-   * `docs/topo-discount-scope.md` records the sweep.
+   * `micro-kinetic-ts-docs/topo-discount-scope.md` records the sweep.
    *
    * Default: 1, paired with a {@link topoDiscountGate} of 1 — enrolled in iteration 163 after both
    * populations were read at the boundary: 641/735 on the golden nine cells against 631 for the zero this
    * field shipped at, with no cell and no fault type down, and `FSE'26` byte-identical on all three
-   * headline numbers and all twenty-five fault types. `docs/topo-share.md` §9 is the plane that decided
+   * headline numbers and all twenty-five fault types. `micro-kinetic-ts-docs/topo-share.md` §9 is the plane that decided
    * it: every partial charge between 0 and 1 was measured and reads BELOW the boundary.
    */
   readonly topoDiscount: number;
@@ -558,7 +558,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * operator without the gate, because `min(a, e) >= 0` holds on every node. `1` is the boundary, and it
    * is the SHIPPED value: only a node whose callees account for ALL of it is charged, which turns the
    * deduction into a filter over the candidate pool. Everything between the two is a bounded charge, and
-   * it was measured and refused — `docs/topo-share.md` §9 reads the `rho × gate` plane and shows that a
+   * it was measured and refused — `micro-kinetic-ts-docs/topo-share.md` §9 reads the `rho × gate` plane and shows that a
    * partial charge converts a deletion into a DEMOTION rather than into a correct answer, while giving up
    * most of the fixes.
    *
@@ -575,13 +575,13 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *   explained(v) = Σ_c   w·a_c   (`sum`, the fan-out reading)
    *
    * The two coincide on a node with one callee and differ only on a fan-out, which is exactly the shape
-   * `docs/topo-share.md` §11 found in the rank-2 band: a node that calls everything and is called by nothing
+   * `micro-kinetic-ts-docs/topo-share.md` §11 found in the rank-2 band: a node that calls everything and is called by nothing
    * — TrainTicket's `ts-admin-travel-service`, SockShop's `front-end` — has an anomaly that is an aggregate
    * of nine or ten callees, and a maximum over them cannot reach it however loud the loudest one is.
    *
    * The shipped reading is `max` because every published population was measured under it, and because a
    * request that takes ONE branch of its fan-out is explained by that branch alone. `sum` is the ablation
-   * `docs/topo-closure.md` measures, and it is admissible on the same terms as the gate: the explanation is
+   * `micro-kinetic-ts-docs/topo-closure.md` measures, and it is admissible on the same terms as the gate: the explanation is
    * capped at the whole inside `min(a, e)`, so a sum cannot produce a negative anomaly, and the gate still
    * decides whether a node is charged at all.
    *
@@ -598,7 +598,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * channel. `off` is the ablation that reads neither the clock nor the rises. `onset` withholds an edge from
    * the explanation when the callee's onset is strictly later than the caller's, on the reading that influx
    * which had not arrived when the caller moved is not influx. `channel` asks the same question of the LEVEL
-   * instead of the clock — the tail-versus-body defect `docs/closed-axes-register.md` §415 measured. The
+   * instead of the clock — the tail-versus-body defect `micro-kinetic-ts-docs/closed-axes-register.md` §415 measured. The
    * population is counted rather than argued: on battery `41188083576` six of the corpus's ninety-four misses
    * are truths that had moved (0.73 to 1.87 in deviation space) and were deleted by a deduction that found a
    * louder callee one hop away.
@@ -649,7 +649,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * The ranking has always dropped a node whose post-deduction self-anomaly is zero, which is a filter nobody
    * declared and which the topological deduction makes observable: a node it explains in full reads 0, leaves
    * the pool entirely, and its `truthRank` comes back missing rather than large
-   * (`docs/topo-discount-scope.md` §7.4). This field names the filter so the filter can be measured.
+   * (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4). This field names the filter so the filter can be measured.
    *
    * `positive` is the shipped value and the set every published figure was measured on; `graph` admits every
    * node the engine was handed. Read only where the ranking is built, so a `graph` run differs from a
@@ -691,7 +691,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * of the `log-evidence` pool admission.
    *
    * Default: 1.0 (enabled). Measured with the RCAEval corpus retaining lifecycle rows — see
-   * `docs/restart-evidence.md`.
+   * `micro-kinetic-ts-docs/restart-evidence.md`.
    */
   readonly restartWeight: number;
   /**
@@ -714,14 +714,14 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *   Separates the replace-code source (healthy callee) from the
    *   memory/bandwidth/killed-source victim (anomalous callee). FALSIFIED
    *   (rank-normalised scores defeat the relative comparison — see
-   *   docs/fse26-logicHttpJoint-falsified.md).
+   *   micro-kinetic-ts-docs/fse26-logicHttpJoint-falsified.md).
    * - `logicHttpDominant`: `logicHttp` plus an EMITTER-CONCENTRATION gate — the
    *   framework-HTTP half is suppressed ENTIRELY when the flood is SPREAD
    *   across many callers (a victim cascade) rather than concentrated on one
    *   emitter (a source). Rank-normalisation-proof (never compares anomaly
    *   scores). FALSIFIED before ablation (run 34482091814): the victim flood is
    *   itself concentrated ~70% of the time, so concentration does not separate
-   *   source from victim — see docs/fse26-emitter-dominance-falsified.md.
+   *   source from victim — see micro-kinetic-ts-docs/fse26-emitter-dominance-falsified.md.
    * - `all`: the max-normalised count of EVERY ERROR/FATAL line (no
    *   logic-exception gate). Targets fault classes whose SOURCE floods a
    *   propagated HTTP error (e.g. FSE'26 HTTPResponseReplaceCode).
@@ -733,7 +733,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *   emitter's `log1p` anomaly by `LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP`.
    *   Measured **1 309 -> 1 316 Top@1 (+7 / 0)** on the 1 422-case FSE'26
    *   panel (Top@3 1 356 -> 1 358, Top@5 1 374 -> 1 374) and promoted to the
-   *   FSE'26 runner default — see docs/log-endpoint-direction.md.
+   *   FSE'26 runner default — see micro-kinetic-ts-docs/log-endpoint-direction.md.
    *
    * `novelty`, `logicHttp`, `logicHttpJoint`, `logicHttpDominant` and `all` are
    * opt-in; the FSE'26 runner defaults to `logicHttpEndpoint` and the engine
@@ -755,7 +755,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * The arm exists because the shipped rule is a statement about the ORDER of the candidates and not about the
    * case: on FSE'26's second wave the median datapack admits EIGHT lines in total and 34% admit at most one, yet
    * each of those cases hands the term a full weight. Read `LogNormalisation` for the census and the theory, and
-   * `docs/log-volume-scale.md` for the measurement.
+   * `micro-kinetic-ts-docs/log-volume-scale.md` for the measurement.
    */
   readonly logNormalisation: LogNormalisation;
   /**
@@ -850,7 +850,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * ## Why this is an option rather than a constant
    *
    * The two poolings are not close variants of one another, and the difference is not spread evenly. The
-   * controlled head-to-head (`docs/prism-head-to-head.md`, run `34246577708`, the identical 735 cases our
+   * controlled head-to-head (`micro-kinetic-ts-docs/prism-head-to-head.md`, run `34246577708`, the identical 735 cases our
    * own nine cells are measured on) reads the two side by side per cell: `additive` wins overall (78.9%
    * against 69.8%) **and on every resource-fault cell**, while `conjunctive` is the ONLY pooling that
    * resolves the code-level block — **RE3 TrainTicket 76.7% against `additive`'s 33.3%**, the largest
@@ -1073,13 +1073,13 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * champion keeps `1.0`. Measured on the 1 422-case FSE'26 panel: `1 316 -> 1 318` Top@1
    * (`+2 / 0`), Top@3 `1 358 -> 1 360` (`+2 / 0`), Top@5 unchanged (`1 374`), and promoted
    * to the FSE'26 runner default ({@link DEFAULT_LATENCY_CREDIT_SHAPE} here stays
-   * `'linear'` because the golden RCAEval anchor reads it). See `docs/latency-credit-shape.md`.
+   * `'linear'` because the golden RCAEval anchor reads it). See `micro-kinetic-ts-docs/latency-credit-shape.md`.
    */
   readonly latCreditShape?: LatencyCreditShape;
   /**
    * Baseline-shrink pseudocount in milliseconds for the latency credit: `0` (the engine default) is off,
    * leaving the published arithmetic untouched; a positive value credits `(post + s) / (pre + s)` while the
-   * floor mask still reads the raw rise. See `docs/latency-baseline-shrink.md`.
+   * floor mask still reads the raw rise. See `micro-kinetic-ts-docs/latency-baseline-shrink.md`.
    */
   readonly latBaselineShrinkMs?: number;
   /**
@@ -1091,7 +1091,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * not account for (`max inbound delta − median outbound delta`, share of the case maximum). It exists for
    * the residual class iteration 510 isolated: entries answer 67.9 % of labelled roots against 96.4 % for
    * every other service, because a ratio scale structurally discounts a large baseline. `0` is the engine
-   * default (off); the FSE'26 runner declares its measured value. See `docs/fanout-latency-excess.md`.
+   * default (off); the FSE'26 runner declares its measured value. See `micro-kinetic-ts-docs/fanout-latency-excess.md`.
    */
   readonly fanoutLatencyWeight?: number;
   /**
@@ -1102,7 +1102,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * The term credits the sole downstream entry of a call-graph source when the source's own
    * `http.response.error_rate` rises, no server reports errors, and the entry's server duration stays flat
    * or falls: requests are being aborted at the entry. `0` is the engine default (off); the FSE'26 runner
-   * declares its measured value. See `docs/ingress-abort-evidence.md`.
+   * declares its measured value. See `micro-kinetic-ts-docs/ingress-abort-evidence.md`.
    */
   readonly ingressAbortWeight?: number;
   /**
@@ -1114,7 +1114,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * caller's own latency share is non-zero and one of its callees carries a latency share at the case maximum,
    * the caller's error lines are a report about that callee's endpoint rather than evidence about the caller.
    * The value is the signed share reallocation from {@link computeLogCalleeTransferScores}; `0` is the engine
-   * default (off); the FSE'26 runner declares its measured value. See `docs/log-callee-transfer.md`.
+   * default (off); the FSE'26 runner declares its measured value. See `micro-kinetic-ts-docs/log-callee-transfer.md`.
    */
   readonly logTransferWeight?: number;
   /**
@@ -1124,7 +1124,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *
    * A container whose `container.filesystem.usage` mean steps up across the injection instant: the share
    * saturates at a 5x post/pre ratio and reads 0 for flat or falling containers. `0` is the engine default
-   * (off); the FSE'26 runner declares its measured value. See `docs/filesystem-rise.md`.
+   * (off); the FSE'26 runner declares its measured value. See `micro-kinetic-ts-docs/filesystem-rise.md`.
    */
   readonly filesystemRiseWeight?: number;
   /** The per-edge latency records the term above is computed from. */
@@ -1182,7 +1182,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *
    * `'rank'` is the shipped statistic and the one every published number was taken with. It cannot express a
    * SEPARATION: one rank step is `1/(n−1)`, so on a 49-candidate case two nodes whose `cv` differ by a
-   * thousandth and two whose `cv` differ tenfold both move the score by 0.0208. `docs/PROGRESS_2026-11-17g.md`
+   * thousandth and two whose `cv` differ tenfold both move the score by 0.0208. `micro-kinetic-ts-docs/PROGRESS_2026-11-17g.md`
    * §4.4 is the measurement of what that costs — 163 of the 249 recoverable misses have `stability` as their
    * ONLY advantage, and closing their median 0.53 gap on the rank scale needs a multiplier near 350, at which
    * point the rank's own quantisation dominates and the corpus loses 65 cases.
@@ -1205,7 +1205,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *
    * The term exists because a caller's response time CONTAINS its callees', so on a rank-normalised
    * graph a slow callee lifts its caller further than itself. That is the mechanism
-   * `docs/transient-guard-window.md` §4 names when it records that the window estimator's seventeen
+   * `micro-kinetic-ts-docs/transient-guard-window.md` §4 names when it records that the window estimator's seventeen
    * RE1 losses are eleven single-rank-step calls decided by a CALLER's `latency-90` (25.89×) against
    * the truth's `cpu` (14.35×). The guard had been damping that advantage as a side effect of
    * discarding propagation channels; this term replaces the side effect with a mechanism.
@@ -1221,7 +1221,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *   'absolute' → selfTimeShare(v)                     ∈ [0, 1]   (every published number)
    *   'fleet'    → selfTimeShare(v) − median over same-out-degree peers   (signed)
    *
-   * `'absolute'` is the arm `docs/self-time-share.md` §6 REFUSED at two weights: the share pays a node with
+   * `'absolute'` is the arm `micro-kinetic-ts-docs/self-time-share.md` §6 REFUSED at two weights: the share pays a node with
    * no callee its whole rise, so on a graph that is mostly leaves it is a hub penalty, and TrainTicket
    * collapsed `98 → 47`. `'fleet'` is that document's own stated repair, implemented here rather than
    * described — see {@link computeFleetSelfTimeResiduals} for the statistic and why the reference is a
@@ -1241,7 +1241,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * Every other term in the sum scores a RATIO: how far a node moved against its own baseline, how much of
    * its rise a neighbour explains, whether its shape returns. A ratio cannot say that one node's emission
    * changed ten times as much as another's while both moved by the same multiple — and that is exactly the
-   * reading `docs/rcaeval-error-scale.md` §1 shows the RE3:SockShop misses need: the truth's per-request
+   * reading `micro-kinetic-ts-docs/rcaeval-error-scale.md` §1 shows the RE3:SockShop misses need: the truth's per-request
    * error rate rises `0.84` against a victim's `0.07`, while the victim's RELATIVE rise is the larger of the
    * two. `Δλ` is Deng Yu's source at `t₀` stated as a number: the node whose own emission changed, before
    * anything the propagation `τ` carries has been added to it.
@@ -1255,7 +1255,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * for that node at all, and an additive term that reads a miss as `0` would rank an unmeasurable node below
    * every node it could measure. `orderWithEmissionJurisdiction` restricts the term to permuting the nodes it
    * MEASURED. The nine cells, the seven cases the ungated arm lost, and the reason each of them lost are
-   * `docs/emission-jurisdiction.md`; the constant's own docblock carries the table.
+   * `micro-kinetic-ts-docs/emission-jurisdiction.md`; the constant's own docblock carries the table.
    */
   readonly emissionWeight: number;
   /**
@@ -1266,7 +1266,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *
    * `selfAnomalyLog1p` is compressed through a case-wide normalisation and the `rise` term is a direction gate,
    * so neither carries how long callers actually waited. See `tree/causal/latency-magnitude.ts` for the
-   * statistic and `docs/latency-magnitude.md` for the measurement.
+   * statistic and `micro-kinetic-ts-docs/latency-magnitude.md` for the measurement.
    *
    * Ships at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = **0.2** (enrolled in iteration 545: 719/735 = 97.82 %).
    * The map is built only when the weight is non-zero, so the 0 ablation stays bit-identical to the OFF path.
@@ -1300,7 +1300,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *
    *   finalScore(v) += dualFamilyWeight × 1[v has a moving channel in BOTH families]
    *
-   * The blocking cell's defect is a RANK distance, not a sign: `docs/re3-quiet-truth.md` §6 measures the truth
+   * The blocking cell's defect is a RANK distance, not a sign: `micro-kinetic-ts-docs/re3-quiet-truth.md` §6 measures the truth
    * at **median rank 33 of 68** on RE3-TrainTicket while the same engine puts the same corpus's truth at rank
    * 2 and rank 9 on the other two suites. A lever therefore has to lift one candidate 32 places without
    * lifting the 32 above it, and every MAGNITUDE lever measured this month moved candidates by a few places.
@@ -1343,8 +1343,8 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * The difference between the first two is a property of the FLEET, not of the component: `max min` can
    * never exceed `min(max Sⁱ, max Sᵉ)` and on a fleet whose extremes live in different components it falls
    * far below it, so the `min` bar is loose exactly where the fleet is heterogeneous. `channel` gives each
-   * family its own champion — PRISM's own per-family normalisation, which `docs/prism-symmetry-mask.md` and
-   * `docs/self-time-share.md` both named as the precondition for a fourth attempt at the axiom.
+   * family its own champion — PRISM's own per-family normalisation, which `micro-kinetic-ts-docs/prism-symmetry-mask.md` and
+   * `micro-kinetic-ts-docs/self-time-share.md` both named as the precondition for a fourth attempt at the axiom.
    *
    * `channel-rise` keeps those bars and adds a floor on the member's OWN internal direction: the positive
    * internal extreme `Sⁱ_rise` must reach the gate's share of its internal magnitude `Sⁱ`, i.e. the member's
@@ -1352,7 +1352,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * collapse is a victim's signature or an unrelated release). All three modes are the identity at gate 0,
    * and at a positive gate `channel-rise` is a strict subset of `channel`: it can only retract the bonus.
    * Ships at {@link DEFAULT_DUAL_FAMILY_GATE_MODE} = `channel-rise` — enrolled in iteration 531 on the 735
-   * replay (+3 Top@1, zero loss at Top@1/3/5) and confirmed on the engine arms in `docs/dual-family-gate.md`
+   * replay (+3 Top@1, zero loss at Top@1/3/5) and confirmed on the engine arms in `micro-kinetic-ts-docs/dual-family-gate.md`
    * §10; `channel` remains the enrolled ablation of iteration 146.
    */
   readonly dualFamilyGateMode: DualFamilyGateMode;
@@ -1372,7 +1372,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * is what makes the ablation exact.
    *
    * Ships at {@link DEFAULT_POD_STATE_WEIGHT} = 8, the smallest weight at which the term decides rather than
-   * votes; `docs/pod-state-term.md` owns the sweep.
+   * votes; `micro-kinetic-ts-docs/pod-state-term.md` owns the sweep.
    */
   readonly podStateWeight: number;
   /**
@@ -1444,7 +1444,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * The two corpora disagree about the head and agree about the depth — +6.41 pp on Cloud-OpsBench's `CA@1`,
    * −0.14 to −0.70 pp on FSE'26's `Top@1` while gaining 24 cases at each of `Top@3` and `Top@5` — so the surviving
    * arm is structural rather than priced: `tail` makes `Top@1` invariant by construction at any weight. See
-   * `pruning/label-prior.ts` and `docs/label-prior-fse26.md` §2.4.
+   * `pruning/label-prior.ts` and `micro-kinetic-ts-docs/label-prior-fse26.md` §2.4.
    *
    * Ships at {@link DEFAULT_LABEL_PRIOR_JURISDICTION} = `tail`, the enrolled arm and the only one whose head cost
    * is zero BY CONSTRUCTION rather than by measurement. `everywhere` stays reachable and stays measured — it is the
@@ -1465,7 +1465,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * Ships at {@link DEFAULT_LABEL_PRIOR_HEAD_PIN} = `corroborated` since iteration 535 (strict nine cells
    * 669 → 695, every cell up or level at every depth; FSE'26 identical 1 395 / 1 409 / 1 416; Cloud-OpsBench
    * tail arms +1 Top@1, no loss). `always` stays the byte-identical pre-535 order. See
-   * `docs/label-prior-corroborated-pin.md`, `docs/label-prior.md` §8 and `pruning/label-prior.ts`.
+   * `micro-kinetic-ts-docs/label-prior-corroborated-pin.md`, `micro-kinetic-ts-docs/label-prior.md` §8 and `pruning/label-prior.ts`.
    */
   readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
@@ -1493,7 +1493,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * Ships at {@link DEFAULT_ERROR_CONTAINMENT} = false in the engine; the FSE'26 runner arms it at true. The rule
    * is the error-channel mirror of {@link containmentOrder}: a callee whose own failures propagate upward is the
    * origin, except when the caller emitted novel request shapes (a request-corruption fault), where the caller is
-   * the origin. See `docs/error-containment-order.md`.
+   * the origin. See `micro-kinetic-ts-docs/error-containment-order.md`.
    */
   readonly errorContainment: boolean;
 
@@ -1541,7 +1541,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * because the shipped comparison divides each side by its own band width: a 5 ms service that added 3 ms reads
    * further out than a 500 ms service that added 30 ms, so the pass yields the head to the small service. On RE1
    * that reading produced 11 demotions and every one of them was a caller losing the head to its own callee
-   * (`docs/cell-band.md` §9). The two arms are dispatched and priced; neither is a tuned number.
+   * (`micro-kinetic-ts-docs/cell-band.md` §9). The two arms are dispatched and priced; neither is a tuned number.
    */
   readonly containmentScale: ContainmentScale;
   /**
@@ -1572,7 +1572,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * Ships at {@link DEFAULT_FAILURE_CONTAINMENT} = `true`. It shipped `false` while the arm was unmeasurable on a
    * runner and carried one loss; the readback of iteration 291 reproduced 1 141 on 1 422 cases with no family
    * regression, and the constant's own docblock records both closures. See `pruning/failure-containment.ts` and
-   * `docs/containment-order.md` §11.
+   * `micro-kinetic-ts-docs/containment-order.md` §11.
    */
   readonly failureContainment: boolean;
   /**
@@ -1609,7 +1609,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * type declining) and **1 246 → 1 266** on the shipped configuration (mirror licence + `either` gate; 20 gained,
    * none lost, six fault types), and it is **outcome-identical** on the 735 RCAEval golden-half cases across six
    * protocols (nine cells 666/735 unchanged). Both halves were measured before the default moved;
-   * `docs/failure-containment-reach.md` §6 and §8 state the release surface.
+   * `micro-kinetic-ts-docs/failure-containment-reach.md` §6 and §8 state the release surface.
    */
   readonly failureContainmentScope: FailureContainmentScope;
   /**
@@ -1617,7 +1617,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * not a term in the score.
    *
    * The ledger charges every failed call to its CALLEE, and on the 421 value-replacement datapacks of
-   * `docs/fse26-entry-point.md` that set is **1 372 of 20 632 candidates (6.6 %)** and contains the truth in
+   * `micro-kinetic-ts-docs/fse26-entry-point.md` that set is **1 372 of 20 632 candidates (6.6 %)** and contains the truth in
    * **418 of 421 cases (99.3 %)** — median three members of a forty-nine-node graph. The engine reads the same map
    * through {@link failedEdgeWeight}'s gate, which may substitute the champion when the champion itself qualifies;
    * that form decides about the answer the ranking already chose and cannot change the question, and on this
@@ -1628,14 +1628,14 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * named, never removed — and it invents no magnitude, because it compares membership rather than credit.
    *
    * Ships at {@link DEFAULT_FAILED_EDGE_FIRST} = `false`: the switch exists so the arm is measurable on one
-   * commit, and `docs/failed-edge-jurisdiction.md` carries the corpus-wide reading that decides the default.
+   * commit, and `micro-kinetic-ts-docs/failed-edge-jurisdiction.md` carries the corpus-wide reading that decides the default.
    */
   readonly failedEdgeFirst: boolean;
   /**
    * WHICH membership {@link failedEdgeFirst} ranks first: the ledger's credit, or the failure flow's residual.
    *
    * - `credited` (default): every candidate an inbound call failed against. Measured on the corpus at **−170**
-   *   (`docs/failed-edge-jurisdiction.md`): it converts 56 of the 58 entry-point `HTTPResponseReplaceCode` cases
+   *   (`micro-kinetic-ts-docs/failed-edge-jurisdiction.md`): it converts 56 of the 58 entry-point `HTTPResponseReplaceCode` cases
    *   and loses 235 across the four families whose fault does not fail a call at its own site, because the entry
    *   point is the callee of the load source and is credited for every timeout anyone downstream produces.
    * - `unexplained`: every candidate whose failures its own outgoing calls do NOT account for —
@@ -1764,7 +1764,7 @@ export const DEFAULT_LAT_WEIGHT = 0.561495;
  * The engine's shipped weight of the entry fan-out-excess term: `0` (off).
  *
  * Ablation control and engine default: every published cell was measured without the term, so the engine
- * leaves it at zero and the FSE'26 runner declares its measured value. See `docs/fanout-latency-excess.md`.
+ * leaves it at zero and the FSE'26 runner declares its measured value. See `micro-kinetic-ts-docs/fanout-latency-excess.md`.
  */
 export const DEFAULT_FANOUT_LATENCY_WEIGHT = 0;
 
@@ -1773,7 +1773,7 @@ export const DEFAULT_FANOUT_LATENCY_WEIGHT = 0;
  *
  * The term reads the external caller's error-rate channel and the entry's server-duration channel, both
  * calibrated on the FSE'26 panel; the golden RCAEval anchor carries neither spelling, so the engine leaves
- * it at zero and the FSE'26 runner declares its own measured value. See `docs/ingress-abort-evidence.md`.
+ * it at zero and the FSE'26 runner declares its own measured value. See `micro-kinetic-ts-docs/ingress-abort-evidence.md`.
  */
 export const DEFAULT_INGRESS_ABORT_WEIGHT = 0;
 
@@ -1782,7 +1782,7 @@ export const DEFAULT_INGRESS_ABORT_WEIGHT = 0;
  *
  * The term reads the log channel AND the per-edge latency channel, and the golden RCAEval anchor emits no
  * `traceEdgeLatency` rows, so the engine leaves it at zero and the FSE'26 runner declares its own measured
- * value. See `docs/log-callee-transfer.md`.
+ * value. See `micro-kinetic-ts-docs/log-callee-transfer.md`.
  */
 export const DEFAULT_LOG_TRANSFER_WEIGHT = 0;
 
@@ -1791,7 +1791,7 @@ export const DEFAULT_LOG_TRANSFER_WEIGHT = 0;
  *
  * The term reads the container-level `container.filesystem.usage` channel and the injection window, whose
  * measured locality was calibrated on the FSE'26 panel; the engine leaves it at zero and the FSE'26 runner
- * declares its own measured value. See `docs/filesystem-rise.md`.
+ * declares its own measured value. See `micro-kinetic-ts-docs/filesystem-rise.md`.
  */
 export const DEFAULT_FILESYSTEM_RISE_WEIGHT = 0;
 
@@ -1799,7 +1799,7 @@ export const DEFAULT_FILESYSTEM_RISE_WEIGHT = 0;
  * The shipped weight of the Deng-Yu tau propagation-support term: 0, so the tau term the scoring engine
  * builds contributes nothing until a paired dispatch moves a published cell.
  * The first paired A/B (iteration 495, 500-case local subset) was non-monotone and turned over past
- * 0.05; `docs/tau-scoring-term.md` records why the certifying evidence is a full-panel dispatch rather
+ * 0.05; `micro-kinetic-ts-docs/tau-scoring-term.md` records why the certifying evidence is a full-panel dispatch rather
  * than a default flip.
  */
 export const DEFAULT_TAU_WEIGHT = 0;
@@ -1837,7 +1837,7 @@ export const DEFAULT_POOL_METRIC_PENALTY_WEIGHT = 0.0679;
  * data (§"keeps the REJECTED candidate on the record").
  *
  * What ships is the intersection of the criterion's two halves, computed offline by
- * `criterionVerdicts` over four artifacts (`docs/fse26-cv-screen.md` §"The criterion,
+ * `criterionVerdicts` over four artifacts (`micro-kinetic-ts-docs/fse26-cv-screen.md` §"The criterion,
  * intersected"): FSE'26 gains its first case at `0.006672` on the `rank` shape, and the golden is
  * loss-free only below `0.008032` (`re1`'s permission). The midpoint of that region is
  * **`0.007352`**, and the dispatch at `2f10a82` confirmed BOTH halves: FSE'26 **757/1422 =
@@ -1864,7 +1864,7 @@ export const DEFAULT_STABILITY_WEIGHT = 0.007352;
  * literal could not state.
  *
  * The value is not a tuning result and must not become one without a run: at 1 the term is the quantity the
- * kinetic model defines, and `docs/base-term-price.md` is where a sweep's readings are recorded. What the
+ * kinetic model defines, and `micro-kinetic-ts-docs/base-term-price.md` is where a sweep's readings are recorded. What the
  * constant buys immediately is that the three readers of a configuration — the engine, the two benchmark
  * runners and the artifact's own line — can disagree about it in a way a test can see, which the literal
  * made impossible.
@@ -1958,9 +1958,9 @@ export const DEFAULT_STABILITY_SCOPE: StabilityScope = 'rank';
 /**
  * The shipped weight of the emission term — see {@link TreePrunerOptions.emissionWeight}.
  *
- * **`0.5`, ENROLLED, and the value was pre-registered before the term existed** (`docs/rcaeval-error-scale.md`
+ * **`0.5`, ENROLLED, and the value was pre-registered before the term existed** (`micro-kinetic-ts-docs/rcaeval-error-scale.md`
  * §6). What changed is not the weight but what the weight is allowed to do: the term now runs under a
- * JURISDICTION (`docs/emission-jurisdiction.md`), so a node the emission map cannot measure is not treated as a
+ * JURISDICTION (`micro-kinetic-ts-docs/emission-jurisdiction.md`), so a node the emission map cannot measure is not treated as a
  * measured zero. Re-measured on the nine cells against the same tree with the jurisdiction in place:
  *
  * | arm | RE1:OB | RE1:SS | RE1:TT | RE2:OB | RE2:SS | RE2:TT | RE3:OB | RE3:SS | RE3:TT | total |
@@ -1977,7 +1977,7 @@ export const DEFAULT_EMISSION_WEIGHT = 0.5;
 
 /**
  * The shipped weight of the latency-magnitude term — **0.2**, enrolled in iteration 545 (719/735 = 97.82 %;
- * `docs/latency-magnitude.md` carries the measurement and the in-sample disclosure). The map is built only when
+ * `micro-kinetic-ts-docs/latency-magnitude.md` carries the measurement and the in-sample disclosure). The map is built only when
  * the weight is non-zero, so the 0 ablation skips it and stays bit-identical to the OFF path.
  */
 export { DEFAULT_LATENCY_MAGNITUDE_WEIGHT };
@@ -2003,7 +2003,7 @@ export { DEFAULT_LATENCY_MAGNITUDE_WEIGHT };
  * channel's is ~4σ — so the discount is near-uniform on a sparse graph and violently non-uniform on a dense
  * one, where the components that keep an internal anomaly are the CALLERS retrying rather than the source.
  *
- * The build is kept because the refusal is worth more than a deletion: `docs/prism-symmetry-mask.md` §5
+ * The build is kept because the refusal is worth more than a deletion: `micro-kinetic-ts-docs/prism-symmetry-mask.md` §5
  * closes the PRISM family in three forms (additive score −10 RE1, conjunctive score −37, this mask −33) with
  * one cause, and states the requirement a successor must meet — a per-family normalisation the engine does
  * not have.
@@ -2043,7 +2043,7 @@ export const DEFAULT_DUAL_FAMILY_WEIGHT = 0.25;
  * The shipped value of {@link TreePrunerOptions.podStateWeight}.
  *
  * `8` is the SMALLEST weight at which the term is decisive, and that is the only stable description of it. The
- * sweep in `docs/pod-state-term.md` §6 reads lifecycle `Top@1` **31.7 / 99.3 / 100.0 / 100.0** at
+ * sweep in `micro-kinetic-ts-docs/pod-state-term.md` §6 reads lifecycle `Top@1` **31.7 / 99.3 / 100.0 / 100.0** at
  * **0 / 4 / 8 / 16** on the archive's 145 first-wave lifecycle datapacks, and the two arms above 8 are
  * identical to the case: **0** of 711 datapacks differ in ranked order between 8 and 16.
  *
@@ -2081,7 +2081,7 @@ export const DEFAULT_POD_STATE_WEIGHT = 8;
  * inert: the profile is not read, the term contributes nothing, and a run without one is bit-identical
  * to the engine that had no such term.
  *
- * The measurement that decides whether it ships is `docs/architecture-audit-265.md`, and the number it
+ * The measurement that decides whether it ships is `micro-kinetic-ts-docs/architecture-audit-265.md`, and the number it
  * has to beat is the one the shipped vector already reads on the same corpus with the same folds.
  */
 export const DEFAULT_FAULT_FREE_WEIGHT = 0;
@@ -2102,7 +2102,7 @@ export const DEFAULT_FAULT_FREE_WEIGHT = 0;
  *   default (`1 141`) it reads **38 gains against the same 5**, and all five are pairs whose interface carried no
  *   failed call at all. Requiring the record gives **15 gains against 0** — fewer gains, and the only arm this
  *   register can ship: no fault family regresses, which is the gate every accepted change here has had to clear.
- *   `docs/containment-order.md` §12 carries all three arms and the reason the requirement costs 23 gains.
+ *   `micro-kinetic-ts-docs/containment-order.md` §12 carries all three arms and the reason the requirement costs 23 gains.
  */
 export const DEFAULT_CONTAINMENT_ORDER = true;
 
@@ -2117,7 +2117,7 @@ export const DEFAULT_ERROR_CONTAINMENT = false;
  *
  * `0` is a strict comparison rather than a tuned threshold: both excursions are measured on the same case, in
  * the same units, against the same band, so equality is a real equality and any positive margin would be a
- * number with no derivation behind it. The sweep is in `docs/containment-order.md`.
+ * number with no derivation behind it. The sweep is in `micro-kinetic-ts-docs/containment-order.md`.
  */
 export const DEFAULT_CONTAINMENT_MARGIN = 0;
 
@@ -2127,7 +2127,7 @@ export const DEFAULT_CONTAINMENT_MARGIN = 0;
  *
  * The distinction is the whole of the rule: `graph.failingEdges` is `undefined` on the 200-case block that
  * carries no failed-call rows, and passing that absence through would let the pass invert pairs on latency
- * alone — which is exactly the arm measured at +38 / −5 (§4 of `docs/containment-order.md`). An empty record is
+ * alone — which is exactly the arm measured at +38 / −5 (§4 of `micro-kinetic-ts-docs/containment-order.md`). An empty record is
  * the same case's measurement read correctly: no interface failed, so nothing propagated between the two
  * services, so their excursions are two independent measurements and not an inheritance.
  */
@@ -2146,7 +2146,7 @@ const NO_FAILED_INTERFACES: ReadonlyMap<string, unknown> = new Map();
  *   `Top@1 = 80.2%`, 1 141 correct, with the same fourteen-family profile the local arm reported.
  * - **The measured arm carried one regression.** It no longer does. The 289 arm lost two cases; the KIND of
  *   evidence the 290 flow carries repairs both, and across the whole corpus **thirteen families gain and none
- *   loses** (the table is `docs/containment-order.md` §11.4). The single degenerate conduit that the 289 guard
+ *   loses** (the table is `micro-kinetic-ts-docs/containment-order.md` §11.4). The single degenerate conduit that the 289 guard
  *   could not remove is refused by name now, because a rise that arrived on a shape the edge had never carried is
  *   not the same account as the ones that did.
  *
@@ -2232,7 +2232,7 @@ export type { DualFamilyGateMode } from './prism-signal.js';
  * mechanism rather than by the noise. `earliest-only` is ONE-SIDED: it credits the first
  * mover and cannot demote anybody, which is why the failure mode above is structurally
  * unavailable to it — and why it is the only shape of the four with an admissible weight
- * on FSE'26 (`docs/fse26-onset-verdict.md`).
+ * on FSE'26 (`micro-kinetic-ts-docs/fse26-onset-verdict.md`).
  */
 export type OnsetShape = 'earliness' | 'order' | 'earliest-only' | 'latest-only';
 
@@ -2323,7 +2323,7 @@ export const DEFAULT_LOG_WEIGHT = 1.0;
  * A service that logged a startup / restart signature after the injection and not before it is a
  * change-point of the incident, and on the RCAEval RE3 code-level cases it is the only log evidence a
  * service whose fault left no metric imprint carries. The share is binary, so the weight is the whole
- * contribution. See `docs/restart-evidence.md`.
+ * contribution. See `micro-kinetic-ts-docs/restart-evidence.md`.
  */
 export const DEFAULT_RESTART_WEIGHT = 1.0;
 
@@ -2339,7 +2339,7 @@ export const DEFAULT_RESTART_WEIGHT = 1.0;
  * The two callers that need it are the RCAEval half's own field default and its rejected-mode fallback —
  * which used to reach it through a local alias, `DEFAULT_RCAEVAL_LOG_SIGNAL_MODE`, whose single line was
  * `= DEFAULT_LOG_SIGNAL_MODE`. The alias is gone as of iteration 98: a second NAME for one value is what
- * `docs/ranking-default-owners.md` refuses, because the census resolves a name and an alias resolves to
+ * `micro-kinetic-ts-docs/ranking-default-owners.md` refuses, because the census resolves a name and an alias resolves to
  * another name rather than to the owner — and the ablation runner's configuration line reads this constant
  * directly.
  */
@@ -2347,10 +2347,10 @@ export const DEFAULT_LOG_SIGNAL_MODE: LogSignalMode = 'count';
 
 /**
  * Weight on the trace-activity prior, the THIRD instance of the class {@link DEFAULT_LOG_WEIGHT} was
- * extracted for and the one `docs/dispatch-surface-audit.md`'s Finding 6 recorded as its residue.
+ * extracted for and the one `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6 recorded as its residue.
  *
  * **That count is history, not an inventory.** Nothing may be inferred from "third": the census in
- * `docs/ranking-default-owners.md` reverted to the tree as it stood before iteration 98 and found the class
+ * `micro-kinetic-ts-docs/ranking-default-owners.md` reverted to the tree as it stood before iteration 98 and found the class
  * still had nineteen declaration sites over twelve knobs — six of them with no name at all, and two of them
  * in THIS constant's own four owners, because the field default each parser resolves the no-flag path to was
  * left as a bare `0` while the fallback and the workflow description were moved onto the name. A comment that
@@ -2369,7 +2369,7 @@ export const DEFAULT_LOG_SIGNAL_MODE: LogSignalMode = 'count';
  * could not own — so one source produced `30.6%` and `74.5%` on `RE3:TrainTicket` depending on which dispatch
  * read it, and a reader holding only this constant could not tell which of the two a run had used. The pin was
  * also the reason the published configuration was **not a point in the battery's cube**: `productionFlags`
- * had to return a different vector per suite (`docs/ablation-config-audit.md`). Setting the default to the
+ * had to return a different vector per suite (`micro-kinetic-ts-docs/ablation-config-audit.md`). Setting the default to the
  * pinned value removes both.
  *
  * The A/B below is the first **unconfounded** read of the pin: nine cells, both arms with `injectTime` on, the
@@ -2393,7 +2393,7 @@ export const DEFAULT_LOG_SIGNAL_MODE: LogSignalMode = 'count';
  * right far more often than the metric-only ranking it overrides. The prior's cost is visible in the same
  * cell: eight of the nine remaining misses are one service (`ts-route-service`) losing to a trace hub that the
  * prior ranks at the maximum, i.e. the term buys the cells where the hub IS the source and pays where it is
- * not. See `docs/rank-collapse-falsified.md` for the scale argument and the term's own earlier evidence.
+ * not. See `micro-kinetic-ts-docs/rank-collapse-falsified.md` for the scale argument and the term's own earlier evidence.
  */
 export const DEFAULT_TRACE_WEIGHT = 1.0;
 
@@ -2413,8 +2413,8 @@ export const DEFAULT_TRACE_SKIPS_LEADER = false;
  * time, each after an incident, and each extraction was a HAND-FIX of the instance someone had noticed.
  * The class was recorded in prose — `DEFAULT_TRACE_WEIGHT`'s own docblock calls itself "the THIRD instance
  * of the class" — so the count was a copy of a list the list did not own, which is the shape
- * `docs/closed-axes-register.md` names as law 16. Six members were still unnamed when the count was
- * written, and `docs/ranking-default-owners.md` is the census that found them: `topoWeight`,
+ * `micro-kinetic-ts-docs/closed-axes-register.md` names as law 16. Six members were still unnamed when the count was
+ * written, and `micro-kinetic-ts-docs/ranking-default-owners.md` is the census that found them: `topoWeight`,
  * `collisionWeight`, `prismWeight`, `collapseDiscount`, `suppressIdleTransients` and
  * `suppressNearZeroBaselineRise` each declared their shipped value as a bare literal in the engine's own
  * defaults table AND in both parsers' option objects — **eighteen declaration sites, zero names** — while
@@ -2434,12 +2434,12 @@ export const DEFAULT_TOPO_WEIGHT = 0.0;
  * The pair with {@link DEFAULT_TOPO_DISCOUNT_GATE} is what made the mistake invisible: at `gate = 1` a node is
  * charged only where its callees account for ALL of its anomaly, so the charge almost never fires and the
  * operator is inert IN PRACTICE while `rho` is `1` IN CONFIGURATION. The published `641/735` is measured under
- * this value — every dispatch that anchors it prints `topoDiscount=1` — and `docs/topo-discount-gate.md` §7 is
+ * this value — every dispatch that anchors it prints `topoDiscount=1` — and `micro-kinetic-ts-docs/topo-discount-gate.md` §7 is
  * the correction of the three documents that said `0`.
  *
  * A name rather than a literal in two files, for the reason `DEFAULT_TOPO_WEIGHT` has one: the value is
  * written in the engine's defaults table and in both runners' option objects, and a numeric literal in
- * each is a class of drift this repository has a census for (`docs/ranking-default-owners.md`).
+ * each is a class of drift this repository has a census for (`micro-kinetic-ts-docs/ranking-default-owners.md`).
  */
 export const DEFAULT_TOPO_DISCOUNT = 1;
 
@@ -2449,7 +2449,7 @@ export const DEFAULT_TOPO_DISCOUNT = 1;
  * **The value is `1` and the number matters**: `gate = 1` charges a node only where its callees account for
  * every bit of its anomaly, which is why the shipped deduction is inert on the corpus and why the published
  * `641/735` is identical to what the ungated operator would give ONLY by coincidence — `rho = 1, gate = 0`
- * reads **635/735** (`docs/anomaly-space.md` §6), six cases below it. Three documents used to say `0` was the
+ * reads **635/735** (`micro-kinetic-ts-docs/anomaly-space.md` §6), six cases below it. Three documents used to say `0` was the
  * measured configuration; a reader reproducing from them would have run that 635 and never seen the 641.
  *
  * A name rather than a literal for the reason `DEFAULT_TOPO_DISCOUNT` has one, and it is a SEPARATE name
@@ -2457,7 +2457,7 @@ export const DEFAULT_TOPO_DISCOUNT = 1;
  * them apart could not require a claimant for either.
  *
  * @see DEFAULT_TOPO_DISCOUNT — the pair, and the axis they arm together.
- * @see docs/topo-discount-gate.md §7 — the arm this value is being re-measured against, pre-registered on the
+ * @see micro-kinetic-ts-docs/topo-discount-gate.md §7 — the arm this value is being re-measured against, pre-registered on the
  * anchored baseline rather than on the 635 control the axis was first refused on.
  */
 export const DEFAULT_TOPO_DISCOUNT_GATE = 1;
@@ -2505,7 +2505,7 @@ export const DEFAULT_RISE_WEIGHT = 0.0;
  * **+41 cases, 757 → 798, and ZERO regressed fault types**: the entire gain is `NetworkPartition` 49 → 65,
  * `NetworkLoss` 23 → 31, `NetworkBandwidth` 13 → 21, `NetworkCorrupt` 24 → 31 and `HTTPRequestReplaceMethod`
  * 127 → 129, with the other twenty types byte-identical. That is the mechanism §16 of
- * `docs/fse26-discriminator-verdict.md` states rather than a pattern: a failed call names the fault site
+ * `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` states rather than a pattern: a failed call names the fault site
  * exactly when what failed IS the connection.
  *
  * The term is not shipped bare — it is gated (`admitsFailedEdgeTerm`), because the UNGATED form took the same
@@ -2619,8 +2619,8 @@ export const FAILED_EDGE_GATE_MODES: Readonly<Record<FailedEdgeGateMode, true>> 
  * The shipped gate mode: the UNION of the absolute bar and the single-source boundary rule
  * (`admitsFailedEdgeBoundary || admitsFailedEdgeAbsolute`).
  *
- * Promoted from `absolute` after the FSE'26 measurement (`docs/failed-edge-gate.md` §14: +50 gained, 0 lost,
- * 1 207 -> 1 257) and the golden-half readback in `docs/failure-containment-reach.md` §7 (nine cells unchanged
+ * Promoted from `absolute` after the FSE'26 measurement (`micro-kinetic-ts-docs/failed-edge-gate.md` §14: +50 gained, 0 lost,
+ * 1 207 -> 1 257) and the golden-half readback in `micro-kinetic-ts-docs/failure-containment-reach.md` §7 (nine cells unchanged
  * on battery 51332873075 at 5523599d). Every arm that ran the absolute bar reproduces it by naming `absolute`
  * explicitly, so the ablation surface is unchanged.
  */
@@ -2771,7 +2771,7 @@ export interface FailedEdgeGate {
  *   failure of the callee; a failure reported by an interior caller may be the propagation of something deeper.
  *
  * The pair is the shipped `boundary` gate: one measured interface, fed from outside. See
- * `docs/failed-edge-gate.md` §13.7 for the measurement that selected it and for the single case it loses.
+ * `micro-kinetic-ts-docs/failed-edge-gate.md` §13.7 for the measurement that selected it and for the single case it loses.
  */
 export interface FailedEdgeBoundary {
   /** Distinct callees the channel credited on this case. */
@@ -2833,7 +2833,7 @@ export function admitsFailedEdgeTerm(
   // whether the champion's channel is duration-shaped and rose, the boundary rule asks whether the channel
   // measured one source-fed interface. A case either question admits keeps the term it would have had, and a
   // case neither admits stays at the baseline — which is what lets the boundary rule ADD a population without
-  // withdrawing the admissions the shipped bar already pays (docs/failed-edge-gate.md §13.7).
+  // withdrawing the admissions the shipped bar already pays (micro-kinetic-ts-docs/failed-edge-gate.md §13.7).
   if (mode === 'either') {
     return (
       admitsFailedEdgeBoundary(gate?.boundary) ||
@@ -2921,7 +2921,7 @@ function admitsFailedEdgeEvidence(
  * outside the graph?
  *
  * No share, no name, no score. The two halves answer the two ways the `absolute` bar goes wrong on this
- * corpus, both of which are counted in `docs/failed-edge-gate.md` §13: it reads the dominant metric of the rank-1
+ * corpus, both of which are counted in `micro-kinetic-ts-docs/failed-edge-gate.md` §13: it reads the dominant metric of the rank-1
  * candidate — which is the candidate the term exists to demote — and it reads it on 1 422 cases where 78.3 % of the
  * answers were refused after the channel had already measured a failing interface.
  *
@@ -3020,7 +3020,7 @@ export function namesDurationChannel(dominantMetric: string | undefined): boolea
  *   90 cases), RE2-TrainTicket (6781), RE3-OnlineBoutique (356) and RE3-TrainTicket (2006). Whether that is
  *   these units or those rises is **UNMEASURED** — no artifact has ever printed the rise distribution there.
  *   The `[failed-edge-gate]` census in `benchmarks` is the instrument that does, and
- *   `docs/failed-edge-gate.md` is its pre-registered arm.
+ *   `micro-kinetic-ts-docs/failed-edge-gate.md` is its pre-registered arm.
  *
  * So the claim this constant's docblock may make is narrower than "the bar is wrong here": on 495 of the 735
  * cases the term cannot act for a reason that is not the bar at all, and on the 240 that carry the observable
@@ -3171,7 +3171,7 @@ export const DEFAULT_TREE_PRUNER_OPTIONS: TreePrunerOptions = {
  * CALL ASKED FOR, i.e. the list the containment pass and the flow pass consumed, and it is the only thing from
  * which a replay can be checked: the passes permute what they are handed, and the wide traversal lifts a callee
  * to just above its caller to a fixed point, so a published head can be a candidate that a five-wide window does
- * not contain at all (`docs/gate-replay.md` §9.6).
+ * not contain at all (`micro-kinetic-ts-docs/gate-replay.md` §9.6).
  *
  * The two are NOT two computations. `passInput` is the baseline array the passes are about to be applied to, so a
  * consumer that carries it into an artifact is recording an observation of this call rather than reconstructing
@@ -3744,7 +3744,7 @@ export class TreePruner {
     // delete exactly the propagation channels this term has to compare — see the function's docblock.
     // At weight 0 the map is not built at all, so the shipped path is byte-identical by construction.
     //
-    // The SCOPE decides what the weight multiplies: the share itself (the arm `docs/self-time-share.md` §6
+    // The SCOPE decides what the weight multiplies: the share itself (the arm `micro-kinetic-ts-docs/self-time-share.md` §6
     // refused) or the same share read against the node's own degree class (that document's stated repair).
     // The absolute map is built first in both cases because the fleet reading is a TRANSFORM of it — the
     // estimator, the sparse contract and the undecidable-callee rule are shared, which is what makes an
@@ -3952,7 +3952,7 @@ export class TreePruner {
    * Recomputing the list beside this call is the mistake this method exists to remove: a second `analyze` is a
    * second computation, and two computations of one thing differ exactly where the difference is invisible — on
    * the cases where it moves the head. Records of a `1 181`-against-`1 186` gap traced back to one such second
-   * call (`docs/gate-replay.md` §9.6); the fix is not a wider `topK`, it is to REPORT the list.
+   * call (`micro-kinetic-ts-docs/gate-replay.md` §9.6); the fix is not a wider `topK`, it is to REPORT the list.
    *
    * `results` is identical to {@link analyze}'s return at the same `topK`, by construction: this method is the
    * implementation and `analyze` is its projection.
@@ -4119,7 +4119,7 @@ export class TreePruner {
     // The per-candidate credit: a called subject whose own outgoing failing calls carry novel request shapes is
     // paid the direction term even when the case-wide gate refuses — the gate asks about the champion and the
     // channel measured a second subject, so only a per-candidate payment can use the evidence without paying
-    // every credited callee (docs/failed-edge-gate.md §13.7, §16). The weight is the run's own
+    // every credited callee (micro-kinetic-ts-docs/failed-edge-gate.md §13.7, §16). The weight is the run's own
     // `failedEdgeWeight`, so the ablation (`failedEdgeWeight: 0`) disables this path with the term. The map is
     // installed only when it carries a payment: an empty subset would enter the branch below and strip the
     // direction credit from every non-subject candidate on an otherwise admitted case.
@@ -4346,7 +4346,7 @@ export class TreePruner {
       // The interface record, and the reason the pass is allowed to speak at all: an excursion is measured per
       // SERVICE, so without the failed-call rows the rule compares two services that merely both moved. On the
       // full corpus every loss this pass took was a pair whose interface never failed (§4/§7 of
-      // `docs/containment-order.md`), and the requirement is what removes them.
+      // `micro-kinetic-ts-docs/containment-order.md`), and the requirement is what removes them.
       failingEdges: graph.failedInterfaces ?? NO_FAILED_INTERFACES,
     });
     let moved = false;
@@ -4906,7 +4906,7 @@ function performTreeRCA(
     // The pool is `{v : selfScore(v) > 0}` under the shipped admission, which is a SET DECISION and not a
     // significance test: a node whose anomaly a callee accounts for in full reads exactly 0 and is dropped,
     // so it is absent from the ranking rather than last in it — and an absent truth and a low-ranked truth are
-    // different failures with different owners (see `docs/topo-discount-scope.md` §7.4). `poolAdmission`
+    // different failures with different owners (see `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4). `poolAdmission`
     // names the decision so it can be measured; `graph` admits every node, each still ranked by its own score.
     // `log-evidence` adds a second admission test to the shipped one: a node with positive log evidence has
     // evidence of its own even when the metric anomaly a callee explains in full zeroed its self score. The
@@ -4964,7 +4964,7 @@ function performTreeRCA(
   //    on inherited energy.
   // 12. A SELF-TIME prior (`selfTimeWeight`) — reward the part of a service's own latency
   //    rise that no CALLEE can explain. The transport counterpart of 1, and the answer to
-  //    the mechanism `docs/transient-guard-window.md` §4 measured: a caller's response time
+  //    the mechanism `micro-kinetic-ts-docs/transient-guard-window.md` §4 measured: a caller's response time
   //    contains its callees', so a rise a slow callee accounts for is INHERITED rather
   //    than created — and a maximum-over-metrics anomaly cannot tell the two apart.
   // 13. An INTERNAL/EXTERNAL SYMMETRY MASK (`victimWeight`) — SUBTRACT a share of a candidate's OWN
@@ -5475,7 +5475,7 @@ function performTreeRCA(
     // answer for that node at all (both channels, aligned samples, a non-zero denominator, a rise) — so a missing
     // entry is an ABSENCE and never a measured zero. An additive term cannot tell the two apart: a lookup that
     // misses yields the neutral 0, and a share of 0 loses to every node the term could measure. The corpus says
-    // what that costs (`docs/emission-jurisdiction.md`): in all seven cases the arm moved the wrong way, the node
+    // what that costs (`micro-kinetic-ts-docs/emission-jurisdiction.md`): in all seven cases the arm moved the wrong way, the node
     // it overturned carried NO emission reading. `orderWithEmissionJurisdiction` grants every unmeasured
     // candidate a protective margin — a quarter of the term's largest measured contribution in the case — and
     // orders by score with that margin added: an unmeasured leader inside the margin is left alone, a measured

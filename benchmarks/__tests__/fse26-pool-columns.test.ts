@@ -8,7 +8,7 @@
  * `Top@5`. It is not enough to answer the one question the topological deduction raises — **did the truth leave
  * the candidate pool, or was it merely ranked low?** — because a truth at rank 9 and a truth the pool never held
  * both read `absent` from a five-wide row, and the two have different owners
- * (`docs/topo-discount-scope.md` §7.4: one is a ranking failure, the other is the operator behaving exactly as
+ * (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4: one is a ranking failure, the other is the operator behaving exactly as
  * `gate = 1` says it should).
  *
  * The RCAEval half has carried the answer since the loss census: `truthRank`, `pool` and

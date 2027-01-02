@@ -156,7 +156,7 @@ export const FLEET_LINES = 8;
  *
  * Five because that is the number of calls the loop can execute at the default budget — six rounds minus the forced
  * one, which accepts an answer and nothing else — and the shortlist exists to make those five reachable: 29 of the 74
- * unqueried misses sit inside the engine's first five positions (`docs/schedule-not-seed-342.md` §3). A wider section
+ * unqueried misses sit inside the engine's first five positions (`micro-kinetic-ts-docs/schedule-not-seed-342.md` §3). A wider section
  * would be the fleet read the arm already has, with an opinion attached.
  */
 export const PIPELINE_LINES = 5;
@@ -609,7 +609,7 @@ export function scheduleNames(telemetry: Telemetry, order: readonly string[]): s
  * - `schedule` — one name per call, through `TOOL next`, held by the harness and never printed as a sequence.
  * - `shortlist` — the first {@link PIPELINE_LINES} candidates appended to a `fleet` read, names only.
  *
- * @see docs/early-convergence-344.md — the decomposition that closed the third form.
+ * @see micro-kinetic-ts-docs/early-convergence-344.md — the decomposition that closed the third form.
  */
 export const ENGINE_ORDER_SURFACES = [
   { name: 'schedule', fence: 'ENGINE-ORDER SURFACE: schedule' },
@@ -857,7 +857,7 @@ export const QUERY_SYSTEM_PROMPT = [
  * whatever the fleet read happened to surface"*. It was wrong twice: the loop executes five calls and not ten, and the
  * second clause sells the schedule as a REPLACEMENT for `TOOL fleet` — which is the one tool the free arm leans on, at
  * eight services per call. Measured on 532 cases, that arm repaired **45 of 266** engine misses and retained **139 of
- * 266** engine hits, against the free arm's 153 and 1 134 (`docs/schedule-dispatch-342.md`). The numbers belong to v1.
+ * 266** engine hits, against the free arm's 153 and 1 134 (`micro-kinetic-ts-docs/schedule-dispatch-342.md`). The numbers belong to v1.
  *
  * **v2** is the text below: no call count, and the sentence that says what the route costs in width. It is a REPAIR of
  * a misleading instruction and it has NOT been dispatched — a reading taken under it is a new arm, not a re-read of
@@ -1110,7 +1110,7 @@ function renderBlock(exchange: QueryExchange, budget: QueryBudget): string {
  *
  * ## Why this exists, and why it is a parameter rather than a decision
  *
- * `docs/free-investigation.md` §5 pins the arm's design to a measured floor: whatever ranking the harness shows
+ * `micro-kinetic-ts-docs/free-investigation.md` §5 pins the arm's design to a measured floor: whatever ranking the harness shows
  * first is what the arm scores, because the model copies it. The first two readings priced that exactly. With no
  * order at all, the first thing the arm sees is `TOOL fleet`, so it reranks a max-ratio list and scores **33.75 %**
  * against the engine's **50.0 %**; asked to rerank a 30-wide engine list it moves 61 of 1 422 cases at precision
@@ -2703,7 +2703,7 @@ export interface EngineOpinion {
  *
  * The value is the middle of the measured plateau rather than its edge: on the shipped surface the guard repairs
  * 20 of 1 422 cases at every bar in **[1.0, 2.0]** with **zero** breaks, so 1.5 is a choice inside a plateau and not
- * a point on its slope (`docs/engine-certainty-336.md`).
+ * a point on its slope (`micro-kinetic-ts-docs/engine-certainty-336.md`).
  */
 export const ENGINE_CERTAINTY_MARGIN: number | null = 1.5;
 

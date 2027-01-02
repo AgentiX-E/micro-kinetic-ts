@@ -25,7 +25,7 @@
  * propagation signature that no magnitude comparison can fake. Measured in the engine over the full corpus, the
  * pass changes the top-1 verdict of 52 cases and reads **47 gains against 5 losses** — not the zero the
  * all-channel screening formula predicted, because a duration-only excursion and an any-channel one are
- * different quantities (`docs/containment-order.md` §3, §4).
+ * different quantities (`micro-kinetic-ts-docs/containment-order.md` §3, §4).
  *
  * ## What this pass does NOT use
  *
@@ -83,7 +83,7 @@ export const DEFAULT_MIN_CALLEE_RELATIVE_GAIN = 1.4628;
  *
  * `true` ships from iteration 384. At floor 0 the failed-interface record was the licence that every published
  * number was measured under, because an unlicensed pair whose callee sat only 0.03-0.096 band widths past its
- * edge was boundary noise promoted over a correct root (§4/§7 of `docs/containment-order.md`). Iteration 382's
+ * edge was boundary noise promoted over a correct root (§4/§7 of `micro-kinetic-ts-docs/containment-order.md`). Iteration 382's
  * {@link DEFAULT_MIN_CALLEE_EXCURSION} now refuses exactly those noise pairs BEFORE this option is consulted, so
  * the record's veto is redundant for content faults and harmful for latency faults: a call can complete with a
  * 200-OK and still be slow, and train-ticket's Hystrix fallbacks turn downstream failures into synthetic 200s
@@ -343,7 +343,7 @@ export type SourceScreen = (typeof SOURCE_SCREENS)[number];
  *
  * `off` because it is what the artifacts were taken with — not because it is known to be the weaker reading. The
  * eleven demotions the band arm takes on RE1 are all pairs whose callee was further out on latency, and whether
- * that callee was a source or only a carrier had never been asked of them; `docs/cell-band.md` §13 is the arm
+ * that callee was a source or only a carrier had never been asked of them; `micro-kinetic-ts-docs/cell-band.md` §13 is the arm
  * that asks it.
  */
 export const DEFAULT_SOURCE_SCREEN: SourceScreen = 'off';
@@ -442,7 +442,7 @@ export interface ContainmentOrderInput<T> {
    * - `'band'` asks whether the callee moved further RELATIVE to its own fault-free variability. A 5 ms
    *   service that added 3 ms is 2.8 band widths out while a 500 ms service that added 30 ms is 0.25, so this
    *   reading yields the head to the small service — and on RE1 that is 11 demotions, every one of them a
-   *   caller whose own truth lost to its callee (`docs/cell-band.md` §9).
+   *   caller whose own truth lost to its callee (`micro-kinetic-ts-docs/cell-band.md` §9).
    * - `'absolute'` asks whether the callee added more DELAY, which is the quantity a call chain propagates: a
    *   caller waiting on a slow callee adds nothing of its own, so `departure(callee) > departure(caller)` is
    *   the containment signature read in the unit the containment happens in.
@@ -464,7 +464,7 @@ export interface ContainmentOrderInput<T> {
    * Whether a callee must show a reading of its OWN before the pair may be inverted — see {@link SOURCE_SCREENS}.
    *
    * Absent means `'off'`, which is the configuration every published cell was measured in. The arm exists because
-   * the eleven demotions of `docs/cell-band.md` §12 are pairs whose callee was further out on latency in **both**
+   * the eleven demotions of `micro-kinetic-ts-docs/cell-band.md` §12 are pairs whose callee was further out on latency in **both**
    * units, so no comparator on those two numbers can refuse them: the callee is a CARRIER there — its response
    * time left its band while nothing it spent did — and the question is not how far it moved but whether it moved
    * on its own account.
@@ -489,7 +489,7 @@ export interface ContainmentOrderInput<T> {
    *
    * There is no threshold to tune: `0` is the profile's own boundary, so the screen asks a yes/no question the
    * band already answers. A positive floor would be a number with no derivation, which is the defect the
-   * comparison-unit axis was refused for (`docs/cell-band.md` §12).
+   * comparison-unit axis was refused for (`micro-kinetic-ts-docs/cell-band.md` §12).
    */
   readonly ownSurprises?: ReadonlyMap<ServiceId, number> | undefined;
   /**
@@ -512,7 +512,7 @@ export interface ContainmentOrderInput<T> {
    *
    * When this is present the pass only inverts a pair whose **own interface failed**. When it is absent the
    * pass reads the excursions alone, which is the ruled-out arm: measured on the full corpus, dropping this
-   * evidence is what produced the five losses the register refused (§4/§7 of `docs/containment-order.md`).
+   * evidence is what produced the five losses the register refused (§4/§7 of `micro-kinetic-ts-docs/containment-order.md`).
    * The distinction between the two arms is a measurement, not a preference — the same adjacent pairs, the
    * same excursions, and only the evidence requirement moved.
    */
@@ -530,7 +530,7 @@ export interface ContainmentOrderInput<T> {
    * which is a fact about the recording rather than about this pair, and the pair falls through to the
    * measurements and the prior as it would in a walk that carried no record.
    *
-   * The distinction is not a preference; it is what `docs/closed-axes-register.md` §299's three losses say. All
+   * The distinction is not a preference; it is what `micro-kinetic-ts-docs/closed-axes-register.md` §299's three losses say. All
    * three are one edge (`ts-preserve → ts-security`) where the caller is the root, its callee moved further out,
    * and the shipped rule refused correctly. A rule that treats the record as a permission cannot tell those three
    * from the eighteen gains the same arm takes where the record never spoke at all. Splitting the absence is the
@@ -564,7 +564,7 @@ export interface ContainmentOrderInput<T> {
    * It exists because the sweep's population is a POPULATION: ρ is fitted per edge over the pairs a corpus
    * examined, so widening the window changes the statistic and not the sample size. A run that recorded its pairs
    * at a width it never wrote down left its reader to infer the width from a length — the same defect class
-   * `ContainmentChain.scope` closed for the flow pass (`docs/gate-replay.md` §9.1).
+   * `ContainmentChain.scope` closed for the flow pass (`micro-kinetic-ts-docs/gate-replay.md` §9.1).
    *
    * The window is exact in POSITIONS and the recorded prefix is not: a pair with no call edge contributes no row,
    * so `verdicts.length <= window - 1`. Absent means every pair, which is the whole list.

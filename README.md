@@ -1,58 +1,31 @@
 # @agentix-e/micro-kinetic
 
-> **将 2026 年菲尔兹奖得主邓煜的动理学理论（Kinetic Theory）应用于微服务根因分析**
+**Root cause analysis for microservices, derived from kinetic theory instead of heuristics.**
 
-[![pnpm](https://img.shields.io/badge/pnpm-9.x-blue)](https://pnpm.io)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/test-vitest-brightgreen)](https://vitest.dev)
-[![License](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
+One package. One entry point. One import. No LLM, no API key, no tokens, no per-case cost — and it
+ranks the root cause of a fault in under a second.
 
----
-
-## 概述
-
-Micro-Kinetic 是**一个 npm 包**，通过 **14 个子路径导出**暴露全部能力，将邓煜（Yu Deng）在 2026 年获得菲尔兹奖的动理学理论——从牛顿方程严格推导玻尔兹曼方程的数学工具——**精确映射到微服务系统的根因分析（RCA）、告警降噪和故障传播建模**。
-
-这不仅是另一个 AIOps 工具。这是**第一次有人尝试从第一性原理出发**，用数学严格的动理学方程来建模微服务集群的行为。
-
-### 为什么是"动理学"？
-
-邓煜的核心突破：
-
-> **"证明了从微观粒子相互作用的牛顿方程，可以严格导出描述宏观气体行为的玻尔兹曼方程——解决了希尔伯特 125 年前提出的第六问题。"**
-
-这一成果的本质是建立了**微观 ↔ 宏观的数学桥梁**。而微服务 RCA 正是在做同样的事：从单个服务调用（微观）推导全局系统故障（宏观）。
+[![npm](https://img.shields.io/npm/v/@agentix-e/micro-kinetic?label=%40agentix-e%2Fmicro-kinetic)](https://www.npmjs.com/package/@agentix-e/micro-kinetic)
+[![node](https://img.shields.io/badge/node-%E2%89%A522.19-3c873a)](https://nodejs.org)
+[![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 ---
 
-## 六个理论映射
-
-| 邓煜的数学工具                   | Micro-Kinetic 子路径               | 工程价值                              |
-| :------------------------------- | :--------------------------------- | :------------------------------------ |
-| **碰撞树 (Collision Tree)**      | `@agentix-e/micro-kinetic/tree`    | NP-hard 全图 RCA → 树上多项式可解     |
-| **切割算法 (Cutting Algorithm)** | `@agentix-e/micro-kinetic/cutting` | 内存泄漏/连接池耗尽等慢性劣化严格检测 |
-| **Stosszahlansatz**              | `@agentix-e/micro-kinetic/noise`   | 有数学依据的降噪阈值，非经验魔法常量  |
-| **BBGKY Hierarchy**              | `@agentix-e/micro-kinetic/scaling` | 多服务关联分析的复杂度控制            |
-| **Boltzmann-Grad 极限**          | `@agentix-e/micro-kinetic/scaling` | 故障概率 P_fault(N) 的渐近估计        |
-| **波动理学方程 (WKE)**           | `@agentix-e/micro-kinetic/wave`    | 告警传播速度/衰减/预测                |
-
----
-
-## 安装
+## Install
 
 ```bash
 pnpm add @agentix-e/micro-kinetic
 ```
 
-一条命令即可：运行依赖（`numpy-ts`、`ubique`、`decimal.js`、`simple-statistics`）随包安装，不需要手动安装任何 peer 依赖，也不需要判断自己需要哪个子包。
+Everything ships in this one package: the RCA engine, the chronic-fault detector, alert denoising,
+scaling analysis, propagation modeling, the CLI, and the TypeScript types. You never have to decide
+which sub-package to import or which peer dependency to install.
 
-> 只想引用核心 RCA 引擎、不要 CLI 与其它能力时，从子路径导入即可：`import { TreeRCAEngine } from '@agentix-e/micro-kinetic/tree'`。同一份源码，类身份与主入口完全一致，不会拉起重依赖。
+Requires **Node.js ≥ 22.19**.
 
 ---
 
-## 快速开始
-
-### 30 秒：一行出根因
+## 30 seconds: one call, one answer
 
 ```typescript
 import { analyze } from '@agentix-e/micro-kinetic';
@@ -60,135 +33,200 @@ import { analyze } from '@agentix-e/micro-kinetic';
 const rootCauses = await analyze(callGraph, metrics, 3);
 
 for (const r of rootCauses) {
-  console.log(
-    `#${r.rank} ${r.serviceId} — ${r.faultType.category} — ${(r.confidence * 100).toFixed(1)}%`,
-  );
+  console.log(`#${r.rank} ${r.serviceId} — ${r.faultType.category} — ${(r.confidence * 100).toFixed(1)}%`);
 }
 ```
 
-`graph` 与 `metrics` 的形状见下方「5 分钟」示例；`analyze` 默认装配 `full` 场景（碰撞树 + 慢性检测 + 降噪 + 标度 + 波动）。需要降噪使用真实告警、而不是从指标派生告警时，传 `{ alerts }`。
+`callGraph` is a `ServiceCallGraph` (`nodes: Map<string, ServiceNode>`, `edges: CallEdge[]`,
+`systemLoad: number`) and `metrics` is a `MetricMap` (`Map<serviceId, TimeSeries[]>`). If you hold a
+JSON document instead of Maps, pass it through `buildCallGraph(doc)` and `buildMetricMap(doc)` — the
+CLI reads files through the same two functions.
 
-输入形状不对时，报错会点名是哪个字段（`graph.nodes must be a Map…`、`graph.edges[0].to names 'x', which is not in graph.nodes`），不会把栈帧抛在引擎深处。手上有 JSON 文档而不是 Map 时，用 `buildCallGraph(doc)` 与 `buildMetricMap(doc)` 适配——CLI 读文件走的就是同一对函数。
+Malformed input is refused at the call site with the field named (`graph.nodes must be a Map…`,
+`graph.edges[0].to names 'x', which is not in graph.nodes`), not with a stack trace from deep inside
+the engine.
 
-### 5 分钟：完整控制（DI 容器、场景与引擎）
+From the command line:
 
-下面所有符号都来自同一个包名——伞包已经覆盖 `core`/`tree`/`cutting`/`noise`/`scaling`/`wave`/`ai`/`optimize`/`storage-*` 的全部导出，不需要再记第二个包名。
+```bash
+micro-kinetic analyze graph.json metrics.json --top-k 5 --scenario full
+micro-kinetic denoise alerts.json --output json
+```
+
+---
+
+## What you get
+
+| Capability | What it does | Entry point |
+| --- | --- | --- |
+| **Acute RCA** | Collision-tree pruning turns an NP-hard cyclic fault graph into a polynomial tree ranking | `analyze()` / `TreeRCAEngine` |
+| **Chronic detection** | Adaptive segmentation + induction proof converges on memory leaks and pool exhaustion hours before OOM | `cuttingEngine` |
+| **Alert denoising** | Stosszahlansatz decides when simultaneous alerts are coincidence, with an error bound instead of a magic threshold | `denoise()` |
+| **Fleet scaling** | BBGKY truncation + Boltzmann-Grad limit estimate failure probability as the fleet grows | `scalingAnalyzer` |
+| **Propagation forecast** | Wave kinetic equation predicts how far and how fast an alert cascade travels | `waveModel` |
+| **Causal direction** | Direction fusion combines timing, topology and evidence to orient each edge | `causal` providers |
+
+All of it is deterministic. The LLM path is **opt-in** (see [Controlling the LLM](#controlling-the-llm)).
+
+---
+
+## Measured, not asserted
+
+| Benchmark | Cases | Top@1 | Top@3 | Top@5 | Cost per case |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **RCAEval** (9 subsets, golden) | 735 | **97.82 %** (719) | — | — | $0.00 · 0 tokens |
+| **FSE'26 / RCABench panel** | 1 422 | **98.38 %** (1 399) | 99.02 % (1 408) | 99.51 % (1 415) | $0.00 · 0 tokens |
+| **RCABench agent panel** | 500 | **97.00 %** (485) | 98.00 % (490) | 98.80 % (494) | $0.00 · 0 tokens |
+
+![Accuracy across three benchmark suites](./assets/benchmark-accuracy.png)
+
+The comparison that matters is not only accuracy but what it costs to get it. On the same 500-case
+panel, the strongest published LLM agent reaches 90.0 % while spending 1 465 k tokens and $4.64 per
+case; Micro-Kinetic reaches 97.0 % with zero model calls.
+
+![Accuracy versus cost on the RCABench agent panel](./assets/rcabench-accuracy-vs-cost.png)
+
+A masonry of rankings, datasets, cohorts and provenance lives in [BENCHMARKS.md](./BENCHMARKS.md).
+Numbers are never compared across cohorts: a 500-case panel and a 1 422-case panel are different
+questions.
+
+---
+
+## Why kinetic theory
+
+In 2026, Yu Deng was awarded the Fields Medal for proving that the Boltzmann equation follows
+rigorously from Newton's equations for interacting particles — Hilbert's sixth problem. The work is a
+bridge from micro to macro. Microservice root cause analysis is the same bridge: from one slow
+dependency to a cluster-wide incident.
+
+![From theory to engineering](./assets/theory-to-engineering.png)
+
+| Kinetic tool | Engineering use |
+| --- | --- |
+| **Collision tree** | Cyclic fault graphs collapse to a tree with bounded cycle contribution; RCA becomes polynomial |
+| **Cutting algorithm** | Long degradation windows split into segments, each with a local error bound and an induction proof of convergence time |
+| **Stosszahlansatz** | Factorization bound `≤ K/N` gives a principled criterion for when alerts are coincidental |
+| **BBGKY hierarchy** | Truncate the k-service correlation tower where `E_k / E_{k-1} < η` |
+| **Boltzmann-Grad limit** | Predict failure probability as service count grows with bounded blast radius |
+| **Wave kinetic equation** | Discrete kinetic transport for cascade speed, peak intensity and dissipation time |
+
+The derivations, error bounds and constants behind each mapping are documented in
+[ARCHITECTURE.md](./ARCHITECTURE.md).
+
+---
+
+## 5 minutes: full control
+
+Every symbol below is exported from the same package name.
+
+```typescript
+import { createKinetic, DI_TOKENS, DEFAULTS } from '@agentix-e/micro-kinetic';
+
+const { container, rcaEngine, cuttingEngine, denoiseEngine } = createKinetic();
+
+const faultGraph = rcaEngine.buildFaultGraph(callGraph, metrics);
+const results = await rcaEngine.analyze(faultGraph, 3);
+```
+
+Or build the container yourself and register only what you need:
 
 ```typescript
 import { Container, DI_TOKENS, registerTreeModule } from '@agentix-e/micro-kinetic';
 
-// 1. 创建 DI 容器并注册引擎
 const container = new Container();
 registerTreeModule(container);
-
-// 2. 构建服务调用图（label 可省略，默认 {}）
-const callGraph = {
-  nodes: new Map([
-    ['gw', { id: 'gw', name: 'api-gateway', namespace: 'prod', labels: {} }],
-    ['svc-a', { id: 'svc-a', name: 'orders', namespace: 'prod', labels: {} }],
-    ['svc-b', { id: 'svc-b', name: 'payments', namespace: 'prod', labels: {} }],
-    ['db', { id: 'db', name: 'postgres', namespace: 'prod', labels: {} }],
-  ]),
-  edges: [
-    { from: 'gw', to: 'svc-a', type: 'REST', callRate: 100, p99Latency: 10, errorRate: 0 },
-    { from: 'gw', to: 'svc-b', type: 'REST', callRate: 80, p99Latency: 15, errorRate: 0 },
-    { from: 'svc-a', to: 'db', type: 'gRPC', callRate: 200, p99Latency: 5, errorRate: 0.01 },
-    { from: 'svc-b', to: 'db', type: 'gRPC', callRate: 150, p99Latency: 3, errorRate: 0.02 },
-  ],
-  systemLoad: 0.6,
-};
-
-// 3. 提供指标数据
-const metrics = new Map();
-const times = [0, 60000, 120000, 180000, 240000, 300000];
-metrics.set('db', [
-  {
-    label: 'cpu',
-    timestamps: times,
-    values: new Float64Array([20, 45, 65, 82, 93, 97]),
-    unit: '%',
-  },
-]);
-
-// 4. 运行 RCA
 const engine = container.resolve(DI_TOKENS.RCA_ENGINE);
+
 const faultGraph = engine.buildFaultGraph(callGraph, metrics);
 const results = await engine.analyze(faultGraph, 3);
 ```
 
-### CLI 使用
+Swap any engine through its DI token; tokens live under the `Symbol.for('micro-kinetic:*')`
+namespace. Full walkthroughs — including every scenario and its parameters — are in
+[USER_GUIDE.md](./USER_GUIDE.md).
 
-```bash
-# 分析服务图（graph/metrics 为上面的 JSON 形式）
-micro-kinetic analyze graph.json metrics.json --top-k 5 --scenario full
+---
 
-# 附带真实告警（不传则从指标派生；输出会说明用了多少条）
-micro-kinetic analyze graph.json metrics.json --alerts alerts.json
+## Controlling the LLM
 
-# 告警降噪
-micro-kinetic denoise alerts.json
+**The default path makes no network calls.** `analyze()`, `denoise()`, the CLI and every engine in
+`createKinetic()` are deterministic and run offline.
 
-# 运行 benchmark：必须给出数据集目录，未接线数据集会报错而不会编造分数
-micro-kinetic benchmark --dataset rcaeval-re1 --data-dir ./data/RE1
+LLM usage is a separate, explicit choice:
+
+```typescript
+import { LLMFaultClassifier } from '@agentix-e/micro-kinetic';
+
+// Reads DEEPSEEK_API_KEY from the environment. Never pass a key in code or commit one to a repo.
+const classifier = new LLMFaultClassifier({ /* optional: endpoint, model, timeout */ });
 ```
 
-> `aiops-kinetic` 是同一入口的别名，旧文档中的命令继续可用。
-> `--scenario` 可选 `acute`（仅碰撞树，最快）、`chronic`、`alert-storm`、`full`（默认）。
+- The classifier is constructed only if you construct it. Nothing in the pipeline instantiates it.
+- `LLMFaultClassifier` requires `DEEPSEEK_API_KEY` in the environment and fails with a clear message
+  when it is absent.
+- Model-backed capability sits behind provider-agnostic interfaces (`IFaultClassifier`,
+  chat/embedding transports in the AI layer), so swapping provider does not touch engine code.
+- Every benchmark number in this README was produced with the LLM arm **off**.
 
 ---
 
-## 包结构
+## Package layout
 
-一个发布包 `@agentix-e/micro-kinetic`，14 个子路径导出（`.` 主入口 + 13 个域）。一份 `package.json`、一份 `vitest.config.ts`、一次 tsup 双格式构建，无 Nx / workspace / Changesets 编排。
+One publishable package, one entry point, no subpath exports to memorize.
 
 ```
-@agentix-e/micro-kinetic/          （唯一发布包：CLI + Pipeline + 场景 API + 全部符号）
-├── .                        → 主入口（伞包，旧 514 符号零丢失）
-├── ./core                   → 零依赖契约层（类型 + DI + 不变量）
-├── ./ai                     → Embedding / LLM provider 抽象（DeepSeek、智谱、离线 TF-IDF）
-├── ./tree                   → 碰撞树 RCA 引擎
-├── ./cutting                → 切割算法（慢性劣化检测）
-├── ./noise                  → Stosszahlansatz 告警降噪
-├── ./scaling                → BBGKY + Boltzmann-Grad 标度分析
-├── ./wave                   → 波动理学告警传播
-├── ./causal                 → 因果溯源（测量工具用；不进入主入口命名空间）
-├── ./optimize               → 权重搜索与消融
-├── ./storage-fs             → 文件系统存储
-├── ./storage-browser        → 浏览器存储
-├── ./storage-remote         → 远端存储
-├── ./kinetic                → 伞包入口别名
-└── bin/cli.js               → micro-kinetic / aiops-kinetic
+@agentix-e/micro-kinetic
+├── .                → the only entry: everything below, re-exported
+├── bin/cli.js       → `micro-kinetic` CLI (analyze · denoise · benchmark)
+└── dist/            → ESM + CJS + declarations
+
+Inside the source tree (import paths, not package entry points):
+  src/kinetic/   scenario API (analyze, denoise, createKinetic) · DI assembly · CLI · pipeline
+  src/core/      zero-dependency contracts: types, interfaces, DI tokens, exceptions
+  src/tree/      collision-tree RCA and cycle pruning
+  src/cutting/   adaptive segmentation, convergence proof, chronic detectors
+  src/noise/     Stosszahlansatz denoising
+  src/scaling/   BBGKY hierarchy and Boltzmann-Grad analysis
+  src/wave/      wave kinetic cascade simulation
+  src/causal/    causal direction providers and orchestrators
+  src/ai/        provider-agnostic chat / embedding transports
+  src/optimize/  weight search and ablation
+  src/storage-*/ filesystem, browser and remote persistence
 ```
 
----
-
-## 测试与覆盖率
-
-单一 `vitest --coverage` 覆盖全部 `src/**`，四个维度（statements / branches / functions / lines）各自门禁 **≥95%**；
-本地与 CI 同一条命令，任一项不达标即失败——没有 `continue-on-error`，没有跳过用例，没有 `|| true`。
-当前全仓 **460 个测试文件 / 11,024 个用例**（`pnpm verify`），覆盖率实测 99.25 / 98.51 / 99.15 / 99.36。
+The split into domains is an internal boundary for maintenance. Users hold exactly one import path.
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the dependency layers and invariants.
 
 ---
 
-## 文档
+## Documentation
 
-- [架构设计](./ARCHITECTURE.md) — 高层架构和设计决策
-- [用户指南](./USER_GUIDE.md) — 详细使用指南和场景示例
-- [贡献指南](./CONTRIBUTING.md) — 如何贡献代码
+| Document | Contents |
+| --- | --- |
+| [USER_GUIDE.md](./USER_GUIDE.md) | Install, concepts, five scenarios, CLI, tuning, FAQ |
+| [BENCHMARKS.md](./BENCHMARKS.md) | Full rankings, cohorts, provenance and how each number was measured |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | Theory mapping, DI architecture, backend layers, build toolchain |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Development setup, test and coverage rules, commit conventions |
 
----
-
-## 依赖选型
-
-| 依赖                | 用途          | 选择理由                               |
-| ------------------- | ------------- | -------------------------------------- |
-| `numpy-ts`          | 默认数学后端  | 94% NumPy API，1.25× 快于 Python NumPy |
-| `ubique`            | WASM 线性代数 | Rust nalgebra，det 快 26×              |
-| `decimal.js`        | 任意精度计算  | 独立分解误差避免浮点漂移               |
-| `simple-statistics` | 统计分析      | 零依赖纯 JS，全统计方法                |
+Internal working documents (audits, iteration logs, pre-registrations) live in the companion
+repository [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs) and
+are deliberately not shipped here.
 
 ---
 
-## 许可
+## Dependencies
+
+| Dependency | Role | Why it is here |
+| --- | --- | --- |
+| `numpy-ts` | Default math backend | Pure TypeScript + WASM numerical kernels |
+| `ubique` | Linear algebra backend | Rust/WASM routines for spectral work |
+| `decimal.js` | Arbitrary precision | Keeps decomposition error bounds exact |
+| `simple-statistics` | Statistics | Small, audited statistical primitives |
+| `commander` | CLI parsing | The `micro-kinetic` command surface |
+| `onnxruntime-node` *(optional)* | Offline embedding fallback | Loaded only when an embedding backend requests it |
+
+---
+
+## License
 
 MIT © AgentiX-E

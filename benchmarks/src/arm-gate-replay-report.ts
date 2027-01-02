@@ -5,7 +5,7 @@
  * published `Top@1` is the score of the policy the dispatch happened to state, and a dispatch that states nothing
  * measures the arm with the gate off and no fallback — an investigation with the engine's answer taken away from it.
  * The same transcripts under `lag` with the engine behind them settle `1 181` of `1 422` where the free arm settles
- * `732` (`docs/sota-comparison.md`), and the difference is a configuration, not a model.
+ * `732` (`micro-kinetic-ts-docs/sota-comparison.md`), and the difference is a configuration, not a model.
  *
  * So this command writes the second column at zero cost, and prints the check that makes it a reading of the loop
  * rather than of a copy of it: `--dispatched <policy>` replays the policy the run actually ran and refuses to write

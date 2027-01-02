@@ -1,7 +1,7 @@
 /**
  * AdaptiveWindowCutter — Deng Yu Cutting Algorithm for AIOps Chronic Fault Detection.
  *
- * ## Theoretical Mapping (邓煜切割算法)
+ * ## Theoretical Mapping (Deng Yu's cutting algorithm)
  *
  * In Deng Yu's Fields Medal-winning work on kinetic theory, the long-time
  * evolution interval [0,T] is recursively segmented into N sub-intervals
@@ -137,7 +137,7 @@ export class AdaptiveWindowCutter implements ICuttingEngine {
   /**
    * Prove global convergence via induction over cutting windows.
    *
-   * Induction scheme (邓煜):
+   * Induction scheme (Deng Yu):
    *   Base:   ε_0 ≤ ε_local, T_0 = max(t anomaly in window_0)
    *   Step:   |ε_j - ε_{j-1}| ≤ K × r_max × δ ⇒ ε_j bounded
    *   Concl:  Σ_{j=0}^{k} ε_j < ε_global ⇒ T_conv = t_k

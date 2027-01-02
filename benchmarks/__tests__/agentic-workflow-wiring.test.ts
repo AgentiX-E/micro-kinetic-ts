@@ -159,7 +159,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
     const runner = readFileSync(resolve(repoRoot, 'benchmarks/src/run-fse26.ts'), 'utf8');
     expect(runner).toContain('scope: engineOptions.signals.failureContainmentScope');
     // And the fourth: the sweep's input comes from the ONE call, not from a second engine built beside it. This is
-    // the wiring half of the defect `docs/gate-replay.md` §9.6 records; the behavioural half is the dump fixture in
+    // the wiring half of the defect `micro-kinetic-ts-docs/gate-replay.md` §9.6 records; the behavioural half is the dump fixture in
     // `containment-row-build.test.ts`.
     expect(runner).toContain('fusionOrder = analysis.passInput');
     // The workflow NAMES the retired engine in prose (that is the positive assertion above); the runner must not.
@@ -225,7 +225,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
   it('writes the presentation dump, carries it to the study, and shows the TABLE from it', () => {
     // Three links, and the arm is broken without any one of them: a width that writes no file (the parser refuses
     // it), a file that never reaches the study (the study reads the five-wide table and reports the width it was
-    // asked for -- the defect `docs/agentic-presentation-width.md` §3.1 records), and a study that has the file
+    // asked for -- the defect `micro-kinetic-ts-docs/agentic-presentation-width.md` §3.1 records), and a study that has the file
     // and reads the other one.
     expect(WORKFLOW).toContain('artifacts/agentic/presentation.ndjson');
     const upload = WORKFLOW.slice(WORKFLOW.indexOf('name: agentic-measure'));
@@ -563,7 +563,7 @@ describe('the depth split is measured, uploaded, and printed by the side that ha
 /**
  * The decomposition's wiring: it runs where the dump is written, and only when the dump exists.
  *
- * The measurement is `docs/depth-reranking-preregistration.md`'s, and its value is that the population it reports
+ * The measurement is `micro-kinetic-ts-docs/depth-reranking-preregistration.md`'s, and its value is that the population it reports
  * is the one the dispatch that produced the dump ran. Two ways to lose that and both are line-level:
  *
  * 1. **The step reads a file the run did not write.** `--terms-dump` is expanded from the dispatch input to

@@ -11,17 +11,17 @@ task types (`task_1` asks for the time alone, `task_7` for all three fields).
 
 This is NOT OpenRCA 2.0. OpenRCA 2.0 is PAVE / OPS-Lite (500 cases, the second
 population of the RCABench board), already scored by the deterministic engine at
-73.0 % Top@1 and on its three causal-process rungs (`docs/ops-lite-measurement.md`).
+73.0 % Top@1 and on its three causal-process rungs (`micro-kinetic-ts-docs/ops-lite-measurement.md`).
 The two corpora share an author group and a name, not a unit: OpenRCA scores a
 partially-credited tuple, OPS-Lite scores a service ranking and a verified graph.
 An earlier progress record conflated them and called OpenRCA 2.0 unmeasured; that
-claim is corrected in `docs/openrca-protocol.md` §1.
+claim is corrected in `micro-kinetic-ts-docs/openrca-protocol.md` §1.
 
 ## Why this module exists
 
 The repository's `scripts/evaluate-openrca.py` was scaffolding that had never run
 (`openrca-evaluate.yml` has zero runs since it was written). Its evaluator failed
-in four independent ways, each reproduced in `docs/openrca-protocol.md` §3:
+in four independent ways, each reproduced in `micro-kinetic-ts-docs/openrca-protocol.md` §3:
 
 1. upstream `evaluate.py` takes a LIST of prediction files matched 1:1 to a list
    of query files; the wrapper passed one merged CSV against six `-q` flags;

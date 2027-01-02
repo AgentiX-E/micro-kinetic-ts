@@ -133,7 +133,7 @@ export interface FailedCase {
      * printed top five? `gtAnomaly` and `maxAnomaly` bound the answer but cannot give it — a truth at rank 6
      * of 64 and a truth at rank 64 of 64 print identical blocks today, and they call for opposite fixes.
      *
-     * Measured on RE3-TrainTicket (`docs/re3-quiet-truth.md`): 11 of 14 sampled misses have the truth below
+     * Measured on RE3-TrainTicket (`micro-kinetic-ts-docs/re3-quiet-truth.md`): 11 of 14 sampled misses have the truth below
      * EVERY candidate in the top five, and this pair is what says whether it is also below the rest.
      */
     readonly gtRank: number;
@@ -340,7 +340,7 @@ export interface CasePrediction {
    *
    * The identity is what separates the two populations a share of 1 cannot: a caller charged by the injected
    * service is a symptom being demoted, and a source charged by a louder callee is the operator comparing two
-   * deviations measured in two different series' dispersions. `docs/pool-absence-ledger.md` is the reading, and it
+   * deviations measured in two different series' dispersions. `micro-kinetic-ts-docs/pool-absence-ledger.md` is the reading, and it
    * pre-registers what the pair of level rises has to look like for the second story to be the true one.
    *
    * Absent when nothing explained the truth, which is a different fact from a contribution of zero.
@@ -1095,7 +1095,7 @@ export class BenchmarkRunner {
           truthEvidence: placement.evidence,
           // …and the truth's anomaly BEFORE the deduction, which is what makes an absent truth readable: `0`
           // means nothing moved at the origin, `> 0` means the operator deleted a node that HAD moved, and the
-          // two were the same record until this field existed (`docs/topo-discount-scope.md` §7.4).
+          // two were the same record until this field existed (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4).
           truthAnomalyBefore: faultGraph.anomalyScores.get(caseTruth),
           // …and the same quantity AFTER the deduction, with the share that produced it and the callee it was
           // charged to. The three are one record rather than three because a deletion is only readable as a

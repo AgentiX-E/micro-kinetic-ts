@@ -27,7 +27,7 @@
  * already restarting around the fault, and the post marker is not new. A restart long before the injection does
  * not: the post marker is the fresh change-point, and a service that restarted once eleven minutes earlier is
  * not "restarting repeatedly" — that reading dropped `re3ss_carts_f4_1/3`, where the truth restarted at
- * −653 s / −657 s and again at +71 s / +57 s (`docs/restart-evidence.md` §4). With no injection anchor
+ * −653 s / −657 s and again at +71 s / +57 s (`micro-kinetic-ts-docs/restart-evidence.md` §4). With no injection anchor
  * (`injectTimeMs <= 0`) the map is empty — there is no before/after to compare, and the operator is the identity.
  *
  * ## The limits, stated with the operator
@@ -35,7 +35,7 @@
  * A restart can be a **symptom** (a crash loop) as well as a deployment change, and in the fault corpora the
  * restart sometimes accompanies how the fault was deployed or killed. The score is therefore a weighted, switchable
  * ranking term (`restartWeight`), never a hard override; its enrolment is measured against every panel including
- * the ones where the channel is absent. See `docs/restart-evidence.md`.
+ * the ones where the channel is absent. See `micro-kinetic-ts-docs/restart-evidence.md`.
  *
  * @module tree/pruning/restart-evidence
  */

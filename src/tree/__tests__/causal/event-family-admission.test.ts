@@ -13,7 +13,7 @@
  * down, Top@1 1207 → 1202. The response-channel predicate therefore stays the calibrated family (`error`), and
  * the admission to the window family does not enrol the new spelling into the deduction.
  *
- * `docs/topo-discount-scope.md` §9.6 carries the two arms; this file pins both halves of the distinction.
+ * `micro-kinetic-ts-docs/topo-discount-scope.md` §9.6 carries the two arms; this file pins both halves of the distinction.
  *
  * @module __tests__/causal/event-family-admission
  */
@@ -47,7 +47,7 @@ describe('the response-channel family is its own calibrated set', () => {
 
   it('does NOT enrol the FSE26 spelling just because the window family admits it', () => {
     // The measured separation: the spelling is an event channel for the idle guard's window and NOT a
-    // response channel for the topological deduction. See docs/topo-discount-scope.md §9.6.
+    // response channel for the topological deduction. See micro-kinetic-ts-docs/topo-discount-scope.md §9.6.
     expect(isEventMetric(FSE26_ERROR)).toBe(true);
     expect(isResponseChannel(FSE26_ERROR)).toBe(false);
     expect(RESPONSE_CHANNEL_EVENT_LABELS).toEqual(['error']);
@@ -56,7 +56,7 @@ describe('the response-channel family is its own calibrated set', () => {
   it('refuses the FSE26 duration spelling, and that refusal is MEASURED rather than inherited', () => {
     // `http.server.request.duration.max` and `hubble_http_request_duration_p50_seconds` are the FSE'26 names
     // for the quantity RCAEval calls `latency-90`; widening the predicate to them loses two cases on the
-    // eight-datapack arm recorded in `docs/topo-discount-scope.md` §8.
+    // eight-datapack arm recorded in `micro-kinetic-ts-docs/topo-discount-scope.md` §8.
     expect(isResponseChannel('http.server.request.duration.max')).toBe(false);
     expect(isResponseChannel('hubble_http_request_duration_p50_seconds')).toBe(false);
   });

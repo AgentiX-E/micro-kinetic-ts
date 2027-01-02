@@ -440,7 +440,7 @@ class BenchmarkRunOwedTest(unittest.TestCase):
             [
                 'benchmarks/src/fse26-diagnose-analyze.ts',
                 'benchmarks/__tests__/fse26-diagnose-analyze.test.ts',
-                'docs/fse26-cv-screen.md',
+                'micro-kinetic-ts-docs/fse26-cv-screen.md',
             ],
             selector.trigger_paths(WORKFLOW_TEXT),
         )

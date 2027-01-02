@@ -266,7 +266,7 @@ function scoredCase(
  * `0.04` and outside a `0.03` band: **on the population's own scores the gate promotes nothing.** The gate's
  * spread comes from {@link SPREAD}, whose fourth candidate scores `0.00` and makes the spread `1.00` — a ratio of
  * `0.02`, inside the band. So the two fixtures below differ only in which artifact the denominator came from, and
- * that is the point: the ratio is a property of the artifact, and `docs/agentic-promotion-gate.md` §3 records what
+ * that is the point: the ratio is a property of the artifact, and `micro-kinetic-ts-docs/agentic-promotion-gate.md` §3 records what
  * happens when a reader assumes otherwise.
  */
 const GATED: readonly HeadroomCase[] = [

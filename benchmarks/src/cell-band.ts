@@ -7,7 +7,7 @@
  * corpus that decides the goal — RCAEval's nine cells — has never had one. The pass was measured on FSE'26
  * (+2.95 pp, 1 073 → 1 115) with a profile built by `build-fault-free-profile`; on the golden corpus every
  * artifact printed `containmentExcursions=absent`, so the pass was ASKED FOR and could not speak, and the
- * published 666/735 was a pure term-vector reading. `docs/arm-diff.md` §6 named the missing artifact as the
+ * published 666/735 was a pure term-vector reading. `micro-kinetic-ts-docs/arm-diff.md` §6 named the missing artifact as the
  * next experiment; this module builds it.
  *
  * The corpus supplies the windows without a new download: every RCAEval case injects its fault midway

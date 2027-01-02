@@ -84,9 +84,9 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=12288
         run: |
           set -o pipefail
-          # NO `--max-cases`. This probe's output is not a probe-only curiosity: `docs/fusion-routing-verdict.md`
+          # NO `--max-cases`. This probe's output is not a probe-only curiosity: `micro-kinetic-ts-docs/fusion-routing-verdict.md`
           # cites its union ceiling as the reason deterministic routing was closed, and
-          # `docs/delay-exhausted-verdict.md` and `docs/rank-collapse-falsified.md` cite the same number as an
+          # `micro-kinetic-ts-docs/delay-exhausted-verdict.md` and `micro-kinetic-ts-docs/rank-collapse-falsified.md` cite the same number as an
           # information ceiling. A number a VERDICT rests on may not come from a SAMPLE — and at
           # `--max-cases 50` this invocation ranked 150 of RE2's 270 cases, which is how `fusion-routing-verdict.md`
           # came to state 87.5% as (538/615) over a corpus the published cells no longer use.

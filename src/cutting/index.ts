@@ -3,7 +3,7 @@
  *
  * Cutting Algorithm for AIOps Chronic Fault Detection.
  *
- * ## Deng Yu's Kinetic Theory Mapping (邓煜切割算法)
+ * ## Deng Yu's Kinetic Theory Mapping (cutting algorithm)
  *
  * This package implements Deng Yu's (2026 Fields Medal) cutting algorithm
  * from kinetic theory, applied to AIOps chronic fault detection:

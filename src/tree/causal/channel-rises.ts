@@ -6,14 +6,14 @@
  *
  * The topological deduction compares two nodes (a caller and a callee) through `anomaly`, and a node's
  * anomaly is a MAXIMUM over its channels. The two maxima a charge compares therefore need not be the same
- * channel, nor even the same order statistic — `docs/closed-axes-register.md` §415 measured that on all six
+ * channel, nor even the same order statistic — `micro-kinetic-ts-docs/closed-axes-register.md` §415 measured that on all six
  * of the corpus's charged truths the caller rose on one channel and the callee on another. A guard that asks
  * "did the callee rise on the channel the caller rose on" needs the rises themselves, per service and per
  * label, and that is a property of the CASE's telemetry rather than of the operator's arithmetic.
  *
  * The statistic is deliberately the LEVEL rise and not the engine's `riseRatio` (which is measured against
  * the whole-file baseline and the maximum): a level is a median on each side of the injection boundary, the
- * same quantity `docs/pool-absence-ledger.md` §11 used to name the tail-versus-body defect, so the guard
+ * same quantity `micro-kinetic-ts-docs/pool-absence-ledger.md` §11 used to name the tail-versus-body defect, so the guard
  * and the ledger read the same number from the same series.
  *
  * ## The refusals are part of the definition

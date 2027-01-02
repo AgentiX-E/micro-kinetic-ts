@@ -1,7 +1,7 @@
 /**
  * A re-scorable census of the first/second score margin.
  *
- * ## Why a module and not a table in `docs/rank-depth.md`
+ * ## Why a module and not a table in `micro-kinetic-ts-docs/rank-depth.md`
  *
  * §5 of that document records a "calibration curve" of the relative gap `(s₁ − s₂)/|s₁|`: 103 cases below
  * 0.02, 19.4 % accurate, truth twice as often at rank 3 as at rank 2. It was written on 2026-11-20 against an

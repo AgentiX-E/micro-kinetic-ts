@@ -681,7 +681,7 @@ describe('the RCAEval configuration line carries the configuration that produced
         // printed only non-defaults would render a measured arm and the shipped run identically.
         //
         // Iteration 301 appended its SCOPE beside the weight: one number can mean the absolute share
-        // `docs/self-time-share.md` §6 refused or the fleet residual built in its place, so a line carrying only
+        // `micro-kinetic-ts-docs/self-time-share.md` §6 refused or the fleet residual built in its place, so a line carrying only
         // the weight could belong to either arm — and the arm is the whole difference between a refusal and its
         // repair. Unconditional, like every other field on this half.
         // Iteration 302: the STATISTIC the stability weight reads, beside the self-time scope it mirrors.
@@ -691,7 +691,7 @@ describe('the RCAEval configuration line carries the configuration that produced
         'dualFamilyGate=0.25 ' +
         // Iteration 531 changed the default mode to `channel-rise`: the internal family is read as a RISE
         // only (resource pressure up, not merely changing), the shipped reading of the 531 arms — see
-        // `docs/dual-family-gate.md` §10. `channel` remains the enrolled ablation of iteration 146.
+        // `micro-kinetic-ts-docs/dual-family-gate.md` §10. `channel` remains the enrolled ablation of iteration 146.
         'dualFamilyGateMode=channel-rise ' +
         // Iteration 367 appended the label prior's PAIR — the price and the margin that decides where it may be
         // spent — and iteration 369 changed both values when the arm was enrolled: `0.1` and `0`. The pair is
@@ -732,7 +732,7 @@ describe('the RCAEval configuration line carries the configuration that produced
         // shipped run byte-identically — on the artifact whose entire job is to attribute the difference.
         // Iteration 252 appended the emission term on the same rule, and iteration 254 changed only its VALUE:
         // the term ships at `0.5` under a jurisdiction, so the field still has to be printed — an omitted-when-
-        // default field would render the `w = 0` control arm of `docs/emission-jurisdiction.md` and the shipped
+        // default field would render the `w = 0` control arm of `micro-kinetic-ts-docs/emission-jurisdiction.md` and the shipped
         // run byte-identically, which is the one comparison that table exists to make.
         'topoPrecedence=channel latencyMagnitudeWeight=0.2 emissionWeight=0.5' +
         // Iteration 292 appended the three engine defaults this half cannot dispatch, and they are the only

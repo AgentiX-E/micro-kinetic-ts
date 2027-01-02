@@ -8,7 +8,7 @@
  *
  * ## Why this is a module and not the script it used to be
  *
- * `docs/term-weight-landscape.md` published the landscape from a 60-line script that lived outside the tree. A
+ * `micro-kinetic-ts-docs/term-weight-landscape.md` published the landscape from a 60-line script that lived outside the tree. A
  * number that cannot be re-derived by running the repository is a number a reader has to take on trust, and the
  * table it produced prints "the best of each row" — a selection whose rule lives in whoever wrote the script.
  * The module removes both: the grid is a literal, every point is printed, and the argument parser refuses a

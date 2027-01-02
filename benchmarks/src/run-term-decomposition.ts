@@ -1,7 +1,7 @@
 /**
  * `run-term-decomposition` — read a TERM dump and print the decomposition of the re-rankable misses.
  *
- * The pre-registered measurement of `docs/depth-reranking-preregistration.md` §2–§3, as a console: the population
+ * The pre-registered measurement of `micro-kinetic-ts-docs/depth-reranking-preregistration.md` §2–§3, as a console: the population
  * with its three exclusions, then one table per fault family with the in-sample and held-out readings side by
  * side, then the verdict. `term-decomposition.ts` owns every number and `terms-dump.ts` owns the format; this
  * file owns the console and the one optional cross-check.

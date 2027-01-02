@@ -6,8 +6,8 @@ name: OpenRCA Evaluation — MicroKinetic (TypeScript)
 #
 # This is the OpenRCA ICLR'25 corpus, NOT OpenRCA 2.0: the latter is PAVE / OPS-Lite
 # (500 cases) and is already scored by the deterministic engine
-# (`docs/ops-lite-measurement.md`). Earlier revisions of this workflow's comments and
-# of the progress records conflated the two; `docs/openrca-protocol.md` §1 is the
+# (`micro-kinetic-ts-docs/ops-lite-measurement.md`). Earlier revisions of this workflow's comments and
+# of the progress records conflated the two; `micro-kinetic-ts-docs/openrca-protocol.md` §1 is the
 # correction.
 #
 # ## Why the old trigger was removed

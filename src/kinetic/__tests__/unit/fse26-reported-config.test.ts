@@ -350,7 +350,7 @@ const MEASURED_TEMPORAL_PAIRS: Record<
      * down a pinned path is not a measurement of what SHIPS — the pin and the default can
      * be edited apart, and when they are, the gate keeps passing for a reason that has
      * nothing to do with the signal (see the RCAEval runner's `temporalWeight: 0` pin,
-     * `docs/closed-axes-register.md`). So anything that ships must also appear here,
+     * `micro-kinetic-ts-docs/closed-axes-register.md`). So anything that ships must also appear here,
      * measured with no flag at all.
      */
     defaultPath?: { run: string; goldenRun: string; golden: 'identical' | 'moved' };

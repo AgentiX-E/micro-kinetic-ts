@@ -10,7 +10,7 @@
  * **This module does not re-derive anything.** It calls {@link probePreInjectionWindow} — the same function
  * the engine calls to place the window, with the same guard record, on the same `TimeSeries` the engine
  * receives — and counts its answers. A second copy of `drift <= tolerance` here would be a boundary that moves
- * without the engine's moving, which is the defect `docs/term-gap.md` was written about.
+ * without the engine's moving, which is the defect `micro-kinetic-ts-docs/term-gap.md` was written about.
  *
  * The three decision columns exist because one dispatch should price every value of the axis, not just the one
  * it ran: the drift is a property of the series, so `stationary` and `non-rising` are two readings of the same

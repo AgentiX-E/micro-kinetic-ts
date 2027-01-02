@@ -3,7 +3,7 @@
  *
  * ## What this module is, and the one thing it must not be
  *
- * The layer this file feeds (`docs/agentic-layer-plan.md`) may not see the corpus. It may not read a telemetry
+ * The layer this file feeds (`micro-kinetic-ts-docs/agentic-layer-plan.md`) may not see the corpus. It may not read a telemetry
  * table, a datapack, or a ground-truth label — it reads **one fingerprint per case**: at most five ranked
  * candidates, at most eight channels each, and five numbers per channel. That is ~1 600 tokens against the
  * 1 500 000 a top-band agent spends re-reading a dump, and it is the entire reason a three-round loop can be

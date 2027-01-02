@@ -2,7 +2,7 @@
  * MemoryLeakDetector — chronic memory leak detection via Deng Yu
  * cutting algorithm and monotonic trend analysis.
  *
- * ## Theoretical Background (邓煜切割算法)
+ * ## Theoretical Background (Deng Yu's cutting algorithm)
  *
  * Memory leaks exhibit linear degradation in Deng Yu's framework:
  *   - The degradation rate r = Δmem/Δt is approximately constant

@@ -4011,7 +4011,7 @@ describe('the transient guard vocabulary — one owner, checked against its unio
     // composition holds the 13 cases the observed-side `endpoint` cannot reach and the 3 the level test gives
     // back, on cells of the same corpus — and it is now the value the seventh member was measured AGAINST. A
     // single statistic is a statement about a population, and this axis was closed twice on the assumption that
-    // one of them is the right one for one (`docs/transient-guard-evidence.md` §10.3).
+    // one of them is the right one for one (`micro-kinetic-ts-docs/transient-guard-evidence.md` §10.3).
     expect(isTransientGuardTest('evidence-trimmed')).toBe(true);
     expect(DEFAULT_TOPOLOGY_FAULT_GRAPH_CONFIG.transientGuardTest).toBe(
       DEFAULT_TRANSIENT_GUARD_TEST,
@@ -4060,7 +4060,7 @@ describe('drop deviation — the axis #193 closed, reopened where its preconditi
   // LOST ITS DATABASE CONNECTIONS can never out-score one that got slower. PRISM, which reads
   // `|mean shift|`, has no such asymmetry — and PRISM is the one competitor above us on that cell.
   //
-  // The symmetric form was tried in #193 and reverted: `docs/re3-fault-ceiling.md` records that measuring a
+  // The symmetric form was tried in #193 and reverted: `micro-kinetic-ts-docs/re3-fault-ceiling.md` records that measuring a
   // drop against the post-drop MINIMUM "re-exploded drop-noise", because a counter collapsing to a near-zero
   // floor produces an unbounded ratio. Two guards have been added SINCE — the event/idle guard
   // (`min < max × 0.001` → the channel is dropped) and `metricRiseCeiling` — so the axis is reopened here as
@@ -4187,7 +4187,7 @@ describe('the zero-baseline transport guard — a percentile with no traffic has
 
   it('reads a WINDOW, not the first sample', () => {
     // The guard exists because two samples are indefensible as a measurement of a level (the lesson
-    // `docs/transient-guard-window.md` records). A channel that opens on one zero and then holds 5 ms has a
+    // `micro-kinetic-ts-docs/transient-guard-window.md` records). A channel that opens on one zero and then holds 5 ms has a
     // level, and a first-sample test would delete it.
     const opensOnOneZero = [0, ...Array<number>(39).fill(0.005)];
     expect(
@@ -4235,7 +4235,7 @@ describe('the level test’s precondition has one owner', () => {
   // `injectionSplitIndex` was extracted so that a census counting how many cases can place a boundary reads
   // the SAME four refusals the estimator refuses on. Every case below is one of them, and the count matters
   // because a census with a re-derived threshold answers a slightly different question than the estimator it
-  // claims to describe — the defect `docs/baseline-anchor.md` §7b records for the stationarity guard.
+  // claims to describe — the defect `micro-kinetic-ts-docs/baseline-anchor.md` §7b records for the stationarity guard.
   const AT = 1_000_000;
   const EVEN = [AT - 3000, AT - 2000, AT - 1000, AT, AT + 1000, AT + 2000];
 

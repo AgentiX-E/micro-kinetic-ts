@@ -22,7 +22,7 @@
  * "roughly a third above baseline", and `2` is "the level doubled". Choosing them a priori is what makes the
  * monotone accuracy they produce a finding rather than a construction — a band edge placed at the observed
  * median would guarantee a difference between the two halves and prove nothing. The measured curve is reported
- * in `docs/fault-family-census.md` and was not used to move these constants.
+ * in `micro-kinetic-ts-docs/fault-family-census.md` and was not used to move these constants.
  *
  * ## What a band is allowed to mean
  *

@@ -1,12 +1,10 @@
 name: Release
 
-# Publishing is an explicit act, not a side effect of every push. The
-# 13-package workspace used Changesets to decide this: with no pending
-# changeset, the action exited green and published nothing. A single package
-# has no changeset queue, so the equivalent gate is a version tag or an
+# Publishing is an explicit act, not a side effect of every push. With a single
+# package there is no changeset queue, so the gate is a version tag or an
 # explicit dispatch. A plain push to master therefore never attempts
-# `npm publish` — which keeps CI green while a package has no registry
-# credentials and makes a real release a deliberate, auditable event.
+# `npm publish`, which keeps CI green independently of registry credentials and
+# makes a real release a deliberate, auditable event.
 on:
   push:
     tags: ['v*']
@@ -25,17 +23,24 @@ jobs:
     if: github.event_name == 'push' || inputs.publish
     permissions:
       contents: read
-      id-token: write # OIDC for npm sigstore provenance
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      # npm Trusted Publishing exchanges a GitHub OIDC token for a short-lived
+      # publish credential. No long-lived npm token is stored in this repository.
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Node 24 ships the npm line that supports Trusted Publishing (>=11.5.1).
+          node-version: 24
           cache: pnpm
-          registry-url: 'https://registry.npmjs.org'
+
+      # Belt-and-braces for the OIDC requirement: trusted publishing needs npm
+      # >=11.5.1, and the published artifact should be built by the same tooling
+      # whatever the runner image happens to ship.
+      - name: Ensure OIDC-capable npm
+        run: npm install --global npm@latest && npm --version
+
       - run: pnpm install --frozen-lockfile
 
       - name: Build and verify
@@ -44,5 +49,8 @@ jobs:
           pnpm verify
           pnpm check:publish:static
 
-      - name: Publish to npm with provenance
+      - name: Publish to npm via OIDC Trusted Publishing
+        # Provenance is attached automatically for trusted publishers; --provenance
+        # is kept explicit so a misconfigured OIDC exchange fails instead of
+        # silently publishing unsigned.
         run: npm publish --access public --provenance

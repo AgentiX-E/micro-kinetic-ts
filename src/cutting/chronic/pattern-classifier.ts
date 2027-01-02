@@ -3,7 +3,7 @@
  * data using Deng Yu's degradation curve analysis and kinetic energy
  * signatures.
  *
- * ## Theoretical Background (邓煜切割算法)
+ * ## Theoretical Background (Deng Yu's cutting algorithm)
  *
  * Different chronic fault types exhibit distinct signatures in
  * Deng Yu's kinetic energy framework:

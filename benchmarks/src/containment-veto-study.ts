@@ -3,7 +3,7 @@
  *
  * ## The question this arm is the only survivor of
  *
- * `docs/closed-axes-register.md` §299 measured a residual requirement that gains 27 and loses 3, and refused it.
+ * `micro-kinetic-ts-docs/closed-axes-register.md` §299 measured a residual requirement that gains 27 and loses 3, and refused it.
  * The three losses are one edge (`ts-preserve → ts-security`) in three cases: the fault is at the caller, the
  * callee moved further out, and the shipped rule correctly refused to promote the victim over its root because a
  * call between them **completed**. The eighteen gains the same arm takes that the record never reaches are cases

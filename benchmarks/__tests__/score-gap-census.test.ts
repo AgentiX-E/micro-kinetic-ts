@@ -1,5 +1,5 @@
 /**
- * The score-gap census: a re-scorable instrument for the claim `docs/rank-depth.md` §5 makes about the
+ * The score-gap census: a re-scorable instrument for the claim `micro-kinetic-ts-docs/rank-depth.md` §5 makes about the
  * first/second score margin.
  *
  * ## The defect this module exists to prevent

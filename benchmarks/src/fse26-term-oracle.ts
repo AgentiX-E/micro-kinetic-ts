@@ -479,7 +479,7 @@ export function splitEdge(entry: string): SplitEdge {
  * The predicate is EXISTENTIAL over a service's callees, and that is the leading explanation for
  * the mode's historical loss: on a dense cascade most emitters have at least one more-anomalous
  * callee, so the victim set approaches the whole graph and the mode degenerates toward `count`
- * (`docs/fse26-logicHttpJoint-falsified.md`). This function is where that set is now countable.
+ * (`micro-kinetic-ts-docs/fse26-logicHttpJoint-falsified.md`). This function is where that set is now countable.
  *
  * @param services - One case's services.
  * @param edges - The case's call graph (`caller>callee`), or `undefined` for a dump without one.
@@ -1484,7 +1484,7 @@ export interface FamilyCensusCell {
  * misses.
  *
  * This exists because a shipped verdict asserted the opposite from ten sampled rows:
- * `docs/fse26-data-gap-verdict.md` read "the source's dominant metric is almost always
+ * `micro-kinetic-ts-docs/fse26-data-gap-verdict.md` read "the source's dominant metric is almost always
  * `hubble_http_request_duration_pXX`", and the population says that family separates the
  * two sides by 2 cases out of 672. A feature screen is only usable if it can be
  * recomputed, so it lives here rather than in a session's throwaway probe.

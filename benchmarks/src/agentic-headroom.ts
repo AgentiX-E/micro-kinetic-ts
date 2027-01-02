@@ -22,7 +22,7 @@
  * - `evidence` is the deterministic hypothesis the expected-outlier baseline was built for, stated as a claim
  *   rather than as a weight: *the leader's evidence is ordinary — its channels leave their fault-free bands in
  *   most clean windows — while a lower-ranked candidate's evidence is rare*. It reads no label, so it is a
- *   candidate method; `docs/agentic-layer-plan.md` §2 records why the same quantity as a slope moved nothing in
+ *   candidate method; `micro-kinetic-ts-docs/agentic-layer-plan.md` §2 records why the same quantity as a slope moved nothing in
  *   iteration 265, and why removing a candidate is a different presentation of it rather than the same one
  *   weighted differently.
  *

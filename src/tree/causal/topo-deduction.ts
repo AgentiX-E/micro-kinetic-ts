@@ -11,7 +11,7 @@
  *
  * `⊕` is {@link TopoClosure}: a MAXIMUM when a caller's request takes one branch of its fan-out, and a SUM
  * when it fans out and waits for every branch. It ships as the maximum, which is what every published
- * population was measured under; `docs/topo-closure.md` is the ablation.
+ * population was measured under; `micro-kinetic-ts-docs/topo-closure.md` is the ablation.
  *
  * A node that calls nothing anomalous keeps all of its anomaly; a node whose anomaly is entirely
  * accounted for by what it calls loses `rho` of it and no more; and a node whose anomaly is only
@@ -68,13 +68,13 @@
  *
  * ## The gate, which is the one thing that document named and did not measure
  *
- * `docs/topo-discount-scope.md` §6 leaves exactly two arms unrun, and names this one:
+ * `micro-kinetic-ts-docs/topo-discount-scope.md` §6 leaves exactly two arms unrun, and names this one:
  *
  * > …or to gate the deduction on `explained / anomaly >= θ`, so a node that a callee explains only
  * > slightly is not moved at all.
  *
  * The measurement that motivates it is the shape of the nine cells at `rho = 1`, in deviation space,
- * against a control that reproduces the shipped run case for case (`docs/anomaly-space.md` §6):
+ * against a control that reproduces the shipped run case for case (`micro-kinetic-ts-docs/anomaly-space.md` §6):
  * five cells gain eight cases and three cells lose four, for `631 → 635`. A weight cannot separate
  * those two groups — raising it gains and loses in the same direction, because the operator charges
  * every caller whose callee moves at all. What separates them is a property of the NODE rather than of
@@ -194,7 +194,7 @@ export interface TopoDeductionInput {
  * aggregation is held as a named choice and measured rather than assumed.
  *
  * `max` is the shipped value and every published number on the golden nine cells was read under it. `sum` is
- * the ablation `docs/topo-closure.md` measures, and the reason it is admissible at all is {@link
+ * the ablation `micro-kinetic-ts-docs/topo-closure.md` measures, and the reason it is admissible at all is {@link
  * TopoDeductionResult}: the explanation stays capped at the whole inside `min(a, e)`, and the gate still
  * decides WHETHER a node is charged, so the two closures are one operator with two readings rather than two
  * operators.
@@ -260,7 +260,7 @@ export function isTopoClosure(value: string): value is TopoClosure {
  *
  * `onset` asks which way the movement travelled in TIME. `channel` asks it of the data's own amplitude: an
  * influx that a call boundary carried must show up on the callee's own channel at least as strongly as on
- * the caller's, on the SAME channel. `docs/closed-axes-register.md` §415 measured that the operator's charge
+ * the caller's, on the SAME channel. `micro-kinetic-ts-docs/closed-axes-register.md` §415 measured that the operator's charge
  * compares one service's tail with another's body — on all six of the corpus's charged truths the caller
  * rose on one channel and the callee on another — and named the repair: withhold an edge unless the callee
  * rose on the channel where the caller rose.
@@ -369,7 +369,7 @@ export interface TopoEdgeRise {
    * What the threshold is measured AGAINST.
    *
    * - `absolute` divides by 1 and is the first form this axis was measured in: an edge is admitted when its
-   *   rise reaches `threshold`. On FSE'26 it is **refused** (`docs/closed-axes-register.md` §317): the corpus's
+   *   rise reaches `threshold`. On FSE'26 it is **refused** (`micro-kinetic-ts-docs/closed-axes-register.md` §317): the corpus's
    *   ambient rise varies by two orders of magnitude between cases, so a constant that admits the 199× edge
    *   that IS the fault also admits the 3.9× edge that is the network multiplying everything. Measured over
    *   the 37 cases the absolute arm moved, the charged node's out-rise was ~200× where the charge was right and
@@ -642,7 +642,7 @@ export function deductExplainedAnomalies(
   //   - the CALLER side asks whether this node's deviation may be explained AWAY. The answer does depend on
   //     the caller's channel, because an internal reading (`cpu`, `mem`, `diskio`) is the component's own
   //     work. No callee produces a caller's CPU, and charging it is what cost `all` four cases on the same
-  //     cell (`docs/topo-discount-scope.md` §7 records both arms against the same control).
+  //     cell (`micro-kinetic-ts-docs/topo-discount-scope.md` §7 records both arms against the same control).
   //
   // So `all` frees both sides, `external` restricts both, and `caller` keeps the conjunct that is physical and
   // drops the one that is not. The names are the matrix, and the fence in
@@ -694,7 +694,7 @@ export function deductExplainedAnomalies(
    * `absolute` divides by one, which is the first form of this axis; `inbound` divides by the caller's own
    * inbound rise, which is the queueing split: a caller whose own response slowed has its own work in the
    * reading and a dependent's degradation cannot account for it. The second form exists because the first was
-   * measured and refused (`docs/closed-axes-register.md` §317): on FSE'26 the ambient rise differs by two
+   * measured and refused (`micro-kinetic-ts-docs/closed-axes-register.md` §317): on FSE'26 the ambient rise differs by two
    * orders of magnitude between cases, so one constant admits both the edge that IS the fault and the one the
    * network multiplied along with everything else.
    *
@@ -798,7 +798,7 @@ export function deductExplainedAnomalies(
 
   // The aggregation over callees, chosen once here rather than branched per edge: a `max` and a `sum` over the
   // same single term are the same number, which is why the closure is invisible on a tree and decisive on a
-  // fan-out (`docs/topo-closure.md` measures the second).
+  // fan-out (`micro-kinetic-ts-docs/topo-closure.md` measures the second).
   const fold = closure === 'max' ? keepLargest : accumulate;
 
   // The largest single term, kept BESIDE the fold rather than derived from it: under `sum` the total is a sum of

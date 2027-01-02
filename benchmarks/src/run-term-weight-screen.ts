@@ -1,7 +1,7 @@
 /**
  * `run-term-weight-screen` — read a TERM dump and print what a weight is worth, without running the engine.
  *
- * The measurement behind `docs/term-weight-landscape.md`: the default grid is 28 points, every one of them
+ * The measurement behind `micro-kinetic-ts-docs/term-weight-landscape.md`: the default grid is 28 points, every one of them
  * printed, and `--grid` takes a JSON file so a new set of questions needs no edit to the tree. The identity at
  * `Δw = 0` is computed by the screen itself rather than trusted from a caller, so a row's `delta` is always
  * against the run it came from.

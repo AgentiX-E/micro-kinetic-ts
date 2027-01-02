@@ -14,7 +14,7 @@
  * a named choice rather than as a literal. This file pins three things:
  *
  * 1. **The two closures differ exactly where a fan-out of mild callees is involved** — which is the defect
- *    `docs/topo-share.md` §11 measured on the rank-2 band: a node that calls everything and is called by
+ *    `micro-kinetic-ts-docs/topo-share.md` §11 measured on the rank-2 band: a node that calls everything and is called by
  *    nothing (TrainTicket's `ts-admin-travel-service`, SockShop's `front-end`) has an anomaly that is an
  *    aggregate of nine or ten callees, and a `max` over them can never reach it.
  * 2. **`sum` is bounded the same way `max` is.** The cap lives on the EXPLAINED quantity, inside the

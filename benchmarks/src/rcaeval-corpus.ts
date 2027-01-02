@@ -197,7 +197,7 @@ export type LatencySource = 'shipped' | 'capped' | 'whole-file';
  *
  * The direction gate went from CANNOT FIRE to CAN at once, and **`loss` on RE2-TrainTicket did not move at all**
  * (33.3 before and after). The columns that moved are latency-shaped, so the live mechanism is the `lat` term,
- * not the direction one; `docs/latency-channel-views.md` §7.14 records the falsification and names the run that
+ * not the direction one; `micro-kinetic-ts-docs/latency-channel-views.md` §7.14 records the falsification and names the run that
  * separates the two. The gain is real, its attribution is not yet measured, and one dispatch apart is the
  * difference between the two sentences.
  */
@@ -631,7 +631,7 @@ export async function assembleRCAEvalCase(
   //
   // The LOADER is untouched: parsing every row, deriving severity and normalising the timestamp units is its
   // contract, asserted by its own suite, and it is what this filter READS. What changes is what a run holds
-  // for the life of a group. See `docs/benchmark-corpus-completeness.md`.
+  // for the life of a group. See `micro-kinetic-ts-docs/benchmark-corpus-completeness.md`.
   const logRowsRead = benchCase.logs?.length ?? 0;
 
   return {

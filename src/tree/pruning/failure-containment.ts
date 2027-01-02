@@ -68,7 +68,7 @@
  * - A pair whose own edge carried **no rise** is left alone however asymmetric the flows are. When one conduit
  *   carries the whole failure count — `c → a → b` with 203 failures on both hops — the asymmetry is an artefact
  *   of where the chain ends, not evidence about either end. This refusal is the measured arm's single
- *   regression in 711 cases (`docs/containment-order.md` §10.4).
+ *   regression in 711 cases (`micro-kinetic-ts-docs/containment-order.md` §10.4).
  * - A pair whose two unexplained flows are EQUAL is left alone: the comparison is strict, and equality is the
  *   channel saying it cannot tell the two apart.
  * - A candidate the channel did not measure is read as zero unexplained rise, which is the same refusal the
@@ -373,7 +373,7 @@ function invertAdjacent<T extends RankedService>(
     // down to the one ranked below (`upper` is the caller), or from the candidate ranked below up to the one
     // ranked above (`lower` is the caller, which a request-corruption fault makes the SOURCE of a novel-shape
     // rise). Reading only the first direction left the caller-ranked-below case with no move at all, which is
-    // the asymmetry `liftCallers` had too — one pair rule, two orderings (docs/failure-containment-reach.md §7).
+    // the asymmetry `liftCallers` had too — one pair rule, two orderings (micro-kinetic-ts-docs/failure-containment-reach.md §7).
     const forward = failingEdges.get(failureEdgeKey(upper.service, lower.service));
     const backward = failingEdges.get(failureEdgeKey(lower.service, upper.service));
     const invert =
@@ -654,7 +654,7 @@ function relayEqualities(
  * construction: the corrupting service AND the callee whose interface rejected the new shape are both counted
  * subjects (and the path replacement faults add further downstream failures). Crediting only the qualifying
  * candidate is therefore the granularity match the case-level gate cannot make
- * (docs/failed-edge-gate.md §13.7, §16).
+ * (micro-kinetic-ts-docs/failed-edge-gate.md §13.7, §16).
  *
  * @param rows - The channel's credited rises, after the ledger's own filters.
  * @returns The qualifying candidates; empty when the case carries no novel-shape origin.

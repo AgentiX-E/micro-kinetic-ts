@@ -520,7 +520,7 @@ async function loadSingleCase(
   // than the nine cells the kill criterion judges. A candidate measurable on one instrument and judged on
   // another has an undecidable other half. The parser's default is the shipped view, so the published cells
   // are reproduced by a bare dispatch; what changed is that they can now be MOVED. See
-  // `docs/latency-channel-views.md`.
+  // `micro-kinetic-ts-docs/latency-channel-views.md`.
   const assembled = await assembleRCAEvalCase(loader, rawCase, meta, callGraph, suiteName, {
     augmentFromTraces: true,
     traceActivity: computeTraceActivity,
@@ -1794,7 +1794,7 @@ async function main(): Promise<void> {
           // The two LEVEL rises, measured once each and carried with the channel that produced them. A rise is a
           // maximum over the service's metrics, so the number alone does not say which quantity moved: `latency-90`
           // and `error` are both ratios and neither is the other. Naming the argmax is what lets the ledger say
-          // whether a pair of rises is a like-for-like comparison, which §8 of `docs/pool-absence-ledger.md`
+          // whether a pair of rises is a like-for-like comparison, which §8 of `micro-kinetic-ts-docs/pool-absence-ledger.md`
           // needs before it can decide what the first pair's numbers meant.
           const truthReading = measureLevelRise(
             c.metrics.get(c.groundTruth.serviceId),
@@ -1834,7 +1834,7 @@ async function main(): Promise<void> {
             // on a 14-node graph reads 8 or 9 — so a silent node, and a node the topological deduction has fully
             // explained, are both absent rather than ranked low. The distinction matters because `pool` is read
             // against `truthRank`: an absent truth and a twenty-sixth-placed truth are different failures, and
-            // `docs/topo-discount-scope.md` §7.4 is the reading that depends on telling them apart.
+            // `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4 is the reading that depends on telling them apart.
             pool: ep?.pool ?? 0,
             truthInGraph: c.callGraph.nodes.has(c.groundTruth.serviceId),
             truthRank: ep?.truthRank,
@@ -1846,7 +1846,7 @@ async function main(): Promise<void> {
             // …and the same quantity AFTER the deduction, with the share that produced it and the callee it was
             // charged to. Three fields rather than one because `after` alone cannot tell the operator from the
             // transform's floor on a normalised graph, and because the identity of the explainer is what says
-            // whether the charge is about a symptom or about a source (`docs/pool-absence-ledger.md`).
+            // whether the charge is about a symptom or about a source (`micro-kinetic-ts-docs/pool-absence-ledger.md`).
             truthAnomalyAfter: ep?.truthAnomalyAfter,
             truthShare: ep?.truthShare,
             // The explainer's rise is measured HERE rather than in the engine because this is the only layer that
@@ -2233,7 +2233,7 @@ async function main(): Promise<void> {
     for (const line of formatTermZeroes(summarizeTermZeroes(lossRecords))) console.log(line);
     // The fourth: an absent truth's owner. The three census above can say a case is a `RETRIEVAL` miss and none of
     // them can say whether the operator, the transform or the corpus deleted the node — nor which callee the charge
-    // was attributed to. `docs/pool-absence-ledger.md` is the pre-registration this print serves.
+    // was attributed to. `micro-kinetic-ts-docs/pool-absence-ledger.md` is the pre-registration this print serves.
     for (const line of formatAbsenceLedger(
       summarizeAbsenceLedger(lossRecords),
       absenceCases(lossRecords),
@@ -2244,7 +2244,7 @@ async function main(): Promise<void> {
     // are answered at 99.2 % — a difference no aggregate shows and no mechanism explains. The second axis, how far
     // the truth's own level moved, is what separates a corpus limit from an engine defect: a family whose cases
     // sit in the `flat` band had almost no signal to rank, while a family whose cases sit in `strong` and still
-    // lose is the engine's. `docs/fault-family-census.md` is the reading.
+    // lose is the engine's. `micro-kinetic-ts-docs/fault-family-census.md` is the reading.
     for (const line of formatFaultFamilies(summarizeFaultFamilies(lossRecords))) console.log(line);
   }
 

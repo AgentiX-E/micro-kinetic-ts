@@ -1,8 +1,9 @@
-# Contributing to Micro-Kinetic TS
+# Contributing to Micro-Kinetic
 
-Thank you for contributing to Micro-Kinetic TS — the TypeScript implementation of Deng Yu's kinetic theory applied to AIOps root cause analysis.
+Thank you for contributing to Micro-Kinetic — the TypeScript implementation of Deng Yu's kinetic
+theory applied to microservice root cause analysis.
 
-## Development Setup
+## Development setup
 
 ```bash
 git clone https://github.com/AgentiX-E/micro-kinetic-ts.git
@@ -11,116 +12,142 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-**Requirements**: Node.js ≥22, pnpm ≥9.15.0 (auto-detected from `packageManager`).
+**Requirements**: Node.js ≥ 22.19, pnpm 9.15 (pinned by `packageManager`).
 
-## Package Structure
+## Package structure
 
-One publishable package `@agentix-e/micro-kinetic` with 14 subpath exports (`.` plus one per domain). One `package.json`, one `tsconfig.json` pair, one `vitest.config.ts`, one `build.mjs` — no Nx, no workspace protocol, no Changesets linked groups.
+One publishable package, `@agentix-e/micro-kinetic`, with **one entry point** (`exports: { "." }`)
+and **one bin** (`micro-kinetic`). One `package.json`, one `tsconfig` pair, one `vitest.config.ts`,
+one `build.mjs` — no Nx, no workspace protocol, no Changesets linked groups.
 
 ```
 src/
-├── kinetic/         →  '.'        Umbrella: DI assembly + CLI + Pipeline + Scenario API
-├── core/            →  './core'   Zero-dependency contracts (types, interfaces, DI tokens, exceptions)
-├── ai/              →  './ai'     Embedding / LLM provider abstraction
-├── tree/            →  './tree'   Collision Tree RCA engine
-├── cutting/         →  './cutting'  Cutting algorithm — chronic fault detection
-├── noise/           →  './noise'  Stosszahlansatz — alert denoising
-├── scaling/         →  './scaling'  BBGKY hierarchy + Boltzmann-Grad scaling
-├── wave/            →  './wave'   Wave kinetic equation — alert propagation
-├── causal/          →  './causal'  Causal inference (measurement harness; not in the umbrella namespace)
-├── optimize/        →  './optimize'  Weight search and ablation
-├── storage-fs/      →  './storage-fs'    Filesystem store
-├── storage-browser/ →  './storage-browser'  Browser store
-└── storage-remote/  →  './storage-remote'  Remote store
+├── kinetic/        scenario API (analyze, denoise, createKinetic) · DI assembly · CLI · pipeline
+├── core/           zero-dependency contracts: types, interfaces, DI tokens, exceptions
+├── ai/             provider-agnostic chat and embedding transports
+├── tree/           collision-tree RCA engine
+├── cutting/        cutting algorithm — chronic fault detection
+├── noise/          Stosszahlansatz — alert denoising
+├── scaling/        BBGKY hierarchy and Boltzmann-Grad analysis
+├── wave/           wave kinetic equation — alert propagation
+├── causal/         causal direction providers and orchestrators
+├── optimize/       weight search and ablation
+├── storage-fs/     filesystem persistence
+├── storage-browser/ browser persistence
+└── storage-remote/ remote persistence
 ```
 
-Domains import each other by relative path inside the one package. The version is the single manifest's version.
+Domains import each other by relative path inside the one package. The published version is the
+single manifest's version. `bin/` holds the CLI shim, `benchmarks/` and `integration-tests/` are
+test-time only, `assets/` holds documentation figures.
 
 ## Commands
 
 | Command | Description |
-|---------|-------------|
-| `pnpm build` | Build the one package (ESM + CJS + both declaration flavours, 14 subpaths) |
+| --- | --- |
+| `pnpm build` | Build the single entry (ESM + CJS + both declaration flavours) |
 | `pnpm test` | Run all unit tests (one vitest config, inline projects per domain) |
-| `pnpm test:all` | Run unit + integration tests |
-| `pnpm coverage` | Run the coverage gate (all four dimensions ≥95%) |
-| `pnpm lint` | Run oxlint across all source files |
+| `pnpm test:all` | Unit + integration tests |
+| `pnpm coverage` | Coverage gate — all four dimensions ≥ 95 % |
+| `pnpm lint` | oxlint across source and test trees |
 | `pnpm format` | Auto-format with Prettier |
-| `pnpm format:check` | Check formatting (CI) |
-| `pnpm typecheck` | TypeScript type checking (source + workspace legs) |
-| `pnpm verify` | format:check + lint + typecheck + test — the local/CI gate |
-| `pnpm benchmark` | Run synthetic benchmark suite |
+| `pnpm format:check` | Format check (CI) |
+| `pnpm typecheck` | TypeScript check (source + test/benchmark leg) |
+| `pnpm verify` | `format:check` + `lint` + `typecheck` + `test` + deterministic contract check |
+| `pnpm check:publish` | `publint --strict` and `attw --profile strict` on the packed tarball |
+| `pnpm check:publish:static` | Static export-map / bin / scope shape check |
+| `pnpm benchmark` | Synthetic benchmark suite |
 
-To run one domain's suites, use vitest's project filter:
+Run one domain's tests with a vitest project filter:
+
 ```bash
-pnpm exec vitest run --project @agentix-e/micro-kinetic-core
+pnpm exec vitest run --project @agentix-e/micro-kinetic-kinetic
 ```
 
-## Coverage Standards
+## Coverage standards
 
-Every package must maintain **≥95% coverage** on all four dimensions:
+Every dimension is gated at **≥ 95 %** in one run over `src/**`:
 
 | Dimension | Threshold |
-|-----------|-----------|
-| Statements | ≥95% |
-| Branches | ≥95% |
-| Functions | ≥95% |
-| Lines | ≥95% |
+| --- | --- |
+| Statements | ≥ 95 % |
+| Branches | ≥ 95 % |
+| Functions | ≥ 95 % |
+| Lines | ≥ 95 % |
 
-Coverage provider is `v8` (vitest). Barrel `index.ts` files, pure type files, and DI registry files are excluded from coverage. See each package's `vitest.config.ts` for exact exclusion rules.
+The provider is `v8`. Barrel `index.ts` files, pure type files and DI registry files are excluded by
+the root vitest config only where they contain no executable logic. There is no
+`continue-on-error`, no skipped suite, no `|| true` escape hatch: the same command runs locally and
+in CI.
 
-## Testing Philosophy
+## Testing philosophy
 
-**Discovery-driven, not padding-driven.** Every test must exercise a real failure mode or edge case — never write tests just to hit coverage numbers.
+**Discovery-driven, not padding-driven.** Every test must exercise a real failure mode or edge case.
+A test written only to move a number is a defect in review.
 
-- **Boundary-driven**: Each uncovered branch represents an untested decision path. Add tests that exercise the boundary conditions.
-- **Deterministic**: Use fixed seeds (`SyntheticBenchmarkGenerator(42)`) for reproducible results. No random data in tests.
-- **Isolation**: Mock DI dependencies via the Container. Test each component independently before integration.
+- **Boundary-driven**: an uncovered branch is an untested decision. Test the decision.
+- **Deterministic**: fixed seeds (`SyntheticBenchmarkGenerator(42)`), no wall-clock or random data.
+- **Real dependencies over mocks**: prefer the real container and real engines. Re-register a DI
+  token only when the dependency is a network boundary that cannot run offline.
+- **Regression-first**: reproduce a bug in a failing test, then fix the engine.
 
-## Commit Conventions
+## Commit conventions
 
-All commits follow [Conventional Commits](https://www.conventionalcommits.org/):
+[Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
 type(scope): description
 
-- Bullet points for details
+- Detail lines
 ```
 
 Common types: `feat`, `fix`, `test`, `refactor`, `style`, `docs`, `ci`, `chore`.
 
-**All commit messages, code comments, and documentation must be in English.**
+**All commit messages, code comments and external documentation must be in English.** Internal
+working notes (audits, iteration logs) belong in the companion repository, not here.
 
-## CI Pipeline
+## CI pipeline
 
-On every push to `master`:
-1. **Verify** — format check + oxlint + typecheck + the full vitest suite (one gate, all domains)
-2. **Coverage** — one v8 run over `src/**`, all four dimensions gated at ≥95%
-3. **Build** — tsup ESM + CJS + declarations, then the publish-shape static check
-4. **Integration** — separately named integration suites (live endpoints only)
-5. **Release** — publishes the single package when its version is not yet on npm (requires `NPM_TOKEN`)
-6. **Benchmark** — RCAEval / CloudOpsBench / FSE'26 dataset benchmarks (cache from `cache-datasets`)
+On every push to `master` and every pull request:
 
-## Dependency Injection
+1. **Verify** — format, lint, typecheck, full unit suite, deterministic contract check
+2. **Coverage** — one v8 run over `src/**`, four dimensions gated at ≥ 95 %
+3. **Build** — tsup single-entry build, then the static publish-shape check
+4. **Integration** — separately named integration suites
+5. **Benchmark** — dataset benchmarks (cached datasets)
+6. **Release** — manual or tag-triggered; publishes with npm Trusted Publishing (OIDC), no long-lived
+   npm token
 
-The project uses a custom Symbol-based DI container (`Container` in core). Key patterns:
+## Dependency injection
+
+The container lives in `src/core/di` and uses symbol tokens:
 
 ```typescript
-// Registration
-container.register(DI_TOKENS.RCA_ENGINE, (c) => new CollisionTreeRCAEngine(c));
+import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic';
+import type { IRCAEngine } from '@agentix-e/micro-kinetic';
 
-// Resolution
+container.register(DI_TOKENS.RCA_ENGINE, (c) => new CollisionTreeRCAEngine(c));
 const engine = container.resolve<IRCAEngine>(DI_TOKENS.RCA_ENGINE);
 
-// Testing with mocks
+// In tests: replace a registration
 container.remove(DI_TOKENS.RCA_ENGINE);
-container.register(DI_TOKENS.RCA_ENGINE, () => mockEngine);
+container.register(DI_TOKENS.RCA_ENGINE, () => testEngine);
 ```
 
-All DI tokens are `Symbol.for('micro-kinetic:*')` — avoid magic strings.
+All tokens are `Symbol.for('micro-kinetic:*')` — avoid magic strings.
 
-## Architecture
+## Release
 
-For detailed architecture, see [ARCHITECTURE.md](./ARCHITECTURE.md).
-For the underlying theory, see the [research paper](./micro-kinetic-ts-docs/PAPER.md).
-For the audit and evaluation framework, see [AUDIT.md](./micro-kinetic-ts-docs/AUDIT.md).
+1. Bump `version` in the single `package.json`.
+2. Open a PR; merge only when every check is green.
+3. Maintainers tag `v<version>` (or dispatch the release workflow with `publish: true`).
+4. The release workflow rebuilds, verifies, checks the packed shape and publishes with provenance
+   through npm Trusted Publishing. It does not run on ordinary pushes to `master`.
+
+## Further reading
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — theory mapping and internal layers
+- [USER_GUIDE.md](./USER_GUIDE.md) — how the library is meant to be used
+- [BENCHMARKS.md](./BENCHMARKS.md) — measured results and provenance
+- [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs) — internal
+  audit and iteration records (not shipped in this repository)

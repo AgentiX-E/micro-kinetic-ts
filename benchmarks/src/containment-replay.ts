@@ -37,7 +37,7 @@ import { gradeByTerm, type TermTransfer } from './containment-term.js';
  * Six arms, because this repository asks six different things of the pass and only one of them is "do nothing":
  *
  * - `off` — no sweep at all. The order goes straight to the flow pass, which is the 1 141-case baseline every ±
- *   in `docs/containment-order.md` is read against, and the arm the gate is compared TO.
+ *   in `micro-kinetic-ts-docs/containment-order.md` is read against, and the arm the gate is compared TO.
  * - `ungated` — the excursion rule and nothing else. The arm iteration 293 refused (`+33 / −5`), kept because it
  *   is the control the interface record is priced against.
  * - `shipped` — the excursion rule AND the failed-interface record, at the run's OWN `licenseByExcursion`. A

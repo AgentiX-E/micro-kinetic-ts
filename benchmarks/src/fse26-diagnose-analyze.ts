@@ -2183,7 +2183,7 @@ export function formatMissReport(
  *
  * There is no formula for both, which is why this is a property of the SHAPE rather than of the
  * window: `flip` was measured a factor of 250 narrower than its `rank` reading on the same two
- * services of `ts5-ts-order-other-service-partition-42lwf5` (`docs/closed-axes-register.md`).
+ * services of `ts5-ts-order-other-service-partition-42lwf5` (`micro-kinetic-ts-docs/closed-axes-register.md`).
  *
  * EVERY quantity the formula needs is a field of the law, including the two that used to be
  * implicit — and both implicits were wrong for a shape outside the decisive-composition screen:
@@ -5212,7 +5212,7 @@ export function cvShapeMenu(
  * a menu summary AND in each shape's detail block below it, and a legend printed with each would
  * be three copies of one sentence. The nuance a bare label cannot carry — that a GENUINE
  * engine-side tie lands in the same class as a render tie — is in {@link UnreachableCauses} and in
- * `docs/fse26-cv-screen.md`.
+ * `micro-kinetic-ts-docs/fse26-cv-screen.md`.
  *
  * @param window - The solved window.
  * @returns The clause, without a leading space.
@@ -5314,7 +5314,7 @@ function capUpperBoundClause(u: UnrepresentableFrontier, cap: number): string {
   // `target.base − other.base` with a pair the root does not lead SKIPPED, and `span` is dropped when the
   // cell is zero-width, so `lead / span` is finite and strictly below the `+Infinity` the floor starts at.
   // The other half of the implication is at the CALL SITES, and a reader checking this line has to go
-  // there: all three require `cases > 0`, and `docs/analyze-dead-branches-audit.md` §9 claimed the third
+  // there: all three require `cases > 0`, and `micro-kinetic-ts-docs/analyze-dead-branches-audit.md` §9 claimed the third
   // did not. What stood here was `binder === undefined ? '' : …` — an arm no input could take, which the
   // coverage report named until this iteration removed it.
   const binder = u.lossFloorBinder!;
@@ -5890,7 +5890,7 @@ export function formatCriterionReport(
     // the first as `gainsFrom !== undefined && …` — so this branch is entered only when the witness exists. A
     // `0` would also be the wrong number to have printed: it reads as "gains from zero", the most permissive
     // answer available for an artifact that gains nothing, and the line ABOVE already spells that state out
-    // (`no GAIN artifact gains …`). `docs/analyze-branch-instrument-audit.md` §5 records the mutation that
+    // (`no GAIN artifact gains …`). `micro-kinetic-ts-docs/analyze-branch-instrument-audit.md` §5 records the mutation that
     // showed the fallback could not change an answer — the third answer beside dead and gap.
     const region = verdict.admissible
       ? `ADMISSIBLE [${at(verdict.gainsFrom!)}, ${at(verdict.ceiling)}) width ` +

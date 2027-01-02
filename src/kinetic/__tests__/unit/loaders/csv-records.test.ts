@@ -132,9 +132,9 @@ describe('readCsvRecords', () => {
   });
 
   it('decodes multibyte UTF-8 per cell', () => {
-    expect(parse('svc,message\ncártes,服务不可用')).toEqual([
+    expect(parse('svc,message\ncártes,service-défaillant')).toEqual([
       ['svc', 'message'],
-      ['cártes', '服务不可用'],
+      ['cártes', 'service-défaillant'],
     ]);
   });
 

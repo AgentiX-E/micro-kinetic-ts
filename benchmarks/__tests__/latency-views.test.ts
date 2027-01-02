@@ -4,7 +4,7 @@
  *
  * ## The claim this file makes executable
  *
- * `docs/fse26-discriminator-verdict.md` §24 states two things about the golden corpus, and both are load-bearing
+ * `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` §24 states two things about the golden corpus, and both are load-bearing
  * enough that leaving them as prose has already cost a wrong inference once:
  *
  * 1. The `shipped` view — the composition the nine published cells ranked with — **cannot produce a single

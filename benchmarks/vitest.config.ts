@@ -8,14 +8,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@agentix-e/micro-kinetic': resolve(__dirname, '../src/kinetic/index.ts'),
-      '@agentix-e/micro-kinetic-core': resolve(__dirname, '../src/core/index.ts'),
-      '@agentix-e/micro-kinetic-tree': resolve(__dirname, '../src/tree/index.ts'),
-      '@agentix-e/micro-kinetic-causal': resolve(__dirname, '../src/causal/index.ts'),
-      '@agentix-e/micro-kinetic-cutting': resolve(__dirname, '../src/cutting/index.ts'),
-      '@agentix-e/micro-kinetic-noise': resolve(__dirname, '../src/noise/index.ts'),
-      '@agentix-e/micro-kinetic-scaling': resolve(__dirname, '../src/scaling/index.ts'),
-      '@agentix-e/micro-kinetic-wave': resolve(__dirname, '../src/wave/index.ts'),
-      '@agentix-e/micro-kinetic-ai': resolve(__dirname, '../src/ai/index.ts'),
     },
   },
   test: {
@@ -492,7 +484,7 @@ export default defineConfig({
         'src/signal-evidence.ts',
         // Added with the module: the gate that holds the nine published cells to a committed baseline. It is the
         // only fence in this repository that compares a READING against a run rather than the document against
-        // itself — `docs/sota-comparison.md`'s block was one case low for four days because nothing did — so its
+        // itself — `micro-kinetic-ts-docs/sota-comparison.md`'s block was one case low for four days because nothing did — so its
         // own branches are the fence: an empty baseline, an arm that must be skipped, a census that is not one,
         // and the one verdict that matters. 98.66% here, and the two uncovered lines are the `process.exit` of
         // the entry-point guard, which is the same pair every CLI in this package leaves to the workflow.
@@ -504,7 +496,7 @@ export default defineConfig({
         // leaving it out of this list would be the allow-list's own hole a seventh time;
         // `__tests__/coverage-scope.test.ts` diffs the list against what the tests import, in both directions.
         'src/case-corpus-walk.ts',
-        // Added with the module: the WINDOW's own census, i.e. the instrument `docs/baseline-anchor.md` §7b
+        // Added with the module: the WINDOW's own census, i.e. the instrument `micro-kinetic-ts-docs/baseline-anchor.md` §7b
         // recorded as owed and §8.5 proved could not be built against the corpus rows. It is the first module in
         // this list whose whole subject is a REFUSAL — so its uncovered branches would be the refusals nobody
         // exercised, which is precisely the state the module exists to make impossible.
@@ -585,13 +577,13 @@ export default defineConfig({
         // failure mode `ranking-depth.ts` is listed for one line up.
         'src/near-miss-census.ts',
         // Added with the module: the decomposition of a miss into the terms that separate its truth from its
-        // winner, which is `docs/depth-reranking-preregistration.md` as arithmetic. Its whole value is that every
+        // winner, which is `micro-kinetic-ts-docs/depth-reranking-preregistration.md` as arithmetic. Its whole value is that every
         // constant in it is quoted from a document written BEFORE the data — so the population statement, the
         // bar, the split and the exact-binomial correction are all asserted rather than trusted, and the
         // denominator itself is checked against the file that produces the term names.
         'src/term-decomposition.ts',
         // Added with the module: the weight screen, promoted from the 60-line script that published
-        // `docs/term-weight-landscape.md` into the repository. It is measured because the promotion is where its
+        // `micro-kinetic-ts-docs/term-weight-landscape.md` into the repository. It is measured because the promotion is where its
         // three corrections came from — the admissible set that was not empty, the understated loss column, and
         // the gross-against-net column that makes "no direction of improvement" a number rather than a sentence.
         // A screen whose arithmetic is taken on trust is a script again, with a test file in front of it.
@@ -852,7 +844,7 @@ export default defineConfig({
         // both directions, and the one column the replay must reproduce — the artifact's own `answer` — is asserted
         // to be reproduced exactly, because a replay that disagreed with the loop would be a second definition.
         'src/arm-gate-replay.ts',
-        // Added with the module: the score-gap census makes `docs/rank-depth.md` §5's calibration curve
+        // Added with the module: the score-gap census makes `micro-kinetic-ts-docs/rank-depth.md` §5's calibration curve
         // re-scorable against whatever artifact a caller supplies, instead of a table with no owner. What is
         // measured here is the signed relative gap (so a relational-pass permutation is a NEGATIVE gap, not a
         // close call), the band edges with their boundary convention, the sub-0.02 stratum whose truth-rank

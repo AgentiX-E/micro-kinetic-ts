@@ -33,7 +33,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The single package has one manifest, one vitest config and one build.
       # `verify` is the same gate a contributor runs locally: format, lint,
-      # typecheck and every suite (all 14 subpaths are inline vitest projects).
+      # typecheck and every suite (one package, inline vitest projects per domain).
       - run: pnpm verify
 
   coverage:

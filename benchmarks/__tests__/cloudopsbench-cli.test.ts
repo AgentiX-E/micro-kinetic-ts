@@ -225,7 +225,7 @@ describe('the Cloud-OpsBench runner’s command line', () => {
   });
 
   it('reads the POSITION the prior may act in, because the shipped one is not the one the registered arms used', () => {
-    // Every Cloud-OpsBench arm in docs/label-prior.md §6 (`0.5577` at 0.05 / 0.02, `0.5769` at 0.1 / 0.02, both
+    // Every Cloud-OpsBench arm in micro-kinetic-ts-docs/label-prior.md §6 (`0.5577` at 0.05 / 0.02, `0.5769` at 0.1 / 0.02, both
     // measured under the pre-531 `channel` default) was run before the pin existed, i.e. at `everywhere`. The
     // shipped jurisdiction moved to `tail` in iteration 369, so
     // those command lines no longer reproduce those numbers unless the word can be named — which is why this flag

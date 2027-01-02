@@ -4,7 +4,7 @@
  * ## The question, and why it is the next one
  *
  * The shipped pass reads `latencyExcursions` — one channel family, in band widths — and it earns `+15 / −0`
- * (`docs/containment-order.md` §12). `docs/closed-axes-register.md` §289 records the ceiling it then hits: a case
+ * (`micro-kinetic-ts-docs/containment-order.md` §12). `micro-kinetic-ts-docs/closed-axes-register.md` §289 records the ceiling it then hits: a case
  * whose fault never reached a latency channel is a case the pass cannot speak about, however far the candidate
  * moved on everything else. The register's containment entries all priced the RULE (the interface record, the
  * residual, the margin); none of them swapped the MEASUREMENT while holding the rule fixed.

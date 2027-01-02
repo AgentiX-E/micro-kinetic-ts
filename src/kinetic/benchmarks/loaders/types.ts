@@ -58,7 +58,7 @@ export interface BenchmarkGroundTruth {
  * a TWO-element ground truth (an edge-injected fault is neither endpoint alone), and the RCAEval
  * path read **32.28% (459/1422)** where the same rankings scored against the declared set read
  * **42.69% (607/1422)** — 148 cases, 10.4 pp, attributable to the rule and to nothing about the
- * engine. See `docs/rcabench-first-reading.md`.
+ * engine. See `micro-kinetic-ts-docs/rcabench-first-reading.md`.
  *
  * The returned array is `serviceIds` when it is non-empty, `[serviceId]` otherwise. It is NOT
  * deduplicated or sorted: the declared order is the corpus's, and `serviceId` is documented to be its

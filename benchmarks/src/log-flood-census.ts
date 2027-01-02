@@ -15,7 +15,7 @@
  * re-spelled) and applies the same level and window filters the engine applies, so the counts it reports are the
  * counts the ranking divides — a census with a second spelling of the rule would be a census of the second
  * spelling. That is why the admission rule was made a module-level export in the first place, and
- * `docs/fse26-log-flood-verdict.md` is the record of what happens when a reader spells it again.
+ * `micro-kinetic-ts-docs/fse26-log-flood-verdict.md` is the record of what happens when a reader spells it again.
  *
  * ## What it refuses to collapse
  *
@@ -34,7 +34,7 @@
  *
  * On FSE'26's second wave (711 datapacks, `--log-mode logicHttp`): median top count 8, 34.5% of cases at or below
  * one line, 32.3% with no flood at all, the truth the top emitter in 38.1%, and the truth SILENT under a
- * neighbour's flood in 16.9%. Those are the numbers `docs/log-volume-scale.md` reasons from, and the reason the
+ * neighbour's flood in 16.9%. Those are the numbers `micro-kinetic-ts-docs/log-volume-scale.md` reasons from, and the reason the
  * scale axis closes as a family: in the 16.9% the term's ideal weight is exactly zero and in the 38.1% it is at
  * least one, so the ideal is bimodal and no divisor can express it.
  *

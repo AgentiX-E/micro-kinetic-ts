@@ -16,7 +16,7 @@
  * The corpus's headline score is `JRA`, which multiplies correctness by evidence closure. This engine is not
  * scored on it and this runner does not print it: the corpus's twelve tools read Kubernetes objects, so 0 of 754
  * cases have every milestone inside this engine's metric/log/edge surface
- * (`docs/closed-axes-register.md` §361). A `JRA` here would be a zero this programme wrote into its own
+ * (`micro-kinetic-ts-docs/closed-axes-register.md` §361). A `JRA` here would be a zero this programme wrote into its own
  * numerator, not a property of the engine.
  *
  * ## The configuration is the shipped default, by construction

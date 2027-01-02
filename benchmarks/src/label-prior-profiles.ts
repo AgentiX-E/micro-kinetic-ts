@@ -36,7 +36,7 @@ export interface LabelledCase {
    *
    * A system rather than a cell, because a cell is `system × category` and the category is what the ranking is
    * being asked for. Pooling by cell would make the prior's denominator a function of the label it is predicting,
-   * which is the one split this term may not use even though it measures better (`docs/closed-axes-register.md`
+   * which is the one split this term may not use even though it measures better (`micro-kinetic-ts-docs/closed-axes-register.md`
    * §366: the cell scope is the ceiling at 0.5833 and is not deployable).
    */
   readonly system: string;

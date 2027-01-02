@@ -3,7 +3,7 @@
  *
  * ## The failure this exists to answer
  *
- * `docs/containment-order.md` §15.9 read the residual used as a REQUIREMENT (`ρ > 0` in place of the
+ * `micro-kinetic-ts-docs/containment-order.md` §15.9 read the residual used as a REQUIREMENT (`ρ > 0` in place of the
  * failed-interface record) at `+27 / −3` and refused it: all three losses were one edge, `ts-preserve-service`
  * → `ts-security-service`, in three cases whose fused answer was already correct. The mechanism is not a
  * statistical accident — **the callee is the victim, and a victim moves more than its root** — so no threshold

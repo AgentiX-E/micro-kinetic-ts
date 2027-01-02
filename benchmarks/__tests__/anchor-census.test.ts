@@ -252,7 +252,7 @@ describe('the instrument is wired to the engine and not to a second spelling of 
     const source = stripComments(read('src/anchor-census.ts'));
 
     // The one line that must not exist here: a local `drift <= tolerance` is the boundary-without-the-engine
-    // that `docs/term-gap.md` is about, and it would move silently the day the engine's guard changes.
+    // that `micro-kinetic-ts-docs/term-gap.md` is about, and it would move silently the day the engine's guard changes.
     expect(source).not.toMatch(/drift\s*[<>]=?\s*\w*tolerance/);
     expect(source).toMatch(/judgePreWindowDrift/);
     expect(source).toMatch(/probePreInjectionWindow/);

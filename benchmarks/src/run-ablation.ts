@@ -369,7 +369,7 @@ async function main(): Promise<void> {
    * The battery's answer takes two hours because it prices twenty-eight configurations on 735 cases; a dispatch
    * that asks one question should not pay for the other thirty-eight. `production-weights` is the one group that
    * earns a selector of its own, because it is the group whose rows were the MISSING half of the accounting
-   * (`docs/production-leave-one-out.md`) and because its ten rows are the only ones read against the published
+   * (`micro-kinetic-ts-docs/production-leave-one-out.md`) and because its ten rows are the only ones read against the published
    * cells rather than against the stripped baseline.
    */
   let onlyProductionWeights = false;

@@ -350,7 +350,7 @@ function columnIndex(header: readonly string[], aliases: ReadonlySet<string>): n
  * two typed columns.
  *
  * `ts` is the one that mattered: a converted corpus (RCABench, see
- * `docs/rcabench-first-reading.md`) exports `ts`, and before this list existed the
+ * `micro-kinetic-ts-docs/rcabench-first-reading.md`) exports `ts`, and before this list existed the
  * column was read by NONE of the branches, so every span normalised to start time
  * `0` — no error, no warning, and every span counted as pre-injection. The trace
  * channels then reported `post=0` on 60 of 60 cases while the spans sat in the file.
@@ -516,7 +516,7 @@ export function isStackTraceMessage(message: string): boolean {
  * that merely printed it: measured on RE3:SockShop, `front-end` collected 290 self-caused logic
  * exceptions in `carts_f1_3` and took the log score of the whole cell, and the cell fell 11.1 points
  * once the messages stopped being truncated at their first comma (see
- * `docs/rcaeval-log-fidelity.md`).
+ * `micro-kinetic-ts-docs/rcaeval-log-fidelity.md`).
  *
  * ## The discriminator
  *

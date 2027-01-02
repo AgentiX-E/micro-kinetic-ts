@@ -7,7 +7,7 @@
  * shift, a failed edge, a log template, an emission ratio. All of them answer *how much did this move*,
  * and none answers *does this channel move like this anyway*. A dashboard whose pod-network channel
  * swings by a third every few minutes carries as much deviation as a payment service that has never
- * once left its band, and the engine paid both the same. `docs/absent-census.md` §4 is that failure in
+ * once left its band, and the engine paid both the same. `micro-kinetic-ts-docs/absent-census.md` §4 is that failure in
  * one line: a truth carrying `0.551` of deviation on `k8s.pod.network.io` losing to competitors that
  * carry more.
  *

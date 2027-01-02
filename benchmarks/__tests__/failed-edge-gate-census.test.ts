@@ -393,7 +393,7 @@ describe('failed-edge gate census — the line', () => {
 /**
  * The INPUT side of the term, which the gate census cannot see.
  *
- * §10 of `docs/failed-edge-gate.md` established that 85 admissions moved nothing, and sampled the cause at three
+ * §10 of `micro-kinetic-ts-docs/failed-edge-gate.md` established that 85 admissions moved nothing, and sampled the cause at three
  * of 22 audited misses: `INPUT_MAP_EMPTY(failedEdgeScores)`. A sample is not a count. These tests pin the count —
  * three quantities that separate the chain rather than restating its end:
  *

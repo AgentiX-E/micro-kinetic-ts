@@ -319,9 +319,9 @@ describe('the dump’s render precision is a dispatch input', () => {
  *
  * RE2 ships **90 cases per system** (270 overall: six fault types x five services x three repetitions).
  * Three invocations in this workflow ranked the first **50**, leaving **120 cases — 44% of RE2 — unmeasured**,
- * and the damage was not the missing cases but the claim they fed: `docs/sota-comparison.md` folds the suite
+ * and the damage was not the missing cases but the claim they fed: `micro-kinetic-ts-docs/sota-comparison.md` folds the suite
  * means with the PUBLISHED sizes (`(375x0.803 + 270x0.798 + 90x0.587) / 735`), so a **150-case** RE2 mean was
- * weighted as if all 270 had been ranked, and `docs/prism-head-to-head.md` printed that mean in a column beside
+ * weighted as if all 270 had been ranked, and `micro-kinetic-ts-docs/prism-head-to-head.md` printed that mean in a column beside
  * a competitor evaluated on all **735**. RE1 (125/system) and RE3 (30/system) were never capped.
  *
  * ## What this holds
@@ -333,7 +333,8 @@ describe('the dump’s render precision is a dispatch input', () => {
  * reads the repository's own citations cannot be maintained into staleness by the person citing the number.
  */
 const WORKFLOWS = resolve(repoRoot, '.github/workflows');
-const DOCS = resolve(repoRoot, 'docs');
+/** The public documentation set shipped with the repository: root-level Markdown files. */
+const PUBLIC_DOCS = resolve(repoRoot);
 
 describe('the golden benchmark ranks the whole corpus it is scored on', () => {
   const invocations = [
@@ -388,9 +389,9 @@ describe('the golden benchmark ranks the whole corpus it is scored on', () => {
     // repository's own text, so it cannot go stale silently — the day a document starts citing a sampler, the
     // citation itself fails this assertion.
     const cited = sampling.filter((name) =>
-      readdirSync(DOCS)
+      readdirSync(PUBLIC_DOCS)
         .filter((doc) => doc.endsWith('.md'))
-        .some((doc) => readFileSync(resolve(DOCS, doc), 'utf8').includes(name)),
+        .some((doc) => readFileSync(resolve(PUBLIC_DOCS, doc), 'utf8').includes(name)),
     );
 
     // UNCONDITIONAL, and it needs no exemption list — which is the point of defining the population by

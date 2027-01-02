@@ -3,7 +3,7 @@
 **Why this file exists.** `convert-rcabench-to-rcaeval.py` is the bridge that turns a raw RCABench
 datapack (parquet metrics, logs and traces, `env.json`, `injection.json`) into the case layout the
 RCAEval loader reads. It is the only path by which the shipped runner scores the Zenodo archive, so
-every number `docs/rcabench-first-reading.md` reports goes through it — and its name contains
+every number `micro-kinetic-ts-docs/rcabench-first-reading.md` reports goes through it — and its name contains
 hyphens, so it is a module `import` cannot address and a gate can silently omit. The repo's own
 census forbids that: `test_coverage_omissions.py` fails when a measured script is named by no test.
 

@@ -1,20 +1,17 @@
 /**
  * Package-manifest invariants for the SINGLE publishable package.
  *
- * The 13-package workspace was collapsed into one package with 14 subpath exports
- * (`.` plus one per domain). The defects this fence pins did not disappear — they
- * moved from "which of 13 manifests is wrong" to "is the one manifest, and every
- * one of its export conditions, honest". Each assertion corresponds to a defect
- * that was live in the repository:
+ * `@agentix-e/micro-kinetic` is one package with one public entry (`'.'`) and
+ * one CLI bin (`micro-kinetic`). The defects this fence pins are the ones that
+ * would make the published package dishonest:
  *
  * 1. A dependency listed in BOTH `dependencies` and `peerDependencies` tells the
  *    consumer to install it twice; the single package must not do that.
- * 2. The old publish script published 7 of 12 packages, so five could never reach
- *    npm. Now there is exactly one tarball; `files` must ship only dist/bin/README.
+ * 2. `files` must ship only dist/bin/README — source, tests and coverage are not
+ *    part of what a consumer asked for.
  * 3. A package's `engines` floor is the only one a consumer ever sees; the floor
  *    the code needs must be on the published package.
- * 4. The CLI documents `aiops-kinetic` alongside `micro-kinetic`; both bin names
- *    must exist and resolve to one entry.
+ * 4. The CLI ships one documented bin name, `micro-kinetic`.
  * 5. A resolver reads `exports` conditions top-down, so `types` must precede
  *    `default`, and ESM/CJS must each point at their own declaration flavour.
  *
@@ -52,23 +49,8 @@ interface Manifest {
 
 const PACKAGE = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf-8')) as Manifest;
 
-/** The 14 subpaths the single package publishes. */
-const SUBPATHS = [
-  '.',
-  './core',
-  './tree',
-  './cutting',
-  './noise',
-  './scaling',
-  './wave',
-  './ai',
-  './causal',
-  './optimize',
-  './storage-browser',
-  './storage-fs',
-  './storage-remote',
-  './kinetic',
-];
+/** The one public entry the package publishes. */
+const SUBPATHS = ['.'];
 
 describe('the single publishable package', () => {
   it('is the umbrella name and is public', () => {
@@ -82,12 +64,12 @@ describe('the single publishable package', () => {
     expect(peers.filter((name) => name in deps)).toEqual([]);
   });
 
-  it('ships exactly the 14 subpath exports, no more and no less', () => {
+  it('ships exactly the one root entry, no more and no less', () => {
     expect(Object.keys(PACKAGE.exports ?? {}).sort()).toEqual([...SUBPATHS].sort());
   });
 
-  it('exposes both documented bin names at one entry', () => {
-    expect(Object.keys(PACKAGE.bin ?? {}).sort()).toEqual(['aiops-kinetic', 'micro-kinetic']);
+  it('exposes the single documented bin name at one entry', () => {
+    expect(Object.keys(PACKAGE.bin ?? {}).sort()).toEqual(['micro-kinetic']);
     expect(new Set(Object.values(PACKAGE.bin ?? {})).size).toBe(1);
   });
 });

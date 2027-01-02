@@ -451,7 +451,7 @@ describe('readGate', () => {
   it('census a pool-wide dump as ONE population, not one per graph shape', () => {
     // The defect this closes: `--containment-depth 0` resolves to the case's candidate count, so a pool-wide file
     // written as numbers states 49 here and 12 there. The census read that as a configuration per graph and the
-    // verdict refused a file that had one rule -- measured on the 1 422-case corpus (`docs/gate-replay.md` §11).
+    // verdict refused a file that had one rule -- measured on the 1 422-case corpus (`micro-kinetic-ts-docs/gate-replay.md` §11).
     const { rows, accepted } = corpusOf(6, () => CO_MOVING);
     const pooled = rows.map((one) => ({ ...one, depth: 'pool' as const }));
     expect(readGate(pooled, accepted).depths).toEqual({ pool: 12 });

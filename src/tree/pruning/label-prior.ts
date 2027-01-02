@@ -206,7 +206,7 @@ export function pinHeadFirst<T extends { readonly serviceId: ServiceId }>(
  *    ({@link HEAD_PIN_CORROBORATION_TERMS} at share 1): the case's evidence has named the entrance the prior
  *    promoted, and the promotion is not the prior's alone. On the FSE'26 panel seven rank-2 residuals were the
  *    pin holding down a `ts-ui-dashboard` that the saturated `ingressAbort` / `fanout` credit had put first
- *    (`docs/label-prior-corroborated-pin.md`).
+ *    (`micro-kinetic-ts-docs/label-prior-corroborated-pin.md`).
  *
  * 2. **Bounded promotion (iteration 535).** The pinned silent head is a service the deployment's labelled
  *    history has never named (`count === 0`, the prior's floor), AND the fused order still ranks it inside the

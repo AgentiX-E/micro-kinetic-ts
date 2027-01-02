@@ -129,7 +129,7 @@ export interface CloudOpsArgs {
    *
    * `everywhere` sums it with the rest of the ranking; `tail` clamps the head of the order the engine would report
    * without the prior and lets it reorder 2..n, which makes `Top@1` invariant at any weight. **Every arm in
-   * `docs/label-prior.md` §6 was measured at `everywhere`, before the pin existed**, and the shipped word has since
+   * `micro-kinetic-ts-docs/label-prior.md` §6 was measured at `everywhere`, before the pin existed**, and the shipped word has since
    * moved to `tail` — so reproducing one of those readings needs this flag, and the flag exists rather than being
    * inferred because a default that silently reinterprets a published command line is the defect.
    */

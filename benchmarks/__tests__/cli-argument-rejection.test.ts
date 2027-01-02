@@ -179,7 +179,7 @@ const MODE_VALUES: Readonly<Record<string, string>> = {
   '--transient-guard-test': 'level-window',
   // Iteration 301: which SCALE the self-time weight reads. A word union of two, so `1` is refused and the probe
   // would be testing the refusal rather than the arity — and `fleet` is the arm this flag exists to name, since
-  // `absolute` is both the shipped default and the arm `docs/self-time-share.md` §6 already refused.
+  // `absolute` is both the shipped default and the arm `micro-kinetic-ts-docs/self-time-share.md` §6 already refused.
   '--self-time-scope': 'fleet',
   // Iteration 302: which STATISTIC the stability weight reads. A word union of three, so `1` is refused; the
   // probe names `fleet` rather than `fleet_unbinned` because the binned residual is the arm the flag exists to

@@ -140,7 +140,7 @@ export interface ContainmentChain {
    * The sixth input, and the only one that is a CONFIGURATION rather than a measurement. A replay that let the
    * engine default speak would walk a `global-measured` run's chains with whatever scope the default names at
    * read time: while the default was `adjacent` that was **1 179 against 1 186** on the 1 422-case archive, nine
-   * cases read as a broken dump rather than as a missing word (run `45953662488`; `docs/gate-replay.md` §8). The
+   * cases read as a broken dump rather than as a missing word (run `45953662488`; `micro-kinetic-ts-docs/gate-replay.md` §8). The
    * default is `global-measured` since iteration 503, which closes that particular gap, but a chain dumped under
    * `adjacent` or `global` still needs its scope to be stated or the replay walks it with the wrong reach.
    *
@@ -182,7 +182,7 @@ export interface ContainmentChain {
  * per-edge population is too thin — is a RULE, and the number it resolves to varies with the graph: 49 on a
  * TrainTicket case, 12 on an OnlineBoutique one. Written as a number, a pool-wide dump states 1 422 widths and its
  * reader cannot tell one rule from 1 422 configurations, which is exactly the refusal
- * `docs/gate-replay.md` §11 records: the census said `6 sweep populations` about a file that had one.
+ * `micro-kinetic-ts-docs/gate-replay.md` §11 records: the census said `6 sweep populations` about a file that had one.
  *
  * The number a pool-wide row resolved to is not lost by writing the rule: it is the length of the `chain.order` the
  * same row carries, and the sweep's window is `min(depth, order.length)`. Writing the number AGAIN would be two
@@ -219,7 +219,7 @@ export interface ContainmentCaseRow {
    * to infer: ρ is fitted per edge over the pairs a corpus examined, so the width decides the statistic. It used to
    * be implicit in the length of `chain.order`, which was itself the truncated list — the dump recorded a five-wide
    * window and said nothing about the fact, which is why a `global-measured` replay could not reach a head from
-   * position six (`docs/gate-replay.md` §9.6).
+   * position six (`micro-kinetic-ts-docs/gate-replay.md` §9.6).
    *
    * `'pool'` rather than the length it resolves to: see {@link ContainmentDepth}. Optional on the same ground as
    * {@link ContainmentChain.scope}: a dump written before the field existed must be readable, and a reader has to be
@@ -769,7 +769,7 @@ function parseChain(raw: unknown, line: number): ContainmentChain {
     );
   }
   // A misspelt scope is REFUSED rather than dropped: dropping it would replay the run at the engine's default and
-  // report the difference as a broken chain, which is the misdiagnosis `docs/gate-replay.md` §8 records.
+  // report the difference as a broken chain, which is the misdiagnosis `micro-kinetic-ts-docs/gate-replay.md` §8 records.
   if (chain.scope !== undefined && !isFailureContainmentScope(chain.scope)) {
     throw new Error(
       `chain.scope on line ${line} is not a containment scope: ${String(chain.scope)}`,

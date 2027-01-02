@@ -36,7 +36,7 @@
  * The three pool columns are not a score and are not a judgement, and the distinction is what keeps them inside
  * the format's argument: they are properties of the ORDER (its width, its position of the accepted set) and of the
  * case's own anomaly map (a number the builder wrote before `analyze` ran). Their purpose is narrow and stated in
- * `docs/topo-discount-scope.md` §7.4 — an absent truth and a low-ranked truth are different failures with
+ * `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4 — an absent truth and a low-ranked truth are different failures with
  * different owners — and before them a five-wide row reported both as `absent`.
  *
  * ## Why JSONL and not one array
@@ -65,15 +65,15 @@ import { bestAcceptedRank } from '../../src/kinetic/benchmarks/loaders/types.js'
  * citing itself — the suite reports five because the row holds five — and a justification that runs in a circle
  * is how a **reporting** choice becomes available to a later argument as a **method** bound.
  *
- * It was taken as one. `docs/agentic-layer-plan.md` §6 reasoned from `Top@5` that "no layer can beat 87.8 %
+ * It was taken as one. `micro-kinetic-ts-docs/agentic-layer-plan.md` §6 reasoned from `Top@5` that "no layer can beat 87.8 %
  * without the ranking improving first", while the same document's own ceiling table, one page down, quotes
- * `Top@20 = 92.12 %` from the depth ladder (`docs/agentic-headroom.md` §10). Both numbers were measured; only the
+ * `Top@20 = 92.12 %` from the depth ladder (`micro-kinetic-ts-docs/agentic-headroom.md` §10). Both numbers were measured; only the
  * sentence was wrong, and it was wrong for a reason this constant can state: **it omitted its own width**.
  *
  * So the value stays at five — the published format is five and every number in this repository was read from it
  * — and nothing may read it as a bound on what the ranking contains. `benchmarks/src/ranking-depth.ts` owns the
  * measurement that says what it does contain, and `DEPTH_TOP_LIMIT` now runs to the width of the corpus's orders
- * rather than to this constant (`docs/rank-depth.md` §2: every answer is inside the order, at rank 49 of 49 at the
+ * rather than to this constant (`micro-kinetic-ts-docs/rank-depth.md` §2: every answer is inside the order, at rank 49 of 49 at the
  * worst). Since iteration 310 the verdict line carries that depth itself, in {@link PerCaseVerdict.truthRank} and
  * {@link PerCaseVerdict.pool}: the truncation above is a property of `ranked`, and reading it as a property of the
  * order is the mistake this paragraph exists to forbid.

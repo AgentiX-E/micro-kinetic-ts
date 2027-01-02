@@ -3,7 +3,7 @@
  *
  * ## What made this file necessary
  *
- * `docs/pass-ledger.md` splits a published cell into "the terms" and "the passes" by re-sorting a run's dump on its
+ * `micro-kinetic-ts-docs/pass-ledger.md` splits a published cell into "the terms" and "the passes" by re-sorting a run's dump on its
  * own `score` field, and calls the difference the passes' contribution. That baseline assumes the engine's answer is
  * the arg-max of its scores BEFORE either pass runs. Reading `RE1` — a suite with **no traces at all** and **no
  * fault-free band**, so neither pass can act — 31 of its 375 cases publish an order its printed scores do not

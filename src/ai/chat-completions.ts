@@ -49,7 +49,7 @@ export interface ChatCompletion {
   /**
    * Prompt tokens the endpoint served from its prompt cache, or zero.
    *
-   * Carried because a cost claim without it is an inference. `docs/cost-structure-348.md` reports that the full-corpus
+   * Carried because a cost claim without it is an inference. `micro-kinetic-ts-docs/cost-structure-348.md` reports that the full-corpus
    * run paid for every prompt token at the miss rate, and that reading came from a price and a total rather than from
    * the endpoint — a probe on 2026-11-25 sent a byte-identical body twice and read `prompt_cache_hit_tokens: 0` both
    * times, which settles the question but only for that prompt. A run that states a cache saving has to show this.

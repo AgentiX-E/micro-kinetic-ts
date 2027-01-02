@@ -187,7 +187,7 @@ describe('fingerprintOf', () => {
   });
 });
 
-describe('assertComparable — the cross-backbone诚信 boundary', () => {
+describe('assertComparable — the cross-backbone integrity boundary', () => {
   it('permits two arms that share a backbone and differ only in mechanisms', () => {
     const baseline = contract();
     const arm = contract({ mechanisms: { verifier: true } });

@@ -2,10 +2,10 @@
  * The topological deduction's GATE: a share of the anomaly, not a weight on the operator.
  *
  * Iteration 158 put the operator in deviation space and the nine cells read `631 → 635` at `rho = 1`
- * with three cells down a case or two each (`docs/anomaly-space.md` §6.2). The remaining cost is not
+ * with three cells down a case or two each (`micro-kinetic-ts-docs/anomaly-space.md` §6.2). The remaining cost is not
  * the operator and not its space: it is that `rho` charges a node whose callee explains a *little* of
  * its anomaly exactly as it charges one whose callee explains *everything*, and only the second kind is
- * the symptom §2 of `docs/topo-discount-scope.md` describes. That document names the untested fix in
+ * the symptom §2 of `micro-kinetic-ts-docs/topo-discount-scope.md` describes. That document names the untested fix in
  * its own words —
  *
  * > …or to gate the deduction on `explained / anomaly >= θ`, so a node that a callee explains only

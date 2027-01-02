@@ -5,7 +5,7 @@
  * positive, which makes "the pool" `{v : selfScore(v) > 0}` rather than the graph's node set. The two sets
  * coincide on almost every case, and they differ exactly where the topological deduction ran: a node whose
  * anomaly a callee accounts for in full reads 0 and is therefore **absent**, not last (see
- * `docs/topo-discount-scope.md` §7.4). Twelve of the 94 misses in the published arm are a truth of that shape —
+ * `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4). Twelve of the 94 misses in the published arm are a truth of that shape —
  * `truthInGraph: true`, `truthRank: null` — so the set the ranking covers is a live axis and not a detail.
  *
  * `poolAdmission` names it as one: `positive` is the shipped behaviour and every published number was measured

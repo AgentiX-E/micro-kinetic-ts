@@ -8,7 +8,7 @@
  * include **seven that survive both units** — `checkoutservice_mem_4`, `ts-order-service_cpu_3/5`,
  * `ts-train-service_disk_2` and `ts-travel-service_disk_2/4/5` — where the callee's departure is larger in
  * milliseconds as well. No comparison of those two numbers can refuse them, so the question is not how far the
- * callee moved but whether it moved **on its own account** (`docs/cell-band.md` §12's closing paragraph).
+ * callee moved but whether it moved **on its own account** (`micro-kinetic-ts-docs/cell-band.md` §12's closing paragraph).
  *
  * `--containment-source-screen callee` asks exactly that: a pair that has qualified on latency is additionally
  * required to have left a reading on one of the CALLEE's own channels — a channel that measures what it spent or

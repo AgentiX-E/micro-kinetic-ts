@@ -476,9 +476,9 @@ export const CONFIGS: readonly AblationRow[] = [
   // second, and it is the one the ENGINE could not pose at all. `combinePrismScore` takes both poolings and
   // the standalone evaluator dispatches them (`scripts/run-prism.ts --pooling conjunctive`), but the
   // engine's single call site omitted the argument — so the alternative was implemented, measured, and
-  // unreachable from every ablation row and every dispatch. See `docs/prism-pooling-axis.md`.
+  // unreachable from every ablation row and every dispatch. See `micro-kinetic-ts-docs/prism-pooling-axis.md`.
   //
-  // Why it is worth a row rather than an assumption: the controlled head-to-head (`docs/prism-head-to-head.md`,
+  // Why it is worth a row rather than an assumption: the controlled head-to-head (`micro-kinetic-ts-docs/prism-head-to-head.md`,
   // the identical 735 cases) reads the two poolings side by side per cell, and the difference is not a
   // rounding on a corpus average — it is 78.9% against 69.8% overall in `additive`'s favour, and
   // **RE3 TrainTicket 76.7% against 33.3%** in `conjunctive`'s, on the weakest cell of the published nine.

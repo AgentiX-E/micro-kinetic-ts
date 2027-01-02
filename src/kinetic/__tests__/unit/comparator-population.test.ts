@@ -3,7 +3,7 @@
  *
  * ## The defect this exists for
  *
- * `docs/comparator-consistency-audit.md` (iteration 40) measured something real and expensive: a comparison
+ * `micro-kinetic-ts-docs/comparator-consistency-audit.md` (iteration 40) measured something real and expensive: a comparison
  * function is CONSISTENT iff `cmp(x, y) === -cmp(y, x)`, and a `key(a) - key(b) || (a.name < b.name ? -1 : 1)`
  * shape breaks that identity on exactly the pairs whose keys are EQUAL — it answers `1` in both directions. So
  * the audit patched `Array.prototype.sort`, asked every comparator BOTH ways without perturbing the sort, and

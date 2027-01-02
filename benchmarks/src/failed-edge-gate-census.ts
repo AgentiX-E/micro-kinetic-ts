@@ -178,7 +178,7 @@ export function accumulateFailedEdgeGateCensus(
   census.cases++;
 
   // The INPUT side, counted for every case and before any exclusion. These numbers are the chain §10 of
-  // `docs/failed-edge-gate.md` could only SAMPLE: the corpus's own failed-call records, and the term's subjects
+  // `micro-kinetic-ts-docs/failed-edge-gate.md` could only SAMPLE: the corpus's own failed-call records, and the term's subjects
   // after the engine's `max(0, failed − baseline)` filter. Two populations one filter apart, so both are counted —
   // a non-zero row count with zero subjects is a corpus whose failures all fell before the injection, which is a
   // different finding from a corpus that never recorded one.
@@ -384,7 +384,7 @@ function formatEvidenceLine(census: FailedEdgeGateCensus): string {
  * The gate line reports what the predicate decided on a subject the corpus supplied (`edgeLatencyByCallee`). This
  * line reports whether the term had anything to ADD once those decisions were made (`failedTraceEdges` →
  * `failedEdgeScores`). The two are different questions about different maps, and appending them to one row made a
- * single string carry two subjects — the reading §10 of `docs/failed-edge-gate.md` had to reconstruct by hand
+ * single string carry two subjects — the reading §10 of `micro-kinetic-ts-docs/failed-edge-gate.md` had to reconstruct by hand
  * because no artifact printed the second one at all.
  *
  * ## Why the absence gets a word

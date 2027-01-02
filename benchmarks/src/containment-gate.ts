@@ -218,7 +218,7 @@ export interface GateReading {
    * A population is named by a width (`5`) or by a rule (`pool`, every candidate the case had), and the census is
    * keyed by the name rather than by the number a rule resolves to: a pool-wide dump states the SAME population on
    * every row and used to look like one population per graph shape, which the refusal below then rejected as many
-   * configurations (`docs/gate-replay.md` §11).
+   * configurations (`micro-kinetic-ts-docs/gate-replay.md` §11).
    *
    * The second configuration this reading has to census, and for the same reason as {@link scopes}: ρ is fitted per
    * edge over the pairs a run examined, so two populations in one file are two populations, and the halves are not
@@ -354,7 +354,7 @@ export interface GateCriterion {
   readonly shippedTop1: number;
 }
 
-/** The pre-registered criterion, as written in `docs/containment-order.md` §12/§14. */
+/** The pre-registered criterion, as written in `micro-kinetic-ts-docs/containment-order.md` §12/§14. */
 export const STANDING_CRITERION: GateCriterion = { gains: 15, losses: 0, shippedTop1: 1_156 };
 
 /**
@@ -493,7 +493,7 @@ export function gateVerdict(
  */
 export function compareEdgeKeys(a: string, b: string): number {
   // The equality arm is the whole point: the `? -1 : 1` shape this repository audits answers `1` in BOTH
-  // directions for a pair of equal keys, which is the inconsistency `docs/comparator-consistency-audit.md`
+  // directions for a pair of equal keys, which is the inconsistency `micro-kinetic-ts-docs/comparator-consistency-audit.md`
   // measured. This one answers `0`, so it is consistent for every pair and not only for a unique-keyed list.
   if (a === b) return 0;
   return a < b ? -1 : 1;
@@ -504,7 +504,7 @@ export function compareEdgeKeys(a: string, b: string): number {
  *
  * `JSON.stringify` writes a `Map` as `{}`, so the first artifact of this reading recorded `"residuals": {}` and
  * kept `fitted`/`admitted` while losing **which edges** they were — the one thing §15.2 of
- * `docs/containment-order.md` exists to guarantee, since a reader with the JSON alone could not reproduce an
+ * `micro-kinetic-ts-docs/containment-order.md` exists to guarantee, since a reader with the JSON alone could not reproduce an
  * admission. Recorded in §15.9 as a defect of that artifact rather than patched into it; this is the fix, and it
  * changes the artifact only for runs after it.
  *

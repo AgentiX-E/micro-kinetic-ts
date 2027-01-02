@@ -118,7 +118,7 @@ describe('isLatencyChannel', () => {
   it('accepts the RCAEval vocabulary, which is the corpus the golden cells are measured on', () => {
     // Until iteration 457 this answered `false` for every one of these, so `latencyExcursions` was empty on
     // RCAEval whatever band the run carried — the pass's SECOND silence, beside the missing profile. The
-    // labels are the corpus's own: `docs/transient-guard-window.md` §4 names a caller's `latency-90` at 25.89×,
+    // labels are the corpus's own: `micro-kinetic-ts-docs/transient-guard-window.md` §4 names a caller's `latency-90` at 25.89×,
     // and the bare `latency` is what the pod-network family carries on SockShop.
     for (const label of ['latency', 'latency-50', 'latency-90', 'latency-95', 'latency-99']) {
       expect(isLatencyChannel(label), label).toBe(true);
@@ -934,7 +934,7 @@ describe('the residual prior', () => {
 
   it('changes nothing when it is not supplied', () => {
     // The shipped configuration: no prior, and the two arms of the register unchanged. A gate that altered the
-    // default would make every number in `docs/containment-order.md` a measurement of a different engine.
+    // default would make every number in `micro-kinetic-ts-docs/containment-order.md` a measurement of a different engine.
     const input = {
       ranking: rows('a', 'b'),
       edges: CALLS_AB,
@@ -1235,7 +1235,7 @@ describe('the containment order in the engine', () => {
   it('ships ON with a strict margin, on the interface requirement', () => {
     // The default moved in iteration 293 for two reasons that are both asserted elsewhere: the pass now demands
     // an interface record (the gate tests above), and with it the full corpus reads 15 gains against 0 losses
-    // (`docs/containment-order.md` §12). The margin stays 0 — a strict comparison on one case's own band.
+    // (`micro-kinetic-ts-docs/containment-order.md` §12). The margin stays 0 — a strict comparison on one case's own band.
     expect(DEFAULT_CONTAINMENT_ORDER).toBe(true);
     expect(DEFAULT_CONTAINMENT_MARGIN).toBe(0);
   });
@@ -1266,7 +1266,7 @@ describe('the containment order in the engine', () => {
   it('refuses the inversion on the record licence when the ablation selects it', () => {
     // The ruled-out arm, at the engine's own boundary: the same case, the same excursions, and only the
     // interface record removed. Under `licenseByExcursion: false` the pass refuses to promote `b` past `a` on
-    // latency alone — the mechanism that cost five cases at floor 0 (docs/containment-order.md §4, §7). The
+    // latency alone — the mechanism that cost five cases at floor 0 (micro-kinetic-ts-docs/containment-order.md §4, §7). The
     // shipped default now licenses it, because iteration 382's floor removes those five's noise siblings first.
     expect(
       rankWith({
@@ -2006,7 +2006,7 @@ describe('comparisonScale', () => {
 describe('sourceScreen', () => {
   /**
    * `u` calls `v`, the pair is adjacent, its interface carried a failed call, `v` is 2.8 band widths out and `u`
-   * 0.25 — the inversion the eleven demotions of `docs/cell-band.md` §12 took. `own` is the callee's own-channel
+   * 0.25 — the inversion the eleven demotions of `micro-kinetic-ts-docs/cell-band.md` §12 took. `own` is the callee's own-channel
    * surprise: `0` is "measured, and nothing it spent moved", `undefined` is "not measured at all".
    */
   function sweepPair(

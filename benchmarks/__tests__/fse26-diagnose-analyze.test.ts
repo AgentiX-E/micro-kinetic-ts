@@ -10547,7 +10547,7 @@ describe('the last five missing-input guards, through the seams that admit the i
  * array over in the order the comparator would reverse. Two of the three specs below manufacture exactly that
  * collision; the third draws the marker that stands beside a rendered row. The fourth arm of this family was
  * not a gap at all — it was unreachable because its caller had already normalized the array — and it was
- * REMOVED rather than fixtured, which `docs/analyze-comparator-audit.md` records.
+ * REMOVED rather than fixtured, which `micro-kinetic-ts-docs/analyze-comparator-audit.md` records.
  */
 describe('a comparator is asked only what the caller has not already settled', () => {
   const WEIGHTS: FamilyScreenWeights = { logWeight: 1 };
@@ -10569,7 +10569,7 @@ describe('a comparator is asked only what the caller has not already settled', (
         targets: ['ts-a', 'ts-b'],
         // The TWO ROOTS are listed in DESCENDING id order, and that is not cosmetic: a comparator is asked for
         // two elements in the order the SORT chooses, which for a pair is `(later, earlier)` — measured, see
-        // `docs/analyze-comparator-audit.md` §1 — so a `-1` arm is reached only when the caller hands the array
+        // `micro-kinetic-ts-docs/analyze-comparator-audit.md` §1 — so a `-1` arm is reached only when the caller hands the array
         // over the other way round. My first version listed them ascending and the tie was asked as
         // `(ts-b, ts-a)`, which takes the OTHER arm: the spec passed while exercising nothing.
         scores: new Map([
@@ -10601,7 +10601,7 @@ describe('a comparator is asked only what the caller has not already settled', (
     // `(ts-a, ts-b)`, and `ts-a < ts-b` answers `-1`. This is the SAME case with the two roots the other way
     // round, which is the only way to reach the comparator's other arm — and the assertion is that the answer
     // does not move, because a tie-break that disagreed with itself would make two runs of one dump elect two
-    // different roots. `docs/analyze-branch-instrument-audit.md` §3 records what made this arm look untaken.
+    // different roots. `micro-kinetic-ts-docs/analyze-branch-instrument-audit.md` §3 records what made this arm look untaken.
     const solved = solveZeroRegressionWindow([
       {
         datapack: 'dp-tied-roots-ascending',

@@ -293,7 +293,7 @@ export interface FSE26RunConfig {
   readonly selfTimeWeight: number;
   /**
    * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a magnitude.
-   * Ships at 0.2 (enrolled in iteration 545, `docs/latency-magnitude.md`); the line prints it unconditionally.
+   * Ships at 0.2 (enrolled in iteration 545, `micro-kinetic-ts-docs/latency-magnitude.md`); the line prints it unconditionally.
    */
   readonly latencyMagnitudeWeight: number;
   /**
@@ -328,7 +328,7 @@ export interface FSE26RunConfig {
    *
    * They are on this interface because the kill criterion's two halves live on two benchmarks, and an
    * option the engine carries while the artifact cannot name it is a run whose configuration nobody can
-   * state — the defect `docs/dispatch-surface-audit.md`'s Findings 3 and 5 record, arriving from the other
+   * state — the defect `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Findings 3 and 5 record, arriving from the other
    * direction. The line prints each on its own `omit when it holds its default` rule, and that rule is
    * SAFE for all eight because every default here is zero or false: an omission is then readable as the
    * default both before and after any change to it.
@@ -682,7 +682,7 @@ export const REPORTED_CONFIG_FIELDS = [
   // it only when a run turns it on — the record still carries it at the shipped reading.
   'calleeResourcePromotion',
   // The latency-magnitude term, appended on the same rule: enrolled at 0.2 in iteration 545
-  // (`docs/latency-magnitude.md`), and a record that omitted it could not separate the 0 ablation from the
+  // (`micro-kinetic-ts-docs/latency-magnitude.md`), and a record that omitted it could not separate the 0 ablation from the
   // shipped run.
   'latencyMagnitudeWeight',
 ] as const;
@@ -978,7 +978,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // `selfTimeWeight` and the weight's own field is unconditional. `absolute` is the arm every published line already
   // carries, so printing it unconditionally would make every artifact on record disagree with the code that
   // produced it — a cost with no reader's benefit, since the field is still reachable on the artifact the moment a
-  // dispatch states `fleet`. `docs/self-time-share.md` §6 refused the absolute arm; a `fleet` line is the only
+  // dispatch states `fleet`. `micro-kinetic-ts-docs/self-time-share.md` §6 refused the absolute arm; a `fleet` line is the only
   // thing that can distinguish that arm from the repair built on top of it.
   // Appended only off the shipped pole, on the same rule as `selfTimeScope`: the published artifacts must stay
   // byte-identical, and a token that repeated the default on every line would be a value no run varies.

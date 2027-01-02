@@ -217,7 +217,7 @@ function probeCase(
   // ONE call, and it reports the list its two relational passes were given -- the order the reach readings below
   // are applied to. Recovering it from a second engine with the passes switched off was a second computation of
   // one thing, and it disagreed with the first on exactly the cases where the disagreement moved the head
-  // (`docs/gate-replay.md` §9.6).
+  // (`micro-kinetic-ts-docs/gate-replay.md` §9.6).
   const analysis = pruner.analyzeWithFusion(graph, width);
   const published = analysis.results.map((row) => row.serviceId);
   const fusion = analysis.passInput;

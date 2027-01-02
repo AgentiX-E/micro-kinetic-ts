@@ -90,7 +90,7 @@ describe('gatePromotion', () => {
   it('refuses when the published order is not score-sorted, however small the gap', () => {
     // The containment pass moves adjacent caller/callee pairs AFTER scoring, so the published leader can score
     // below the second candidate. A margin rule read on such a pair measures the rule that already acted, not the
-    // engine's uncertainty — `docs/agentic-promotion-gate.md` §2.
+    // engine's uncertainty — `micro-kinetic-ts-docs/agentic-promotion-gate.md` §2.
     const reversed = published([
       ['cache', 2.95],
       ['mysql', 3.0],

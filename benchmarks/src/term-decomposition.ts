@@ -1,12 +1,12 @@
 /**
  * The term decomposition: which term paid for the lead a symptom holds over the source.
  *
- * `docs/depth-reranking-preregistration.md` fixes the hypothesis, the population, the statistic, the bar and
+ * `micro-kinetic-ts-docs/depth-reranking-preregistration.md` fixes the hypothesis, the population, the statistic, the bar and
  * the kill criterion BEFORE any measurement of them. This file is that document as arithmetic, and every
  * constant below is quoted from it rather than chosen here:
  *
  * - the population is the misses the ORDER could still fix — depth `1..20`, against 1 073 correct at rank one
- *   and 112 whose answer the order never holds (`docs/agentic-headroom.md` §10.6);
+ *   and 112 whose answer the order never holds (`micro-kinetic-ts-docs/agentic-headroom.md` §10.6);
  * - the statistic is, per term, the fraction of a family's misses on which `Δt > 0`, i.e. on which the term
  *   already pays the truth more than the winner;
  * - the bar is `65 %` with `n ≥ 20`, tested at `α = 0.05/18` by an exact two-sided binomial;
@@ -89,7 +89,7 @@ export const DECLARED_TERMS = [
   'podState',
   'tau',
   // The latency-magnitude term: the candidate's own `latency-90` level rise read as a magnitude
-  // (`docs/latency-magnitude.md`). Appended before the label prior because `performTreeRCA` builds it there and
+  // (`micro-kinetic-ts-docs/latency-magnitude.md`). Appended before the label prior because `performTreeRCA` builds it there and
   // the prior's row is appended last by the gated cache.
   'latencyMagnitude',
   // The twentieth term, and the only one whose input is not this case's telemetry: a frequency over root causes

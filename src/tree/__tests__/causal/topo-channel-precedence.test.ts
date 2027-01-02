@@ -4,7 +4,7 @@
  * ## The defect this measures
  *
  * The deduction charges a caller what its callees "explain", and a node's anomaly is a MAXIMUM over its
- * channels. `docs/closed-axes-register.md` §415 measured that on all six of the corpus's charged truths the
+ * channels. `micro-kinetic-ts-docs/closed-axes-register.md` §415 measured that on all six of the corpus's charged truths the
  * caller's maximum and the callee's maximum sat on DIFFERENT channels — one service's tail against another's
  * body — and named the repair: a charge may stand only if the callee rose on the channel where the caller
  * rose.

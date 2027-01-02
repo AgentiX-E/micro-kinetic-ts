@@ -2,7 +2,7 @@
  * DegradationCurveAnalyzer — general degradation curve analysis with
  * automatic model selection.
  *
- * ## Theoretical Background (邓煜切割算法)
+ * ## Theoretical Background (Deng Yu's cutting algorithm)
  *
  * Degradation curves in microservice systems follow one of several
  * mathematical forms, each with a corresponding kinetic energy bound

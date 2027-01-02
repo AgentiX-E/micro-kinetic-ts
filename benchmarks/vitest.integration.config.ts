@@ -19,14 +19,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@agentix-e/micro-kinetic': resolve(__dirname, '../src/kinetic/index.ts'),
-      '@agentix-e/micro-kinetic-core': resolve(__dirname, '../src/core/index.ts'),
-      '@agentix-e/micro-kinetic-tree': resolve(__dirname, '../src/tree/index.ts'),
-      '@agentix-e/micro-kinetic-causal': resolve(__dirname, '../src/causal/index.ts'),
-      '@agentix-e/micro-kinetic-cutting': resolve(__dirname, '../src/cutting/index.ts'),
-      '@agentix-e/micro-kinetic-noise': resolve(__dirname, '../src/noise/index.ts'),
-      '@agentix-e/micro-kinetic-scaling': resolve(__dirname, '../src/scaling/index.ts'),
-      '@agentix-e/micro-kinetic-wave': resolve(__dirname, '../src/wave/index.ts'),
-      '@agentix-e/micro-kinetic-ai': resolve(__dirname, '../src/ai/index.ts'),
     },
   },
   test: {

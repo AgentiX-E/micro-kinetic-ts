@@ -6,7 +6,7 @@
  * The 500-case numbers this repository records beside its 1 422-case panel are readings over the
  * case sample of the *Follow the Trace* replication package (Zenodo record 23114933,
  * `part1-code.zip` member `follow-the-trace/data/rcabench/cases_500.txt`). Until iteration 554 that
- * file was cited by documentation and absent from the repository (`docs/closed-axes-register.md`
+ * file was cited by documentation and absent from the repository (`micro-kinetic-ts-docs/closed-axes-register.md`
  * §500); a subset named by a list nobody can hash is not a reproduction. The bytes are vendored at
  * `data/rcabench/cases_500.txt` and this module refuses any file whose SHA-256 is not the pinned
  * digest, whose line count is not 500, or that repeats a case id.

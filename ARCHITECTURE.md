@@ -1,265 +1,296 @@
-# 架构设计
+# Architecture
 
-> @agentix-e/micro-kinetic — 将邓煜动理学理论映射到微服务 RCA 的数学-工程架构
-
----
-
-## 1. 设计哲学
-
-Micro-Kinetic 遵循四项核心原则：
-
-### 1.1 数学严格性优先
-
-每个算法的实现必须附带邓煜数学理论的原型引用和误差界。不接受启发式方法。
-
-### 1.2 零依赖契约层（core 包）
-
-`./core` 子路径（`src/core/`）**绝不引入任何外部 npm 依赖**。它只定义抽象接口和类型契约。所有具体实现下沉到其余子路径。
-
-### 1.3 DI 容器解耦
-
-使用 AgentiX-E 生态统一的自定义 Symbol-based DI 容器：
-- `Symbol.for('micro-kinetic:*')` 命名空间
-- 运行时热替换数学后端（numpy-ts ↔ ubique ↔ ml-matrix）
-- 15+ Token、42+ Factory 注册
-
-### 1.4 渐进式精度
-
-- 默认：numpy-ts（1.25× faster than NumPy，纯 TS+WASM）
-- 高性能：ubique（Rust nalgebra WASM，26× faster det）
-- 高精度：decimal.js（50 位有效数字）
+How a Fields Medal result in kinetic theory becomes a root-cause engine — and how the package is
+organized so the mapping stays checkable.
 
 ---
 
-## 2. 六大数学理论映射
+## 1. Design principles
 
-### 2.1 碰撞树 → 故障传播树剪枝（tree 包）
+### 1.1 Mathematical strictness first
 
-**邓煜原型**：碰撞树展开将粒子碰撞历史表示为树，严格证明闭合环状碰撞在稀薄气体极限下总贡献 → 0。
+Every algorithm implements a named construct from the kinetic-theory literature and carries its
+error bound in the type system and in the result. When a heuristic would be simpler, the heuristic
+is not silently used: either a bound exists and is reported, or the behaviour is labelled
+statistical.
 
-**AIOps 映射**：
+### 1.2 Zero-dependency contract layer
 
-```
-原始：粒子碰撞历史 = 树结构 → 环贡献 Σw(C) → 0（稀薄极限）
-映射：服务调用图 = 故障传播图 → 环贡献 w(C)=∏p(e) → 0（低负载）
-算法：Johnson 环检测 → w(C) < ε 剪枝 → 树上多项式 O(V+E) RCA
-```
+`src/core` imports **no external npm packages**. It defines only types, interfaces, DI tokens,
+exceptions and invariants. Every concrete implementation lives in a domain directory and depends
+inward on `core`. This is what makes the backends swappable and the package testable without
+network or disk.
 
-**核心算法**：
-- `JohnsonCycleDetector`：O((V+E)×C) 全环检测
-- `CollisionContributionAnalyzer`：w(C) = ∏_{e∈C} propagationWeight(e)
-- `TreePruner`：w(C) < ε 环 → 剪断最弱边
-- `TreeRCAEngine`：自底向上异常分数累积，Top-K 排序
+### 1.3 Dependency injection
 
-**误差界**：传播深度 k 后的置信度 ε_k = 1 - α^k
+A small symbol-based container (`Container`) built on `Symbol.for('micro-kinetic:*')` tokens:
 
-### 2.2 切割算法 → 慢性故障分段归纳（cutting 包）
+- Engines resolve their collaborators through tokens, never through module-level singletons.
+- Math and stats backends are replaceable at runtime.
+- Tests inject doubles by re-registering a token; production never mocks.
 
-**邓煜原型**：长时演化区间 [0,T] → 切 N 段 → 每段局部能量估计 → 归纳证明全局 H 定理收敛。
+### 1.4 Progressive precision
 
-**AIOps 映射**：
+The same interfaces support three numerical backends:
 
-```
-原始：[0,T] → 切 N 段 → 局部能量 → 全局收敛
-映射：72h 时序 → 切 N 短窗 → ε_j 误差界 → 收敛时刻上界 T_conv
-应用：内存泄漏/连接池耗尽/数据倾斜
-```
+- `numpy-ts` — default; TypeScript + WASM kernels.
+- `ubique` — Rust/WASM linear algebra for spectral and determinant-heavy work.
+- `decimal.js` — arbitrary precision for decomposition error accounting.
 
-**核心算法**：
-- `AdaptiveWindowCutter`：ε_j = r_j × δ_j²/2（动理学能量估计）
-- `InductionProver`：基础步→归纳步→结论（Σ ε_j < ε_global → T_conv）
-- `MemoryLeakDetector`：r = Δmem/Δt，T_OOM = (limit - current)/r
+Selection is part of container wiring, not part of engine code.
 
-### 2.3 Stosszahlansatz → 告警降噪（noise 包）
+### 1.5 One package, one entry
 
-**邓煜原型**：严格证明足够大规模、足够稀疏耦合下，粒子分布可分解为近似独立。
-
-**AIOps 映射**：
-
-```
-条件 1：N ≥ N_min（系统足够大）
-条件 2：S > τ（耦合足够稀疏，S = 1 - ||C||₀/N²）
-结论：sup|P(a_i,a_j) - P(a_i)P(a_j)| ≤ K/N → 0
-→ 大多数同时告警是巧合 → 可安全降噪
-```
-
-**核心算法**：
-- `CouplingSparsityAnalyzer`：S = 1 - ||C||₀/N²
-- `IndependenceChecker`：sup|P(AB)-P(A)P(B)| < ε_max
-- `StossDenoiser`：trueAlarms / coincidentalAlarms / groupedAlarms 三分法
-
-### 2.4 BBGKY Hierarchy → 多服务耦合截断（scaling 包）
-
-**邓煜原型**：N-粒子分布函数的层级 f₁, f₂, ..., f_k。截断：E_k/E_{k-1} < η。
-
-**AIOps 映射**：
-- f₁ = 单服务故障概率
-- f₂ = 双服务故障传播
-- E_k/E_{k-1} < 0.01 → 截断到 k-1
-
-### 2.5 Boltzmann-Grad 极限 → 规模分析（scaling 包）
-
-**邓煜原型**：N→∞, d→0, Nd²=常数。
-
-**AIOps 映射**：
-- N = 服务数量（增长）
-- d = 故障影响半径（随熔断/限流缩小）
-- Nd² = 全局故障影响密度（必须保持恒定）
-- 若 Nd² 偏离常数 → 进入 dense regime → 级联故障不可避免
-
-**故障概率渐近**：P_fault(N) = P₀ + A/N + B/N² + O(1/N³)
-
-### 2.6 波动理学方程 → 告警级联传播（wave 包）
-
-**邓煜原型**：∂_t n(k) = ∫ T(k,k₁,k₂)[n₁n₂ - nk(n₁+n₂)]dk₁dk₂
-
-**AIOps 映射**：I(s,t+Δt) = I(s,t) + Δt Σ T(s,s',s'')[I(s')I(s'') - I(s)(I(s')+I(s''))] - γ×I(s,t)
-
-**关联衰减**：C(t) = C₀ × exp(-t/τ)，τ = 1/spectralGap
+The publishable surface is a single package `@agentix-e/micro-kinetic` with a single export `.`.
+Domain directories are internal module boundaries, not import paths for users. A user cannot be
+broken by an internal reorganization, and cannot be asked to choose between fourteen entry points
+before knowing what any of them does.
 
 ---
 
-## 3. DI 容器架构
+## 2. The six mappings
+
+### 2.1 Collision tree → fault propagation tree pruning
 
 ```
-                                         ┌─────────────────────┐
-                                         │  createDefaultContainer()  │
-                                         │  @micro-kinetic      │
-                                         └──────────┬──────────┘
-                                                    │ registers
-                    ┌───────────────┬───────────────┼───────────────┬───────────────┐
-                    ▼               ▼               ▼               ▼               ▼
-              ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐
-              │   tree   │  │ cutting  │  │  noise   │  │ scaling  │  │   wave   │
-              │  模块    │  │  模块    │  │  模块    │  │  模块    │  │  模块    │
-              └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘  └────┬─────┘
-                   │             │             │             │             │
-                   └─────────────┴──────┬──────┴─────────────┴─────────────┘
-                                        │ depends on
-                                        ▼
-                              ┌─────────────────┐
-                              │  micro-kinetic- │
-                              │  core (ZERO deps)│
-                              │  类型/接口/DI Token│
-                              └─────────────────┘
+Kinetic:  particle collision histories form a tree; closed collision loops contribute → 0 in the dilute limit
+Mapped:   service call graph → fault propagation graph; cycle weight w(C) = ∏ p(e) → 0 at low load
+Algorithm Johnson cycle detection → prune cycles with w(C) < ε → polynomial tree RCA
+Bound:    ε_k = 1 − α^k at propagation depth k
+```
+
+| Component | Role |
+| --- | --- |
+| `JohnsonCycleDetector` | Enumerate cycles, `O((V+E)·C)` |
+| `CollisionContributionAnalyzer` | Cycle weight `w(C) = ∏ propagationWeight(e)` |
+| `TreePruner` | Break cycles below `pruneEpsilon`, always at the weakest edge |
+| `TreeRCAEngine` | Bottom-up anomaly accumulation, Top-K ranking |
+
+### 2.2 Cutting algorithm → chronic degradation segments
+
+```
+Kinetic:  [0, T] → N segments → local energy estimate per segment → induction over H-theorem convergence
+Mapped:   72 h time series → N short windows → ε_j bound → convergence time upper bound T_conv
+Uses:     memory leaks, connection-pool exhaustion, skewed partitions
+```
+
+| Component | Role |
+| --- | --- |
+| `AdaptiveWindowCutter` | `ε_j = r_j · δ_j² / 2`, refine windows whose bound moves sharply |
+| `InductionProver` | Base step → inductive step → `Σ ε_j < ε_global ⇒ T_conv` |
+| Chronic detectors | Linear growth (`r = Δmem/Δt`, `T_OOM`), saturation curves, power-law concentration |
+
+### 2.3 Stosszahlansatz → alert denoising
+
+```
+Kinetic:  in large, sparsely coupled systems the joint distribution factorizes up to O(1/N)
+Mapped:   N ≥ 20 and S = 1 − ‖C‖₀/N² > τ ⇒ sup|P(a,b) − P(a)P(b)| ≤ K/N
+Result:   most simultaneous alerts are coincidental → safe to rank down
+```
+
+| Component | Role |
+| --- | --- |
+| `CouplingSparsityAnalyzer` | Build the `N×N` coupling matrix and its sparsity `S` |
+| `IndependenceChecker` | Test factorization per alert group |
+| `StossDenoiser` | Split into `trueAlarms`, `coincidentalAlarms`, `groupedAlarms` |
+
+The `CouplingSparsityMatrix` records `serviceIds` as the single source of truth for row/column
+indexing — consumers never derive indices by sorting or hashing.
+
+### 2.4 BBGKY hierarchy → k-service correlation truncation
+
+```
+Kinetic:  distribution tower f₁, f₂, …, f_k; truncate when E_k / E_{k-1} < η
+Mapped:   f₁ = single-service failure, f₂ = pairwise propagation, …; default η = 0.01
+```
+
+`computeBBGKYHierarchy({ maxOrder, truncationEta })`, then `truncateHierarchy(hierarchy, eta)`.
+
+### 2.5 Boltzmann-Grad limit → fleet scaling
+
+```
+Kinetic:  N → ∞, d → 0, N·d² constant
+Mapped:   N services, d blast radius (shrunk by breakers/limits), N·d² fault density
+Result:   P_fault(N) = P₀ + A/N + B/N² + O(1/N³); regime ∈ {dilute, transition, dense}
+```
+
+### 2.6 Wave kinetic equation → cascade propagation
+
+```
+Kinetic:  ∂_t n(k) = ∫ T(k, k₁, k₂) [n₁n₂ − n_k(n₁ + n₂)] dk₁dk₂
+Mapped:   I(s, t+Δt) = I(s, t) + Δt Σ T(s, s', s'') [I(s')I(s'') − I(s)(I(s')+I(s''))] − γ I(s, t)
+Decay:    C(t) = C₀ · exp(−t/τ), τ = 1 / spectralGap
 ```
 
 ---
 
-## 4. 科学计算后端分层
+## 3. DI architecture
 
 ```
-应用层                        IRCAEngine / IDenoiseEngine / ...
-                                │
-接口层                IMatrixOps / IStatistics / ILinearAlgebra
-                                │
-                ┌───────────────┼───────────────┐
-                ▼               ▼               ▼
-实现层      NumpyTsMatrixOps  UbiqueLinearAlgebra  DecimalProvider
-            (numpy-ts)       (Rust nalgebra WASM)   (decimal.js)
-             94% NumPy API     26× faster det       50-digit precision
+                         createDefaultContainer()
+                                   │
+        ┌──────────┬──────────┬────┴─────┬──────────┐
+        ▼          ▼          ▼          ▼          ▼
+      tree      cutting     noise     scaling     wave
+   RCA_ENGINE  CUTTING_  DENOISE_  SCALING_  WAVE_PROP-
+              ENGINE     ENGINE    ANALYZER  AGATION_MODEL
+        │          │          │          │          │
+        └──────────┴────┬─────┴──────────┴──────────┘
+                        ▼
+                   src/core
+        types · interfaces · tokens · exceptions
+                  (zero dependencies)
 ```
 
-运行时通过 DI 容器热替换数学后端，无需修改任何引擎代码。
+- `registerTreeModule(container)` registers the RCA engine and ranker.
+- `registerCuttingFactories`, `registerNoiseFactories`, `registerScalingFactories`,
+  `registerWaveFactories` register their respective engines and helpers.
+- `createKinetic()` registers everything, then resolves `rcaEngine`, `cuttingEngine` and
+  `denoiseEngine` and returns them with the container.
+- `analyze()` and `denoise()` are thin wrappers over the same container wiring, so the one-call
+  path and the DI path cannot disagree; tests assert identical rankings for identical input.
 
 ---
 
-## 5. 数据流
+## 4. Numerical backends
 
 ```
-ServiceCallGraph + TimeSeries[]
+application     IRCAEngine · IDenoiseEngine · ICuttingEngine · IScalingAnalyzer · IWavePropagationModel
+                      │
+interfaces      IMatrixOps · IStatistics · ILinearAlgebra
+                      │
+                 ┌────┴──────────────┬────────────────┐
+                 ▼                   ▼                ▼
+          numpy-ts backend     ubique backend    decimal.js provider
+          default kernels      Rust/WASM LAPACK   arbitrary precision
+```
+
+No engine imports a numerical library directly. Replacing a backend is a container registration.
+
+---
+
+## 5. Pipeline data flow
+
+```
+ServiceCallGraph + MetricMap (+ optional AlertRecord[])
         │
         ▼
-┌───────────────────┐
-│  1. 碰撞树剪枝      │  ← JohnsonCycleDetector → TreePruner
-│     (tree 包)      │     环检测 → w(C) < ε 剪枝 → 树上 RCA
-└────────┬──────────┘
-         ▼
-┌───────────────────┐
-│  2. 慢性故障检测    │  ← AdaptiveWindowCutter → InductionProver
-│     (cutting 包)   │     72h → N 窗 → ε_j 误差界 → T_conv
-└────────┬──────────┘
-         ▼
-┌───────────────────┐
-│  3. 告警降噪       │  ← CouplingSparsityAnalyzer → StossDenoiser
-│     (noise 包)     │     S > τ → 独立 → 降噪
-└────────┬──────────┘
-         ▼
-┌───────────────────┐
-│  4. 规模分析       │  ← BBGKY Hierarchy → BoltzmannGradLimit
-│     (scaling 包)   │     E_k/E_{k-1} < η 截断 → P_fault(N) 渐近
-└────────┬──────────┘
-         ▼
-┌───────────────────┐
-│  5. 告警传播模拟   │  ← WaveCascadeModel → CorrelationDecay
-│     (wave 包)      │     WKE 离散化 → C(t) = C₀·exp(-t/τ)
-└───────────────────┘
+  validate + adapt (contract.ts / input.ts)  → named errors or structured degradation
+        │
+        ▼
+  1. Tree RCA        cycle detection → weight pruning → tree ranking           → rootCauses
+        │
+        ▼
+  2. Chronic         adaptive segmentation → local bounds → induction proof   → chronicDetected
+        │
+        ▼
+  3. Denoising       coupling matrix → Stosszahlansatz split                   → denoiseResult
+        │            (observed alerts, or alerts derived from metric anomalies)
+        ▼
+  4. Scaling         BBGKY truncation → Boltzmann-Grad estimate               → scalingResult
+        │
+        ▼
+  5. Wave            cascade simulation from the top-ranked service            → cascadeResult
+        │
+        ▼
+  RCAPipelineResult { rootCauses, stages, totalDurationMs, … }
 ```
+
+Scenario presets enable subsets of stages:
+
+| Scenario | Stages |
+| --- | --- |
+| `acute` | 1 |
+| `chronic` | 1–2 |
+| `alert-storm` | 1, 3 |
+| `full` | 1–5 |
+
+Degenerate input (no nodes, no edges, empty metrics) does not throw: the pipeline returns a result
+with `rootCauses: []` and a `degraded` record holding the reason code.
 
 ---
 
-## 6. 文件组织
+## 6. Source organization
 
 ```
-micro-kinetic-ts/
-├── src/                     # 单一发布包，14 个子路径导出
-│   ├── core/            → './core'   接口契约 + 类型 + DI Token + 异常 + 工具
-│   │   ├── types/       #   7 个类型模块
-│   │   ├── interfaces/  #   6 个引擎 + 1 个 math-provider 接口
-│   │   ├── di/          #   Token 定义 + Container + Registry
-│   │   ├── exceptions/  #   4 个异常家族
-│   │   └── utils/       #   invariant 断言
-│   ├── tree/            → './tree'   碰撞树 RCA
-│   │   ├── graph/       #   图构建 + 环检测 + 邻接矩阵
-│   │   ├── pruning/     #   碰撞贡献 + 阈值定理 + 剪枝器
-│   │   ├── rca/         #   树上 RCA + 排序 + 置信度
-│   │   └── math/        #   numpy-ts + ubique 后端
-│   ├── cutting/         → './cutting'  切割算法
-│   │   ├── segmentation/#   自适应 + 固定窗口切割
-│   │   ├── convergence/ #   局部误差估计 + 归纳证明
-│   │   └── chronic/     #   内存泄漏 + 连接池 + 劣化曲线
-│   ├── noise/           → './noise'  告警降噪
-│   │   ├── stoss/       #   耦合稀疏度 + 独立性检验 + 降噪器
-│   │   └── math/        #   decimal.js + simple-statistics 后端
-│   ├── scaling/         → './scaling'  规模分析
-│   │   ├── bbgky/       #   层级构建 + 截断 + 张量
-│   │   └── boltzmann-grad/ # 标度分析 + 故障概率渐近
-│   ├── wave/            → './wave'  告警传播
-│   │   └── cascade/     #   级联模型 + 模拟器 + 阈值估计
-│   ├── ai/              → './ai'    Embedding / LLM provider 抽象
-│   ├── causal/          → './causal'  因果溯源（不进入主入口命名空间）
-│   ├── optimize/        → './optimize'  权重搜索与消融
-│   ├── storage-*/       → './storage-*'  文件/浏览器/远端存储
-│   └── kinetic/         → '.'     伞包（DI + Pipeline + CLI + 场景 API）
-├── build.mjs            # tsup 双格式构建 + 56 exports 条件自检
-└── integration-tests/   # 独立命名的集成测试命令
+src/
+├── kinetic/        scenario API (analyze, analyzeDetailed, denoise, createKinetic)
+│                   DI assembly · CLI · pipeline · input adapters · contract ·
+│                   scoring contract · classifiers · benchmarks
+├── core/           zero-dependency contracts
+│   ├── types/      graph, metrics, faults, alerts, coupling, time-series, storage
+│   ├── interfaces/ engine and backend interfaces
+│   ├── di/         tokens, Container, registry, defaults
+│   ├── exceptions/ error families
+│   ├── anomaly/    shared anomaly primitives
+│   ├── storage/    persistence ports
+│   └── utils/      invariants, statistics helpers
+├── tree/           graph · pruning · rca · math · di · audit
+├── cutting/        segmentation · convergence · chronic · di
+├── noise/          stoss · math · di
+├── scaling/        bbgky · boltzmann-grad · di
+├── wave/           cascade · correlation-decay · di
+├── causal/         providers · orchestrators · types
+├── ai/             interfaces · providers · chat transport · agent helpers
+├── optimize/       coordinate descent · Gaussian process · evolutionary search · LLM advisor
+├── storage-fs/     filesystem persistence
+├── storage-browser/browser persistence
+└── storage-remote/ remote persistence
 ```
+
+Other top-level directories:
+
+| Path | Purpose |
+| --- | --- |
+| `bin/` | CLI entry (`micro-kinetic`) |
+| `benchmarks/` | Measured benchmark harnesses, loaders and leaderboard data |
+| `integration-tests/` | Tests that require live endpoints or external datasets |
+| `scripts/` | Build-time and release checks (`package-shape.ts`, contract check) |
+| `assets/` | Figures used by documentation |
+| `build.mjs` | Single-entry build with export-map self-check |
 
 ---
 
-## 7. 构建与工具链
+## 7. Build and toolchain
 
-| 工具 | 选择 | 理由 |
-|------|------|------|
-| 包管理器 | pnpm 9.x | 单包 + 2 个私有项目 |
-| TypeScript | 5.7+ strict | NodeNext module |
-| 构建 | tsup | 一次构建 ESM + CJS + 双声明，共享模块图保类身份 |
-| 测试 | Vitest 4.x | 单 config + inline projects + v8 coverage |
-| Lint | oxlint + Prettier | 极速 + 格式门禁 |
-| 编排 | 无 | 一份 package.json，无 Nx / workspace / Changesets |
-| 版本 | 单 manifest version | 一个包一个版本 |
-| CI | GitHub Actions | 单 verify + coverage + build + benchmark diff |
+| Tool | Choice | Reason |
+| --- | --- | --- |
+| Package manager | pnpm 9.15 (from `packageManager`) | One package, no workspace protocol |
+| Language | TypeScript 5.7 strict, NodeNext | Exact ESM/CJS parity |
+| Bundler | tsup | One pass emits ESM, CJS and both declaration flavours |
+| Tests | Vitest 4 with v8 coverage | Inline projects per domain, one gate |
+| Lint / format | oxlint + Prettier | Fast lint, enforced format |
+| Release shape | `publint` + `@arethetypeswrong/cli` | Static and packed-artifact checks |
+| CI | GitHub Actions | verify → coverage → build → integration → benchmark |
+| Publishing | npm Trusted Publishing (OIDC) | No long-lived token in repository secrets |
+
+`build.mjs` asserts after bundling that every condition in `exports` resolves to a file that
+exists, and fails the build otherwise. A green build therefore implies a resolvable export map.
 
 ---
 
-## 8. 版本策略
+## 8. Versioning
 
 ```
 MAJOR.MINOR.PATCH
 
-MAJOR: core 子路径接口契约破坏性变更
-MINOR: 新算法模块 / 新引擎实现
-PATCH: Bug 修复 / 性能优化
-
-单包单版本，无 linked 版本组；14 个子路径随同一版本号一起发布。
+MAJOR  contract change in src/core types or public entry surface
+MINOR  new engine, new capability, additive export
+PATCH  bug fix, performance, documentation
 ```
+
+One package, one version, one changelog — no linked version groups.
+
+---
+
+## 9. Verification posture
+
+- Coverage gate: statements, branches, functions and lines each ≥ 95 % in a single run over
+  `src/**`; no skipped tests, no `continue-on-error`.
+- Deterministic scoring contract: the ranking arithmetic is versioned and verified, so a benchmark
+  number can be traced to the terms that produced it.
+- Benchmarks are measured through the same loaders and engine entry points a user would call; a
+  result the harness cannot produce is reported as a failure, never synthesised.
+- Internal working notes (audits, iteration logs, pre-registrations) live in
+  [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs), not in this
+  repository.

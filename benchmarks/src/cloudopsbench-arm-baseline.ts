@@ -3,7 +3,7 @@
  *
  * ## The hole this closes
  *
- * `docs/cloud-opsbench-connection.md` §8 publishes `CA@1` `0.5128` on 156 cases, and `docs/label-prior.md` §6
+ * `micro-kinetic-ts-docs/cloud-opsbench-connection.md` §8 publishes `CA@1` `0.5128` on 156 cases, and `micro-kinetic-ts-docs/label-prior.md` §6
  * publishes four arms over the same 156. **Nothing compares either against a recorded reading.** The nine RCAEval
  * cells have `benchmarks/baselines/rcaeval-nine-cells.json` and a gate that fails a job on any cell that moved; this
  * corpus has prose. §371 then demonstrated what prose is worth: an arm rotted, the runner went on printing a
@@ -17,7 +17,7 @@
  *
  * Cloud-OpsBench has 754 case directories of which 156 are scorable, and the scorable set is derived — a change to
  * the alert-window rule or to the service alphabet moves it. A comparison that reported `at1: 80 → 74` for two
- * different denominators would be the conflation `docs/cloud-opsbench-connection.md` §8 exists to prevent:
+ * different denominators would be the conflation `micro-kinetic-ts-docs/cloud-opsbench-connection.md` §8 exists to prevent:
  * *"0.5128 versus 0.88 is a denominator difference dressed as a capability one."* So `cases` must match, and a
  * mismatch throws. A population change is an announcement, not a regression, and it deserves its own commit.
  *

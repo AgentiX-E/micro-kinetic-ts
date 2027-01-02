@@ -60,7 +60,7 @@ on:
         required: false
         default: ''
       event_extra_labels:
-        description: "Comma-separated metric labels to ADMIT to the event family, as a converter spells them (empty = the shipped family, both RCAEval `error` and FSE'26 `http.response.error_rate`). The complement of drop_metrics and it exists because the two converters that produced this project's two corpora spell one physical quantity two ways: RCAEval writes `error`, FSE'26 writes `http.response.error_rate`. Iteration 497 admitted the FSE'26 spelling to the shipped family after the full 1 422-case panel met the pre-registered test: Top@1 83.83 % (1 192) → 84.90 % (1 207), 15 gained / 0 lost, zero fault types down, with the spelling kept out of the topological deduction's calibrated response-channel family (docs/duty-cycle-window.md §5.1, docs/topo-discount-scope.md §9.6). This input remains for other producer spellings"
+        description: "Comma-separated metric labels to ADMIT to the event family, as a converter spells them (empty = the shipped family, both RCAEval `error` and FSE'26 `http.response.error_rate`). The complement of drop_metrics and it exists because the two converters that produced this project's two corpora spell one physical quantity two ways: RCAEval writes `error`, FSE'26 writes `http.response.error_rate`. Iteration 497 admitted the FSE'26 spelling to the shipped family after the full 1 422-case panel met the pre-registered test: Top@1 83.83 % (1 192) → 84.90 % (1 207), 15 gained / 0 lost, zero fault types down, with the spelling kept out of the topological deduction's calibrated response-channel family (micro-kinetic-ts-docs/duty-cycle-window.md §5.1, micro-kinetic-ts-docs/topo-discount-scope.md §9.6). This input remains for other producer spellings"
         required: false
         default: ''
       failed_edge_weight:
@@ -117,7 +117,7 @@ jobs:
       # The corpus, through the ONE owner of "which released cache can this checkout consume".
       #   What used to be three inline steps here -- resolve the tag from the converter digest, download the
       #   seven shards, verify the manifest's digest and every shard's size and sha256 -- now lives in
-      #   `.github/actions/rcabench-shards`, and it moved for the reason `docs/sota-comparison.md` §0p records
+      #   `.github/actions/rcabench-shards`, and it moved for the reason `micro-kinetic-ts-docs/sota-comparison.md` §0p records
       #   twice: a second copy of a guard is a guard enforced in one place and skipped in another. The agentic
       #   study (`.github/workflows/benchmark-agentic.yml`) is the second consumer, of the same corpus.
       #
@@ -470,7 +470,7 @@ jobs:
                   ;;
                 # The SECOND relational pass, and the only one a dispatch can state: it needs no corpus profile,
                 # so the arm is reproducible here the day it is named. Ships 0, and the arm has to be dispatched
-                # rather than assumed — docs/containment-order.md §10 carries the measurement.
+                # rather than assumed — micro-kinetic-ts-docs/containment-order.md §10 carries the measurement.
                 failure_containment)
                   case "$value" in
                     1) KNOB_ARGS+=(--failure-containment) ;;
@@ -479,7 +479,7 @@ jobs:
                   esac
                   ;;
                 # Error containment order (iter 515): callee above caller on a known-shape failed edge when both
-                # error rates rose. Ships 1 here; engine default 0. docs/error-containment-order.md.
+                # error rates rose. Ships 1 here; engine default 0. micro-kinetic-ts-docs/error-containment-order.md.
                 error_containment)
                   case "$value" in
                     1) KNOB_ARGS+=(--error-containment) ;;
@@ -580,7 +580,7 @@ jobs:
               esac
             done
           fi
-          # The failure-flow REACH is STATED here rather than defaulted. `docs/failure-containment-reach.md` §6 is
+          # The failure-flow REACH is STATED here rather than defaulted. `micro-kinetic-ts-docs/failure-containment-reach.md` §6 is
           # the read: `global-measured` takes this corpus from 1 156 to **1 186 `Top@1`** (30 gained, none lost,
           # eight fault types up), outcome-identical on all 735 RCAEval cases across six protocols. It is NOT the
           # engine's default (`adjacent`, one owner) and not an input either: `ranking_knobs` is at budget, so the
@@ -616,7 +616,7 @@ jobs:
             --leaderboard-out fse26-leaderboard \
             --output fse26-results.json 2>&1 | tee fse26-results.txt
 
-      # The pre-registered measurement of `docs/depth-reranking-preregistration.md` §2–§3, taken over the dump the
+      # The pre-registered measurement of `micro-kinetic-ts-docs/depth-reranking-preregistration.md` §2–§3, taken over the dump the
       # step above just wrote. It runs HERE rather than in a separate dispatch because the two artifacts it joins
       # — the term dump and the ranking it produced — are one run's, and a second dispatch would pair a dump with
       # a population from a different configuration.
@@ -634,7 +634,7 @@ jobs:
 
       # The board's six-metric contract, over the verdict file the run just wrote.
       #
-      # `docs/sota-comparison.md` §0c-vii could compare two of the board's six published metrics (`Top@1` and, by
+      # `micro-kinetic-ts-docs/sota-comparison.md` §0c-vii could compare two of the board's six published metrics (`Top@1` and, by
       # hand, nothing else) because two were the ones that had been typed into a document. `MRR`, `Top@3`, `Top@5`,
       # `Avg@3` and `Avg@5` are all functions of one column the verdict file already carries — `truthRank`, the
       # accepted answer's position over the WHOLE order — so the remaining four cells are now a command rather than

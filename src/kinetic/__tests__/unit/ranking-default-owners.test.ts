@@ -7,8 +7,8 @@
  * `DEFAULT_LOG_SIGNAL_MODE` was extracted one option over, for the same reason; `DEFAULT_TRACE_WEIGHT` was
  * extracted third, and its own docblock says so — "the THIRD instance of the class". Three iterations, three
  * hand-fixes, each of the instance somebody happened to notice. The count lived in prose, which is the shape
- * `docs/closed-axes-register.md` names as law 16: *a comment that COUNTS a growing list is a copy the list
- * does not own*. `docs/ranking-default-owners.md` is what replaced the count, and it found the class still
+ * `micro-kinetic-ts-docs/closed-axes-register.md` names as law 16: *a comment that COUNTS a growing list is a copy the list
+ * does not own*. `micro-kinetic-ts-docs/ranking-default-owners.md` is what replaced the count, and it found the class still
  * had members:
  *
  * - `topoWeight`, `collisionWeight`, `prismWeight`, `collapseDiscount`, `suppressIdleTransients` and
@@ -201,7 +201,7 @@ export function ownerViolations(
         why:
           `writes the shipped default as a literal. It is declared in this file AND in the engine's own ` +
           `defaults table, so the two can drift with nothing to compare them — the class ` +
-          `docs/ranking-default-owners.md records. Read the owner instead.`,
+          `micro-kinetic-ts-docs/ranking-default-owners.md records. Read the owner instead.`,
       });
       continue;
     }
@@ -451,7 +451,7 @@ describe('the census reads the source it claims to read', () => {
 
   it('reports the exact pre-change source it was written for', () => {
     // The arms, hand-asserted rather than reached through a sorted list. Each is a shape that WAS in the
-    // tree at the commit before iteration 98, taken from `docs/ranking-default-owners.md`.
+    // tree at the commit before iteration 98, taken from `micro-kinetic-ts-docs/ranking-default-owners.md`.
     const shipped = { traceWeight: 0, collapseDiscount: 0 };
     const decls = declarations(`{ traceWeight: 0, collapseDiscount: DEFAULT_COLLAPSE_DISCOUNT, }`);
     const violations = ownerViolations(shipped, { DEFAULT_COLLAPSE_DISCOUNT: 0 }, decls);

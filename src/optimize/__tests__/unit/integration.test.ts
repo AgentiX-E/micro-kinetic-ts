@@ -220,7 +220,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
     }
     expect(Object.keys(HELD_AT_ENGINE_DEFAULT).sort()).toEqual([
       // Iteration 543: the corroborated-callee arm. Held at its shipped `off` for the containment pass's reason:
-      // it reorders a pair rather than resizing a term, and its arm is declined (`docs/resource-corroboration.md`).
+      // it reorders a pair rather than resizing a term, and its arm is declined (`micro-kinetic-ts-docs/resource-corroboration.md`).
       'calleeResourcePromotion',
       'containmentMargin',
       'containmentOrder',
@@ -238,7 +238,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'dualFamilyWeight',
       'edgeLatency',
       // Iteration 252: the emission term, held at the self-time term's reason — shipped OFF, and REFUSED at the
-      // weight it was measured at (`docs/emission-intensity.md`), so there is no coefficient here for a
+      // weight it was measured at (`micro-kinetic-ts-docs/emission-intensity.md`), so there is no coefficient here for a
       // continuous search to move and an arm for it to interpolate toward.
       'emissionWeight',
       // Iteration 515: the error containment order, the error-channel mirror of the containment pass. Held for
@@ -254,7 +254,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'failedEdgeCredit',
       // Iteration 313: the failed-edge PARTITION and its membership rule. Held for the emission weight's
       // reason — the partition ships OFF and is REFUSED at the reading it was measured at (−170 on the corpus,
-      // `docs/failed-edge-jurisdiction.md`), so there is no fusion coefficient for a search to move; and
+      // `micro-kinetic-ts-docs/failed-edge-jurisdiction.md`), so there is no fusion coefficient for a search to move; and
       // `credited | unexplained` is a population of candidates rather than a magnitude, exactly like the
       // normalisation above.
       'failedEdgeFirst',
@@ -300,7 +300,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // because the term's input is a per-CASE history — a weight is only meaningful against the profile it
       // prices, and this search space carries no profile at all. The gate is held for the reason every gate above
       // is: it picks WHERE the term is spent, which is a population of rankings rather than a coefficient.
-      // `docs/label-prior.md` is the owner of both.
+      // `micro-kinetic-ts-docs/label-prior.md` is the owner of both.
       // Iteration 369 added the third name: the JURISDICTION, which picks a POSITION in the reported order rather
       // than a magnitude. Held for the gate's reason one step stronger — a search interpolating between
       // `everywhere` and `tail` would be averaging two orders rather than two coefficients.
@@ -341,7 +341,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'onsetShape',
       // Iteration 246: the pod-state corroboration term. Held at the engine default for the reason every
       // dispatch axis here is held — the term reads a 0/1 STATE transition and pays the share of channels that
-      // crossed the boundary, so what its weight buys is one number per arm (`docs/pod-state-term.md` owns the
+      // crossed the boundary, so what its weight buys is one number per arm (`micro-kinetic-ts-docs/pod-state-term.md` owns the
       // sweep) and not a coefficient a continuous search can interpolate.
       'podStateWeight',
       // Iteration 167: the SET the ranking covers. Held for the reason every axis here is held — a search
@@ -356,7 +356,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       'restartWeight',
       // Iteration 570: the base term's SHAPE. Held for the reason every dispatch axis here is held — it
       // selects which curve the base term reads, so a continuous search has nothing to interpolate; its
-      // arm is decided by a paired identity-gated screen (`docs/base-anomaly-screen.md`).
+      // arm is decided by a paired identity-gated screen (`micro-kinetic-ts-docs/base-anomaly-screen.md`).
       'selfAnomalyShape',
       'selfAnomalyWeight',
       // The scale beside the weight, for the reason `logNormalisation` is held: it is a different question from
@@ -381,7 +381,7 @@ describe('the optimizer mapping states what it does NOT set', () => {
       // the scope's reason one step further out: the field names a threshold AND the quantity it is divided by,
       // so `absolute` and `inbound` are two admission rules rather than two settings of one, and a search
       // interpolating between them would be averaging two populations of evidence. Both are measured and refused
-      // (`docs/topo-edge-explained.md`), so there is also no coefficient here whose benefit is established.
+      // (`micro-kinetic-ts-docs/topo-edge-explained.md`), so there is also no coefficient here whose benefit is established.
       'topoEdgeRise',
       // The deduction's FIFTH member and the second to sort before `topoDiscountScope`: `topoPrecedence` is a
       // relation in time between two nodes, held for the same reason the four above it are — it names an

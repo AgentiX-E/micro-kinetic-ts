@@ -11,7 +11,7 @@
  * `TOOL metric <service>` line gains `err=<offset>s/<count>`, the service's first `ERROR`/`FATAL` relative to the
  * injection and how many there were. It spends no call, adds no round, and carries **no ranking** — a timestamp is
  * evidence a model can weigh against its own surprise order, while a list of names is an authority that replaces it.
- * That distinction is the whole pre-registration in `docs/onset-channel-345.md`: if this arm also loses, the finding is
+ * That distinction is the whole pre-registration in `micro-kinetic-ts-docs/onset-channel-345.md`: if this arm also loses, the finding is
  * that the model does not want more evidence but a decision, and the axis closes with the mechanism named.
  *
  * The fake client is at the port and never a network call: what is under test is the rendering and the default arm's

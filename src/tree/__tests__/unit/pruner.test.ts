@@ -1326,7 +1326,7 @@ describe('TreePruner', () => {
     });
 
     it('aggregates the explanation by SUM only when asked, and the fan-out is where it matters', () => {
-      // The shape `docs/topo-share.md` §11 found in the rank-2 band: a node that calls everything and is
+      // The shape `micro-kinetic-ts-docs/topo-share.md` §11 found in the rank-2 band: a node that calls everything and is
       // called by nothing. `hub` calls `x` and `y` on a response channel and its own reading is the aggregate
       // of both, so a maximum over its callees explains about one of them and a sum explains the whole.
       const fanGraph = makeCallGraph(
@@ -4243,7 +4243,7 @@ describe('TreePruner — self-time prior', () => {
 
   it('PUSHES the caller down under the fleet scope, and only under it', () => {
     // A signed term is a different mechanism from an unsigned one rather than a rescaled one:
-    // `docs/self-time-share.md` §6 refused the absolute arm because on a graph that is mostly leaves it pays
+    // `micro-kinetic-ts-docs/self-time-share.md` §6 refused the absolute arm because on a graph that is mostly leaves it pays
     // every leaf its whole rise and therefore only ever pushes HUBS down. Here the direction is available for
     // the caller too, which is the service the term exists to demote.
     const weight = 0.3;
@@ -4521,7 +4521,7 @@ describe('TreePruner — the internal/external symmetry mask', () => {
 });
 
 describe('TreePruner — the dual-family presence bonus', () => {
-  // The audit `docs/re3-quiet-truth.md` §6 puts a number on the blocking cell's defect: the truth sits at
+  // The audit `micro-kinetic-ts-docs/re3-quiet-truth.md` §6 puts a number on the blocking cell's defect: the truth sits at
   // MEDIAN RANK 33 of 68, i.e. the engine calls it an average component, while the same engine puts the same
   // corpus's truth at rank 2 and rank 9 on the other two suites. Every MAGNITUDE lever failed there; the one
   // thing that reaches the truth is a SHAPE test — PRISM's `min(Sⁱ,Sᵉ)`, 23 of 30 — and every attempt to
@@ -5111,7 +5111,7 @@ describe('the pod-state term — the lifecycle evidence a level statistic cannot
   });
 
   it('ships at the weight its sweep read as decisive, and the default is that weight', () => {
-    // `docs/pod-state-term.md` §6 reads 31.7% at 0, 99.3% at 4 and 100.0% at 8 and 16 on the 145
+    // `micro-kinetic-ts-docs/pod-state-term.md` §6 reads 31.7% at 0, 99.3% at 4 and 100.0% at 8 and 16 on the 145
     // lifecycle datapacks of the archive's second wave: 4 is the smallest weight at which the term decides, so
     // the constant is asserted by VALUE. A change here without a matching sweep is a change to a measured number.
     expect(DEFAULT_POD_STATE_WEIGHT).toBe(8);

@@ -11,7 +11,7 @@
  *
  * That property is what makes a cheap model sufficient. Comparing two numbers against a band is not a reasoning
  * problem, and it does not matter how the comparison was proposed: if it is wrong, {@link verifyClaim} says so
- * before the ranking moves. See `docs/agentic-layer-plan.md` §3–§4.
+ * before the ranking moves. See `micro-kinetic-ts-docs/agentic-layer-plan.md` §3–§4.
  *
  * Zero IO, no clock, no randomness: everything here is a pure function of its arguments, so the whole layer can be
  * replayed byte for byte from a cache (the property that makes every ablation after the first one free).

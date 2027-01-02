@@ -20,7 +20,7 @@
  * or nine nodes of a fourteen-node graph — while `truthInGraph` is a claim about the graph. The two are
  * different objects and the difference is load-bearing: a node the topological deduction explained in full
  * reads zero and is then ABSENT rather than last, which is a failure no rank can describe. `Iteration 166`
- * (`docs/topo-discount-scope.md` §7.4) found twelve published misses of exactly that shape, which is why
+ * (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4) found twelve published misses of exactly that shape, which is why
  * {@link LossRecord.truthAnomalyBefore} exists and why {@link classifyTruthAbsence} splits an absent truth into
  * the three things it can be. {@link LossRecord.pool} still records the admitted set's size, because a fraction
  * without a denominator is not a rate — but the denominator is the ranker's, not the graph's.
@@ -127,7 +127,7 @@ export interface LossRecord {
    * The one number that separates the two ways a truth can be missing from the ranking. `0` means nothing moved
    * at the origin — a signal problem, owned by the corpus or the detector. `> 0` with no rank means the node DID
    * deviate and the deduction deleted it, which is the operator doing exactly what `gate = 1`, `rho = 1` says it
-   * does, and which `docs/topo-discount-scope.md` §7.4 counts at twelve of ninety-four misses. Recorded as the
+   * does, and which `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4 counts at twelve of ninety-four misses. Recorded as the
    * measured value rather than as a boolean: a boolean would have to pick a threshold, and the threshold that
    * matters here is `0`, which the value states itself.
    */
@@ -159,7 +159,7 @@ export interface LossRecord {
    * measured in its own series' dispersion, while a level rise is a ratio and needs no common unit. If a charged
    * truth's explainer rose by LESS than the truth did, the charge rests on the incomparable quantity and the arm
    * is a change of unit; if it rose by more, the operator read the data correctly and the case is a label or
-   * geometry problem instead (`docs/pool-absence-ledger.md` §4 is the pre-registration).
+   * geometry problem instead (`micro-kinetic-ts-docs/pool-absence-ledger.md` §4 is the pre-registration).
    */
   readonly truthExplainer?: TruthExplainer | undefined;
   /**
@@ -227,7 +227,7 @@ export interface LossRecord {
    * exceeds the separation, `Σ top1Terms` is BELOW the truth's `finalScore` although the truth was ranked second.
    * That is not an arithmetic error: it is the pin, and a census that differences the two sides without checking it
    * reports the sign of the gap backwards. Measured at 16 of the 19 TrainTicket near-ties
-   * (`docs/head-pin-price.md` §2); `benchmarks/src/weight-replay.ts`'s `replayCase` reproduces the order and names
+   * (`micro-kinetic-ts-docs/head-pin-price.md` §2); `benchmarks/src/weight-replay.ts`'s `replayCase` reproduces the order and names
    * the divergence, which is the check this field requires.
    */
   readonly top1Terms?: readonly ScoreTerm[] | undefined;
@@ -235,7 +235,7 @@ export interface LossRecord {
    * What the LATENCY CHANNEL's corpus supplied for THIS case, as the corpus owner wrote it.
    *
    * The census counts the channel by (suite, system) — which is the unit a percentage is reported in and not
-   * the unit a decision is made in. The channel's own measurement (`docs/latency-channel-views.md`) closed it as
+   * the unit a decision is made in. The channel's own measurement (`micro-kinetic-ts-docs/latency-channel-views.md`) closed it as
    * an unconditional default and left a ROUTING question whose population is the case: on the run that supplied
    * the whole-file view, RE3 TrainTicket gained 8 cases and lost none while RE3 OnlineBoutique lost 5 and gained
    * 2, so the two cells want opposite configurations and the difference is not a system's name.
@@ -464,7 +464,7 @@ export function classifyLoss(
  * because `truthRank === undefined` is the same record whether the graph never held the service, the service
  * never deviated, or the topological deduction deleted it — and the three have different owners: the first is a
  * corpus or graph-construction question, the second a detector or telemetry one, and the third is the operator
- * behaving exactly as `gate = 1` says it should (`docs/topo-discount-scope.md` §7.4).
+ * behaving exactly as `gate = 1` says it should (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4).
  *
  * ## The two generations of this answer, and why both are still here
  *
@@ -618,7 +618,7 @@ export interface LevelRiseReading {
    *
    * The maximum is not an aggregate: `10` is one channel's ratio and states nothing about the rest, so two of
    * these compared without their names are two ratios of possibly different quantities. That is the objection
-   * `docs/pool-absence-ledger.md` §4 raises against comparing two z-scores, and a closure that takes a maximum
+   * `micro-kinetic-ts-docs/pool-absence-ledger.md` §4 raises against comparing two z-scores, and a closure that takes a maximum
    * over a per-service channel set can reintroduce it one level down. Naming the argmax is what makes the pair
    * auditable; it is the same move the topological deduction's own `explainer` makes on `via`.
    */
@@ -779,7 +779,7 @@ export type DetectorBlindness = 'blind' | 'scored' | 'unmoved' | 'unmeasured' | 
  * - `unmoved` — the truth's own level did not rise by {@link DEFAULT_DETECTOR_BLIND_RISE}; the fault is not in
  *   this channel and no estimator change would find it there;
  * - `scored` — the truth moved AND the engine gave it at least {@link DEFAULT_DETECTOR_BLIND_SCORE}; the case was
- *   lost on ORDERING, which is the population `docs/loss-decomposition.md` §5 already owns;
+ *   lost on ORDERING, which is the population `micro-kinetic-ts-docs/loss-decomposition.md` §5 already owns;
  * - `blind` — the truth moved and the engine gave it less than that. **This is the class no other instrument can
  *   name**, and it is the one a new estimator statistic can act on;
  * - `unmeasured` — either measurement is missing. Reported rather than folded into `unmoved`: a record from an
@@ -1175,7 +1175,7 @@ export function formatLossReport(
     //
     // This line and the published cell `AVERAGE` are the same word for two different quantities. Every case
     // is weighted equally here; the published `AVERAGE` column is the UNWEIGHTED MEAN OF THE FAULT-TYPE
-    // ACCURACIES (`docs/accuracy-aggregation.md`), so the two separate wherever a cell's fault types carry
+    // ACCURACIES (`micro-kinetic-ts-docs/accuracy-aggregation.md`), so the two separate wherever a cell's fault types carry
     // unequal case counts. Two conventions under one noun is the shape an instrument must not contribute to,
     // so the reading states which one it is — and prints the other from ITS OWN rows.
     // The one number no other line of this report carries: the misses whose truth MOVED and whose score says
@@ -1188,7 +1188,7 @@ export function formatLossReport(
     // The pair itself, or the fact that there is no pair to print. A run on RE1 alone reads the same figure
     // both ways, and saying so is the difference between "no divergence" and "not looked at".
     ...conventionLines,
-    '  see `docs/accuracy-aggregation.md`, and read the SPLIT below against either.',
+    '  see `micro-kinetic-ts-docs/accuracy-aggregation.md`, and read the SPLIT below against either.',
     // The deep half split, and the sentence it exists for: a deep miss whose origin never cleared the
     // engine's OWN threshold is not reachable by reweighting, and the two blocks want opposite work.
     `  of the ${deep} DEEP misses: NO local evidence above the engine's own threshold ${deepNo}, ` +
@@ -1379,12 +1379,12 @@ export function formatTermZeroes(summary: TermZeroSummary): readonly string[] {
  * largest group — a node that CALLS everything and is called by nothing
  * (`ts-admin-travel-service`, `front-end`), ranked above the thing it is observing.
  *
- * `docs/topo-share.md` §11 attributes those cases by NAME, which is the defect this instrument removes: a
+ * `micro-kinetic-ts-docs/topo-share.md` §11 attributes those cases by NAME, which is the defect this instrument removes: a
  * service id does not carry its edge direction, so "nine observers and twenty-two callees" was a reading of
  * identifiers rather than of edges. `Blast Radius Bench` publishes the same quantity as a first-class metric —
  * a **reversed-causality count**, "how many edges the model inverted, claiming a downstream victim caused an
  * upstream service" — and calls it the single most diagnostic error in incident reasoning
- * (`docs/benchmark-corpus-completeness.md` §11).
+ * (`micro-kinetic-ts-docs/benchmark-corpus-completeness.md` §11).
  *
  * ## The four values, and the one that is not a direction
  *
@@ -1687,7 +1687,7 @@ export interface AbsenceLedgerRow {
   /**
    * Of {@link zeroed}, the ones whose explainer rose by LESS than the truth did.
    *
-   * The pre-registered statistic of `docs/pool-absence-ledger.md` §4: the operator compares two deviations, each
+   * The pre-registered statistic of `micro-kinetic-ts-docs/pool-absence-ledger.md` §4: the operator compares two deviations, each
    * measured in its own series' dispersion, while the pair of rises is unitless and comparable. A majority here
    * says the charge rests on a quantity with no common unit across nodes; a minority says the operator read the
    * data correctly and the case is a label or geometry problem instead.
@@ -1941,7 +1941,7 @@ export function formatAbsenceLedger(
     '  absence ledger — why a truth has no rank. `zeroed` and `partial` are MEASURED (the after-column),',
     '  `explained` is the INFERENCE kept for artifacts without it, `floored` is a positive after that the pool',
     '  filter still refused, `silent` is an origin that never moved. `weaker` counts the zeroed cases whose',
-    '  explainer rose by LESS than the truth — the pre-registered test in `docs/pool-absence-ledger.md` §4 —',
+    '  explainer rose by LESS than the truth — the pre-registered test in `micro-kinetic-ts-docs/pool-absence-ledger.md` §4 —',
     '  and `same` counts the subset whose two rises came from the SAME metric, which is the only subset that',
     '  compares one quantity with itself: a rise is a maximum over a service’s channels, and two maxima on',
     '  different channels are two different quantities however close their numbers are. The last four columns',

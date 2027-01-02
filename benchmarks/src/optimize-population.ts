@@ -417,7 +417,7 @@ export function formatStratumRollup(split: string, verdicts: readonly CaseVerdic
  * requirement would spend an iteration doing what that attempt did. The remaining levers are the ones that do
  * not add cases: a lower boundary (the split ratios — 60/20/20 needs 4 per stratum, so 46 x 4 = 184 fits), or
  * accepting the 2 un-coverable strata and disclosing them. Both are recorded in
- * `docs/held-out-coverage-audit.md`.
+ * `micro-kinetic-ts-docs/held-out-coverage-audit.md`.
  *
  * Keeping the value in ONE place matters more than its being the best value: before this constant existed the
  * CLI defaulted to `0` ("load everything", which does not fit either) and the workflow passed a literal

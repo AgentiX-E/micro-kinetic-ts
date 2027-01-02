@@ -410,7 +410,7 @@ describe('the scope the flow pass ran at', () => {
 
   // ── The head that lives outside a five-wide window ─────────
   //
-  // The five cases run `45968593004` left (`docs/gate-replay.md` §9.6) are one mechanism, and this fixture is it
+  // The five cases run `45968593004` left (`micro-kinetic-ts-docs/gate-replay.md` §9.6) are one mechanism, and this fixture is it
   // in eight services: the fusion ranks `edge` last, the flow pass at `global-measured` lifts it to just above the
   // caller it failed against — the head — and a dump that stored only the five-wide window could not contain it at
   // ANY scope. The published head is not a permutation of a truncated list; it is a candidate from position eight.
@@ -489,7 +489,7 @@ describe('the scope the flow pass ran at', () => {
   it('records every pair under the pool rule, and states the rule rather than the count it resolved to', () => {
     const row = buildContainmentRow({ ...liftedFromOutsideTheWindow(false), depth: 'pool' });
     // The word, not `8`: the number follows the graph, and a corpus that wrote it per case would state as many
-    // populations as it has shapes (`docs/gate-replay.md` §11).
+    // populations as it has shapes (`micro-kinetic-ts-docs/gate-replay.md` §11).
     expect(row.depth).toBe('pool');
     // Seven adjacencies over eight candidates, against the four a five-wide window states. The window is the sample
     // ρ is fitted over, so this is a different population and the row is required to say so.

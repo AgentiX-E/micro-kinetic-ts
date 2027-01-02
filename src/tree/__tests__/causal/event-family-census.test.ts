@@ -17,7 +17,7 @@
  * the FSE'26 spelling kept out of the topological-deduction channel scope (it is not a response channel for that
  * operator — see `isResponseChannel`) it reads **`1192 → 1207`, 15 gained and 0 lost, with no fault type down**.
  * The acceptance test this file's prior version pre-registered — `Top@1 >= 1082` with no fault type down — is
- * met. `docs/duty-cycle-window.md` §5 and `docs/topo-discount-scope.md` §9 carry the arms.
+ * met. `micro-kinetic-ts-docs/duty-cycle-window.md` §5 and `micro-kinetic-ts-docs/topo-discount-scope.md` §9 carry the arms.
  *
  * A list of names cannot be checked against the producers that write names, so this file is that check: every
  * error-named family a producer emits is accounted for, and no level family may be declared an event channel.
@@ -144,7 +144,7 @@ describe('the admitted FSE26 spelling is NOT silently enrolled into the topologi
     // Measured on 1422 cases: with the spelling both in the event family and in `isResponseChannel`, the
     // topological deduction charges four truth services whose dominant channel is the error rate, three fault
     // types go down and the corpus reads 1202 (14 gained, 4 lost). Keeping it out of the deduction's channel
-    // scope reads 1207 with no fault type down. See docs/topo-discount-scope.md §9.6.
+    // scope reads 1207 with no fault type down. See micro-kinetic-ts-docs/topo-discount-scope.md §9.6.
     expect(isResponseChannel('http.response.error_rate')).toBe(false);
   });
 });

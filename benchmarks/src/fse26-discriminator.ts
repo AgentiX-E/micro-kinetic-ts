@@ -475,7 +475,7 @@ export interface ConfigRule {
    * criterion asks about, and a report that printed only the net would recommend it.
    *
    * This is also the number that makes {@link formatDiscriminatorReport}'s TRADES clause reachable, and the
-   * shipped measurement IS an instance of it: `docs/fse26-discriminator-verdict.md` §4 records `lat only` at
+   * shipped measurement IS an instance of it: `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` §4 records `lat only` at
    * held-out net `+13` with **25 fixed / 11 broken**, and that document's own verdict is the clause's text.
    * A fixture has to be built for it — every configuration on the real corpus breaks 88 to 590 cases in
    * sample, and the fixtures' rules broke nothing out of sample — which is why the arm stood unexercised.

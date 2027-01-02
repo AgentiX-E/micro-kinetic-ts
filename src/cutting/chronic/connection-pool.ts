@@ -3,7 +3,7 @@
  * using exponential degradation curve fitting and Deng Yu's kinetic
  * error estimation.
  *
- * ## Theoretical Background (邓煜切割算法)
+ * ## Theoretical Background (Deng Yu's cutting algorithm)
  *
  * Connection pool exhaustion exhibits exponential degradation in
  * Deng Yu's framework:

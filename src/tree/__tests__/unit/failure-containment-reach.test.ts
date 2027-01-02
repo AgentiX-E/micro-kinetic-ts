@@ -3,7 +3,7 @@
  *
  * Iteration 313 measured a partition over the same flows — rank every residual-positive candidate first — at
  * 1 049 against the control's 1 156 `Top@1`, and the loss families share one property the failure probe then
- * showed directly: their ground truth carries **no failure record at all** (`docs/failure-containment-reach.md`).
+ * showed directly: their ground truth carries **no failure record at all** (`micro-kinetic-ts-docs/failure-containment-reach.md`).
  * A rule that may compare a candidate the channel never measured against one it did has no evidence about the
  * node it demotes, and `unexplainedFailures(undefined) = 0` reads that silence as a full explanation.
  *

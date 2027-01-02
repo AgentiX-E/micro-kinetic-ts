@@ -205,7 +205,7 @@ export function parseNominationArgs(argv: readonly string[]): NominationArgs {
   if (args.promotion !== null && args.depth === '') {
     // The gate's denominator is the spread, and the spread comes from the full scored order. Without `--depth` the
     // only order in hand is the population's, whose width is whatever the dump was asked for — the exact
-    // substitution `docs/agentic-promotion-gate.md` §3 records as an error made twice already.
+    // substitution `micro-kinetic-ts-docs/agentic-promotion-gate.md` §3 records as an error made twice already.
     throw new Error(
       '--promotion needs --depth: the gate reads its spread from the full scored order',
     );

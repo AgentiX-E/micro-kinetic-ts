@@ -90,7 +90,7 @@ import {
  *   and so let a withdrawal PROMOTE a mid-tier emitter to 1.0 — i.e. a
  *   supposedly subtractive gate could re-rank the case onto a service it never
  *   selected. Do not re-attempt this mode without a fresh ablation on current
- *   data. See docs/fse26-logicHttpJoint-falsified.md.
+ *   data. See micro-kinetic-ts-docs/fse26-logicHttpJoint-falsified.md.
  * - `logicHttpDominant`: like `logicHttp`, but the framework-HTTP half is gated
  *   by EMITTER CONCENTRATION, not topology. A framework-HTTP flood is a source
  *   signature only when it is CONCENTRATED on one emitter — the source's own
@@ -104,7 +104,7 @@ import {
  *   **Falsified** (run 34482091814, diagnosed BEFORE ablation): the victim
  *   flood in the source-silent types is itself concentrated ~70% of the time
  *   (dominance ≥ 0.5 on a high-traffic VICTIM), so concentration does NOT
- *   separate source from victim. See docs/fse26-emitter-dominance-falsified.md.
+ *   separate source from victim. See micro-kinetic-ts-docs/fse26-emitter-dominance-falsified.md.
  * - `all`: the max-normalised count of EVERY ERROR/FATAL line (the
  *   `isLogicException` gate is dropped). Targets fault classes where the SOURCE
  *   — not the symptom — floods errors with a non-logic exception (e.g. FSE'26
@@ -122,7 +122,7 @@ import {
  *   {@link LOG_ENDPOINT_SINGLE_WITNESS_ANOMALY_GAP}. The gate is the difference between the fault TARGET
  *   that callers cannot reach and a faulted service whose own outbound calls fail while it names a healthy
  *   victim endpoint. Measured 1 309 -> 1 316 Top@1 (+7 / 0) on the 1 422-case FSE'26 panel and promoted to
- *   the FSE'26 runner default. See `docs/log-endpoint-direction.md`.
+ *   the FSE'26 runner default. See `micro-kinetic-ts-docs/log-endpoint-direction.md`.
  */
 export type LogSignalMode =
   | 'count'
@@ -189,7 +189,7 @@ export function isLogSignalMode(value: string): value is LogSignalMode {
  * scales by the champion's own volume, so LOUD cases keep their full weight and quiet ones surrender it.
  * `share` scales by concentration, so QUIET cases keep theirs and diffuse ones surrender it. Every remaining
  * member of the family is a weight schedule in disguise, and the log weight was swept: see
- * `docs/log-volume-scale.md` for the five measured arms and the reason every departure from `max` loses.
+ * `micro-kinetic-ts-docs/log-volume-scale.md` for the five measured arms and the reason every departure from `max` loses.
  *
  * The distinction matters because the score is one ADDEND in `finalScore(v)` beside terms whose magnitudes are
  * not normalised to the case (`selfAnomaly`'s `log1p`, `podStateWeight × podState`). A case-relative `1.0`
@@ -406,7 +406,7 @@ export interface HttpSourceJointContext {
  * depends on graph density: on a dense cascade most services have at least one
  * more-anomalous callee, and the victim set approaches the whole graph. That is
  * the leading open candidate for why `logicHttpJoint` cost 98 replace-code cases
- * (`docs/fse26-logicHttpJoint-falsified.md`) — normalisation is ruled out above.
+ * (`micro-kinetic-ts-docs/fse26-logicHttpJoint-falsified.md`) — normalisation is ruled out above.
  */
 export function computeHttpVictimSet(
   edges: readonly CallEdge[],
@@ -936,7 +936,7 @@ export function computeTopoSourceScores(
  *
  * Six, because the estimator reads a THIRD at each end and neither window may be smaller than two
  * samples: a one-sample "level" is the two-sample reading the transient guard already paid for
- * (`docs/transient-guard-window.md`), and at six samples the two thirds are `[0,2)` and `[4,6)`.
+ * (`micro-kinetic-ts-docs/transient-guard-window.md`), and at six samples the two thirds are `[0,2)` and `[4,6)`.
  */
 export const SELF_TIME_MIN_SAMPLES = 6;
 
@@ -948,7 +948,7 @@ export const SELF_TIME_MIN_SAMPLES = 6;
  * A caller's response time CONTAINS its callees'. When a fault makes a callee slow, the caller's
  * own latency metric rises with it — and on RCAEval's rank-normalised graphs the caller then
  * outranks the service that actually broke. The measurement that named the mechanism is
- * `docs/transient-guard-window.md` §4: on `adservice_disk_1` the winner `cartservice` — a CALLER —
+ * `micro-kinetic-ts-docs/transient-guard-window.md` §4: on `adservice_disk_1` the winner `cartservice` — a CALLER —
  * carries `latency-90` at 25.89× against the truth's `cpu` at 14.35×, and the seventeen cases the
  * window estimator lost were eleven single-rank-step losses caused by restoring the caller's
  * channel. The guard had been damping that advantage as a side effect; this term replaces the side
@@ -971,7 +971,7 @@ export const SELF_TIME_MIN_SAMPLES = 6;
  *
  * ## Why this is not a closed row
  *
- * `topoSource` and its mirror (Direction 2, `docs/reverse-propagation-falsified.md`) both read TOTAL
+ * `topoSource` and its mirror (Direction 2, `micro-kinetic-ts-docs/reverse-propagation-falsified.md`) both read TOTAL
  * anomaly and both answer "is this node explained by a neighbour", which their own falsification
  * shows cannot be right: a source's neighbours are anomalous in both directions, so any
  * explained-by-a-neighbour test discounts the source. This statistic is not that test. It is defined
@@ -1159,7 +1159,7 @@ export function computeSelfTimeDetail(
  *
  * ## Why the absolute share was refused, in the refusal's own words
  *
- * `docs/self-time-share.md` §6 measured the term at `selftime=0.1` and `0.3` on the nine cells and refused it:
+ * `micro-kinetic-ts-docs/self-time-share.md` §6 measured the term at `selftime=0.1` and `0.3` on the nine cells and refused it:
  * RE1 **319 → 271 / 269**, with TrainTicket collapsing `98 → 47 / 42`. The cause is arithmetic rather than a
  * weight: `share(v) = (L(v) − max callee L) / L(v)` pays a node with no callee its **whole** rise, so on
  * TrainTicket — 64 services over 79 edges, most of them leaves — the statistic is a leaf bonus and therefore a
@@ -1383,7 +1383,7 @@ export const POOL_METRIC_PREFIX = 'db.client.connections.';
  * - not an input ablation — nothing is removed, so a service whose SECOND
  *   metric would have taken the case over keeps its score. That takeover is
  *   exactly why dropping the pool LABEL recovered only 2 of the 56 cases its
- *   bound predicted (`docs/fse26-httpnet-miss-verdict.md`).
+ *   bound predicted (`micro-kinetic-ts-docs/fse26-httpnet-miss-verdict.md`).
  *
  * An unmeasured dominance is 0, never 1: a service with no attributable metric
  * carries no evidence that it is pool-dominant, and defaulting it to the
@@ -1416,10 +1416,10 @@ export function computePoolMetricScores(
  *
  *   score(v) = (n − 1 − rank(v)) / (n − 1),   rank ascending in the dominant metric's `cv` BONUS
  *
- * The direction is the separator's own (`docs/fse26-separator-verdict.md` §6.2): across the miss
+ * The direction is the separator's own (`micro-kinetic-ts-docs/fse26-separator-verdict.md` §6.2): across the miss
  * pairs the true source's decisive metric is the LESS dispersed one, AUC 0.718 on the
  * inventory-matched stratum. The window solved over all 1422 cases of run `35107871516` gains six
- * cases and loses none (`docs/fse26-cv-screen.md` §4).
+ * cases and loses none (`micro-kinetic-ts-docs/fse26-cv-screen.md` §4).
  *
  * RANKED rather than linear in the bonus, and that is not a preference: `MetricBreakdown.cv` is
  * `cv > 0.5 ? min(cv, 1.5) × 0.05 : 0`, a CLAMPED bonus confined to `{0} ∪ [0.025, 0.075]`, with
@@ -2034,7 +2034,7 @@ export type FailedEdgeMode = 'sum' | 'mean';
 /**
  * The shipped aggregation of {@link FailedEdgeMode}, which is `'sum'`.
  *
- * This is the strongest member of the class `docs/ranking-default-owners.md` records, and it is the one whose
+ * This is the strongest member of the class `micro-kinetic-ts-docs/ranking-default-owners.md` records, and it is the one whose
  * owner was in the WRONG PACKAGE. `'sum'` was declared in **four** files — this module's own function default
  * (below), the engine's defaults table, the FSE'26 runner's option object (where it was exported as
  * `DEFAULT_FAILED_EDGE_MODE`, a name in the package that does not own the value), and the workflow's
@@ -2056,7 +2056,7 @@ export const DEFAULT_FAILED_EDGE_MODE: FailedEdgeMode = 'sum';
  * function's own parameter) and `pruner.ts` already imports FROM this module — a constant placed in
  * `pruner.ts` could only be read back through a cycle. It was a bare `1` here AND in the engine's defaults
  * table AND in the FSE'26 runner's option object AND in that runner's malformed-argument fallback: four sites,
- * which is the `docs/ranking-default-owners.md` class at its worst.
+ * which is the `micro-kinetic-ts-docs/ranking-default-owners.md` class at its worst.
  *
  * One is the floor the signal shipped with rather than a round number: a single failed call is not a pattern
  * (see the function's own note), so the floor exists to require repetition, and `1` is its minimum.
@@ -2177,7 +2177,7 @@ export type { FailedEdgeEvidence };
  * The distinction is not cosmetic. A max-normalised score is `1.0` for the winner BY CONSTRUCTION, so the term
  * cannot express "I am not sure" — and on the RCABench archive that means the promoted service wins every case by
  * 3.000 against a `selfAnomalyLog1p` contribution of 0.617. The rate was already computed for the gate and then
- * used as a boolean; see `docs/failed-edge-evidence-gate.md` §5 and iteration 234 §234.9.
+ * used as a boolean; see `micro-kinetic-ts-docs/failed-edge-evidence-gate.md` §5 and iteration 234 §234.9.
  */
 export type FailedEdgeCredit = 'constant' | 'proportional';
 
@@ -2240,7 +2240,7 @@ export function isFailedEdgeMutualRule(value: unknown): value is FailedEdgeMutua
  * callee, before normalisation, so the survivors are rescaled and the term speaks about the next candidate.
  *
  * Measured on the 221 cases the evidence arm moves, through the engine's own `countDirectionalInputs` join: the
- * rule fires on 12 of the 26 breaks and on none of the 195 fixes. See `docs/failed-edge-evidence-gate.md` §12.
+ * rule fires on 12 of the 26 breaks and on none of the 195 fixes. See `micro-kinetic-ts-docs/failed-edge-evidence-gate.md` §12.
  */
 export type FailedEdgeOverrideRule = 'override' | 'return-path';
 
@@ -2825,7 +2825,7 @@ export const DEFAULT_LATENCY_CREDIT_SHAPE: LatencyCreditShape = 'linear';
  * tens-of-times ratio, so the CREDIT discounts it while the FLOOR mask still reads the raw rise (an edge
  * admitted at the calibrated floor is not silently dropped by the shrink). `0` leaves every published cell's
  * arithmetic untouched and is the engine default (golden RCAEval anchor); the FSE'26 runner declares its own
- * value. See `docs/latency-baseline-shrink.md`.
+ * value. See `micro-kinetic-ts-docs/latency-baseline-shrink.md`.
  */
 export const DEFAULT_LAT_BASELINE_SHRINK_MS = 0;
 
@@ -2841,7 +2841,7 @@ export const DEFAULT_LAT_BASELINE_SHRINK_MS = 0;
  * `1.5` moves Top@1 `+2 / -0`, Top@3 `+2 / -0`, Top@5 `+0 / -0` (1 318 / 1 360 / 1 374)
  * when gated as below; `2.0` at the same gate scores 1 319 with one loss, and ungated
  * `1.5`/`2.0` each lose a Top@5 case to a sub-calibration champion ordering. See
- * `docs/latency-credit-shape.md`.
+ * `micro-kinetic-ts-docs/latency-credit-shape.md`.
  */
 export const LAT_CREDIT_CONVEX_EXPONENT = 1.5;
 
@@ -2984,7 +2984,7 @@ export function computeEdgeLatencyScores(
  *
  * On the FSE'26 panel at weight 1.0 the test keeps all 39 entries whose credit produced a Top@1 gain
  * (max ratio 5.84) and removes 11 of the 13 that produced a loss (ratios 9.19 to 43.3), lifting the
- * panel from 1 318/1 361/1 374 to 1 355/1 383/1 393 (`docs/fanout-latency-excess.md` §3).
+ * panel from 1 318/1 361/1 374 to 1 355/1 383/1 393 (`micro-kinetic-ts-docs/fanout-latency-excess.md` §3).
  *
  * Only ENTRY nodes participate: at least one inbound latency edge whose caller is a CALL-GRAPH source
  * (a rankable service with no inbound call-graph edge in this case). Every other node's increment is
@@ -3270,7 +3270,7 @@ export function computeIngressAbortScores(
  * A per-container `container.filesystem.usage` series is a byte gauge: flat at the container's footprint until
  * something writes to it. On the FSE'26 corpus the JVM-family fault injections leave a hard step at the
  * injection instant on the faulted container alone (0.5 MB -> 3.1 MB, ratio ~6.5x) while every other container
- * stays flat (ratio 1.000); see `docs/filesystem-rise.md` for the class-by-class census and the disclosure
+ * stays flat (ratio 1.000); see `micro-kinetic-ts-docs/filesystem-rise.md` for the class-by-class census and the disclosure
  * that the step is the injection tooling's own write. Only the `container.` spelling is read: the
  * `k8s.pod.filesystem.usage` sibling is noisy across the fault-free panel.
  */
@@ -3311,7 +3311,7 @@ export const FILESYSTEM_RISE_SATURATION_RATIO = 5;
  * (stack-trace logs, heap dumps, rewritten configs). On the FSE'26 corpus the locality is near-perfect only
  * for the JVM-family injections (truth is the max-ratio node in 43/43 `JVMException`, 21/21 `JVMReturn`,
  * 7/7 `JVMLatency`, 2/2 `JVMMySQLLatency`, 2/2 `JVMCPUStress`, 171/171 `JVMMemoryStress`), and the step is
- * the injection tooling writing into the target container. This is disclosed in `docs/filesystem-rise.md`:
+ * the injection tooling writing into the target container. This is disclosed in `micro-kinetic-ts-docs/filesystem-rise.md`:
  * the term is shipped as a corpus-localised channel, and its weight is bounded (FSE'26 `3.0`) so that the
  * non-JVM panels' outlier (`sxz5ll`, one PodFailure case reading 1.2-4.0 on warm-up) cannot flip a case; the
  * offline screen loses its first case at weight 6.
@@ -3459,7 +3459,7 @@ export function computeLogCalleeTransferScores(
  * below it the map is empty and the term contributes exactly zero to every candidate.
  *
  * `0.1` errors per request is one extra error per ten requests. The corpus says where that line falls, and
- * it is not a preference — measured over all 735 cases (`docs/emission-intensity.md` §2), the largest `Δλ`
+ * it is not a preference — measured over all 735 cases (`micro-kinetic-ts-docs/emission-intensity.md` §2), the largest `Δλ`
  * per case is `p99 = 0.0003` on RE1:OnlineBoutique, `p50 = 0.000` on all three RE1 cells, and `p50 = 0.28`
  * on RE3:SockShop, so a floor anywhere in `[0.05, 0.2]` leaves the cell that must stay flat silent while
  * admitting the cell the term exists for.
@@ -3480,7 +3480,7 @@ export const EMISSION_MIN_RISE = 0.1;
  * The engine's per-channel statistic is `log10(1 + riseRatio)` against the channel's OWN baseline, which is
  * a statement about one node. A source and a victim of the same fault both rise, and the node with the
  * SMALLER baseline wins the ratio — which on the corpus is systematically the victim, because a victim
- * carries the fault's traffic while the source carries its own. `docs/rcaeval-error-scale.md` §1 states the
+ * carries the fault's traffic while the source carries its own. `micro-kinetic-ts-docs/rcaeval-error-scale.md` §1 states the
  * case in the corpus' numbers: on `re3ss_orders_f1_1` the truth rises 8.8× and a victim 6.1× in relative
  * terms, while their changes in errors per request are `0.84` and `0.07` — an order of magnitude apart.
  *

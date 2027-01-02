@@ -1,7 +1,7 @@
 /**
  * `report-prior-reach` — read a TERM dump and print what the label prior's margin gate could see.
  *
- * The measurement `docs/label-prior-fse26.md` §1 pre-registers as the instrument: a gated arm that reads the same
+ * The measurement `micro-kinetic-ts-docs/label-prior-fse26.md` §1 pre-registers as the instrument: a gated arm that reads the same
  * as its control is either a term the gate withheld everywhere or a term that spoke and agreed, and a cell table
  * cannot tell them apart. `label-prior-reach.ts` owns every number and `terms-dump.ts` owns the format; this file
  * owns the console.

@@ -65,7 +65,7 @@ on:
         default: ''
         type: string
       trace_weight:
-        description: "Weight on the trace-activity term (empty = the runner default, which is the SHIPPED 1 on every suite — the RE3 pin that used to live in that step's `else` branch is now `DEFAULT_TRACE_WEIGHT`, so an empty input and a dispatch that states 1 mean the same thing, and 0 is the ablation arm). It is BINARY (exactly 0 or exactly 1, with no magnitude): on rank-normalised TrainTicket the base term's adjacent-rank gap is 0.0083 at 68 nodes, so the term can override ~100 rank positions. The nine-cell A/B that moved the default — both arms with injectTime on, 13 cases gained on RE3:TrainTicket and none lost, not one case flipped on the other eight cells — is on the constant and in docs/trace-weight-default.md"
+        description: "Weight on the trace-activity term (empty = the runner default, which is the SHIPPED 1 on every suite — the RE3 pin that used to live in that step's `else` branch is now `DEFAULT_TRACE_WEIGHT`, so an empty input and a dispatch that states 1 mean the same thing, and 0 is the ablation arm). It is BINARY (exactly 0 or exactly 1, with no magnitude): on rank-normalised TrainTicket the base term's adjacent-rank gap is 0.0083 at 68 nodes, so the term can override ~100 rank positions. The nine-cell A/B that moved the default — both arms with injectTime on, 13 cases gained on RE3:TrainTicket and none lost, not one case flipped on the other eight cells — is on the constant and in micro-kinetic-ts-docs/trace-weight-default.md"
         required: false
         default: ''
         type: string
@@ -105,7 +105,7 @@ on:
         default: ''
         type: string
       suppress_demand_metrics:
-        description: "Set to 0 to let a DEMAND metric (workload — how much work a service was HANDED) be a node's decisive evidence again (empty = the runner default, which is the SHIPPED true). The DEFAULT is the recent change and the value worth typing is the ABLATION, which is why this input is inverted relative to its two neighbours: it ships ON, on the measurement docs/rcaeval-local-harness.md carries — the family is decisive for 4.0% of ground truths against 12.5% of bystanders, and removing it takes RE1-OnlineBoutique 100/125 to 103/125 with zero regressed fault types"
+        description: "Set to 0 to let a DEMAND metric (workload — how much work a service was HANDED) be a node's decisive evidence again (empty = the runner default, which is the SHIPPED true). The DEFAULT is the recent change and the value worth typing is the ABLATION, which is why this input is inverted relative to its two neighbours: it ships ON, on the measurement micro-kinetic-ts-docs/rcaeval-local-harness.md carries — the family is decisive for 4.0% of ground truths against 12.5% of bystanders, and removing it takes RE1-OnlineBoutique 100/125 to 103/125 with zero regressed fault types"
         required: false
         default: ''
         type: string
@@ -145,7 +145,7 @@ on:
         default: ''
         type: string
       anomaly_knobs:
-        description: "The ranking's packed knob block, as a comma-separated name=value list (empty = every shipped value). The keys, in the order they were added: `trend`, `burst`, `cv`, `breadth`, `gate` (the anomaly composition, shipped 0.15/0/0.05/0.05/0.8); `selftime`, `selftimescope`, `stabilityscope`, `victim`, `selfanom`, `dualfam`, `dualfamgate`, `dualfamgatemode`, `traceskipsleader`, `labelprior`, `labelpriorgate`, `labelpriorjurisdiction`, `labelpriorheadpin` (ranking terms; `selfanom` is the BASE term's coefficient, which ships at 1 — the one weight the formula used to carry as a literal, so 0 is its ablation and `docs/base-term-price.md` is the reading: −113 cases; `labelprior` and `labelpriorgate` are the label prior's PRICE and the margin at which it may speak — shipped **0.1 and 0**, not the 0 and 0.02 this line stated before iteration 463: the weight was promoted from its ablation in iteration 369 (`DEFAULT_LABEL_PRIOR_WEIGHT`), so an empty knob is the shipped configuration, 0 is now the ablation, and the gate is still the separation at which the term may speak (`priorSpeaks = gap >= gate`, read from the engine's own top-two margin BEFORE the term is added), and the two are ONE configuration: ungated (gate 0) the term gains 18 cases and loses 22, collapsing `trainticket` from 0.6596 to 0.2340, while at gate 0.02 it gains 11 and loses 1 for +6.41 pp, `docs/label-prior.md` §2-§3); `labelpriorheadpin` is the tail pin's release policy — `always` clamps the silent head unconditionally, `corroborated` (shipped since iteration 535) releases it on saturated entrance credit (`ingressAbort`/`fanout` at share 1) OR when the pinned silent head is unseen by the history and still inside the fused top-10 head window; `dropdev`, `ceil` (the drop-deviation pair and the rise ceiling); `zerolat`, `trendcap` (two guards, each taking 1 or 0); `topodiscount`, `toposcope`, `topodiscountgate`, `topoclosure` (the topological deduction's weight, the channels it may act on, the smallest share of a node's anomaly its callees must account for before the deduction may charge it, and how that share is AGGREGATED over the callees — `max` for a request that takes one branch of its fan-out, `sum` for one that fans out and waits — shipped `1`, external and `1` — so the deduction is inert on the corpus IN PRACTICE (at `gate = 1` a node is charged only where its callees account for all of its anomaly) while `rho` is `1` IN CONFIGURATION, and the shipped reading is `641/735`; the ungated operator is `rho = 1, gate = 0` at `635/735`, which is what these three values were documented as until 2026-10-31, and `docs/topo-discount-gate.md` §7 is both the correction and the arm re-pre-registered on the anchored baseline; the gate is the arm `docs/topo-discount-scope.md` §6 named and did not run, and `docs/anomaly-space.md` §6 is why it is the remaining one: at rho = 1 the ungated operator reads 635/735 with three cells down a case or two each); `failededgegate`, `failededgegateshare` (the BAR the direction term's rise is read against and the share it is made of — the shipped bar is the absolute 300 fitted on FSE'26, whose injected cases add hundreds of milliseconds to a sub-millisecond baseline, while the goldens' latencies are seconds and their rank-1 rises are 1.2 to 8, so on that half the term is refused on 734 of 735 cases and the weight is unmeasurable there; `fleet` bars the rise against a share of the CASE's own champion, the construction the anomaly-breadth and dual-family gates already use, and it is what makes the golden arm expressible at all — the per-cell `[failed-edge-gate]` census reports what it decided, beside the `direction-gate` verdict that reports whether the corpus COULD supply it). An unknown key fails the step rather than being ignored, because a typo that silently ran the shipped configuration would publish a number whose configuration line disagreed with the dispatch. The composition half IS the RCAEval RE1 ranking They ARE the RCAEval RE1 ranking — on that population every other term is WEIGHT_ZERO or INPUT_MAP_EMPTY on all 374 analysable cases, so the published RE1 number is `deviation + 0.15*trend + 0.1*deviation*burst + 0.05*cv` plus a 0.007352 tie-break — and before this input they were three literals inside `computeAnomalyFeatures` that no dispatch could vary. A weight above the engine's bound of 10 is refused at graph build rather than clamped. One input for three knobs because a `workflow_dispatch` accepts at most 25 inputs and this workflow is AT that budget. `topo_discount` WAS retired from this budget after being measured and refused on all 735 cases at two values (RE1 83.47 -> 68.53 at rho=0.25, `docs/dispatch-forwarding.md`); it returns here as `topodiscount` because the term itself was wrong rather than the weight: the old form scaled a node's WHOLE anomaly by what its callees explained, so on RE3/SockShop it deducted a callee-origin's own `cpu` reading. The form is now a DEDUCTION of explained RESPONSE channels only (`docs/topo-discount-scope.md`), which leaves RE3/SockShop unmoved and RE1/OnlineBoutique higher at the same weight; `topoprecedence` is the deduction’s FOURTH question and the one it never asked — which way the movement travelled — where `off` is the shipped reading and `onset` withholds an edge from a caller’s explanation when the callee’s onset is strictly later than the caller’s (a tie and a missing onset both keep the shipped charge, because neither is an order), the arm being the first of TopoEvo’s two adjudication tests on a population of six counted misses (`docs/topo-precedence.md`); `edgeexplained` is the deduction’s FIFTH and the one this half can only ever run inert — the threshold at which an observed OUT-EDGE latency rise stands in for a response channel, shipped as the ABSENCE of the axis (`null`) because FSE'26's 87 metric names are all `container.*`/`k8s.*` and `isResponseChannel` is false for every node of every case there; RCAEval records no span durations, so the array is absent on all 735 cases, and a run that named a threshold would be a run whose own line proves the predicate was unreachable; and LAST, the one key in this block that is not a weight at all — `graphaliases` takes 1 or 0 and rebuilds the GRAPH before any score is computed, binding a corpus's decorated spelling of a node (`ts-ui-dashboard`) to the topology's (`ts-ui`). It is worth +7 594 TrainTicket edges over the 735-case corpus and exactly 0 to OnlineBoutique and SockShop, which is the control (`docs/topology-aliases.md`). It is stated as a KNOB rather than as a repository variable precisely because a variable is global: every queued run would read it, so an A/B stated that way has no control it did not invent"
+        description: "The ranking's packed knob block, as a comma-separated name=value list (empty = every shipped value). The keys, in the order they were added: `trend`, `burst`, `cv`, `breadth`, `gate` (the anomaly composition, shipped 0.15/0/0.05/0.05/0.8); `selftime`, `selftimescope`, `stabilityscope`, `victim`, `selfanom`, `dualfam`, `dualfamgate`, `dualfamgatemode`, `traceskipsleader`, `labelprior`, `labelpriorgate`, `labelpriorjurisdiction`, `labelpriorheadpin` (ranking terms; `selfanom` is the BASE term's coefficient, which ships at 1 — the one weight the formula used to carry as a literal, so 0 is its ablation and `micro-kinetic-ts-docs/base-term-price.md` is the reading: −113 cases; `labelprior` and `labelpriorgate` are the label prior's PRICE and the margin at which it may speak — shipped **0.1 and 0**, not the 0 and 0.02 this line stated before iteration 463: the weight was promoted from its ablation in iteration 369 (`DEFAULT_LABEL_PRIOR_WEIGHT`), so an empty knob is the shipped configuration, 0 is now the ablation, and the gate is still the separation at which the term may speak (`priorSpeaks = gap >= gate`, read from the engine's own top-two margin BEFORE the term is added), and the two are ONE configuration: ungated (gate 0) the term gains 18 cases and loses 22, collapsing `trainticket` from 0.6596 to 0.2340, while at gate 0.02 it gains 11 and loses 1 for +6.41 pp, `micro-kinetic-ts-docs/label-prior.md` §2-§3); `labelpriorheadpin` is the tail pin's release policy — `always` clamps the silent head unconditionally, `corroborated` (shipped since iteration 535) releases it on saturated entrance credit (`ingressAbort`/`fanout` at share 1) OR when the pinned silent head is unseen by the history and still inside the fused top-10 head window; `dropdev`, `ceil` (the drop-deviation pair and the rise ceiling); `zerolat`, `trendcap` (two guards, each taking 1 or 0); `topodiscount`, `toposcope`, `topodiscountgate`, `topoclosure` (the topological deduction's weight, the channels it may act on, the smallest share of a node's anomaly its callees must account for before the deduction may charge it, and how that share is AGGREGATED over the callees — `max` for a request that takes one branch of its fan-out, `sum` for one that fans out and waits — shipped `1`, external and `1` — so the deduction is inert on the corpus IN PRACTICE (at `gate = 1` a node is charged only where its callees account for all of its anomaly) while `rho` is `1` IN CONFIGURATION, and the shipped reading is `641/735`; the ungated operator is `rho = 1, gate = 0` at `635/735`, which is what these three values were documented as until 2026-10-31, and `micro-kinetic-ts-docs/topo-discount-gate.md` §7 is both the correction and the arm re-pre-registered on the anchored baseline; the gate is the arm `micro-kinetic-ts-docs/topo-discount-scope.md` §6 named and did not run, and `micro-kinetic-ts-docs/anomaly-space.md` §6 is why it is the remaining one: at rho = 1 the ungated operator reads 635/735 with three cells down a case or two each); `failededgegate`, `failededgegateshare` (the BAR the direction term's rise is read against and the share it is made of — the shipped bar is the absolute 300 fitted on FSE'26, whose injected cases add hundreds of milliseconds to a sub-millisecond baseline, while the goldens' latencies are seconds and their rank-1 rises are 1.2 to 8, so on that half the term is refused on 734 of 735 cases and the weight is unmeasurable there; `fleet` bars the rise against a share of the CASE's own champion, the construction the anomaly-breadth and dual-family gates already use, and it is what makes the golden arm expressible at all — the per-cell `[failed-edge-gate]` census reports what it decided, beside the `direction-gate` verdict that reports whether the corpus COULD supply it). An unknown key fails the step rather than being ignored, because a typo that silently ran the shipped configuration would publish a number whose configuration line disagreed with the dispatch. The composition half IS the RCAEval RE1 ranking They ARE the RCAEval RE1 ranking — on that population every other term is WEIGHT_ZERO or INPUT_MAP_EMPTY on all 374 analysable cases, so the published RE1 number is `deviation + 0.15*trend + 0.1*deviation*burst + 0.05*cv` plus a 0.007352 tie-break — and before this input they were three literals inside `computeAnomalyFeatures` that no dispatch could vary. A weight above the engine's bound of 10 is refused at graph build rather than clamped. One input for three knobs because a `workflow_dispatch` accepts at most 25 inputs and this workflow is AT that budget. `topo_discount` WAS retired from this budget after being measured and refused on all 735 cases at two values (RE1 83.47 -> 68.53 at rho=0.25, `micro-kinetic-ts-docs/dispatch-forwarding.md`); it returns here as `topodiscount` because the term itself was wrong rather than the weight: the old form scaled a node's WHOLE anomaly by what its callees explained, so on RE3/SockShop it deducted a callee-origin's own `cpu` reading. The form is now a DEDUCTION of explained RESPONSE channels only (`micro-kinetic-ts-docs/topo-discount-scope.md`), which leaves RE3/SockShop unmoved and RE1/OnlineBoutique higher at the same weight; `topoprecedence` is the deduction’s FOURTH question and the one it never asked — which way the movement travelled — where `off` is the shipped reading and `onset` withholds an edge from a caller’s explanation when the callee’s onset is strictly later than the caller’s (a tie and a missing onset both keep the shipped charge, because neither is an order), the arm being the first of TopoEvo’s two adjudication tests on a population of six counted misses (`micro-kinetic-ts-docs/topo-precedence.md`); `edgeexplained` is the deduction’s FIFTH and the one this half can only ever run inert — the threshold at which an observed OUT-EDGE latency rise stands in for a response channel, shipped as the ABSENCE of the axis (`null`) because FSE'26's 87 metric names are all `container.*`/`k8s.*` and `isResponseChannel` is false for every node of every case there; RCAEval records no span durations, so the array is absent on all 735 cases, and a run that named a threshold would be a run whose own line proves the predicate was unreachable; and LAST, the one key in this block that is not a weight at all — `graphaliases` takes 1 or 0 and rebuilds the GRAPH before any score is computed, binding a corpus's decorated spelling of a node (`ts-ui-dashboard`) to the topology's (`ts-ui`). It is worth +7 594 TrainTicket edges over the 735-case corpus and exactly 0 to OnlineBoutique and SockShop, which is the control (`micro-kinetic-ts-docs/topology-aliases.md`). It is stated as a KNOB rather than as a repository variable precisely because a variable is global: every queued run would read it, so an A/B stated that way has no control it did not invent"
         required: false
         default: ''
         type: string
@@ -339,7 +339,7 @@ jobs:
           for kv in $(echo "${{ inputs.anomaly_knobs }}" | tr ',' ' '); do
             case "$kv" in
               #   GRAPH, not ranking: bind a decorated node spelling to the topology's id BEFORE the edges are
-              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `docs/topology-aliases.md`).
+              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `micro-kinetic-ts-docs/topology-aliases.md`).
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
@@ -354,7 +354,7 @@ jobs:
               gate=*) RANKING_ARG+=(--anomaly-breadth-gate "${kv#gate=}") ;;
               selftime=*) RANKING_ARG+=(--self-time-weight "${kv#selftime=}") ;;
               #   The SCALE that weight reads: `absolute` (the share itself, and the arm
-              #   `docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
+              #   `micro-kinetic-ts-docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
               #   of the node's own out-degree class — that document's stated repair). A separate key because
               #   one number now means two statistics, and the parser refuses an unknown word rather than
               #   defaulting, so a typo cannot publish the refused arm under the repair's name.
@@ -690,7 +690,7 @@ jobs:
           for kv in $(echo "${{ inputs.anomaly_knobs }}" | tr ',' ' '); do
             case "$kv" in
               #   GRAPH, not ranking: bind a decorated node spelling to the topology's id BEFORE the edges are
-              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `docs/topology-aliases.md`).
+              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `micro-kinetic-ts-docs/topology-aliases.md`).
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
@@ -705,7 +705,7 @@ jobs:
               gate=*) RANKING_ARG+=(--anomaly-breadth-gate "${kv#gate=}") ;;
               selftime=*) RANKING_ARG+=(--self-time-weight "${kv#selftime=}") ;;
               #   The SCALE that weight reads: `absolute` (the share itself, and the arm
-              #   `docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
+              #   `micro-kinetic-ts-docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
               #   of the node's own out-degree class — that document's stated repair). A separate key because
               #   one number now means two statistics, and the parser refuses an unknown word rather than
               #   defaulting, so a typo cannot publish the refused arm under the repair's name.
@@ -974,7 +974,7 @@ jobs:
   #
   # The pass is ASKED FOR by every dispatch (it is the engine default) and the only thing that can stop it
   # is a missing band. On this corpus every published artifact says `containmentExcursions=absent`, so the
-  # pass has never moved a golden case — the published 666/735 is a term-vector reading, and `docs/arm-diff.md`
+  # pass has never moved a golden case — the published 666/735 is a term-vector reading, and `micro-kinetic-ts-docs/arm-diff.md`
   # §6 names this band as the missing artifact. `--fault-free-band corpus` estimates one band per cell from
   # that cell's own pre-injection segments; this job measures it against its own control.
   #
@@ -1231,7 +1231,7 @@ jobs:
           for kv in $(echo "${{ inputs.anomaly_knobs }}" | tr ',' ' '); do
             case "$kv" in
               #   GRAPH, not ranking: bind a decorated node spelling to the topology's id BEFORE the edges are
-              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `docs/topology-aliases.md`).
+              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `micro-kinetic-ts-docs/topology-aliases.md`).
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
@@ -1246,7 +1246,7 @@ jobs:
               gate=*) RANKING_ARG+=(--anomaly-breadth-gate "${kv#gate=}") ;;
               selftime=*) RANKING_ARG+=(--self-time-weight "${kv#selftime=}") ;;
               #   The SCALE that weight reads: `absolute` (the share itself, and the arm
-              #   `docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
+              #   `micro-kinetic-ts-docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
               #   of the node's own out-degree class — that document's stated repair). A separate key because
               #   one number now means two statistics, and the parser refuses an unknown word rather than
               #   defaulting, so a typo cannot publish the refused arm under the repair's name.
@@ -1484,9 +1484,9 @@ jobs:
           # NO `--max-cases`, and this is a CORPUS repair rather than a runtime one. RE2 ships **90 cases per
           # system** (270 overall: 6 fault types x 5 services x 3 repetitions) and this invocation ranked the
           # first **50**, leaving 120 cases — 44% of RE2 — unmeasured. The damage was not the missing cases but
-          # the claim they fed: `docs/sota-comparison.md` folds the suite means with the PUBLISHED suite sizes
+          # the claim they fed: `micro-kinetic-ts-docs/sota-comparison.md` folds the suite means with the PUBLISHED suite sizes
           # (`(375x0.803 + 270x0.798 + 90x0.587) / 735`), so a 150-case RE2 mean was weighted as if all 270 had
-          # been ranked, and `docs/prism-head-to-head.md` printed that mean in a column beside a competitor
+          # been ranked, and `micro-kinetic-ts-docs/prism-head-to-head.md` printed that mean in a column beside a competitor
           # evaluated on all 735. **A benchmark claim cannot be weighted by a corpus it did not rank.** RE1
           # (125/system) and RE3 (30/system) were never capped, which is why they are the control for this
           # change: the corpus grows for RE2 alone and their cells must not move.
@@ -1580,7 +1580,7 @@ jobs:
           for kv in $(echo "${{ inputs.anomaly_knobs }}" | tr ',' ' '); do
             case "$kv" in
               #   GRAPH, not ranking: bind a decorated node spelling to the topology's id BEFORE the edges are
-              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `docs/topology-aliases.md`).
+              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `micro-kinetic-ts-docs/topology-aliases.md`).
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
@@ -1595,7 +1595,7 @@ jobs:
               gate=*) RANKING_ARG+=(--anomaly-breadth-gate "${kv#gate=}") ;;
               selftime=*) RANKING_ARG+=(--self-time-weight "${kv#selftime=}") ;;
               #   The SCALE that weight reads: `absolute` (the share itself, and the arm
-              #   `docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
+              #   `micro-kinetic-ts-docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
               #   of the node's own out-degree class — that document's stated repair). A separate key because
               #   one number now means two statistics, and the parser refuses an unknown word rather than
               #   defaulting, so a typo cannot publish the refused arm under the repair's name.
@@ -1952,7 +1952,7 @@ jobs:
           for kv in $(echo "${{ inputs.anomaly_knobs }}" | tr ',' ' '); do
             case "$kv" in
               #   GRAPH, not ranking: bind a decorated node spelling to the topology's id BEFORE the edges are
-              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `docs/topology-aliases.md`).
+              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `micro-kinetic-ts-docs/topology-aliases.md`).
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
@@ -1967,7 +1967,7 @@ jobs:
               gate=*) RANKING_ARG+=(--anomaly-breadth-gate "${kv#gate=}") ;;
               selftime=*) RANKING_ARG+=(--self-time-weight "${kv#selftime=}") ;;
               #   The SCALE that weight reads: `absolute` (the share itself, and the arm
-              #   `docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
+              #   `micro-kinetic-ts-docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
               #   of the node's own out-degree class — that document's stated repair). A separate key because
               #   one number now means two statistics, and the parser refuses an unknown word rather than
               #   defaulting, so a typo cannot publish the refused arm under the repair's name.
@@ -2293,7 +2293,7 @@ jobs:
           for kv in $(echo "${{ inputs.anomaly_knobs }}" | tr ',' ' '); do
             case "$kv" in
               #   GRAPH, not ranking: bind a decorated node spelling to the topology's id BEFORE the edges are
-              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `docs/topology-aliases.md`).
+              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `micro-kinetic-ts-docs/topology-aliases.md`).
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
@@ -2308,7 +2308,7 @@ jobs:
               gate=*) RANKING_ARG+=(--anomaly-breadth-gate "${kv#gate=}") ;;
               selftime=*) RANKING_ARG+=(--self-time-weight "${kv#selftime=}") ;;
               #   The SCALE that weight reads: `absolute` (the share itself, and the arm
-              #   `docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
+              #   `micro-kinetic-ts-docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
               #   of the node's own out-degree class — that document's stated repair). A separate key because
               #   one number now means two statistics, and the parser refuses an unknown word rather than
               #   defaulting, so a typo cannot publish the refused arm under the repair's name.
@@ -2637,7 +2637,7 @@ jobs:
           for kv in $(echo "${{ inputs.anomaly_knobs }}" | tr ',' ' '); do
             case "$kv" in
               #   GRAPH, not ranking: bind a decorated node spelling to the topology's id BEFORE the edges are
-              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `docs/topology-aliases.md`).
+              #   matched (+7 594 TrainTicket edges, 0 to the other two systems — `micro-kinetic-ts-docs/topology-aliases.md`).
               #   Stated per run, not as a variable, so the treated arm cannot steal its own control.
               graphaliases=*)
                 case "${kv#graphaliases=}" in
@@ -2652,7 +2652,7 @@ jobs:
               gate=*) RANKING_ARG+=(--anomaly-breadth-gate "${kv#gate=}") ;;
               selftime=*) RANKING_ARG+=(--self-time-weight "${kv#selftime=}") ;;
               #   The SCALE that weight reads: `absolute` (the share itself, and the arm
-              #   `docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
+              #   `micro-kinetic-ts-docs/self-time-share.md` §6 refused at 0.1/0.3) or `fleet` (the same share minus the median
               #   of the node's own out-degree class — that document's stated repair). A separate key because
               #   one number now means two statistics, and the parser refuses an unknown word rather than
               #   defaulting, so a typo cannot publish the refused arm under the repair's name.
@@ -3168,7 +3168,7 @@ jobs:
           cat artifacts/ablation-re3-results/ablation-re3-results.txt 2>/dev/null >> artifacts/ablation-results.txt || echo "(not available)" >> artifacts/ablation-results.txt
 
       #   The nine published cells are held to a COMMITTED baseline, because every other fence in this
-      #   repository compares the document against itself. `docs/sota-comparison.md`'s block was one case low on
+      #   repository compares the document against itself. `micro-kinetic-ts-docs/sota-comparison.md`'s block was one case low on
       #   RE1:OnlineBoutique for four days: one engine commit fixed `re1ob_currencyservice_loss_1` and no
       #   assertion could see it, since the configuration line is byte-identical before and after a fix and the
       #   four table assertions are all statements about the document. This step is the comparison the document

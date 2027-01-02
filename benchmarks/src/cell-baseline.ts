@@ -3,7 +3,7 @@
  *
  * ## The defect this file exists for
  *
- * `docs/sota-comparison.md` publishes one block of nine cells and a total. `standing-anchor.test.ts` holds four
+ * `micro-kinetic-ts-docs/sota-comparison.md` publishes one block of nine cells and a total. `standing-anchor.test.ts` holds four
  * tables to that block and `anchor-config-fingerprint.test.ts` holds its marker to the shipped configuration — and
  * between them there was still a hole, one case wide, that stayed open for four days.
  *
@@ -176,7 +176,7 @@ export function compareCells(
 }
 
 /**
- * The digest `docs/sota-comparison.md`'s anchor carries, computed the same way here.
+ * The digest `micro-kinetic-ts-docs/sota-comparison.md`'s anchor carries, computed the same way here.
  *
  * @param signalLine - The run's `signals:` line, verbatim.
  * @returns Twelve hex characters of its SHA-256.
@@ -232,7 +232,7 @@ export function formatComparison(comparison: CellComparison, baseline: CellBasel
       '  A movement is not automatically a defect: it is a claim nobody has made yet. Re-read the block in',
     );
     lines.push(
-      '  docs/sota-comparison.md, record what moved and why, and update benchmarks/baselines/rcaeval-nine-cells.json',
+      '  micro-kinetic-ts-docs/sota-comparison.md, record what moved and why, and update benchmarks/baselines/rcaeval-nine-cells.json',
     );
     lines.push(
       '  in the same commit. A regression is refused the same way an improvement is announced.',

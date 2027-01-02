@@ -14,8 +14,8 @@
  * `w` ranks `a` first. Reachability is therefore not a search over weights: it is a convex-hull membership
  * question, and it has a yes/no answer per case that no amount of sweeping can improve on.
  *
- * This is why the axis needed this module rather than another grid. `docs/term-weight-landscape.md` swept 28
- * single-term points and `docs/weight-resolution-floor.md` swept 84 more; both are samples of a space whose
+ * This is why the axis needed this module rather than another grid. `micro-kinetic-ts-docs/term-weight-landscape.md` swept 28
+ * single-term points and `micro-kinetic-ts-docs/weight-resolution-floor.md` swept 84 more; both are samples of a space whose
  * exact boundary was never computed, and a sample that finds nothing says only that the sampled points were
  * empty. The hull decides every case at once, with a certificate.
  *

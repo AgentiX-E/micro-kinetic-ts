@@ -25,7 +25,7 @@ LOCAL_DUMPS = Path('/Users/lambertyan/WorkBuddy/2026-08-08-10-23-08/.bench-cache
 FSE26_DUMP = Path('/Users/lambertyan/WorkBuddy/2026-08-08-10-23-08/.bench-cache/dump-35035314921.txt')
 #: The three-decimal FSE'26 artifact the stability screen and the separator verdict are read from. Under
 #: `artifacts/`, which is git-ignored, so every test that reads it skips rather than fails on a machine that
-#: has never fetched it — and the numbers are recorded in `docs/artifact-capability-audit.md` for the same
+#: has never fetched it — and the numbers are recorded in `micro-kinetic-ts-docs/artifact-capability-audit.md` for the same
 #: reason the artifact is not the record.
 SHIPPED_FSE26 = Path(__file__).resolve().parent.parent / 'artifacts/r35107871516/fse26-results.txt'
 
