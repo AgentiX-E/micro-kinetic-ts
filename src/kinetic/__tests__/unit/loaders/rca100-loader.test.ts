@@ -687,6 +687,84 @@ describe('RCA100Loader', () => {
 
       expect(loader.loadCase(dir).topology).toEqual({});
     });
+
+    it('reads a UModel v3 snapshot into the adjacency map', () => {
+      const dir = caseDir('tp-umodel');
+      writeJson(path.join(dir, 'topology.json'), {
+        entities: [
+          { id: '1', type: 'apm.service', name: 'frontend' },
+          { id: '2', type: 'apm.service', name: 'cart' },
+          { id: '3', type: 'apm.external.database', name: 'redis:6379' },
+        ],
+        edges: [
+          {
+            src: '1',
+            src_type: 'apm.service',
+            dst: '2',
+            dst_type: 'apm.service',
+            relation: 'calls',
+          },
+          {
+            src: '1',
+            src_type: 'apm.service',
+            dst: '3',
+            dst_type: 'apm.external.database',
+            relation: 'calls',
+          },
+          {
+            src: '1',
+            src_type: 'apm.service',
+            dst: '2',
+            dst_type: 'apm.service',
+            relation: 'calls',
+          },
+          {
+            src: '1',
+            src_type: 'k8s.ingress',
+            dst: '2',
+            dst_type: 'apm.service',
+            relation: 'calls',
+          },
+          {
+            src: '1',
+            src_type: 'apm.service',
+            dst: '2',
+            dst_type: 'apm.service',
+            relation: 'hosts',
+          },
+        ],
+      });
+
+      expect(loader.loadCase(dir).topology).toEqual({ frontend: ['cart', 'redis:6379'] });
+    });
+
+    it('skips malformed UModel entities and edges, and unknown references', () => {
+      const dir = caseDir('tp-umodel-bad');
+      writeJson(path.join(dir, 'topology.json'), {
+        entities: [
+          'not-an-object',
+          { id: '1', name: 'frontend' },
+          { name: 'no-id' },
+          { id: 'x', name: '' },
+        ],
+        edges: [
+          'not-an-object',
+          { relation: 'calls', src_type: 'apm.service', src: 'missing', dst: '1' },
+          { relation: 'calls', src_type: 'apm.service', src: '1', dst: 'missing' },
+          { relation: 'calls', src_type: 'apm.service', src: 7, dst: '1' },
+          { relation: 'calls', src_type: 'apm.service', src: '1', dst: 7 },
+        ],
+      });
+
+      expect(loader.loadCase(dir).topology).toEqual({});
+    });
+
+    it('falls back to the adjacency shape when only one UModel array is present', () => {
+      const dir = caseDir('tp-umodel-partial');
+      writeJson(path.join(dir, 'topology.json'), { entities: 'not-an-array', 'svc-a': ['svc-b'] });
+
+      expect(loader.loadCase(dir).topology).toEqual({ 'svc-a': ['svc-b'] });
+    });
   });
 
   describe('callGraph', () => {

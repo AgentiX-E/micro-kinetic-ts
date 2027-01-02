@@ -44,6 +44,58 @@ import type {
 // ── RCA100 Loader ─────────────────────────────────────────
 
 /**
+ * Read a UModel v3 topology snapshot (`{entities, edges}`) into the adjacency
+ * map the call-graph builder consumes (`service -> [downstream]`).
+ *
+ * The public RCA-100 v1.0 release ships each task's topology as UModel v3
+ * entities and edges rather than the adjacency shape this loader's own fixtures
+ * use; without this translation a raw copy of the release reads as `{}` with no
+ * error. Only `calls` edges whose source is an `apm.service` entity are mapped,
+ * and the destination's name is kept whether it is another service or an
+ * external dependency (`redis:6379`, an rpc-client operation).
+ *
+ * Returns `undefined` when `raw` is not a UModel snapshot, so the caller can
+ * fall back to the adjacency-map shape.
+ */
+function topologyFromUmodel(raw: unknown): Record<string, readonly string[]> | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const doc = raw as { entities?: unknown; edges?: unknown };
+  if (!Array.isArray(doc.entities) || !Array.isArray(doc.edges)) return undefined;
+
+  const names = new Map<string, string>();
+  for (const entity of doc.entities) {
+    if (typeof entity !== 'object' || entity === null) continue;
+    const { id, name } = entity as { id?: unknown; name?: unknown };
+    if (typeof id === 'string' && typeof name === 'string' && name.length > 0) {
+      names.set(id, name);
+    }
+  }
+
+  const adjacency: Record<string, string[]> = {};
+  for (const edge of doc.edges) {
+    if (typeof edge !== 'object' || edge === null) continue;
+    const {
+      relation,
+      src_type: srcType,
+      src,
+      dst,
+    } = edge as {
+      relation?: unknown;
+      src_type?: unknown;
+      src?: unknown;
+      dst?: unknown;
+    };
+    if (relation !== 'calls' || srcType !== 'apm.service') continue;
+    const from = typeof src === 'string' ? names.get(src) : undefined;
+    const to = typeof dst === 'string' ? names.get(dst) : undefined;
+    if (from === undefined || to === undefined) continue;
+    const targets = (adjacency[from] ??= []);
+    if (!targets.includes(to)) targets.push(to);
+  }
+  return adjacency;
+}
+
+/**
  * Loader for RCA100 benchmark datasets.
  *
  * Handles the multi-modality data format from the Tianchi AIOps Track,
@@ -380,8 +432,15 @@ export class RCA100Loader {
     if (!fs.existsSync(topoPath)) return {};
 
     try {
-      const raw = JSON.parse(fs.readFileSync(topoPath, 'utf-8'));
-      if (typeof raw === 'object' && !Array.isArray(raw)) {
+      const raw: unknown = JSON.parse(fs.readFileSync(topoPath, 'utf-8'));
+      // The public RCA-100 v1.0 release ships a UModel v3 snapshot
+      // (`{entities, edges}`), not the adjacency map this loader's own fixtures
+      // use. Reading only the adjacency shape turned every public task's call
+      // graph into `{}` without an error — the silent empty topology is the
+      // defect `topologyFromUmodel` closes.
+      const umodel = topologyFromUmodel(raw);
+      if (umodel !== undefined) return umodel;
+      if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
         const result: Record<string, readonly string[]> = {};
         for (const [key, value] of Object.entries(raw)) {
           if (Array.isArray(value)) {
