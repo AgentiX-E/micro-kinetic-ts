@@ -1,0 +1,98 @@
+{
+  "corpus": "LLM4Ops/Cloud-OpsBench",
+  "revision": "ec1d4f38",
+  "arms": [
+    {
+      "arm": "shipped-before-enrolment",
+      "weight": 0,
+      "gate": 0,
+      "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
+      "cases": 156,
+      "at1": 84,
+      "at3": 111,
+      "at5": 129
+    },
+    {
+      "arm": "enrolled",
+      "weight": 0.1,
+      "gate": 0,
+      "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
+      "cases": 156,
+      "at1": 85,
+      "at3": 125,
+      "at5": 142
+    },
+    {
+      "arm": "gate-0.02-everywhere-0.1",
+      "weight": 0.1,
+      "gate": 0.02,
+      "jurisdiction": "everywhere",
+      "labelPriorHeadPin": "corroborated",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
+      "cases": 156,
+      "at1": 90,
+      "at3": 126,
+      "at5": 139
+    },
+    {
+      "arm": "gate-0.02-everywhere-0.05",
+      "weight": 0.05,
+      "gate": 0.02,
+      "jurisdiction": "everywhere",
+      "labelPriorHeadPin": "corroborated",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
+      "cases": 156,
+      "at1": 91,
+      "at3": 119,
+      "at5": 133
+    },
+    {
+      "arm": "logs-side-channel",
+      "weight": 0.1,
+      "gate": 0,
+      "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
+      "logs": {
+        "weight": 0,
+        "mode": "count"
+      },
+      "cases": 156,
+      "at1": 100,
+      "at3": 129,
+      "at5": 145
+    },
+    {
+      "arm": "logs-count",
+      "weight": 0.1,
+      "gate": 0,
+      "jurisdiction": "tail",
+      "labelPriorHeadPin": "corroborated",
+      "dualFamilyWeight": 0.25,
+      "dualFamilyGate": 0.25,
+      "dualFamilyGateMode": "channel-rise",
+      "logs": {
+        "weight": 1,
+        "mode": "count"
+      },
+      "cases": 156,
+      "at1": 99,
+      "at3": 129,
+      "at5": 145
+    }
+  ]
+}

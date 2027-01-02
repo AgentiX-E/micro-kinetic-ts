@@ -1,0 +1,169 @@
+{
+  "corpus": "OpenRCA (ICLR'25), 335 queries across four query files",
+  "source": {
+    "repository": "microsoft/OpenRCA",
+    "commit": "2a481ae63cb045c3eadbeca9eddaa10ec1151979",
+    "scorer": {
+      "path": "main/evaluate.py",
+      "blob": "d6165a3c633213523cdfbf70a9010e048e64a5dd"
+    },
+    "archive_predictions": {
+      "agent-Bank.csv": {
+        "path": "rca/archive/agent-Bank.csv",
+        "blob": "d5d4d144a77477dbdae63388d6dffb9545517418"
+      },
+      "agent-Market-cloudbed-1.csv": {
+        "path": "rca/archive/agent-Market-cloudbed-1.csv",
+        "blob": "b81775fd5ea8e8fca86daf2e2a2fbf4cfc0b8510"
+      },
+      "agent-Market-cloudbed-2.csv": {
+        "path": "rca/archive/agent-Market-cloudbed-2.csv",
+        "blob": "080db1b08e2c6d600663da1d5850f4498195ef2c"
+      },
+      "agent-Telecom.csv": {
+        "path": "rca/archive/agent-Telecom.csv",
+        "blob": "d4b322d699c5eb8a174c651d196540f95016e6ce"
+      }
+    },
+    "query_source": "HuggingFace dataset cdreetz/OpenRCA revision a90c8542d1b2683dc427ca30b60a11ec28bd3a3e, matching the official Google Drive folder 1wGiEnu4OkWrjPxfx5ZTROnU37-5UDoPM",
+    "note": "The archive prediction CSVs carry a stored `score` column computed by an older evaluator that did not round each row to two decimals; the official main/evaluate.py at the pinned commit rounds, and our instrument reproduces that rounded score on all 335 rows. `archive_score_drift_rows` is the count of rows where the stored column differs from the rounded official score."
+  },
+  "fixtures": {
+    "Bank.query.csv": {
+      "sha256": "605d3b5c863928caf1611d97858379765858595e150efad2f77d2f733774f588",
+      "bytes": 56803
+    },
+    "Market-cloudbed-1.query.csv": {
+      "sha256": "3512ba2d72648f251e7e01733f079c492a4ff573de557a0223ea538bd9c06742",
+      "bytes": 33649
+    },
+    "Market-cloudbed-2.query.csv": {
+      "sha256": "140300e5edfe287a60944dedeaed08291c298bcc672a070a0630b2835f5a5aee",
+      "bytes": 36012
+    },
+    "Telecom.query.csv": {
+      "sha256": "c2726ea18183a05c83dfb22796d20cb7a371ce4db51ce3da3fda3f6e793735b5",
+      "bytes": 20356
+    },
+    "agent-Bank.csv": {
+      "sha256": "6737585beba0feba3145220f11d81f55fb09b7cb257a9620b9849e64c85358cd",
+      "bytes": 86802
+    },
+    "agent-Market-cloudbed-1.csv": {
+      "sha256": "2c45a455b133d46f38cd057331b4fb05bd371308c19ed8db0ab060435c024d47",
+      "bytes": 50493
+    },
+    "agent-Market-cloudbed-2.csv": {
+      "sha256": "b48645e05d3c9f76b5407eca364e0296e740f261e5778eb34b2f92e8fc6aa2f9",
+      "bytes": 55243
+    },
+    "agent-Telecom.csv": {
+      "sha256": "bfcc8c2a556b6b41bd9ae99632bc7da13c83d3ae9fe10c3b8ab43f50250c1a36",
+      "bytes": 30272
+    }
+  },
+  "page_order": [
+    "bank",
+    "market-cb1",
+    "market-cb2",
+    "telecom"
+  ],
+  "strict_correct": 38,
+  "strict_accuracy": 0.113433,
+  "partial_score": 63.73,
+  "partial_accuracy": 0.190239,
+  "score_digest": "52a55973a7f99aa263b3973f6192cfeb1fedc3b132b6bb6b973b5de2a3ccded2",
+  "archive_score_drift_rows": 14,
+  "per_difficulty": {
+    "easy": {
+      "total": 149,
+      "strict_correct": 25,
+      "partial_score": 29.5
+    },
+    "middle": {
+      "total": 143,
+      "strict_correct": 13,
+      "partial_score": 27.75
+    },
+    "hard": {
+      "total": 43,
+      "strict_correct": 0,
+      "partial_score": 6.48
+    }
+  },
+  "per_task": {
+    "task_1": {
+      "total": 54,
+      "strict_correct": 7,
+      "partial_score": 9.0
+    },
+    "task_2": {
+      "total": 57,
+      "strict_correct": 13,
+      "partial_score": 14.5
+    },
+    "task_3": {
+      "total": 38,
+      "strict_correct": 5,
+      "partial_score": 6.0
+    },
+    "task_4": {
+      "total": 44,
+      "strict_correct": 3,
+      "partial_score": 7.0
+    },
+    "task_5": {
+      "total": 44,
+      "strict_correct": 3,
+      "partial_score": 8.0
+    },
+    "task_6": {
+      "total": 55,
+      "strict_correct": 7,
+      "partial_score": 12.75
+    },
+    "task_7": {
+      "total": 43,
+      "strict_correct": 0,
+      "partial_score": 6.48
+    }
+  },
+  "per_file": {
+    "bank": {
+      "file": "agent-Bank.csv",
+      "query_file": "Bank.query.csv",
+      "total": 136,
+      "strict_correct": 20,
+      "strict_accuracy": 0.147059,
+      "partial_score": 30.67,
+      "partial_accuracy": 0.225515
+    },
+    "market-cb1": {
+      "file": "agent-Market-cloudbed-1.csv",
+      "query_file": "Market-cloudbed-1.query.csv",
+      "total": 70,
+      "strict_correct": 3,
+      "strict_accuracy": 0.042857,
+      "partial_score": 8.74,
+      "partial_accuracy": 0.124857
+    },
+    "market-cb2": {
+      "file": "agent-Market-cloudbed-2.csv",
+      "query_file": "Market-cloudbed-2.query.csv",
+      "total": 78,
+      "strict_correct": 3,
+      "strict_accuracy": 0.038462,
+      "partial_score": 10.0,
+      "partial_accuracy": 0.128205
+    },
+    "telecom": {
+      "file": "agent-Telecom.csv",
+      "query_file": "Telecom.query.csv",
+      "total": 51,
+      "strict_correct": 12,
+      "strict_accuracy": 0.235294,
+      "partial_score": 14.32,
+      "partial_accuracy": 0.280784
+    }
+  }
+}

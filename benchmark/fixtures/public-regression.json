@@ -1,0 +1,29 @@
+{
+  "name": "public-regression",
+  "description": "Deterministic public regression fixture for @agentix-e/micro-kinetic: graph + metric windows + expected top-k. Asserts the acute scenario ranks the database first and that repeated runs return the same order. Update expectedRootCauses only when an intended ranking change is measured.",
+  "scenario": "acute",
+  "topK": 5,
+  "graph": {
+    "nodes": [{ "id": "gateway" }, { "id": "checkout" }, { "id": "payment" }, { "id": "currency" }, { "id": "postgres" }],
+    "edges": [
+      { "from": "gateway", "to": "checkout", "type": "REST", "callRate": 100, "p99Latency": 12, "errorRate": 0.01 },
+      { "from": "checkout", "to": "payment", "type": "REST", "callRate": 80, "p99Latency": 15, "errorRate": 0.01 },
+      { "from": "checkout", "to": "currency", "type": "REST", "callRate": 60, "p99Latency": 8, "errorRate": 0.0 },
+      { "from": "payment", "to": "postgres", "type": "gRPC", "callRate": 200, "p99Latency": 5, "errorRate": 0.01 }
+    ],
+    "systemLoad": 0.6
+  },
+  "metrics": {
+    "postgres": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 45, 65, 82, 93, 97] }],
+    "payment": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 22, 25, 28, 30, 31] }],
+    "checkout": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 21, 22, 23, 24, 25] }],
+    "currency": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 21, 20, 20] }],
+    "gateway": [{ "label": "cpu", "timestamps": [0, 60000, 120000, 180000, 240000, 300000], "values": [20, 20, 20, 21, 21, 21] }]
+  },
+  "expectedRootCauses": [
+    { "serviceId": "postgres", "rank": 1 },
+    { "serviceId": "payment", "rank": 2 },
+    { "serviceId": "checkout", "rank": 3 },
+    { "serviceId": "gateway", "rank": 4 }
+  ]
+}
