@@ -1,23 +1,15 @@
 /**
- * @agentix-e/micro-kinetic-noise
+ * Noise domain — coupling-sparsity alert denoising.
  *
- * Stosszahlansatz-based alert denoising package.
- *
- * Applies Deng Yu's rigorous proof of the Stosszahlansatz
- * (Molecular Chaos Hypothesis) to AIOps alert noise reduction.
- *
- * ## Deng Yu's Theorem
- * In a large system with sparse coupling, most alert pairs
- * are statistically independent. The joint distribution
- * factorizes with error bounded by K/N → 0 as N → ∞.
- *
- * This provides a mathematically-justified threshold for
- * suppressing coincidental (non-causal) alerts.
+ * Classifies a batch of alerts as true, coincidental or grouped using an empirical coupling
+ * matrix and pairwise independence tests. The Stosszahlansatz naming reflects the design
+ * inspiration (molecular chaos → loosely coupled alerts factorize); the code itself computes
+ * mutual information, a binned decomposition error and a Hoeffding-D test — it proves no bound.
  *
  * ## Components
  * - **CouplingSparsityAnalyzer**: Builds the N×N coupling matrix
  *   from mutual information between alert time series
- * - **IndependenceChecker**: Tests Stosszahlansatz independence
+ * - **IndependenceChecker**: Tests pairwise independence
  *   using decomposition error and Hoeffding's D
  * - **StossDenoiser**: Classifies alerts as true, coincidental,
  *   or grouped alarms based on coupling sparsity

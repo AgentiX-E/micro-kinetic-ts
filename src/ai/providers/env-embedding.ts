@@ -10,7 +10,7 @@
  *
  * Usage in user code:
  * ```typescript
- * import { createApiEmbeddingFromEnv } from '@agentix-e/micro-kinetic-ai';
+ * import { createApiEmbeddingFromEnv } from '@agentix-e/micro-kinetic';
  *
  * const provider = createApiEmbeddingFromEnv('ZHIPU', {
  *   endpoint: process.env.ZHIPU_EMBEDDING_ENDPOINT!,

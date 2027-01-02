@@ -25,10 +25,9 @@
  *   5. Rank components by M descending; the top component is the root cause.
  *
  * The scoring primitives (channel classification, deviation z-score, and the
- * M-score combination) are the shared source of truth in
- * `@agentix-e/micro-kinetic-core` (`anomaly/prism`), so the standalone
- * evaluator here and the ranking-fusion signal in the tree engine never
- * drift apart. This module only adds the per-component pooling and ranking
+ * M-score combination) are the shared source of truth in `src/core/anomaly/prism.ts`,
+ * so the standalone evaluator here and the ranking-fusion signal in the tree
+ * engine never drift apart. This module only adds the per-component pooling and ranking
  * on top of those primitives.
  *
  * This module is an independent baseline evaluator. It does NOT touch the

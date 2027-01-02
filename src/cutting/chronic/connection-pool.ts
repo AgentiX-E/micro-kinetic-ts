@@ -1,12 +1,8 @@
 /**
- * ConnectionPoolDetector — chronic connection pool exhaustion detection
- * using exponential degradation curve fitting and Deng Yu's kinetic
- * error estimation.
+ * ConnectionPoolDetector — chronic connection pool exhaustion detection by exponential curve
+ * fitting.
  *
- * ## Theoretical Background (Deng Yu's cutting algorithm)
- *
- * Connection pool exhaustion exhibits exponential degradation in
- * Deng Yu's framework:
+ * Pool exhaustion shows:
  *
  *   - Available connections decrease exponentially:
  *     C(t) = C₀ - A × exp(λ × t)
@@ -80,8 +76,8 @@ const DEFAULT_CP_OPTIONS: ConnectionPoolDetectionOptions = {
  * ConnectionPoolDetector identifies connection pool depletion
  * patterns characteristic of connection leaks or runaway queries.
  *
- * Uses exponential curve fitting (via log-linear regression with
- * numpy-ts) and applies Deng Yu's exponential kinetic energy bound.
+ * Uses exponential curve fitting (via log-linear regression with numpy-ts) and reports the
+ * exponential local error bound.
  */
 export class ConnectionPoolDetector {
   /**

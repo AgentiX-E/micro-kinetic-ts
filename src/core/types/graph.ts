@@ -1,11 +1,9 @@
 /**
  * Graph types for microservice topology and fault propagation modeling.
  *
- * These types model the "Collision Tree" concept from Deng Yu's kinetic theory:
- * - Service nodes ↔ particles in a gas
- * - Call edges ↔ collision interactions
- * - Propagation weights ↔ collision cross-sections
- * - Cycles ↔ closed-loop collisions (proven to vanish in rarefied gas limit)
+ * A fault propagation graph is derived from a `ServiceCallGraph`; the collision-tree naming is
+ * design inspiration (nodes ↔ particles, call edges ↔ interaction channels, edge weights ↔
+ * coupling strength, cycles ↔ feedback loops that the pruner breaks).
  *
  * @module types/graph
  */
@@ -53,7 +51,7 @@ export interface ServiceCallGraph {
   readonly nodes: ReadonlyMap<ServiceId, ServiceNode>;
   /** All directed call edges */
   readonly edges: readonly CallEdge[];
-  /** Normalized system load (0-1), used for load threshold theorem */
+  /** Normalized system load (0-1); read by `getCycleContributionBound` */
   readonly systemLoad: number;
 }
 
@@ -62,8 +60,7 @@ export interface DetectedCycle {
   /** Ordered list of node IDs forming the cycle */
   readonly nodePath: readonly ServiceId[];
   /**
-   * Collision contribution weight: w(C) = ∏_{e∈C} propagationWeight(e)
-   * Maps to Deng Yu's cycle contribution in the collision tree expansion.
+   * Cycle contribution weight: w(C) = ∏_{e∈C} propagationWeight(e)
    */
   readonly contribution: number;
   /** True if contribution exceeds the prune threshold */
@@ -509,7 +506,7 @@ export interface FaultPropagationGraph {
    */
   readonly edgeLatencyRises?: Float64Array;
   /**
-   * Per-service τ propagation-support score in [0, 1] — the scoring-path form of Deng Yu's
+   * Per-service τ propagation-support score in [0, 1] — the scoring-path form of the
    * source-plus-propagation shape: `anomaly(v) × Σ_{u→v} anomaly(u) × w(u→v) × exp(-latency/τ)`,
    * max-normalised over the candidate set.
    *

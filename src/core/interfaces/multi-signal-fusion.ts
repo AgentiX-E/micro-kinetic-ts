@@ -8,10 +8,10 @@
  *     "who calls whom" ambiguity that metric-only methods cannot answer.
  *     Directly provides directional causality via span.parent → span.child.
  *
- *   Signal 2 — Metric Analysis (collision tree):
- *     Anomaly magnitude scoring via Deng Yu's collision tree theory + BARO
- *     inspired deviation scoring. Captures "how severely anomalous" each
- *     service is, but without directional certainty.
+ *   Signal 2 — Metric Analysis:
+ *     Anomaly magnitude scoring via statistical deviation features.
+ *     Captures "how severely anomalous" each service is, but without
+ *     directional certainty.
  *
  *   Signal 3 — Topology Analysis (service call graph):
  *     Known service dependency relationships from K8s/Istio/static config.

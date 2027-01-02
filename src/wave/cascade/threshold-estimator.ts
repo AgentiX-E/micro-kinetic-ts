@@ -4,27 +4,18 @@
  * Estimates the critical thresholds that govern alert cascade dynamics
  * based on the service graph topology and coupling parameters.
  *
- * ## Deng Yu Theorem Mapping
+ * Three estimated thresholds:
  *
- * ### Wave Thresholds in Kinetic Theory
- * Deng Yu's work on wave turbulence identifies three critical regimes:
+ * 1. **Generation threshold (T_gen)**
+ *    Minimum alert intensity needed to initiate a cascade; estimated from the graph's
+ *    coupling and the dissipation rate.
  *
- * 1. **Generation Threshold (T_gen)**
- *    Minimum alert intensity needed to initiate a cascade.
- *    Below this, perturbations are damped; above, they amplify.
+ * 2. **Propagation threshold (T_prop)**
+ *    Minimum coupling strength for a cascade to spread, derived from the graph structure.
  *
- * 2. **Propagation Threshold (T_prop)**
- *    Minimum coupling strength for a cascade to spread.
- *    Related to the percolation threshold of the service graph.
- *
- * 3. **Extinction Threshold (T_ext)**
- *    Alert intensity below which the cascade dies out.
- *    Determined by the dissipation rate γ and spectral gap Δ.
- *
- * ### AIOps Translation
- * - T_gen → How severe must an alert be to trigger a cascade?
- * - T_prop → How tightly coupled must services be for propagation?
- * - T_ext → At what level does the alert wave dissipate naturally?
+ * 3. **Extinction threshold (T_ext)**
+ *    Alert intensity below which the cascade dies out; derived from the dissipation rate
+ *    and the spectral gap.
  *
  * @module wave/cascade/threshold-estimator
  */

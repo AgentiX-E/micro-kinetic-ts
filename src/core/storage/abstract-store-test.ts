@@ -5,7 +5,8 @@
  * contract assertions.  Usage in backend test files:
  *
  * ```typescript
- * import { defineStoreTests } from '@agentix-e/micro-kinetic-core/storage/abstract-store-test';
+ * // inside a backend test file, import this module directly from source
+ * import { defineStoreTests } from './abstract-store-test.js';
  *
  * describe('FileSystemStore', () => {
  *   defineStoreTests(

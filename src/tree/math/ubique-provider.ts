@@ -1,25 +1,9 @@
 /**
  * UbiqueLinearAlgebra — ILinearAlgebra implementation backed by ubique.
  *
- * ## Deng Yu Kinetic Theory Mapping
- *
- * Advanced linear algebra operations support Deng Yu's rigorous
- * analysis of the BBGKY hierarchy:
- *
- * - **LU decomposition**: Used in the Boltzmann collision operator
- *   decomposition, mapping the operator to triangular form for
- *   efficient time-evolution.
- * - **Matrix inverse**: Computes the inverse collision cross-section
- *   matrix, needed for backward propagation analysis.
- * - **Determinant**: Measures the volume scaling of the collision
- *   operator, indicating whether the system approaches equilibrium
- *   or diverges.
- * - **Linear system solve**: Solves the steady-state Boltzmann
- *   equation for equilibrium distribution.
- *
- * Ubique leverages Rust's nalgebra compiled to WebAssembly,
- * achieving up to 26x speedup for determinant computation
- * compared to pure JavaScript implementations.
+ * Linear algebra operations offered by the provider contract:
+ * LU decomposition, matrix inverse, determinant and linear-system solve.
+ * Ubique compiles Rust's nalgebra to WebAssembly.
  *
  * @module math/ubique-provider
  */
@@ -196,10 +180,6 @@ export class UbiqueLinearAlgebra implements ILinearAlgebra {
    * Matrix determinant.
    *
    * Computes det(A) using ubique's `det` (LU-based).
-   *
-   * In Deng Yu's kinetic theory, the determinant of the collision
-   * operator determines whether the system has a unique equilibrium
-   * (det ≠ 0) or is degenerate (det = 0, multiple equilibria).
    *
    * **Invariant:** A must be square.
    *

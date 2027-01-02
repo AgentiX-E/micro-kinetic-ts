@@ -4,7 +4,7 @@
  * Extends Yahoo EGADS AutoSensitivity with collision tree bifurcation
  * analysis for faster convergence to k_optimal.
  *
- * Core insight (Deng Yu bifurcation theory):
+ * Core insight (bifurcation-style sensitivity):
  * The MAD multiplier k is the bifurcation parameter controlling the
  * phase transition between "diffuse noise" (many services flagged,
  * A@1 low) and "discriminated signal" (real anomalies detected,

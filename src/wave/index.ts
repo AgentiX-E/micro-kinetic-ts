@@ -1,34 +1,22 @@
 /**
- * @agentix-e/micro-kinetic-wave
+ * Wave domain — alert cascade simulation and correlation decay.
  *
- * Wave kinetic equation-based alert cascade propagation package.
+ * A discretised cascade model whose update rule follows the shape of the wave kinetic equation:
+ * - Linear transport across the graph Laplacian (the propagating part)
+ * - Optional triad term on mutually coupled triples
+ * - Exponential dissipation
+ * - Monte Carlo ensemble simulation for spread estimates
+ * - Correlation decay curve from the graph spectral gap
+ * - Threshold estimates for cascade initiation / propagation / extinction
  *
- * Applies Deng Yu's wave turbulence theory to AIOps alert propagation:
- * - Discretized WKE for simulating alert intensity cascades
- * - Monte Carlo ensemble simulation for statistical analysis
- * - Correlation decay estimation from graph spectral properties
- * - Threshold estimation for cascade initiation/propagation/extinction
- *
- * ## Deng Yu's Theorems Applied
- *
- * 1. **Wave Kinetic Equation (WKE)**
- *    ∂_t n(k) = ∫ T(k,k₁,k₂)[n₁n₂ - n_k(n₁+n₂)] dk₁dk₂
- *    Describes the statistical energy cascade in wave systems.
- *    In AIOps: how alert "energy" propagates through services.
- *
- * 2. **Correlation Decay Theorem**
- *    C(t) = C₀ × exp(-t/τ) where τ = 1/spectralGap
- *    The spectral gap determines how fast the system decorrelates.
- *
- * 3. **Threshold Analysis**
- *    Critical coupling and intensity thresholds determine whether
- *    a localized alert becomes a system-wide cascade wave.
+ * The wave-kinetic naming marks the design inspiration; the implementation is the explicit
+ * discrete update in `cascade-model.ts` and is not a solver of the continuous equation.
  *
  * ## Components
- * - **WaveCascadeModel**: WKE-based cascade simulation
+ * - **WaveCascadeModel**: discrete cascade simulation
  * - **PropagationSimulator**: Monte Carlo ensemble simulator
- * - **CorrelationDecay**: Exponential decay curve estimation
- * - **ThresholdEstimator**: Generation/propagation/extinction thresholds
+ * - **CorrelationDecay**: exponential decay curve estimation
+ * - **ThresholdEstimator**: generation/propagation/extinction thresholds
  *
  * @packageDocumentation
  */

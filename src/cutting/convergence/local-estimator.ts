@@ -1,17 +1,8 @@
 /**
- * LocalErrorEstimator — kinetic energy-based local error bounds for
- * each cutting window.
+ * LocalErrorEstimator — heuristic local error bounds for each cutting window.
  *
- * ## Theoretical Background (Deng's cutting algorithm)
- *
- * In Deng Yu's kinetic theory, each cutting window [t_j, t_{j+1}]
- * has an associated local error estimate that bounds the maximum
- * deviation between the discrete approximation f^N(t) and the true
- * solution f(t):
- *
- *   |f^N(t) - f(t)| ≤ ε_j    for t ∈ [t_j, t_{j+1}]
- *
- * The error bound ε_j depends on the degradation type:
+ * Each window [t_j, t_{j+1}] gets a scalar bound ε_j computed from its fitted degradation rate
+ * and duration. The shape depends on the degradation type:
  *
  *   - **Linear degradation** (memory leak):
  *     ε_j = r_j × δ_j² / 2
@@ -25,9 +16,8 @@
  *     ε_j = r_j × δ_j^α / (α × (α-1))
  *     where α is the power-law exponent
  *
- * Each bound is derived from the local kinetic energy estimate
- * in Deng Yu's H-theorem proof — the error is proportional to
- * the rate of change times the square of the time scale.
+ * These are numerical scales proportional to rate × time², used for relative comparison between
+ * windows; they are not probability bounds.
  *
  * @module convergence/local-estimator
  */
@@ -69,8 +59,7 @@ export const DEFAULT_ERROR_ESTIMATOR_CONFIG: ErrorEstimatorConfig = {
 };
 
 /**
- * LocalErrorEstimator computes local error bounds ε_j for each
- * cutting window using Deng Yu's kinetic energy estimation.
+ * LocalErrorEstimator computes local error bounds ε_j for each cutting window.
  */
 export class LocalErrorEstimator {
   private readonly config: ErrorEstimatorConfig;
@@ -279,7 +268,7 @@ export class LocalErrorEstimator {
 }
 
 /**
- * Compute linear kinetic energy bound (Deng Yu, H-theorem):
+ * Compute the linear error bound:
  *   ε_j = C × r_j × δ_j² / 2
  */
 export function computeLinearErrorBound(rate: number, durationHours: number, scale = 1.0): number {

@@ -1,7 +1,7 @@
 /**
- * @agentix-e/micro-kinetic-core
+ * Core domain — zero-dependency contracts.
  *
- * Zero-dependency contract layer for the AIOps-Kinetic framework.
+ * Shared types, interfaces, DI tokens and invariants for the package.
  *
  * This package defines:
  * - Types: data structures for graphs, time series, faults, alerts, coupling, benchmarks
@@ -12,21 +12,20 @@
  * - Utilities: invariant assertions
  *
  * ## Design Principle
- * core NEVER imports any npm package that isn't a devDependency.
+ * core NEVER imports any run-time dependency.
  * It defines WHAT the system can do, never HOW.
- * Real implementations live in the sibling packages (tree, cutting, noise, scaling, wave, kinetic).
+ * Real implementations live in the sibling domains (tree, cutting, noise, scaling, wave, kinetic).
  *
- * ## Deng Yu's Kinetic Theory Mapping
- * This framework maps six concepts from Deng Yu's Fields Medal-winning work
- * (rigorous derivation of the Boltzmann equation from hard-sphere dynamics)
- * to AIOps microservice root cause analysis:
+ * ## Domain map
+ * The six theory-named modules are separate analysis surfaces inside this package; their naming
+ * is design inspiration, and only the tree ranking stage feeds `rootCauses` by default:
  *
- * 1. Collision Tree → Fault Propagation Tree Pruning (tree package)
- * 2. Cutting Algorithm → Chronic Fault Time-Segmented Induction (cutting package)
- * 3. Stosszahlansatz → Alert Denoising via Coupling Sparsity (noise package)
- * 4. BBGKY Hierarchy → Multi-Service Coupling Truncation (scaling package)
- * 5. Boltzmann-Grad Limit → Service Scaling Analysis (scaling package)
- * 6. Wave Kinetic Equation → Alert Cascade Propagation (wave package)
+ * 1. Collision tree → cycle pruning + multi-signal scoring (`tree`)
+ * 2. Cutting → chronic-degradation windowing (`cutting`)
+ * 3. Stosszahlansatz → coupling-sparsity alert denoising (`noise`)
+ * 4. BBGKY hierarchy → multi-service coupling truncation (`scaling`)
+ * 5. Boltzmann-Grad limit → fleet scaling estimate (`scaling`)
+ * 6. Wave kinetic equation → alert cascade simulation (`wave`)
  *
  * @packageDocumentation
  */

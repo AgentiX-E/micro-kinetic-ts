@@ -1,20 +1,12 @@
 /**
- * CollisionContributionAnalyzer — cycle collision contribution computation.
+ * CollisionContributionAnalyzer — per-cycle contribution weights.
  *
- * ## Deng Yu Kinetic Theory Mapping
+ * For a cycle C:
  *
- * In the BBGKY hierarchy, each closed-loop collision trajectory C has a
- * collision cross-section (contribution weight):
+ *   w(C) = ∏_{e ∈ C} propagationWeight(e)
  *
- *   w(C) = ∏_{e ∈ C} σ(e)
- *
- * where σ(e) is the collision cross-section (propagation probability)
- * of edge e. Deng Yu proved that in the rarefied gas limit:
- *
- *   Σ_{cycles C} w(C) ≤ K × ε → 0  as systemLoad → 0
- *
- * This means cycles with w(C) < ε can be safely pruned from the fault
- * propagation graph without affecting RCA accuracy.
+ * The contribution is used for the `significant` flag (`w(C) >= pruneEpsilon`) and the
+ * summary total; the pruner breaks every cycle regardless of w(C).
  *
  * ### 1-Hop Decay Model
  * Propagation probability decays by factor α per hop:
@@ -143,13 +135,7 @@ function edgeWeight(weightMap: EdgeWeightMap, u: ServiceId, v: ServiceId): numbe
  * CollisionContributionAnalyzer — computes per-cycle collision contributions.
  *
  * Implements the product formula w(C) = ∏_{e∈C} propagationWeight(e)
- * with both 1-hop and 2-hop propagation probability decay models.
- *
- * ## Deng Yu Mapping
- *
- * - **w(C)**: The collision cross-section product for cycle C
- * - **1-hop decay**: Models direct binary collision between adjacent services
- * - **2-hop decay**: Incorporates ternary collision corrections per BBGKY
+ * with optional 1-hop and 2-hop decay models.
  */
 export class CollisionContributionAnalyzer {
   private readonly params: DecayParams;
@@ -206,10 +192,7 @@ export class CollisionContributionAnalyzer {
    *
    *   w₁(C) = ∏_{e∈C} (propagationWeight(e) × α)
    *
-   * This models the exponential decay of propagation probability
-   * as fault signals cross service boundaries. In Deng Yu's
-   * kinetic theory, α corresponds to the mean free path attenuation
-   * between particle collisions.
+   * This attenuates the raw product by α^n for an n-edge cycle.
    *
    * @param cycle - The detected cycle
    * @returns 1-hop decay contribution
@@ -300,8 +283,7 @@ export class CollisionContributionAnalyzer {
    * signal strength attenuates over time as it propagates through
    * service calls with non-zero latency.
    *
-   * Deng Yu mapping: quantum collision cross-section decay
-   * in the kinetic wave equation.
+   * Scaling form of the per-edge latency decay.
    *
    * @param latencyMs - P99 call latency in milliseconds
    * @returns Decay factor in (0, 1]

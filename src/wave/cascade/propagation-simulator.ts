@@ -4,24 +4,11 @@
  * Simulates alert cascade propagation through the service graph
  * using a discrete-time Monte Carlo approach with ensemble averaging.
  *
- * ## Deng Yu Theorem Mapping
+ * ## Ensemble model
  *
- * ### Wave Cascade Statistics
- * The wave kinetic equation describes the *ensemble-averaged* behavior
- * of the wave field. Individual realizations differ due to the
- * stochastic nature of wave interactions, but the ensemble average
- * converges to the WKE solution as the number of realizations increases.
- *
- * For AIOps:
- * - Each MC realization = one possible alert cascade outcome
- * - Ensemble average = most likely cascade pattern
- * - Variance = uncertainty in the cascade outcome
- *
- * ### AIOps Translation
- * - Monte Carlo sample → individual alert cascade realization
- * - Ensemble → statistical summary of possible cascades
- * - Mean cascade → typical alert propagation pattern
- * - Variance → variability across scenarios
+ * Each realization perturbs the cascade stochasticity; the ensemble reports the mean cascade,
+ * a per-service variance field and confidence intervals. The ensemble average approaches the
+ * deterministic model as the sample count grows; no convergence bound is computed.
  *
  * @module wave/cascade/propagation-simulator
  */
@@ -75,9 +62,8 @@ export class PropagationSimulator {
    * 3. Compute variance field across realizations
    * 4. Compute confidence intervals for key metrics
    *
-   * **Deng Yu's Guarantee:**
-   *   As ensembleSize → ∞, the ensemble mean converges to the
-   *   solution of the wave kinetic equation with error O(1/√M).
+   * No convergence bound is computed; larger `ensembleSize` simply narrows the
+   * reported intervals empirically.
    *
    * @param source - Source service ID
    * @param graph - Service call graph

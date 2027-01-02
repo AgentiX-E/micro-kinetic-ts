@@ -2,11 +2,10 @@
  * DegradationCurveAnalyzer — general degradation curve analysis with
  * automatic model selection.
  *
- * ## Theoretical Background (Deng Yu's cutting algorithm)
+ * ## Degradation models
  *
- * Degradation curves in microservice systems follow one of several
- * mathematical forms, each with a corresponding kinetic energy bound
- * in Deng Yu's framework:
+ * Degradation curves are fitted to one of several mathematical forms, each with a matching
+ * local-bound formula:
  *
  *   - **Linear**:  f(t) = a₀ + a₁ × t
  *     ε_j = r × δ² / 2
@@ -102,9 +101,8 @@ const DEFAULT_CURVE_OPTIONS: CurveAnalysisOptions = {
 };
 
 /**
- * DegradationCurveAnalyzer fits multiple degradation models to a
- * time series and selects the best match, using Deng Yu's kinetic
- * error bounds for each model type.
+ * DegradationCurveAnalyzer fits multiple degradation models to a time series and selects the
+ * best fit by R².
  */
 export class DegradationCurveAnalyzer {
   /**

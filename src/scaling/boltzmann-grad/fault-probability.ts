@@ -5,32 +5,13 @@
  * fault probability as a function of the number of services N and the
  * fault impact radius d.
  *
- * ## Deng Yu Theorem Mapping
+ * ## Expansion
  *
- * ### Asymptotic Expansion
- * Deng Yu proved that in the Boltzmann-Grad limit (N → ∞, d → 0, Nd² constant),
- * the collision operator — and thus the fault propagation probability —
- * admits a convergent series expansion in 1/N:
+ *   P_fault(N; d) = P₀(ρ) + A(ρ)/N + B(ρ)/N²,   ρ = N·d²
  *
- *   P_fault(N; d) = P₀(d) + A(d)/N + B(d)/N² + O(1/N³)
- *
- * The coefficients depend on the impact density ρ = Nd²:
- *
- *   P₀ = f(ρ)        — limit fault probability
- *   A = g(ρ)         — boundary effect coefficient
- *   B = h(ρ)         — pair correlation coefficient
- *
- * ### AIOps Translation
- * - P_fault(N) → Probability of at least one system-wide fault cascade
- * - P₀ → Asymptotic risk for very large systems
- * - A/N → Additional risk from finite service count
- * - B/N² → Fine correction from service pair interactions
- *
- * ### Practical Usage
- * For capacity planning, this answers:
- * - "If we double our services from 100 to 200, how much
- *   more likely are cascading failures?"
- * - "What's the maximum N before fault risk exceeds SLA?"
+ * The coefficients are closed-form functions of the impact density ρ:
+ * `P₀ = f(ρ)` (asymptotic risk), `A = g(ρ)` (first-order correction), `B = h(ρ)`
+ * (second-order correction). This is a parametric estimate, not a derived series bound.
  *
  * @module scaling/boltzmann-grad/fault-probability
  */
@@ -60,8 +41,7 @@ export interface FaultProbabilityEstimate {
 /**
  * Fault Probability Asymptotics.
  *
- * Provides P_fault(N) estimates using the Boltzmann-Grad
- * asymptotic expansion from Deng Yu's kinetic theory.
+ * Provides closed-form P_fault(N) estimates from the impact density Nd².
  */
 export class FaultProbabilityAsymptotics {
   /**
@@ -166,8 +146,7 @@ export class FaultProbabilityAsymptotics {
  * For ρ ≈ 0.3: P₀ rises (transition regime)
  * For ρ >> 1: P₀ → 1 (dense — cascading inevitable)
  *
- * Based on the equilibrium solution of Deng Yu's Boltzmann
- * equation for fault propagation.
+ * Shaped as a smooth sigmoid centred at rho = 0.3 for rho >= 0.05, and 0.02·rho below that.
  */
 function computeP0(rho: number): number {
   if (rho < 0.05) {

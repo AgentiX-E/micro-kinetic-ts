@@ -7,9 +7,7 @@
  * - ubique (Rust nalgebra → WASM, up to 26x faster det)
  * - ml-matrix (pure JS fallback when WASM unavailable)
  *
- * Deng Yu's work relies heavily on rigorous numerical analysis.
- * The math provider abstraction ensures reproducibility regardless
- * of the underlying backend.
+ * The abstraction keeps numerical behaviour explicit at the seam and swappable per backend.
  *
  * @module interfaces/math-provider
  */

@@ -6,7 +6,6 @@
  * 2. Prune unobserved edges (noise reduction)
  * 3. Discover missing edges (self-healing topology)
  *
- * ### Deng Yu Collision Tree Mapping
  *
  * In the collision-tree framework, trace spans are the observable collision
  * events of the distributed system: each parent→child span pair represents

@@ -1,21 +1,12 @@
 /**
- * Scaling Analyzer interface — BBGKY hierarchy + Boltzmann-Grad limit.
+ * Scaling Analyzer interface — correlation hierarchy and fleet scaling estimate.
  *
- * Maps two interlinked concepts from Deng Yu's kinetic theory:
+ * 1. Hierarchy: order-k states f_k with squared norms E_k, truncated at the first k where
+ *    E_k / E_{k-1} < η (orders 1..k-1 kept).
  *
- * 1. BBGKY Hierarchy: N-particle distribution functions
- *    f₁ → single-particle, f₂ → pairwise, ..., f_k → k-particle
- *    Truncation: E_k/E_{k-1} < η → stop at order k-1
- *
- *    AIOps: N-service fault correlation hierarchy
- *    k=1: single-service fault probability
- *    k=2: pairwise fault propagation
- *    k≥3: higher-order cascade effects
- *
- * 2. Boltzmann-Grad Limit: N→∞, d→0, Nd²=constant
- *    AIOps: service count N, fault impact radius d
- *    The product Nd² (global fault density) must stay constant
- *    as the system scales, or cascading failures become inevitable.
+ * 2. Fleet scaling: service count N and fault impact radius d give the impact density Nd²,
+ *    a regime class (`dilute` < 0.1, `transition` 0.1–0.5, `dense` > 0.5) and a parametric
+ *    fault-probability estimate P₀ + A/N + B/N².
  *
  * @module interfaces/scaling-engine
  */

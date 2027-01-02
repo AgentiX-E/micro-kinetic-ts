@@ -1,14 +1,10 @@
 /**
- * DI Factory registrations for @agentix-e/micro-kinetic-tree.
- *
- * Provides factory functions that wire up the collision tree RCA
- * engine components for use with the AgentiX-E DI container.
+ * DI factory registrations for the tree domain.
  *
  * ## Registration Pattern
  *
  * ```typescript
- * import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
- * import { registerTreeModule } from '@agentix-e/micro-kinetic-tree';
+ * import { Container, DI_TOKENS, registerTreeModule } from '@agentix-e/micro-kinetic';
  *
  * const container = new Container();
  * registerTreeModule(container);
@@ -16,13 +12,11 @@
  * const engine = container.resolve(DI_TOKENS.RCA_ENGINE);
  * ```
  *
- * ## Deng Yu Mapping
- *
- * The DI wiring corresponds to assembling the kinetic theory
- * computational pipeline:
- * - Matrix ops → collision cross-section computation
- * - Linear algebra → Boltzmann equation solver
- * - RCA engine → collision tree pruning + root cause ranking
+ * Registered tokens:
+ * - MATRIX_OPS → NumpyTsMatrixOps (numpy-ts backend)
+ * - LINEAR_ALGEBRA → UbiqueLinearAlgebra (ubique backend)
+ * - RCA_ENGINE → TreePruner (pruning + multi-signal ranking)
+ * - ROOT_CAUSE_RANKER → TreeRCAEngine (bottom-up tree ranking)
  *
  * @module di/factories
  */
@@ -131,12 +125,6 @@ export function createUbiqueLinearAlgebra(_container: IContainer): UbiqueLinearA
  * - **LINEAR_ALGEBRA**: UbiqueLinearAlgebra (ubique backend)
  * - **RCA_ENGINE**: TreePruner (collision tree pruning)
  * - **ROOT_CAUSE_RANKER**: TreeRCAEngine (tree-based ranking)
- *
- * ### Deng Yu Mapping
- *
- * This registration assembles the complete kinetic theory
- * computational pipeline, from collision operator spectral
- * analysis through cycle pruning to root cause ranking.
  *
  * @param container - DI container to register into
  */

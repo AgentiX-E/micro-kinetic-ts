@@ -30,13 +30,11 @@
  * 5. **Degraded signal handling** — When metrics have <2 data points or all-zero
  *    values, use anomaly score similarity as fallback instead of crashing.
  *
- * ## Deng Yu Kinetic Theory Mapping
+ * ## Edge-weight inputs
  *
- * The topology-preserving approach maps directly to Deng Yu's physical framework:
- * - Edge (A→B) → kinetic collision channel between A and B
- * - Pearson correlation → collision cross-section magnitude
- * - Temporal onset ordering → causality direction (which particle emitted first)
- * - Multi-metric aggregation → multi-channel coupling in BBGKY hierarchy
+ * - Pearson correlation across metric pairs supplies the base coupling magnitude
+ * - Temporal onset ordering supplies the direction factor
+ * - Multi-metric aggregation combines per-channel scores into one weight
  *
  * @module causal/topology-fault-graph
  */
@@ -1449,8 +1447,6 @@ export const DEFAULT_TOPOLOGY_FAULT_GRAPH_CONFIG: TopologyFaultGraphConfig = {
 /**
  * Compute optimal decayAlpha based on topology size.
  *
- * ## Deng Yu Mapping
- *
  * The number of services N determines the characteristic depth
  * D̄ of the collision tree.  In a random binary tree:
  *
@@ -2005,7 +2001,7 @@ export function buildTopologyFaultGraph(
  * table printed it as `0.0%` on all fifteen cells once the row stopped being a copy of `AC@1`, and it
  * had been printing `AC@1`'s value under the `TA` label before that.
  *
- * `StatisticalAnalyzer` — Layer 2 of the classifier pyramid in `@agentix-e/micro-kinetic-core` — was
+ * `StatisticalAnalyzer` — Layer 2 of the classifier pyramid in the core domain — was
  * written for exactly this question and produces exactly this vocabulary
  * (`MEM`/`DISK`/`CPU`/`DELAY`/`LOSS`/`SOCKET`), and nothing in the RCA path had ever called it. This
  * function is that call: one hypothesis per service, from the series the anomaly scorer already read.
@@ -3015,7 +3011,7 @@ function computeAnomalyFeatures(
  * sample deviating more than 30% from that clean baseline, minus the injection
  * time. This is the temporal causal signal: the fault source's metric leaves
  * its normal level at (or immediately after) injection, while a symptom's lags
- * as the disturbance propagates (Deng Yu's mean free time τ).
+ * as the disturbance propagates.
  *
  * @param values - The dominant metric's values (aligned with timestamps).
  * @param timestamps - The dominant metric's Unix-ms timestamps.
@@ -3202,7 +3198,7 @@ export function medianOfRange(values: Float64Array, start: number, end: number):
  *    When Pearson fails, use propagation velocity model: detect anomaly onset
  *    independently for source and target, compute P(propagation | Δt).
  *    This replaces the old static fallback with continuous probability
- *    from changepoint analysis per Deng Yu's mean free time τ.
+ *    from changepoint analysis.
  *
  * 3. **Data-adaptive anomaly score similarity** (last resort):
  *    Only when both Pearson AND velocity models fail. Uses anomaly score

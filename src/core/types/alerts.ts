@@ -1,11 +1,8 @@
 /**
  * Alert and denoising types.
  *
- * These map to Deng Yu's rigorous proof of Stosszahlansatz
- * (Molecular Chaos Hypothesis):
- * - In large-scale systems with sparse coupling,
- *   joint alert distributions factorize to near-independence.
- * - This provides a mathematically justified denoising criterion.
+ * The coupling matrix C_{ij} records mutual information between alert streams; sparsity
+ * S = 1 − ‖C‖₀/N² and a pairwise statistical independence test drive the denoiser.
  *
  * @module types/alerts
  */

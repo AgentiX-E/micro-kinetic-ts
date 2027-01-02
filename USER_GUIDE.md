@@ -82,7 +82,7 @@ type MetricMap = Map<string, TimeSeries[]>;
 
 interface TimeSeries {
   label: string;   // 'cpu', 'mem_rss', 'gc_pause', ...
-  timestamps: number[]; // Unix ms
+  timestamps: readonly number[]; // Unix ms
   values: Float64Array;
   unit: string;    // '%', 'MB', 'ms', ...
 }
@@ -106,19 +106,23 @@ uses these same adapters.
 ```typescript
 interface RootCauseResult {
   serviceId: string;
-  faultType: FaultType;        // { category, subType, ... }
+  faultType: FaultType;        // { category, subType, severity }
   confidence: number;          // 0..1, includes depth and error-bound penalties
   rank: number;                // 1-based
+  finalScore?: number;         // raw ranking score the sort used
+  terms?: readonly ScoreTerm[];// named contributions summing to finalScore
+  evidenceMetrics: ReadonlyArray<{ metric: string; value: number; threshold: number }>;
   propagationDepth: number;
   propagationErrorBound: number;
   viaTreeSearch: boolean;
-  finalScore?: number;         // raw ranking score the sort used
-  scoreContributions?: ...;    // named terms summing to finalScore
+  timestamp?: number;
 }
 ```
 
-Use `confidence` when showing a result to a human; use `finalScore` when comparing two candidates or
-explaining why one outranked the other.
+Use `confidence` when showing a result to a human; use `finalScore` and its `terms` breakdown
+when comparing two candidates or explaining why one outranked the other. Every term is either
+weighted evidence or zero with a recorded cause (`term.cause`, e.g. `WEIGHT_ZERO`,
+`INPUT_MAP_ABSENT`).
 
 ### 2.4 Alerts
 
@@ -167,9 +171,14 @@ Scenario presets select which stages run:
 | Scenario | Stages enabled | Notes |
 | --- | --- | --- |
 | `acute` | Tree RCA only | Fastest; for live triage |
-| `chronic` | Tree RCA + cutting | `topK` 3, propagation depth 20 |
+| `chronic` | Tree RCA + cutting | Preset config sets `topK: 3`; `analyze()` always passes its own `topK` (default `5`) |
 | `alert-storm` | Tree RCA + denoising | |
 | `full` | All five stages | Default; postmortems and evaluation |
+
+Only stage 1 (the `TreePruner` ranking stage) produces `rootCauses`. Stages 2–5 return their own
+fields and never change the order, `finalScore` or `terms` of the ranked root causes. `analyze()`
+returns `rootCauses` only, but its default `scenario: 'full'` still executes all five stages;
+pass `scenario: 'acute'` to run the ranking stage alone.
 
 ### Dependency injection
 
@@ -221,13 +230,23 @@ for (const r of results) {
 
 ### How the ranking works
 
-1. The graph is scanned for cycles.
-2. Each cycle's propagation weight `w(C) = ∏ propagationWeight(e)` is compared against
-   `pruneEpsilon` (default `0.001`). Cycles below the threshold are broken at their weakest edge.
-3. The remaining tree is walked bottom-up, accumulating anomaly evidence per service.
-4. Candidates are ranked by `finalScore = log1p(selfAnomaly) + Σ signalWeight × signal`.
-
-The pruning error bound after `k` hops is `ε_k = 1 − α^k`, reported as `propagationErrorBound`.
+1. `buildFaultGraph()` scores each service's own metrics with statistical anomaly features:
+   relative deviation plus trend, coefficient-of-variation and channel-breadth adjustments
+   (shipped coefficients `0.15`, `0.05`, `0.05` at breadth gate `0.8`; burst coefficient `0`).
+2. All simple cycles are enumerated with Johnson's algorithm (up to `maxCycles = 10 000`) and
+   **every** cycle is broken at its weakest edge, leaving a DAG. `pruneEpsilon` (default `0.001`)
+   marks a cycle's contribution as `significant` in the graph for reporting; it does not gate
+   pruning.
+3. Candidates are scored by the additive formula `finalScore = log1p(selfAnomaly) + Σ weight(term)
+   × term`, using the shipped default weights. The default profile enables `log`, `restart`,
+   `trace`, `failedEdge`, `lat`, `emission`, `latencyMagnitude`, `dualFamily`, `podState`,
+   `stability`, `pool` (negative) and `labelPrior`; the `collision`, `topo`, `tau`, `source`,
+   `temporal`, `rise`, `prism`, `fanout`, `ingressAbort`, `logTransfer`, `filesystemRise`,
+   `selfTime`, `victim` and `faultFree` terms ship at weight 0 (disabled). The full table with
+   weights is in [README.md](./README.md).
+4. `rank` is the order of `finalScore`, after the optional relational passes. `confidence` folds
+   in propagation depth and the display error bound `ε_k = 1 − α^k` (`α = 0.8`); it is not the
+   sort key. The returned `terms` array sums exactly to `finalScore`.
 
 ### Direct engine access
 
@@ -277,29 +296,40 @@ if (proof.converged) {
 
 ### What each call does
 
-- `segment(ts, options)` splits `[0, T]` into windows, refining windows whose local error bound
-  changes sharply. `CuttingOptions` defaults to `{ maxWindows: 100, minWindowDurationMs: 60000,
-  adaptive: true }`; every field is required in the type, so pass all three or start from
-  `DEFAULT_CUTTING_OPTIONS`.
-- `estimateLocalBounds(windows, metric)` computes `ε_j = C · r_j · δ_j² / 2` per window, where `r_j`
-  is the estimated degradation rate and `δ_j` is the window duration.
-- `proveConvergence(bounds, globalTolerance)` runs the induction: base `ε_0 ≤ ε_local`, step
-  `ε_{j-1} bounded ⇒ ε_j bounded`, conclusion `Σ ε_j < ε_global ⇒ T_conv`. The result includes each
-  proof step's cumulative error and whether it stayed within tolerance.
+- `segment(ts, options)` splits `[0, T]` into `maxWindows` uniform windows, then (when `adaptive`)
+  halves a window if its error bound differs from the previous window's by a relative amount above
+  the internal threshold and the window is longer than twice `minWindowDurationMs`. `CuttingOptions`
+  defaults to `{ maxWindows: 100, minWindowDurationMs: 60000, adaptive: true }`; every field is
+  required in the type, so pass all three or start from `DEFAULT_CUTTING_OPTIONS`.
+- `estimateLocalBounds(windows, metric)` reads each window's `localErrorBound`, computed as
+  `ε_j = C · r_j · δ_j² / 2` with `C = 1.0`, `r_j` the fitted degradation rate and `δ_j` the window
+  duration in hours. It also collects per-window fault indicators from the window's metric slice.
+- `proveConvergence(bounds, globalTolerance)` delegates to `InductionProver.prove` on the window
+  bounds: base `ε_0 ≤ ε_local`, step `|ε_j − ε_{j−1}|` compared with `K × r_max × δ`, conclusion
+  cumulative error `< ε_global` at some step `k`. The result includes each proof step's cumulative
+  error and whether it stayed within tolerance.
 
 ### Reading the proof
 
 | Field | Meaning |
 | --- | --- |
-| `converged` | Total error stayed below `globalTolerance` |
-| `convergenceTime` | Timestamp at which the accumulated bound crossed the tolerance |
-| `totalError` | Sum of window bounds |
-| `withinObservationWindow` | Whether `convergenceTime` falls inside the supplied data |
-| `proofSteps` | Per-window `claim`, `cumulativeError`, `withinTolerance` |
+| `converged` | `true` if at least one prefix of the cumulative error stayed below `globalTolerance` (it is not cleared if a later step exceeds it) |
+| `convergenceTime` | Zero-based window index of the last step whose cumulative error was below `globalTolerance`; `undefined` when not converged |
+| `totalError` | Sum of all local error bounds |
+| `withinObservationWindow` | Mirrors `converged` in the current implementation |
+| `proofSteps` | Per-window `stepIndex`, `claim`, `cumulativeError`, `withinTolerance` |
+
+Base step (`j = 0`) records `ε₀ ≤ ε_local`. Each later step computes the propagation bound
+`K × max(ε) / N` (`K = 1.0`, `N` = number of windows) and states in its `claim` whether
+`|ε_j − ε_{j−1}|` stayed within `1.1 ×` that bound; the flag is informational and does not stop the
+loop. `prove()` throws `ConvergenceTimeoutError` after `maxProofSteps = 1000` windows.
 
 A `converged: false` is informative, not an error: it means the observed drift has not yet produced
 an error bound small enough to predict a failure time from this window schedule. Refine with more
 windows or a longer series.
+
+This stage runs only in the `chronic` and `full` scenarios. It sets `chronicDetected` and never
+changes `rootCauses`.
 
 ---
 
@@ -324,23 +354,55 @@ console.log({
 
 ### The criterion
 
-The Stosszahlansatz factorizes joint alert probabilities when the system is large enough and the
-coupling sparse enough:
+`computeCouplingSparsity(alertHistory, serviceGraph)` builds an N×N coupling matrix over the services
+in `serviceGraph` (N = number of nodes):
 
-```
-Condition 1: N ≥ 20                    (enough services for the bound to apply)
-Condition 2: S > 0.7                   (S = 1 − ‖C‖₀ / N²)
-Conclusion:  P(a, b) ≈ P(a) · P(b), error ≤ K / N
-```
+| Step | What the code computes |
+| --- | --- |
+| `C[i][i]` | `1` (self-coupling) |
+| `C[i][j]` (`i ≠ j`) | Mutual information of the two services' alert `value` sequences, aligned to the shorter length. `0` when either sequence has fewer than 5 alerts. Symmetric. |
+| `‖C‖₀` | `N` diagonal entries plus `2` for every off-diagonal entry with `|C[i][j]| > 0.001` |
+| `S` (`sparsityScore`) | `1 − ‖C‖₀ / N²` |
+| `satisfiesStosszahlansatz` | `N ≥ 20 && S ≥ 0.7` |
+| `independentGroups` | Union-find clusters over pairs with `|C[i][j]| ≥ 0.007` (each returned group is a list of service IDs; singletons are included) |
+
+`satisfiesStosszahlansatz` is a descriptive flag on the matrix. No `K/N` error bound is estimated
+anywhere in the code, and `denoise()` does not consult the flag.
+
+The per-pair decision that `denoise()` actually uses comes from `IndependenceChecker.testIndependence`:
+two services are independent when all three hold —
+
+1. `decompositionError < 0.05`, where `decompositionError = sup |P(a,b) − P(a)P(b)|` is taken over
+   histograms of the normalized alert intensity `clamp(value / threshold, 0, 1)` with
+   `max(4, floor(sqrt(n)))` bins per axis (`0` when fewer than 2 paired samples);
+2. `|C[i][j]| < 0.3`;
+3. the Hoeffding-D independence test in `StatisticsProvider.independenceTest` reports
+   `significant === false`.
+
+`confidenceLevel` is `min(1, max(0.95, 1 − decompositionError / 0.05))`.
 
 Defaults live in `DEFAULT_STOSS_PARAMS`:
 
 | Parameter | Default | Meaning |
 | --- | --- | --- |
-| `minSystemSize` | 20 | Minimum N for the factorization to hold |
-| `sparsityThreshold` | 0.7 | Minimum coupling sparsity `S` |
-| `minConfidenceLevel` | 0.95 | Confidence required before declaring independence |
-| `maxDecompositionError` | 0.05 | Largest tolerable factorization error |
+| `minSystemSize` | 20 | Minimum N for `satisfiesStosszahlansatz` to be `true` |
+| `sparsityThreshold` | 0.7 | Minimum coupling sparsity `S`; also fixes the `|C[i][j]| < 1 − 0.7` coupling gate |
+| `minConfidenceLevel` | 0.95 | Floor applied to `confidenceLevel` |
+| `maxDecompositionError` | 0.05 | Largest decomposition error still called independent |
+
+`denoise()` splits alerts into 60-second windows anchored at the earliest timestamp (a gap of more
+than 60 000 ms from a window's start opens a new window), then per window:
+
+- a window with one alert, or with alerts from a single service, keeps all of them as `trueAlarms`;
+- if every service pair in the window is independent, every alert in the window goes to
+  `coincidentalAlarms`;
+- if all services form one dependent cluster, every alert goes to `trueAlarms`;
+- otherwise each dependent cluster with ≥ 2 services becomes a `groupedAlarms` entry
+  (`id: group_<k>`, `timeWindow`, `alerts`, `maxCouplingStrength`), and each singleton service's
+  alerts go to `coincidentalAlarms`.
+
+`falsePositiveReduction` is `coincidentalAlarms.length / alerts.length` — the share of input alerts
+classified as coincidental, not a comparison against a baseline denoiser.
 
 `denoise()` takes observed alerts only. It builds the topology from the services the alerts name and
 computes the coupling matrix internally. For finer control use the engine:
@@ -358,9 +420,14 @@ const result = denoiseEngine.denoise(alerts, coupling);
 // Per-group independence check
 for (const group of result.groupedAlarms) {
   const verdict = denoiseEngine.checkIndependence(group, coupling);
-  console.log(group.id, verdict.isIndependent);
+  console.log(group.id, verdict.isIndependent, verdict.decompositionError);
 }
 ```
+
+`checkIndependence` tests every pair of distinct services named in the group: `isIndependent` is the
+conjunction of the pairwise verdicts, `decompositionError` is the largest pairwise error,
+`confidenceLevel` is the smallest pairwise confidence, and a single-service group is reported as
+independent with `decompositionError: 0` and `confidenceLevel: 1`.
 
 If you have no observed alerts, `analyzeDetailed()` with the default `full` scenario derives them
 from metric anomalies (IDs prefixed `derived:`) and reports both the alerts it denoised
@@ -374,16 +441,18 @@ console.log(detailed.denoiseInputAlerts?.length, detailed.denoiseResult?.falsePo
 Pass `{ alerts }` explicitly whenever you have real alert data — a derived alert set is a fallback,
 not a substitute.
 
-### Expected behaviour by scale
+### What the thresholds imply
 
-| System size N | Typical reduction | Risk |
+| System size N | `satisfiesStosszahlansatz` | What that changes |
 | --- | --- | --- |
-| N < 10 | none recommended | High — do not enable the criterion |
-| 10 ≤ N < 50 | 30–50 % | Medium |
-| N ≥ 50 | 50–80 % | Low (`K/N → 0`) |
+| N < 20 | always `false` | Nothing in the classification: the flag is informational only |
+| N ≥ 20 with S ≥ 0.7 | `true` | Nothing extra: classification still uses the per-pair criteria above |
+| N ≥ 20 with S < 0.7 | `false` | Nothing extra |
 
-`sparsityScore` is the measured `S`, and `satisfiesStosszahlansatz` records whether the threshold was
-met. If it is `false`, the denoiser still returns a grouping but does not claim independence.
+The denoiser does not promise a fixed reduction percentage; the observed share is whatever
+`falsePositiveReduction` reports for your alert batch. Because the classification depends on the
+alert intensity histograms, a pair whose coupling entry is missing or ≥ `0.3` will not be called
+independent even when the global sparsity looks high.
 
 ---
 
@@ -418,11 +487,15 @@ for (const N of [10, 50, 100, 500, 1000]) {
 | `inBoltzmannGradRegime` | Whether `N·d²` stayed bounded |
 | `regime` | `'dilute' \| 'transition' \| 'dense'` |
 
-| `Nd²` | Regime | Interpretation |
+| `Nd²` | `regime` | `inBoltzmannGradRegime` |
 | --- | --- | --- |
-| < 0.5 | `dilute` | Individual faults stay local |
-| 0.5 – 1.5 | `transition` | Cascade risk rises; monitor |
-| > 1.5 | `dense` | Cascades become likely |
+| `< 0.1` | `dilute` | `true` only for `0.05 ≤ Nd² ≤ 2.0` |
+| `0.1 ≤ Nd² ≤ 0.5` | `transition` | |
+| `> 0.5` | `dense` | |
+
+The regime cut-offs are `classifyRegime`: `< 0.1` is `dilute`, `> 0.5` is `dense`, everything in
+between is `transition`. `inBoltzmannGradRegime` is a separate flag set to `true` when
+`0.05 ≤ Nd² ≤ 2.0`; it does not change the returned probabilities.
 
 ### BBGKY truncation
 
@@ -476,7 +549,9 @@ The discrete wave kinetic equation steps intensity over `CascadeResult.intensity
 
 Correlation decay is available separately through
 `ICorrelationDecayEstimator.estimateDecay(graph, timeHorizon)`, returning a `DecayCurve` with
-`correlationValues` and the fitted `decayConstant` (`C(t) = C₀ · exp(−t/τ)`, `τ = 1 / spectralGap`).
+`timePoints`, `correlationValues`, `fitQuality` and the fitted `decayConstant`:
+`correlationValues[i] = exp(−t_i/τ)` with `τ = min(2 × timeHorizon, 1 / spectralGap)`, where
+`spectralGap` comes from the graph adjacency matrix.
 
 ---
 
@@ -517,8 +592,11 @@ micro-kinetic benchmark --dataset <id> --data-dir <path> [-o table|json] [-v]
 
 - `--dataset` is one of `rcaeval-re1`, `rcaeval-re2`, `rcaeval-re3`.
 - `--data-dir` points at the dataset directory containing case subdirectories.
-- Repeating `--dataset` with the same dataset and an undeclared layout fails with an actionable
-  message rather than printing a number.
+- An unsupported `--dataset`, an unreadable `--data-dir`, or a directory with no case
+  subdirectories fails with an error naming the input and exit code `1` rather than printing a
+  number.
+- On any command failure the message is printed as `Error: <message>` on stderr; `--verbose` also
+  prints the stack. The process sets `process.exitCode = 1` so buffered output is flushed.
 
 ### Input formats
 
@@ -556,31 +634,35 @@ accepted by `buildAlerts`.
 
 ### Defaults
 
-`DEFAULTS` is exported so you can read or copy the exact values used by the pipeline:
+`DEFAULTS` is exported so you can read the exact values the pipeline carries:
 
-| Key | Default | Used by |
+| Key | Default | Where the code reads it |
 | --- | --- | --- |
-| `PRUNE_EPSILON` | `0.001` | Cycle-weight pruning threshold |
-| `CRITICAL_LOAD_THRESHOLD` | `0.7` | Load above which cycle contribution is treated as non-negligible |
-| `DEFAULT_TOP_K` | `5` | `analyze` default |
-| `MAX_PROPAGATION_DEPTH` | `10` | Tree traversal depth |
-| `COUPLING_SPARSITY_THRESHOLD` | `0.7` | Stosszahlansatz criterion |
-| `BBGKY_TRUNCATION_ETA` | `0.01` | Hierarchy truncation ratio |
-| `WAVE_DECAY_TIME_CONSTANT` | `60000` | Decay `τ` in ms |
-| `WAVE_CASCADE_THRESHOLD` | `0.3` | Cascade continuation threshold |
+| `PRUNE_EPSILON` | `0.001` | `TreePruner` option `pruneEpsilon`; also the tolerance passed to `ConvergenceProver.prove` by the chronic stage |
+| `CRITICAL_LOAD_THRESHOLD` | `0.7` | `TreePruner.getCycleContributionBound`; carried in the pipeline config |
+| `DEFAULT_TOP_K` | `5` | Pipeline config default (`analyze()` defaults `topK` to `5` as well) |
+| `MAX_PROPAGATION_DEPTH` | `10` | Range-checked engine option; the current ranking does not truncate traversal by depth |
+| `COUPLING_SPARSITY_THRESHOLD` | `0.7` | Mirrors `DEFAULT_STOSS_PARAMS.sparsityThreshold`, which the denoiser reads |
+| `BBGKY_TRUNCATION_ETA` | `0.01` | Same value as the default `eta` of `findTruncationOrder` |
+| `WAVE_DECAY_TIME_CONSTANT` | `60000` | Wave stage `decayTimeConstant` (in ms) |
+| `WAVE_CASCADE_THRESHOLD` | `0.3` | Wave stage `cascadeThreshold` |
 
-### Graph size guidance
+### What `pruneEpsilon` does
 
-| Nodes | Recommendation | Expected |
-| --- | --- | --- |
-| < 100 | Defaults | sub-100 ms |
-| 100–500 | Raise `pruneEpsilon` to ~`0.01` | ~1 s |
-| 500–1000 | `pruneEpsilon` ~`0.05`, depth 5 | seconds |
-| > 1000 | Depth-limited traversal; prefer `acute` | tens of seconds |
+`pruneEpsilon` does not gate cycle removal. `TreePruner` detects cycles and breaks the weakest edge
+of **every** detected cycle, regardless of `pruneEpsilon` (the fault graph is built with
+`maxCycles: 10_000`).
 
-The pruning threshold trades cycle removal for accuracy. Raise it only when cycle enumeration
-dominates runtime; the tree remainder is still exact for the kept edges, and the reported
-`propagationErrorBound` reflects the reduced depth.
+Changing `pruneEpsilon` changes only two things:
+
+- the `significant` flag recorded on each `DetectedCycle` (`contribution ≥ pruneEpsilon`), which is
+  exposed on the fault graph rather than in `RootCauseResult`;
+- the value returned by `getCycleContributionBound(graph)`.
+
+So there is no node-count/perf tuning table to follow: pruning cost is set by the number of cycles
+in the graph, not by `pruneEpsilon`. If you want to skip the non-ranking stages entirely, pass
+`scenario: 'acute'` [to `analyze()`](#3-the-api-at-a-glance) — `full` (the default) still runs
+cutting, denoising, scaling and wave after the ranking stage and discards their effect on the order.
 
 ### Reproducibility
 
@@ -592,29 +674,54 @@ seed `42`).
 
 ## 11. LLM and agent integration
 
-The library is **deterministic by default**. No function documented above touches the network.
+The library is **deterministic by default**. `analyze()`, `analyzeDetailed()`, `denoise()` and the
+CLI make no network calls: the ranking path in `TreePruner` does not construct an LLM classifier,
+and the heuristic classifier it uses (`IntelligentFaultClassifier`) only reaches its LLM tier when a
+provider is injected, which the default pipeline never does.
 
 Opt-in paths:
 
-- `LLMFaultClassifier` — classifies a fault from service context and metric names. Constructed
-  explicitly; reads `DEEPSEEK_API_KEY` from the environment and throws a named error if missing.
-- `PyramidFaultClassifier` — rule/statistical classifier stack; its LLM tier is only exercised when
-  an LLM classifier is supplied.
+- `LLMFaultClassifier` — three-layer pyramid's Layer 3. Constructed explicitly; without a `client`
+  in the config it reads `DEEPSEEK_API_KEY` and throws if the variable is missing.
+- `PyramidFaultClassifier(ruleEngine, statAnalyzer, llmClassifier, config?)` — composes Layer 1
+  (rules), Layer 2 (statistics) and Layer 3 (LLM). Its synchronous `classify(metricSeries, context)`
+  runs only Layers 1–2; `classifyAsync(metricSeries, context)` runs all three and falls back to the
+  prior hypotheses if the LLM call throws.
 - Provider-agnostic transport interfaces in the AI layer (`src/ai/`) accept any chat or embedding
-  provider; the engine code depends only on the interface.
+  provider; the engine code depends only on the interface. Pass `client` in the
+  `LLMFaultClassifier` config to use a provider other than DeepSeek without setting
+  `DEEPSEEK_API_KEY`.
 
 ```typescript
 import { LLMFaultClassifier } from '@agentix-e/micro-kinetic';
+import type { TimeSeries, FaultClassifierContext, FaultTypeHypothesis } from '@agentix-e/micro-kinetic';
 
 // Only runs if you instantiate it and call it.
-const classifier = new LLMFaultClassifier();
-const hypothesis = await classifier.classify({ serviceId: 'db', metricNames: ['cpu'] });
+const classifier = new LLMFaultClassifier(); // needs DEEPSEEK_API_KEY unless `client` is injected
+
+const series: TimeSeries[] = [];              // the service's metric series
+const context: FaultClassifierContext = { serviceId: 'db', metricNames: ['cpu'] };
+const prior: FaultTypeHypothesis[] = [];      // hypotheses from the earlier layers
+
+// The synchronous IFaultClassifier method returns an UNKNOWN placeholder.
+// The real call is asynchronous and takes the multi-modal context:
+const hypotheses = await classifier.classifyWithContext(series, context, prior);
+
+// Optional trailing arguments: logs, traces, topology (all optional)
+const enriched = await classifier.classifyWithContext(series, context, prior, logs, traces, topology);
 ```
+
+`classifyWithContext` has the signature
+`(metricSeries, context, priorHypotheses, logs?, traces?, topology?)` and returns
+`Promise<FaultTypeHypothesis[]>`. `classify(metricSeries, context)` is the synchronous
+`IFaultClassifier` method and always returns a single `UNKNOWN` hypothesis (it exists to satisfy the
+interface); prefer `classifyWithContext`, or drive the three layers through
+`PyramidFaultClassifier.classifyAsync`.
 
 Configuration defaults live in `DEFAULT_LLM_CONFIG` (endpoint `https://api.deepseek.com/v1/chat/completions`,
 model `deepseek-chat`, `maxTokens: 512`, `temperature: 0`, `timeoutMs: 10000`). Override via the
 constructor. Never place keys in source files or repositories — inject them through the environment
-only.
+only, or pass your own `client`.
 
 Embedding has a local fallback (optional `onnxruntime-node`) so pipelines can run without any
 external embedding service.
@@ -639,8 +746,8 @@ The coupling matrix is defined over observed alerts. If your monitoring stack re
 `analyzeDetailed()` to derive alerts from metrics.
 
 **`DEEPSEEK_API_KEY environment variable is not set`**
-Only thrown when an `LLMFaultClassifier` is instantiated without a key. The deterministic path does
-not need it.
+Only thrown when an `LLMFaultClassifier` is constructed without a `client` in its config. The
+deterministic path does not need it, and injecting a `client` bypasses the check.
 
 **`degraded` on an `analyzeDetailed()` result**
 The input was structurally valid but degenerate (empty node set, no edges, or an empty metric map).
@@ -649,15 +756,18 @@ and the reason code. Normal analyses have no `degraded` field.
 
 **Why is `confidence` low on a correct answer?**
 `confidence` folds in propagation-depth and error-bound penalties for display. Check `finalScore`
-and `scoreContributions` to see what the sort actually used.
+and its `terms` breakdown to see what the sort actually used.
 
 **Alert denoising removed something important.**
-Check `coupling.satisfiesStosszahlansatz` and `sparsityScore`. Below `N = 20` the bound is not
-intended to hold. Raise evidence requirements (treat the denoiser's output as a ranking hint, not a
-delete list) and inspect `groupedAlarms`.
+Treat the denoiser's output as a ranking hint, not a delete list, and inspect `groupedAlarms`. The
+per-pair verdict is `IndependenceChecker.testIndependence` (decomposition error < 0.05, coupling
+< 0.3, Hoeffding-D test not significant); `satisfiesStosszahlansatz` is only a descriptive flag
+that requires `N ≥ 20 && S ≥ 0.7`.
 
 **Why did a change in `pruneEpsilon` change only a few cases?**
-By design: the threshold only removes cycles whose product of edge weights is already below it at
-the current load. Most graphs in production have cycle weight well under `0.001`.
+Because `TreePruner` prunes **every** detected cycle regardless of `pruneEpsilon` (breaking each
+cycle's weakest edge). The threshold only decides which cycles are flagged `significant` on the
+fault graph and scales `getCycleContributionBound`. Ranking output changes only if `pruneEpsilon` is
+also used elsewhere in your setup (for example as the convergence tolerance in the chronic stage).
 
 **How do I contribute?** See [CONTRIBUTING.md](./CONTRIBUTING.md).

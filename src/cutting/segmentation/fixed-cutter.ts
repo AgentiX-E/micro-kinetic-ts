@@ -1,11 +1,10 @@
 /**
  * FixedWindowCutter — simple N-equal-partition cutting strategy.
  *
- * ## Theoretical Mapping (Deng Yu's cutting algorithm)
+ * ## Behaviour
  *
- * In Deng Yu's cutting algorithm, the simplest strategy is to partition
- * the long-time interval [0,T] into N equal segments. While not adaptive,
- * this provides a baseline convergence check:
+ * Partitions the series span into N equal segments. While not adaptive, this provides a baseline
+ * convergence check:
  *
  *   - When the degradation is truly uniform (linear memory leak),
  *     fixed windows are sufficient to detect convergence.

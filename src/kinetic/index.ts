@@ -1,30 +1,24 @@
 /**
  * @agentix-e/micro-kinetic — Umbrella Package
  *
- * Aggregation package for the AIOps-Kinetic framework.
- * Provides:
- * - Global DI container assembly (createDefaultContainer)
- * - Full RCA pipeline (RCAPipeline)
- * - Scenario-based pipeline factory
- * - CLI tools (analyze, benchmark, denoise)
+ * Public entry of the micro-kinetic package. Exposes:
+ * - scenario API (analyze, analyzeDetailed, denoise, createKinetic)
+ * - default DI assembly (createDefaultContainer)
+ * - full RCA pipeline (RCAPipeline) and scenario presets
+ * - CLI tools (analyze, denoise, benchmark)
  *
- * === Deng Yu Kinetic Theory Mapping ===
- *
- * This umbrella package assembles the complete kinetic theory
- * pipeline from Deng Yu's Fields Medal-winning work (2026):
- *
- *   Collision Tree  →  Cutting Algorithm  →  Stosszahlansatz
- *        ↓                    ↓                     ↓
- *   Cycle Pruning    Convergent Segments    Alert Independence
- *
- *   BBGKY Hierarchy  →  Boltzmann-Grad  →  Wave Kinetics
- *        ↓                    ↓                  ↓
- *   k-Service Corr.    P_fault(N→∞)        Cascade Sim.
+ * The default ranking path is the deterministic multi-signal TreePruner in
+ * `src/tree`: statistical anomaly scoring plus log, restart, trace, failed-edge,
+ * latency, emission, pod-state and corpus-prior terms. The theory-named modules —
+ * collision-tree cycle pruning, cutting, Stosszahlansatz denoising, BBGKY /
+ * Boltzmann-Grad scaling and the wave cascade model — are separate pipeline stages
+ * or library surfaces; they do not reorder the root causes (see README.md and
+ * ARCHITECTURE.md for what ships enabled).
  *
  * @packageDocumentation
  */
 
-// ── Re-export from sub-packages ───────────────────────────
+// ── Re-export from domains ────────────────────────────────
 
 // Core (types, interfaces, DI, exceptions, utils)
 export * from '../core/index.js';

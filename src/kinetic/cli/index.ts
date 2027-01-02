@@ -1,5 +1,5 @@
 /**
- * CLI Entry Point — command-line interface for AIOps-Kinetic.
+ * CLI Entry Point — command-line interface for micro-kinetic.
  *
  * Three commands:
  *
@@ -31,7 +31,7 @@
  *   micro-kinetic analyze graph.json metrics.json --output json
  *   micro-kinetic analyze graph.json metrics.json --alerts alerts.json --scenario full
  *   micro-kinetic benchmark --dataset rcaeval-re1 --data-dir ./data/RE1
- *   micro-kinetic denoise alerts.json --output table --top-k 10
+ *   micro-kinetic denoise alerts.json --output table
  *
  * @module cli/index
  */
@@ -109,10 +109,10 @@ export function createProgram(): Command {
   program
     .name('micro-kinetic')
     .description(
-      "AIOps-Kinetic: Root cause analysis powered by Deng Yu's kinetic theory.\n" +
-        'Applies Fields Medal-winning mathematical results to microservice troubleshooting.',
+      'Deterministic root-cause analysis for microservices.\n' +
+        'Multi-signal ranking over topology, metrics, logs and traces; optional chronic, denoising and cascade stages.',
     )
-    // Read from the manifest: a hardcoded version here reported 0.0.1 for a 0.2.0 package.
+    // Read from the manifest: a hardcoded version here drifts from the published package.
     .version(resolveCliVersion());
 
   // ── analyze command ─────────────────────────────────────

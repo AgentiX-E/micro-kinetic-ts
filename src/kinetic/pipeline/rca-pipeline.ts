@@ -1,8 +1,8 @@
 /**
  * Full RCA Pipeline — orchestrates all 6 engines in sequence.
  *
- * This module implements the complete AIOps-Kinetic analysis pipeline,
- * routing data through all kinetic theory computation stages:
+ * This module implements the full analysis pipeline, routing data through five stages.
+ * Only stage 1 (Tree RCA) produces `rootCauses`; stages 2–5 report their own fields:
  *
  *   ServiceGraph + Metrics
  *        │
@@ -35,7 +35,6 @@
  *   │  Result  │
  *   └──────────┘
  *
- * === Deng Yu Kinetic Theory Flow ===
  *
  *   Collision Tree  →  Cutting Algorithm  →  Stosszahlansatz
  *        ↓                    ↓                     ↓

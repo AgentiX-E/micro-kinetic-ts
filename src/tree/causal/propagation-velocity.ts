@@ -4,11 +4,9 @@
  * Replaces the binary temporalBonus (0.15) with a continuous probability
  * derived from BOCPD changepoint analysis: P(propagation | Δt).
  *
- * Core insight (Collision Tree Integration, Direction B):
- * In Deng Yu's collision tree, the time between collisions (mean free time τ)
- * determines propagation velocity. Similarly, in a service call graph,
- * the delay between fault onset at A and observable anomaly at B reveals
- * whether A→B is a direct causal edge or multi-hop/coincidental.
+ * Core insight (Direction B):
+ * In a service call graph, the delay between fault onset at A and observable anomaly at B
+ * indicates whether A→B is a direct causal edge or a multi-hop / coincidental relation.
  *
  * Edge weight formula:
  *   w(A→B) = pearsonR × P(propagation | Δt)

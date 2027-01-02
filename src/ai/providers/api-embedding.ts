@@ -15,7 +15,7 @@
  *
  * Usage:
  * ```typescript
- * import { ApiEmbeddingProvider } from '@agentix-e/micro-kinetic-ai';
+ * import { ApiEmbeddingProvider } from '@agentix-e/micro-kinetic';
  *
  * const provider = new ApiEmbeddingProvider({
  *   endpoint: 'https://open.bigmodel.cn/api/paas/v4/embeddings',

@@ -1,19 +1,13 @@
 /**
  * Wave Propagation Model interface — alert cascade dynamics.
  *
- * Maps Deng Yu's wave kinetic equation (WKE) from turbulence theory:
+ * A discrete cascade model whose update rule follows the shape of the wave kinetic equation
+ * (linear transport on the graph plus an optional triad term and dissipation):
  *
- * WKE: ∂_t n(k) = ∫ T(k,k₁,k₂) [n₁n₂ - nk(n₁+n₂)] dk₁dk₂
+ *   ∂_t n = Q_lin[n] + c · Q_triad[n] − γ n
  *
- * This equation describes the statistical energy cascade in
- * weakly nonlinear dispersive wave systems — how energy flows
- * from one wavenumber to another over time.
- *
- * AIOps mapping:
- * - Wave energy → alert "intensity" at a service
- * - Wavenumber k → service position in graph
- * - Energy cascade → alert propagation along call chains
- * - WKE → statistical evolution of alert patterns
+ * applied per time step as the explicit update in `WaveCascadeModel`.
+ * The naming is design inspiration; the implementation is the discrete update.
  *
  * @module interfaces/wave-engine
  */

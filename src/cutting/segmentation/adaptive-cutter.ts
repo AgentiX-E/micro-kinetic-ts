@@ -1,35 +1,12 @@
 /**
- * AdaptiveWindowCutter — Deng Yu Cutting Algorithm for AIOps Chronic Fault Detection.
+ * AdaptiveWindowCutter — window segmentation for chronic fault analysis.
  *
- * ## Theoretical Mapping (Deng Yu's cutting algorithm)
+ * Splits a time series into `maxWindows` uniform windows over its span, then optionally refines:
+ * a window is halved when its local error bound differs from the previous window's by more than
+ * an internal relative threshold and the window is longer than twice `minWindowDurationMs`.
  *
- * In Deng Yu's Fields Medal-winning work on kinetic theory, the long-time
- * evolution interval [0,T] is recursively segmented into N sub-intervals
- * [t_j, t_{j+1}]. Within each segment, a local kinetic energy estimate ε_j
- * bounds the deviation from equilibrium. An inductive argument then proves
- * that the accumulated error Σ ε_j remains bounded, guaranteeing global
- * H-theorem convergence.
- *
- * In AIOps, this maps directly to chronic fault detection:
- *
- *   - **Long interval [0,T]**: 72-hour monitoring window
- *   - **N cutting windows**: Short observation segments (minutes to hours)
- *   - **Local kinetic energy ε_j**: Error bound on degradation rate estimate
- *     within each window: ε_j = r_j × δ_j² / 2
- *   - **Inductive convergence**: If Σ_{j=0}^{k} ε_j < ε_global,
- *     convergence is proved and the fault will manifest by time t_k
- *
- * **Adaptive strategy**: When adjacent windows show large variance in
- * error bounds (|ε_j - ε_{j-1}| > variance_threshold), the window size
- * δ_j is halved and re-estimated — analogous to mesh refinement in
- * Deng Yu's adaptive cutting.
- *
- * ## Key Insight
- *
- * Chronic faults (memory leaks, connection pool exhaustion, data skew)
- * are invisible at single-timepoint snapshots but converge to failure
- * over hours/days. The cutting algorithm's convergence proof provides
- * a rigorous upper bound on the time-to-failure.
+ * Each window carries a fitted degradation rate and a local bound
+ * `ε_j = r_j × δ_j² / 2` (duration in hours); the bounds feed `proveConvergence`.
  *
  * @module segmentation/adaptive-cutter
  */
@@ -65,8 +42,7 @@ const DEFAULT_VARIANCE_THRESHOLD = 0.25;
 const MIN_WINDOW_MS = 10_000;
 
 /**
- * Adaptive window cutter implementing Deng Yu's cutting algorithm
- * with kinetic energy-based error estimation and adaptive refinement.
+ * Adaptive window cutter with per-window error bounds and optional refinement.
  */
 export class AdaptiveWindowCutter implements ICuttingEngine {
   private readonly varianceThreshold: number;
@@ -80,8 +56,7 @@ export class AdaptiveWindowCutter implements ICuttingEngine {
   }
 
   /**
-   * Segment a time series into optimized cutting windows using
-   * Deng Yu's adaptive cutting algorithm.
+   * Segment a time series into cutting windows.
    *
    * @param ts - The full time series covering [0, T]
    * @param options - Cutting parameters (maxWindows, minDuration, etc.)
@@ -111,8 +86,8 @@ export class AdaptiveWindowCutter implements ICuttingEngine {
   /**
    * Estimate local error bounds for each cutting window.
    *
-   * Uses the kinetic energy bound from Deng Yu's theory:
-   *   ε_j = C × r_j × δ_j² / 2
+   * Each returned entry carries the window's own `localErrorBound`
+   * (`C × r_j × δ_j² / 2`) and its fault indicators.
    *
    * @param windows - Pre-computed cutting windows
    * @param metric - Metric name for indicator generation
@@ -135,12 +110,7 @@ export class AdaptiveWindowCutter implements ICuttingEngine {
   }
 
   /**
-   * Prove global convergence via induction over cutting windows.
-   *
-   * Induction scheme (Deng Yu):
-   *   Base:   ε_0 ≤ ε_local, T_0 = max(t anomaly in window_0)
-   *   Step:   |ε_j - ε_{j-1}| ≤ K × r_max × δ ⇒ ε_j bounded
-   *   Concl:  Σ_{j=0}^{k} ε_j < ε_global ⇒ T_conv = t_k
+   * Check convergence over the window bounds by delegating to `InductionProver.prove`.
    *
    * @param localBounds - Sequence of local error bounds
    * @param globalTolerance - Global error tolerance ε_global
@@ -222,12 +192,9 @@ export class AdaptiveWindowCutter implements ICuttingEngine {
   }
 
   /**
-   * Adaptive refinement: if adjacent windows show large variance in
-   * error bounds, halve the window and re-estimate.
-   *
-   * Maps to mesh refinement in Deng Yu's adaptive cutting:
-   * when local kinetic energy estimates diverge, the resolution
-   * is insufficient — refine the grid.
+   * Adaptive refinement: when a window's local error bound differs from the
+   * previous window's by more than the internal relative threshold, halve it and
+   * re-estimate both halves (subject to the minimum duration).
    */
   private refineAdaptively(
     ts: TimeSeries,
@@ -337,8 +304,6 @@ export class AdaptiveWindowCutter implements ICuttingEngine {
    * Compute degradation rate via linear regression.
    *
    * r_j = Δmetric / Δtime — the slope of the linear fit over the window.
-   * In Deng Yu's theory, this corresponds to the local kinetic energy
-   * rate that drives the system away from equilibrium.
    */
   private computeDegradationRate(slice: TimeSeries): number {
     const n = slice.timestamps.length;
@@ -387,17 +352,14 @@ export class AdaptiveWindowCutter implements ICuttingEngine {
 }
 
 /**
- * Compute the kinetic energy bound from Deng Yu's theory.
+ * Compute the local error bound.
  *
  * ε_j = C × r_j × δ_j² / 2
  *
  * where:
  *   - r_j  = degradation rate (absolute slope)
  *   - δ_j  = window duration in hours
- *   - C    = scaling constant (default 1.0 for normalized units)
- *
- * This maps to the kinetic energy estimate in Deng Yu's proof
- * that bounds the deviation from the H-theorem equilibrium.
+ *   - C    = scaling constant default 1.0
  *
  * @param degradationRate - Rate magnitude |r_j|
  * @param durationHours - Window duration in hours

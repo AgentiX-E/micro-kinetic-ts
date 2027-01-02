@@ -1,8 +1,8 @@
 /**
  * Wave Cascade Model — the kinetic equation integrated on a service call graph.
  *
- * Simulates alert intensity propagation through the service graph with the two parts of Deng Yu's
- * wave kinetic equation (WKE) that a call graph can actually carry:
+ * Simulates alert intensity propagation through the service graph with the two parts of a
+ * wave-kinetic-equation (WKE) style model that a call graph can carry:
  *
  *     ∂_t n = Q_lin[n] + c · Q_triad[n] − γ n
  *
@@ -29,7 +29,7 @@
  * zero — which is exactly why the propagation has to come from `Q_lin`, and why the previous
  * model, which had only the triads, never propagated on any acyclic graph.
  *
- * ## The integration is a theorem, not a clamp
+ * ## The update keeps [0, 1] invariant without a clamp
  *
  * The previous update was explicit Euler with `Math.max(0, Math.min(1, …))`, and the clamp was not
  * decoration: at `dt = 600 ms` with degrees up to 15 the linear term moved a node by thousands of

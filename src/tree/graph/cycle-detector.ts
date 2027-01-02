@@ -1,18 +1,9 @@
 /**
  * JohnsonCycleDetector — Johnson's all-simple-cycles algorithm.
  *
- * ## Deng Yu Kinetic Theory Mapping
- *
- * In Deng Yu's collision tree theory, **cycles in a fault propagation graph
- * correspond to closed-loop collision trajectories** in the BBGKY hierarchy.
- * The key insight: in the rarefied gas (low system load) limit, the total
- * contribution of closed loops vanishes:
- *
- *   Σ_{cycles C} w(C) → 0  as systemLoad → 0
- *
- * This provides a mathematically rigorous justification for cycle pruning
- * in AIOps root cause analysis — cycles removed by the pruner are exactly
- * those whose collision contribution falls below ε.
+ * Enumerates every simple directed cycle in the fault propagation graph so the pruner can break
+ * feedback loops (one edge per cycle). The number of cycles `C` is bounded by the caller's
+ * `maxCycles` option.
  *
  * ## Algorithm Complexity
  *
@@ -255,8 +246,7 @@ function johnsonEnumerateCycles(
 /**
  * JohnsonCycleDetector — enumerates all simple cycles in a directed graph.
  *
- * Maps to Deng Yu's closed-loop collision trajectory enumeration
- * in the collision tree expansion of the BBGKY hierarchy.
+ * Enumerates all simple directed cycles (Johnson's algorithm).
  *
  * @example
  * ```typescript

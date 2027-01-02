@@ -4,36 +4,15 @@
  * Computes fault probability scaling behavior in the Boltzmann-Grad
  * limit, where N → ∞, d → 0, and Nd² = constant.
  *
- * ## Deng Yu Theorem Mapping
+ * ## Estimate
  *
- * ### Boltzmann-Grad Limit
- * In kinetic theory, the Boltzmann-Grad limit describes the regime
- * where the number of particles N → ∞, the particle interaction
- * radius d → 0, but the global interaction density Nd² remains
- * constant.
+ * With `N` services and impact radius `d`, the impact density is `Nd²` and the returned
+ * estimate uses the parametric expansion:
  *
- * Deng Yu's key contribution was the rigorous derivation of the
- * Boltzmann equation in this limit from hard-sphere particle dynamics,
- * proving that:
+ *   P_fault(N) = P₀(ρ) + A(ρ)/N + B(ρ)/N²,   ρ = Nd²
  *
- *   P_fault(N) = P₀ + A/N + B/N² + O(1/N³)
- *
- * where:
- * - P₀ is the asymptotic fault probability (N → ∞ limit)
- * - A is the first-order finite-size correction
- * - B is the second-order finite-size correction
- *
- * ### AIOps Translation
- * - N → number of microservices
- * - d → single-service fault impact radius
- * - Nd² → global fault impact density
- * - P_fault → probability of system-wide failure cascade
- *
- * ### Practical Insight
- * For a system with N services and impact radius d:
- * - dilute regime (Nd² < 0.1): Faults don't propagate
- * - transition regime (0.1 ≤ Nd² ≤ 0.5): Some cascading possible
- * - dense regime (Nd² > 0.5): Cascading failures are likely
+ * Regime cut-offs (`classifyRegime`): `dilute` when `Nd² < 0.1`, `dense` when `Nd² > 0.5`,
+ * otherwise `transition`. `inBoltzmannGradRegime` is the flag `0.05 ≤ Nd² ≤ 2.0`.
  *
  * @module scaling/boltzmann-grad/scaling-analyzer
  */
@@ -116,20 +95,13 @@ export class BoltzmannGradAnalyzer implements IScalingAnalyzer {
    * **Computation:**
    * P_fault(N) = P₀ + A/N + B/N² + O(1/N³)
    *
-   * **Derivation from Deng Yu's theorem:**
-   * In the Boltzmann-Grad limit, the collision operator has a convergent
-   * series expansion in 1/N. The leading terms give:
+   * **Terms:**
+   * - P₀ (= asymptotic fault probability): a function of the global fault density Nd²
+   * - A/N (= first-order finite-size correction): boundary-effect coefficient
+   * - B/N² (= second-order correction): pair-correlation coefficient
    *
-   * - P₀ (= asymptotic fault probability)
-   *   Depends on the global fault density Nd² — if this is too large,
-   *   even an infinite system has non-zero cascade probability.
-   *
-   * - A/N (= first-order finite-size correction)
-   *   Accounts for boundary effects: smaller systems have proportionally
-   *   more boundary services that can "reflect" faults back inward.
-   *
-   * - B/N² (= second-order correction)
-   *   Accounts for pair correlations between boundary services.
+   * The coefficients are closed-form blends of the density (see the private helpers), not
+   * coefficients derived from a series expansion.
    *
    * **Regime Classification:**
    *   dilute (Nd² < 0.1): Safe scaling, faults don't propagate
@@ -206,9 +178,8 @@ export class BoltzmannGradAnalyzer implements IScalingAnalyzer {
    * - transition: P₀ ≈ Nd² - (Nd²)²/2 (supercritical)
    * - dense: P₀ → 1 (cascading is inevitable)
    *
-   * **Deng Yu's derivation:**
-   *   P₀ emerges from the stationary solution of the Boltzmann
-   *   equation for the fault propagation operator.
+   * For rho < 0.05 the helper returns `0.01·rho`; above it blends
+   * `1 − exp(−2·rho)` and `tanh(4·rho)` with a sigmoid at rho = 0.3.
    *
    * @param impactDensity - Global fault impact density Nd²
    */

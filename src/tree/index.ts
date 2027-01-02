@@ -1,38 +1,32 @@
 /**
- * @agentix-e/micro-kinetic-tree
- *
- * Collision Tree fault propagation pruning RCA engine.
+ * Tree domain — cycle pruning plus the default multi-signal ranking engine.
  *
  * ## Overview
  *
- * This package applies Deng Yu's (2026 Fields Medal) kinetic theory
- * to AIOps microservice root cause analysis through the collision
- * tree model:
+ * The pipeline this domain exposes:
  *
  * ```
- * Service Call Graph → Fault Propagation Graph → Pruned Tree → Root Causes
- *                        (cycle detection)        (w(C) < ε)
+ * Service Call Graph → Fault Propagation Graph → Pruned DAG → Root Causes
+ *                        (cycle detection)        (one edge removed per cycle)
  * ```
+ *
+ * `TreePruner` is registered at `DI_TOKENS.RCA_ENGINE` and is the only stage that produces
+ * `rootCauses`. Its score is additive over bounded signals with weights calibrated by
+ * ablation on public benchmarks; the collision-energy term ships at weight 0.
  *
  * ## Core Components
  *
- * | Module | Component | Deng Yu Mapping |
- * |--------|-----------|----------------|
- * | `graph/cycle-detector` | JohnsonCycleDetector | Closed-loop collision trajectory enumeration |
- * | `pruning/contribution` | CollisionContributionAnalyzer | Collision cross-section product w(C) |
- * | `pruning/pruner` | TreePruner | Cycle removal in rarefied gas limit |
- * | `rca/tree-rca` | TreeRCAEngine | Bottom-up kinetic energy accumulation |
- * | `rca/confidence` | ConfidenceEstimator | BBGKY truncation error bounds |
- * | `math/numpy-provider` | NumpyTsMatrixOps | Collision operator spectral analysis |
- * | `math/ubique-provider` | UbiqueLinearAlgebra | Boltzmann equation solver |
+ * | Module | Component | Role |
+ * |--------|-----------|------|
+ * | `graph/cycle-detector` | JohnsonCycleDetector | Simple-cycle enumeration (Johnson's algorithm) |
+ * | `pruning/contribution` | CollisionContributionAnalyzer | Per-cycle contribution w(C) |
+ * | `pruning/pruner` | TreePruner | Fault graph build, cycle pruning, scoring, ranking |
+ * | `rca/tree-rca` | TreeRCAEngine | Bottom-up accumulation over a fault tree |
+ * | `rca/confidence` | ConfidenceEstimator | Display confidence from depth and error bound |
+ * | `math/numpy-provider` | NumpyTsMatrixOps | Matrix operations over numpy-ts |
+ * | `math/ubique-provider` | UbiqueLinearAlgebra | Linear algebra over ubique |
  *
- * ## Key Results
- *
- * - **Complexity**: NP-hard graph RCA → O(V+E) tree RCA
- * - **Guarantee**: Σw(C) ≤ K×ε when systemLoad < λ_critical
- * - **Accuracy**: Error bound ε_k = 1 - α^k for depth k
- *
- * @module @agentix-e/micro-kinetic-tree
+ * @module tree
  */
 
 // Graph algorithms

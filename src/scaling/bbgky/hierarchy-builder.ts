@@ -4,33 +4,17 @@
  * Constructs the BBGKY hierarchy of k-service correlation functions
  * from microservice state data, using numpy-ts for tensor operations.
  *
- * ## Deng Yu Theorem Mapping
+ * ## Construction
  *
- * ### BBGKY Hierarchy (Bogoliubov–Born–Green–Kirkwood–Yvon)
- * The BBGKY hierarchy describes the statistical dynamics of N-particle
- * systems through a chain of equations for reduced distribution functions:
+ * The hierarchy is built order by order from the service graph:
  *
- *   f₁(t, z₁)                    — single-particle distribution
- *   f₂(t, z₁, z₂)               — two-particle correlation
- *   f₃(t, z₁, z₂, z₃)          — three-particle correlation
- *   ...
- *   f_k(t, z₁, ..., z_k)        — k-particle correlation
+ * - `f_1(i)` — per-service fault distribution from its anomaly score
+ * - `f_2(i, j)` — pairwise correlation = anomaly_i × anomaly_j × coupling_ij
+ * - `f_k` (k ≥ 3) — tensor product weighted by pairwise coupling
+ * - `E_k = ‖f_k‖²` — squared norm recorded as the order's correlation energy
  *
- * Deng Yu's key contribution: rigorous convergence rates for the
- * truncation of this infinite hierarchy, showing that higher-order
- * terms decay exponentially with k in the Boltzmann-Grad limit.
- *
- * ### AIOps Translation
- * - N-particle system → N-service microservice architecture
- * - f_k → k-service fault correlation function
- * - E_k = ||f_k||² → correlation energy at order k
- * - Truncation → ignore high-order interactions beyond significance
- *
- * ### Core Formula
- *   f_k(i₁, ..., i_k) = product of anomaly scores weighted by
- *   pairwise coupling strengths between services
- *
- *   E_k = Σ f_k(i₁, ..., i_k)²
+ * Building stops once an order's energy ratio falls below `truncationEta` (for k > 2).
+ * The BBGKY naming is the design inspiration; the construction is the explicit tensor product.
  *
  * @module scaling/bbgky/hierarchy-builder
  */

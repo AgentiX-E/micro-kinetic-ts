@@ -1,15 +1,11 @@
 /**
- * Global DI Container — assembles all sub-package implementations.
+ * Default DI Container — assembles every domain's engine implementations.
  *
- * This is the central assembly point for the AIOps-Kinetic framework.
- * It registers all engine implementations from the sub-packages into
- * the AgentiX-E DI container, wiring up cross-package dependencies.
+ * This is the central assembly point for the package. It registers all engine implementations
+ * from the domains into a container, wiring up cross-domain dependencies.
  *
- * === Deng Yu Kinetic Theory Mapping ===
- *
- * The DI wiring assembles the complete kinetic theory pipeline:
- *   Collision Tree → Cutting Algorithm → Stosszahlansatz →
- *   BBGKY Hierarchy → Boltzmann-Grad Limit → Wave Kinetics
+ * The wiring assembles the full analysis pipeline:
+ *   TreePruner → Cutting → Denoising → Scaling → Wave
  *
  * === Registration Layout ===
  *
@@ -73,16 +69,14 @@ import { CorrelationDecay, PropagationSimulator, WaveCascadeModel } from '../../
  * Create the default DI container with all engine implementations
  * registered and cross-package dependencies wired up.
  *
- * This is the one-shot function that assembles the complete
- * AIOps-Kinetic runtime. After calling this function, all
+ * One-shot function that assembles the default runtime. After calling it, all
  * engines are available for resolution via their DI tokens.
  *
  * @returns Fully assembled DI container
  *
  * @example
  * ```typescript
- * import { createDefaultContainer } from '@agentix-e/micro-kinetic';
- * import { DI_TOKENS } from '@agentix-e/micro-kinetic-core';
+ * import { createDefaultContainer, DI_TOKENS } from '@agentix-e/micro-kinetic';
  *
  * const container = createDefaultContainer();
  * const rcaEngine = container.resolve(DI_TOKENS.RCA_ENGINE);

@@ -1,7 +1,8 @@
 # Contributing to Micro-Kinetic
 
-Thank you for contributing to Micro-Kinetic — the TypeScript implementation of Deng Yu's kinetic
-theory applied to microservice root cause analysis.
+Thank you for contributing to Micro-Kinetic — a deterministic root-cause analysis engine for
+microservices whose ranking is a multi-signal scorer calibrated on public benchmarks, shipped
+alongside a kinetic-theory-inspired analysis toolkit.
 
 ## Development setup
 
@@ -25,7 +26,7 @@ src/
 ├── kinetic/        scenario API (analyze, denoise, createKinetic) · DI assembly · CLI · pipeline
 ├── core/           zero-dependency contracts: types, interfaces, DI tokens, exceptions
 ├── ai/             provider-agnostic chat and embedding transports
-├── tree/           collision-tree RCA engine
+├── tree/           TreePruner — cycle pruning, multi-signal scoring and ranking
 ├── cutting/        cutting algorithm — chronic fault detection
 ├── noise/          Stosszahlansatz — alert denoising
 ├── scaling/        BBGKY hierarchy and Boltzmann-Grad analysis
@@ -123,10 +124,11 @@ On every push to `master` and every pull request:
 The container lives in `src/core/di` and uses symbol tokens:
 
 ```typescript
-import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic';
+import { Container, DI_TOKENS, TreePruner } from '@agentix-e/micro-kinetic';
 import type { IRCAEngine } from '@agentix-e/micro-kinetic';
 
-container.register(DI_TOKENS.RCA_ENGINE, (c) => new CollisionTreeRCAEngine(c));
+const container = new Container();
+container.register(DI_TOKENS.RCA_ENGINE, () => new TreePruner());
 const engine = container.resolve<IRCAEngine>(DI_TOKENS.RCA_ENGINE);
 
 // In tests: replace a registration

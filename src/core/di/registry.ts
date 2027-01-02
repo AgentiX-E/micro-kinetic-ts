@@ -2,7 +2,7 @@
  * Factory registry — provides factory function type definitions
  * for all engine interfaces.
  *
- * These are type-only helpers used by sub-packages when declaring
+ * These are type-only helpers used by domains when declaring
  * their factory registrations. They enforce type safety at
  * registration time via the Container.resolve() return type.
  *

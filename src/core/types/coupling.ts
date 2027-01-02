@@ -1,18 +1,8 @@
 /**
- * Multi-service coupling types for BBGKY hierarchy modeling.
+ * Multi-service coupling types for the correlation hierarchy.
  *
- * BBGKY Hierarchy in Deng Yu's kinetic theory:
- *   f₁(t, z₁)           — single-particle distribution
- *   f₂(t, z₁, z₂)       — two-particle correlation
- *   f₃(t, z₁, z₂, z₃)  — three-particle correlation
- *   ...
- *   f_k                  — k-particle correlation
- *
- * Truncation: when E_k / E_{k-1} < η, truncate to order k-1.
- *
- * AIOps mapping:
- *   particle → microservice
- *   k-particle distribution → k-service fault correlation
+ * Order-k state f_k represents a k-service fault correlation, with squared norm E_k; the
+ * hierarchy is truncated at the first k where E_k / E_{k-1} < η (kept orders 1..k-1).
  *
  * @module types/coupling
  */

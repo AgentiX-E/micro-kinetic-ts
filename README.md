@@ -1,9 +1,12 @@
 # @agentix-e/micro-kinetic
 
-**Root cause analysis for microservices, derived from kinetic theory instead of heuristics.**
+**Deterministic root cause analysis for microservices.** One package, one entry point, one import.
+No LLM, no API key, no tokens, no per-case cost.
 
-One package. One entry point. One import. No LLM, no API key, no tokens, no per-case cost — and it
-ranks the root cause of a fault in under a second.
+The engine ranks fault candidates with a deterministic multi-signal scoring model over topology,
+metrics, logs, traces and per-edge evidence. It also ships a kinetic-theory-inspired analysis
+toolkit — cycle pruning, chronic-degradation segmentation, alert denoising, fleet scaling and
+cascade simulation — which is available as separate pipeline stages and library surfaces.
 
 [![npm](https://img.shields.io/npm/v/@agentix-e/micro-kinetic?label=%40agentix-e%2Fmicro-kinetic)](https://www.npmjs.com/package/@agentix-e/micro-kinetic)
 [![node](https://img.shields.io/badge/node-%E2%89%A522.19-3c873a)](https://nodejs.org)
@@ -17,11 +20,8 @@ ranks the root cause of a fault in under a second.
 pnpm add @agentix-e/micro-kinetic
 ```
 
-Everything ships in this one package: the RCA engine, the chronic-fault detector, alert denoising,
-scaling analysis, propagation modeling, the CLI, and the TypeScript types. You never have to decide
-which sub-package to import or which peer dependency to install.
-
-Requires **Node.js ≥ 22.19**.
+Requires **Node.js ≥ 22.19**. Everything ships in this one package: the RCA engine, the analysis
+stages, the CLI, and the TypeScript types.
 
 ---
 
@@ -53,24 +53,79 @@ micro-kinetic analyze graph.json metrics.json --top-k 5 --scenario full
 micro-kinetic denoise alerts.json --output json
 ```
 
+Note that `analyze()` defaults to `scenario: 'full'`, which runs the extra analysis stages as well
+as the ranking stage; pass `{ scenario: 'acute' }` to run only the ranking stage.
+
 ---
 
-## What you get
+## What is enabled by default — and what is not
 
-| Capability | What it does | Entry point |
-| --- | --- | --- |
-| **Acute RCA** | Collision-tree pruning turns an NP-hard cyclic fault graph into a polynomial tree ranking | `analyze()` / `TreeRCAEngine` |
-| **Chronic detection** | Adaptive segmentation + induction proof converges on memory leaks and pool exhaustion hours before OOM | `cuttingEngine` |
-| **Alert denoising** | Stosszahlansatz decides when simultaneous alerts are coincidence, with an error bound instead of a magic threshold | `denoise()` |
-| **Fleet scaling** | BBGKY truncation + Boltzmann-Grad limit estimate failure probability as the fleet grows | `scalingAnalyzer` |
-| **Propagation forecast** | Wave kinetic equation predicts how far and how fast an alert cascade travels | `waveModel` |
-| **Causal direction** | Direction fusion combines timing, topology and evidence to orient each edge | `causal` providers |
+The shipped ranking path is `TreePruner` (resolved from `DI_TOKENS.RCA_ENGINE`). Its behaviour is
+not a single theory formula; it is an additive score over bounded signals:
 
-All of it is deterministic. The LLM path is **opt-in** (see [Controlling the LLM](#controlling-the-llm)).
+```
+finalScore(v) = log1p(selfAnomaly(v))
+              + Σ weight(term) × term(v)
+```
+
+The default weights are the values below (`DEFAULT_TREE_PRUNER_OPTIONS`). They were selected by
+measured ablation on public benchmarks, not derived from a physical equation.
+
+| Signal | Default weight | Notes |
+| --- | ---: | --- |
+| `selfAnomalyLog1p` | 1 | Per-service statistical anomaly from its own metrics |
+| `log` | 1 | Post-injection error/log volume |
+| `restart` | 1 | Restart across the injection boundary |
+| `trace` | 1 | Trace-activity rise (silent-source signature) |
+| `failedEdge` | 3 | Callee of post-injection failed calls |
+| `lat` | 0.561495 | Per-edge latency-rise credit |
+| `emission` | 0.5 | Change in errors per request |
+| `latencyMagnitude` | 0.2 | Own latency-rise magnitude |
+| `dualFamily` | 0.25 | Both internal and external channels moved |
+| `podState` | 8 | Corroborating pod-lifecycle evidence |
+| `stability` | 0.007352 | Stability tie-break |
+| `pool` | −0.0679 | Penalty for a pool-dominant metric |
+| `labelPrior` | 0.1 | Prior from labelled incident history, when supplied |
+
+The following terms exist in the code and ship at **weight 0** (disabled) by default:
+
+| Disabled term | Default weight |
+| --- | ---: |
+| `collision` (collision-energy shape) | 0 |
+| `topo` (topological-source prior) | 0 |
+| `tau` (τ propagation-support prior) | 0 |
+| `source`, `temporal` | 0 |
+| `rise`, `prism` | 0 |
+| `fanout`, `ingressAbort`, `logTransfer`, `filesystemRise` | 0 |
+| `selfTime`, `victim`, `faultFree` | 0 |
+
+Graph preprocessing still runs by default: cycles are enumerated with Johnson's algorithm and
+the weakest edge of **every** detected cycle is removed before scoring; a topological deduction
+and two relational passes (`containmentOrder`, `failureContainment`) are applied according to
+their options. Those steps shape the graph and candidate order, but the collision-energy score
+term itself is disabled and contributes zero. The internal ablation ledger records the collision
+term as `WEIGHT_ZERO` across all 19 084 weighted-term instances of the RCAEval run.
+
+The four other theory-named modules — cutting (`src/cutting`), alert denoising (`src/noise`),
+BBGKY / Boltzmann-Grad scaling (`src/scaling`) and wave cascade simulation (`src/wave`) — are
+**additional pipeline stages**. `analyzeDetailed()` with the default `full` scenario runs them and
+returns their results (`chronicDetected`, `denoiseResult`, `scalingResult`, `cascadeResult`), but
+none of them changes `rootCauses`. The benchmark numbers below exercise the ranking stage only.
+The causal direction-fusion library (`src/causal`) is exported for explicit use and is not called
+by the default engine.
+
+In short: the package contains a kinetic-theory-inspired toolkit, but the default root-cause
+ranking is a deterministic multi-signal scorer whose constants are calibrated on data. Where this
+document names a theoretical construct, it describes the inspiration or the module's design
+motivation, not a claim that the ranking is derived from a theorem.
 
 ---
 
 ## Measured, not asserted
+
+Numbers below are produced by the shipped default ranking configuration on public datasets, with
+no LLM and no network calls. Only the ranking stage is measured; the extra `full` scenario stages
+are not part of these runs.
 
 | Benchmark | Cases | Top@1 | Top@3 | Top@5 | Cost per case |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -80,38 +135,35 @@ All of it is deterministic. The LLM path is **opt-in** (see [Controlling the LLM
 
 ![Accuracy across three benchmark suites](./assets/benchmark-accuracy.png)
 
-The comparison that matters is not only accuracy but what it costs to get it. On the same 500-case
-panel, the strongest published LLM agent reaches 90.0 % while spending 1 465 k tokens and $4.64 per
-case; Micro-Kinetic reaches 97.0 % with zero model calls.
+On the same 500-case panel, the strongest published LLM agent reaches 90.0 % while spending
+1 465 k tokens and $4.64 per case; this package reaches 97.0 % with zero model calls.
 
 ![Accuracy versus cost on the RCABench agent panel](./assets/rcabench-accuracy-vs-cost.png)
 
-A masonry of rankings, datasets, cohorts and provenance lives in [BENCHMARKS.md](./BENCHMARKS.md).
+Full rankings, cohorts, provenance and reproduction notes are in [BENCHMARKS.md](./BENCHMARKS.md).
 Numbers are never compared across cohorts: a 500-case panel and a 1 422-case panel are different
 questions.
 
 ---
 
-## Why kinetic theory
+## Where the kinetic-theory names come from
 
-In 2026, Yu Deng was awarded the Fields Medal for proving that the Boltzmann equation follows
-rigorously from Newton's equations for interacting particles — Hilbert's sixth problem. The work is a
-bridge from micro to macro. Microservice root cause analysis is the same bridge: from one slow
-dependency to a cluster-wide incident.
+Several modules are named after constructs from kinetic theory; the mapping is a design device,
+not a derivation of the ranking weights.
 
-![From theory to engineering](./assets/theory-to-engineering.png)
+![What ships by default in each theory-named module](./assets/theory-to-engineering.png)
 
-| Kinetic tool | Engineering use |
-| --- | --- |
-| **Collision tree** | Cyclic fault graphs collapse to a tree with bounded cycle contribution; RCA becomes polynomial |
-| **Cutting algorithm** | Long degradation windows split into segments, each with a local error bound and an induction proof of convergence time |
-| **Stosszahlansatz** | Factorization bound `≤ K/N` gives a principled criterion for when alerts are coincidental |
-| **BBGKY hierarchy** | Truncate the k-service correlation tower where `E_k / E_{k-1} < η` |
-| **Boltzmann-Grad limit** | Predict failure probability as service count grows with bounded blast radius |
-| **Wave kinetic equation** | Discrete kinetic transport for cascade speed, peak intensity and dissipation time |
+| Construct | Module | What the code does | Role in `analyze()` ranking | Benchmark runs |
+| --- | --- | --- | --- | --- |
+| Collision tree | `src/tree` | Johnson cycle enumeration; remove the weakest edge of each cycle to form a DAG; tree walk supplies depth and confidence | Graph preprocessing on; collision-energy score weight 0 | Graph build yes; score term disabled |
+| Cutting | `src/cutting` | Window segmentation with local `ε_j = C·r_j·δ_j²/2` bounds and an induction-style convergence check | Not used; separate stage | No |
+| Stosszahlansatz | `src/noise` | Alert grouping; coupling-sparsity matrix; empirical decomposition error plus statistical independence test | Not used; separate stage | No |
+| BBGKY hierarchy | `src/scaling` | Hierarchy construction and ratio-based truncation | Not used; separate stage | No |
+| Boltzmann-Grad limit | `src/scaling` | Closed-form fleet fault-probability estimate from `N·d²` | Not used; separate stage | No |
+| Wave kinetic equation | `src/wave` | Discrete cascade simulation from the top-ranked service | Not used; separate stage | No |
 
-The derivations, error bounds and constants behind each mapping are documented in
-[ARCHITECTURE.md](./ARCHITECTURE.md).
+The derivations and error bounds behind the formulas are documented in
+[ARCHITECTURE.md](./ARCHITECTURE.md), together with the defaults and limitations of each mapping.
 
 ---
 
@@ -155,15 +207,19 @@ namespace. Full walkthroughs — including every scenario and its parameters —
 LLM usage is a separate, explicit choice:
 
 ```typescript
-import { LLMFaultClassifier } from '@agentix-e/micro-kinetic';
+import { LLMFaultClassifier, DEFAULT_LLM_CONFIG } from '@agentix-e/micro-kinetic';
 
-// Reads DEEPSEEK_API_KEY from the environment. Never pass a key in code or commit one to a repo.
-const classifier = new LLMFaultClassifier({ /* optional: endpoint, model, timeout */ });
+// Reads DEEPSEEK_API_KEY from the environment at construction time unless a `client` is injected.
+// Never pass a key in code or commit one to a repo.
+const classifier = new LLMFaultClassifier({ /* optional overrides of DEFAULT_LLM_CONFIG */ });
 ```
 
 - The classifier is constructed only if you construct it. Nothing in the pipeline instantiates it.
-- `LLMFaultClassifier` requires `DEEPSEEK_API_KEY` in the environment and fails with a clear message
-  when it is absent.
+- Without an injected provider `client`, `LLMFaultClassifier` requires `DEEPSEEK_API_KEY` in the
+  environment and throws a named error when it is absent. Passing your own `client` in the config
+  bypasses the key lookup.
+- The real call is `await classifier.classifyWithContext(metricSeries, context, priorHypotheses, logs?, traces?, topology?)`;
+  the synchronous `classify()` returns an `UNKNOWN` placeholder (see [USER_GUIDE.md](./USER_GUIDE.md#11-llm-and-agent-integration)).
 - Model-backed capability sits behind provider-agnostic interfaces (`IFaultClassifier`,
   chat/embedding transports in the AI layer), so swapping provider does not touch engine code.
 - Every benchmark number in this README was produced with the LLM arm **off**.
@@ -183,14 +239,14 @@ One publishable package, one entry point, no subpath exports to memorize.
 Inside the source tree (import paths, not package entry points):
   src/kinetic/   scenario API (analyze, denoise, createKinetic) · DI assembly · CLI · pipeline
   src/core/      zero-dependency contracts: types, interfaces, DI tokens, exceptions
-  src/tree/      collision-tree RCA and cycle pruning
-  src/cutting/   adaptive segmentation, convergence proof, chronic detectors
-  src/noise/     Stosszahlansatz denoising
-  src/scaling/   BBGKY hierarchy and Boltzmann-Grad analysis
-  src/wave/      wave kinetic cascade simulation
-  src/causal/    causal direction providers and orchestrators
+  src/tree/      TreePruner: cycle pruning, signal scoring and ranking
+  src/cutting/   window segmentation, convergence check, chronic detectors
+  src/noise/     coupling-sparsity alert denoising
+  src/scaling/   BBGKY truncation and Boltzmann-Grad estimate
+  src/wave/      cascade simulation
+  src/causal/    causal direction providers and fusion orchestrators (opt-in library)
   src/ai/        provider-agnostic chat / embedding transports
-  src/optimize/  weight search and ablation
+  src/optimize/  weight search and ablation tools
   src/storage-*/ filesystem, browser and remote persistence
 ```
 
@@ -205,7 +261,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the dependency layers and invariant
 | --- | --- |
 | [USER_GUIDE.md](./USER_GUIDE.md) | Install, concepts, five scenarios, CLI, tuning, FAQ |
 | [BENCHMARKS.md](./BENCHMARKS.md) | Full rankings, cohorts, provenance and how each number was measured |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Theory mapping, DI architecture, backend layers, build toolchain |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | Module map, default configuration, theory mapping, build toolchain |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development setup, test and coverage rules, commit conventions |
 
 Internal working documents (audits, iteration logs, pre-registrations) live in the companion

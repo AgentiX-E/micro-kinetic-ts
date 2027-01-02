@@ -1,11 +1,11 @@
 /**
  * The CLI's version, read from the package that declares the command.
  *
- * `program.version('0.0.1')` was hardcoded: the published manifest said `0.2.0` while
- * `--version` answered `0.0.1`, so a bug report quoting the CLI's own version identified
- * nothing. The version is now read from the nearest `package.json` whose `name` matches this
- * package, walking up from this module's own URL — which is correct from `src/` (tests,
- * ts-node) and from `dist/` (the published bundle) without build-time substitution.
+ * A hardcoded `program.version(...)` drifts from the manifest: the CLI would answer a version
+ * that identifies nothing in a bug report. The version is read from the nearest `package.json`
+ * whose `name` matches this package, walking up from this module's own URL — which is correct
+ * from `src/` (tests, ts-node) and from `dist/` (the published bundle) without build-time
+ * substitution.
  *
  * @module cli/version
  */

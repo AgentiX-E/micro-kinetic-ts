@@ -1,21 +1,10 @@
 /**
- * Denoise Engine interface — Stosszahlansatz-based alert noise reduction.
+ * Denoise Engine interface — coupling-sparsity alert denoising.
  *
- * Maps Deng Yu's rigorous proof of the Stosszahlansatz (Molecular Chaos
- * Hypothesis) to AIOps alert denoising:
- *
- * Stosszahlansatz: In sufficiently large systems with sparse coupling,
- * the joint distribution of particles factorizes:
- *   P(a, b) ≈ P(a) × P(b)   with error ≤ K/N
- *
- * AIOps mapping:
- * - Particle → microservice
- * - Distribution → alert pattern
- * - Stosszahlansatz → most simultaneous alerts are coincidental,
- *   not causally related
- *
- * This provides a mathematically-justified threshold for denoising
- * instead of heuristic "similarity-based" approaches.
+ * The engine builds an N×N mutual-information coupling matrix over the alert streams, assigns
+ * each service pair an independence verdict from its decomposition error, coupling entry and
+ * statistical test, and classifies alerts into true / coincidental / grouped.
+ * The Stosszahlansatz naming is design inspiration; no K/N bound is computed.
  *
  * @module interfaces/denoise-engine
  */
@@ -46,16 +35,10 @@ export interface IDenoiseEngine {
   ): CouplingSparsityMatrix;
 
   /**
-   * Check whether an alert group satisfies the Stosszahlansatz
-   * independence condition.
+   * Check whether an alert group's services are pairwise independent.
    *
-   * Computes:
-   *   sup_{a,b} |P(a,b) - P(a)P(b)|
-   *
-   * If this supremum < ε_max, the group satisfies independence.
-   *
-   * Deng Yu's theorem guarantees:
-   *   error ≤ K/N → 0 as N → ∞
+   * A group is independent when every pair of distinct services it names passes the pairwise
+   * test (decomposition error < 0.05, coupling < 0.3, Hoeffding-D not significant).
    */
   checkIndependence(alertGroup: AlertGroup, coupling: CouplingSparsityMatrix): IndependenceResult;
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type {
+  AlertGroup,
   AlertRecord,
   CouplingSparsityMatrix,
   ServiceCallGraph,
@@ -453,6 +454,135 @@ describe('StossDenoiser', () => {
 
       const result = denoiser.computeCouplingSparsity(alerts, graph);
       expect(result.dimension).toBe(2);
+    });
+  });
+
+  describe('checkIndependence', () => {
+    it('should match the pairwise IndependenceChecker verdict for a two-service group', () => {
+      const denoiser = new StossDenoiser();
+      const checker = new IndependenceChecker();
+      const matrix = new Float64Array([1, 0.01, 0.01, 1]);
+      const coupling: CouplingSparsityMatrix = {
+        dimension: 2,
+        serviceIds: ['svc_a', 'svc_b'],
+        matrix,
+        sparsityScore: 0.75,
+        threshold: 0.7,
+        satisfiesStosszahlansatz: false,
+        independentGroups: [],
+      };
+      const alertsA: AlertRecord[] = [
+        makeAlert('svc_a', 1000, 0.9),
+        makeAlert('svc_a', 2000, 0.85),
+        makeAlert('svc_a', 3000, 0.92),
+        makeAlert('svc_a', 4000, 0.88),
+        makeAlert('svc_a', 5000, 0.91),
+      ];
+      const alertsB: AlertRecord[] = [
+        makeAlert('svc_b', 1500, 0.5),
+        makeAlert('svc_b', 2500, 0.55),
+        makeAlert('svc_b', 3500, 0.52),
+        makeAlert('svc_b', 4500, 0.48),
+        makeAlert('svc_b', 5500, 0.51),
+      ];
+
+      const expected = checker.testIndependence(alertsA, alertsB, matrix, 0, 1);
+      const group: AlertGroup = {
+        id: 'group_1',
+        timeWindow: [1000, 5500],
+        alerts: [...alertsA, ...alertsB],
+        maxCouplingStrength: 0.01,
+      };
+
+      expect(denoiser.checkIndependence(group, coupling)).toEqual(expected);
+    });
+
+    it('should report a single-service group as independent with zero decomposition error', () => {
+      const denoiser = new StossDenoiser();
+      const coupling = makeCouplingMatrix(['svc_a'], 0.9);
+      const group: AlertGroup = {
+        id: 'group_1',
+        timeWindow: [1000, 2000],
+        alerts: [makeAlert('svc_a', 1000, 0.9), makeAlert('svc_a', 2000, 0.85)],
+        maxCouplingStrength: 1,
+      };
+
+      const result = denoiser.checkIndependence(group, coupling);
+      expect(result.isIndependent).toBe(true);
+      expect(result.decompositionError).toBe(0);
+      expect(result.confidenceLevel).toBe(1);
+      expect(result.sparsityThreshold).toBe(0.7);
+    });
+
+    it('should combine every service pair of a three-service group', () => {
+      const denoiser = new StossDenoiser();
+      const checker = new IndependenceChecker();
+      const matrix = new Float64Array([1, 0.01, 0.01, 0.01, 1, 0.01, 0.01, 0.01, 1]);
+      const coupling: CouplingSparsityMatrix = {
+        dimension: 3,
+        serviceIds: ['svc_a', 'svc_b', 'svc_c'],
+        matrix,
+        sparsityScore: 0.8,
+        threshold: 0.7,
+        satisfiesStosszahlansatz: false,
+        independentGroups: [],
+      };
+      const alertsA: AlertRecord[] = [
+        makeAlert('svc_a', 1000, 0.9),
+        makeAlert('svc_a', 2000, 0.85),
+        makeAlert('svc_a', 3000, 0.92),
+        makeAlert('svc_a', 4000, 0.88),
+        makeAlert('svc_a', 5000, 0.91),
+      ];
+      const alertsB: AlertRecord[] = [
+        makeAlert('svc_b', 1500, 0.5),
+        makeAlert('svc_b', 2500, 0.55),
+        makeAlert('svc_b', 3500, 0.52),
+        makeAlert('svc_b', 4500, 0.48),
+        makeAlert('svc_b', 5500, 0.51),
+      ];
+      const alertsC: AlertRecord[] = [
+        makeAlert('svc_c', 1200, 0.3),
+        makeAlert('svc_c', 2200, 0.35),
+        makeAlert('svc_c', 3200, 0.32),
+        makeAlert('svc_c', 4200, 0.28),
+        makeAlert('svc_c', 5200, 0.31),
+      ];
+
+      const pairs = [
+        checker.testIndependence(alertsA, alertsB, matrix, 0, 1),
+        checker.testIndependence(alertsA, alertsC, matrix, 0, 2),
+        checker.testIndependence(alertsB, alertsC, matrix, 1, 2),
+      ];
+      const group: AlertGroup = {
+        id: 'group_1',
+        timeWindow: [1000, 5500],
+        alerts: [...alertsA, ...alertsB, ...alertsC],
+        maxCouplingStrength: 0.01,
+      };
+
+      const result = denoiser.checkIndependence(group, coupling);
+      expect(result.isIndependent).toBe(pairs.every((pair) => pair.isIndependent));
+      expect(result.decompositionError).toBe(
+        Math.max(...pairs.map((pair) => pair.decompositionError)),
+      );
+      expect(result.confidenceLevel).toBe(Math.min(...pairs.map((pair) => pair.confidenceLevel)));
+      expect(result.sparsityThreshold).toBe(0.7);
+    });
+
+    it('should reject a group that names a service outside the coupling matrix', () => {
+      const denoiser = new StossDenoiser();
+      const coupling = makeCouplingMatrix(['svc_a', 'svc_b'], 0.9);
+      const group: AlertGroup = {
+        id: 'group_1',
+        timeWindow: [1000, 1200],
+        alerts: [makeAlert('svc_a', 1000, 0.9), makeAlert('svc_unknown', 1200, 0.7)],
+        maxCouplingStrength: 0.01,
+      };
+
+      expect(() => denoiser.checkIndependence(group, coupling)).toThrow(
+        /not present in the coupling matrix serviceIds/,
+      );
     });
   });
 });

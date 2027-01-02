@@ -1,18 +1,18 @@
 {
   "name": "@agentix-e/micro-kinetic",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": false,
   "type": "module",
-  "description": "AIOps-Kinetic: applying Deng Yu's Fields Medal-winning kinetic theory to microservice root cause analysis, alert denoising, and fault propagation modeling",
+  "description": "Deterministic root-cause analysis for microservices: a multi-signal ranking engine with a kinetic-theory-inspired analysis toolkit",
   "keywords": [
     "aiops",
     "rca",
     "root-cause-analysis",
-    "kinetic-theory",
-    "boltzmann-equation",
     "microservice",
-    "deng-yu",
-    "fields-medal"
+    "anomaly-detection",
+    "alert-denoising",
+    "deterministic",
+    "kinetic-theory"
   ],
   "license": "MIT",
   "repository": {

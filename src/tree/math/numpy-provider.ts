@@ -1,17 +1,9 @@
 /**
  * NumpyTsMatrixOps — IMatrixOps implementation backed by numpy-ts.
  *
- * ## Deng Yu Kinetic Theory Mapping
- *
- * Matrix operations are fundamental to Deng Yu's kinetic theory, where:
- * - **Eigenvalues** of the collision operator determine convergence rates
- * - **SVD** decomposes the Boltzmann collision kernel
- * - **Graph spectrum** determines spectral gap (relaxation time)
- * - **Matrix multiplication** models multi-step collision cascades
- *
- * numpy-ts provides a 94% NumPy-compatible API with WASM acceleration,
- * making it suitable for production AIOps workloads while maintaining
- * numerical accuracy compatible with Deng Yu's rigorous analysis.
+ * Matrix operations used by the scaling, wave and spectral helpers:
+ * eigenvalues, SVD, graph spectrum and matrix multiplication.
+ * numpy-ts provides a NumPy-compatible API with WASM acceleration.
  *
  * @module math/numpy-provider
  */
@@ -170,13 +162,7 @@ export class NumpyTsMatrixOps implements IMatrixOps {
    * - **Spectral radius** (|λ₁|): Largest eigenvalue magnitude.
    *   Determines the growth bound for iterative methods.
    *
-   * ### Deng Yu Mapping
-   *
-   * The spectral gap corresponds to the collision relaxation time τ:
-   *   τ = 1 / (λ₁ - λ₂)
-   *
-   * Larger τ means slower relaxation → chronic fault patterns
-   * persist longer → harder to detect but also harder to miss.
+   * The spectral gap feeds `τ = 1 / (λ₁ − λ₂)` in the correlation-decay surface.
    *
    * @param adjacency - Flattened n×n adjacency matrix (column-major)
    * @param n - Matrix dimension (number of nodes)

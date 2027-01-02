@@ -10,7 +10,7 @@
  * throughput), while a downstream symptom is external-only.
  *
  * The signal is deliberately INDEPENDENT of the engine's anomaly scoring:
- * it reuses the shared PRISM primitives from `@agentix-e/micro-kinetic-core`
+ * it reuses the shared PRISM primitives from `src/core/anomaly/prism.ts`
  * (`classifyMetricChannel`, `signedDeviationZScore`, `combinePrismScore`) rather
  * than the engine's own deviation/trend/cv/burst feature pipeline, so it
  * contributes a signal the engine's self-anomaly term cannot already see.

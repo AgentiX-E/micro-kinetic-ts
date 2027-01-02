@@ -69,8 +69,10 @@ export class CircularDependencyError extends Error {
  *
  * Usage:
  * ```typescript
+ * import { Container, DI_TOKENS, TreePruner } from '@agentix-e/micro-kinetic';
+ *
  * const container = new Container();
- * container.register(DI_TOKENS.RCA_ENGINE, (c) => new CollisionTreeRCAEngine(c));
+ * container.register(DI_TOKENS.RCA_ENGINE, () => new TreePruner());
  * const engine = container.resolve(DI_TOKENS.RCA_ENGINE);
  * ```
  */

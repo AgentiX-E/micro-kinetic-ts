@@ -1,7 +1,7 @@
 /**
  * Tests for the τ propagation-support scoring term.
  *
- * The term is the scoring-path form of Deng Yu's source-plus-propagation shape:
+ * The term is the scoring-path form of the source-plus-propagation shape:
  *
  *   tauRaw(v) = anomaly(v) × Σ_{u→v} anomaly(u) × w(u→v) × exp(-latency(u→v) / τ)
  *

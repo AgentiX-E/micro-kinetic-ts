@@ -1,12 +1,7 @@
 /**
- * PatternClassifier — classify chronic fault patterns in time series
- * data using Deng Yu's degradation curve analysis and kinetic energy
- * signatures.
+ * PatternClassifier — classify chronic fault patterns from degradation curve signatures.
  *
- * ## Theoretical Background (Deng Yu's cutting algorithm)
- *
- * Different chronic fault types exhibit distinct signatures in
- * Deng Yu's kinetic energy framework:
+ * Each fault type has a characteristic shape and error-bound growth:
  *
  *   - **memory_leak**:
  *     Linear degradation with monotonic increase

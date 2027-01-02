@@ -1,21 +1,13 @@
 /**
- * ConfidenceEstimator — error bound and confidence estimation.
+ * ConfidenceEstimator — display confidence and propagation error bound.
  *
- * ## Deng Yu Kinetic Theory Mapping
+ * Each propagation hop adds uncertainty:
  *
- * In the collision tree model, each propagation hop introduces
- * cumulative uncertainty. Deng Yu's analysis of the BBGKY hierarchy
- * provides rigorous error bounds:
+ *   ε_k = 1 − α^k
  *
- *   ε_k = 1 - α^{k}
- *
- * where α is the one-hop propagation accuracy (decay factor) and
- * k is the number of hops from the root cause to the leaf.
- *
- * This means confidence = (1 - ε_k) = α^{k}, which decays exponentially
- * with propagation depth. This is consistent with the kinetic theory
- * result that collision tree truncation errors are bounded by a
- * geometric series in the rarefied regime.
+ * where α is the one-hop accuracy (decay factor) and k the propagation depth. Confidence folds
+ * this bound into the score together with a depth penalty; neither is the ranking key (that is
+ * `finalScore`).
  *
  * @module rca/confidence
  */
@@ -46,17 +38,8 @@ const DEFAULT_CONFIDENCE_OPTIONS: ConfidenceOptions = {
 };
 
 /**
- * ConfidenceEstimator — estimates error bounds and confidence
+ * ConfidenceEstimator — estimates error bounds and display confidence
  * for root cause candidates on a pruned propagation tree.
- *
- * ## Deng Yu Mapping
- *
- * | Feature | Kinetic Theory | AIOps |
- * |---------|---------------|-------|
- * | α | single-collision survival probability | 1-hop propagation accuracy |
- * | k | number of collision events | propagation depth (hops) |
- * | ε_k | cumulative truncation error | propagation error bound |
- * | α^k | probability of k collisions without dissipation | confidence in k-hop RCA |
  */
 export class ConfidenceEstimator {
   private readonly options: ConfidenceOptions;
@@ -104,8 +87,7 @@ export class ConfidenceEstimator {
    *
    * where c is the depth penalty coefficient.
    *
-   * In Deng Yu's theory, this reflects the super-exponential decay
-   * of higher-order correlation terms in the BBGKY hierarchy.
+   * The penalty is display-only and shrinks with depth.
    *
    * @param score - Total RCA score in [0, 1]
    * @param errorBound - Propagation error bound

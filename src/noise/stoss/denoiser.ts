@@ -1,33 +1,17 @@
 /**
- * Stosszahlansatz Denoiser — coupling-sparsity-based alert denoising.
+ * StossDenoiser — coupling-sparsity-based alert denoising.
  *
- * Applies Deng Yu's molecular chaos hypothesis (Stosszahlansatz)
- * to classify alerts as true, coincidental, or grouped.
+ * Classifies alerts as true, coincidental or grouped using the coupling matrix and pairwise
+ * statistical independence tests:
  *
- * ## Deng Yu Theorem Mapping
+ * 1. Group alerts into 60-second windows
+ * 2. For each service pair in a window, run {@link IndependenceChecker.testIndependence}
+ * 3. Classify a window: all pairs independent → coincidental; one dependent cluster spanning
+ *    every service → true; otherwise singletons → coincidental and multi-service clusters → grouped
+ * 4. Report `falsePositiveReduction` as the share of input alerts classified as coincidental
  *
- * ### Stosszahlansatz Denoising Algorithm
- * The denoising process mirrors Deng Yu's rigorous derivation:
- *
- * 1. Build coupling matrix C_{ij} = MI(alert_i, alert_j)
- * 2. Verify sparsity S > τ (Stosszahlansatz condition)
- * 3. For each alert pair:
- *    a. Compute decomposition error ε = sup|P(AB) - P(A)P(B)|
- *    b. If ε < ε_max → independent → coincidental alarm
- *    c. If ε ≥ ε_max → non-independent → true alarm or grouped
- * 4. Group non-independent alerts by their coupling clusters
- *
- * ### The Key Insight (Deng Yu, 2026)
- * The Boltzmann equation derivation proved that in a large system
- * with sparse interactions, the collision term simplifies because
- * particles are statistically independent before collision.
- *
- * In AIOps: *In a large microservice system, most simultaneous
- * alerts are statistically independent — they are coincidental,
- * not causally related.*
- *
- * This provides a mathematically rigorous threshold for denoising:
- * instead of heuristics, we use provable independence.
+ * The Stosszahlansatz naming marks the design motivation (loosely coupled services behave as
+ * independent alerts). The code does not derive or verify a `K/N` error bound.
  *
  * @module noise/stoss/denoiser
  */
@@ -37,23 +21,21 @@ import type {
   AlertRecord,
   CouplingSparsityMatrix,
   DenoiseResult,
+  IDenoiseEngine,
+  IndependenceResult,
   ServiceCallGraph,
+  ServiceId,
 } from '../../core/index.js';
-import { invariant, invariantNonEmpty } from '../../core/index.js';
+import { DEFAULT_STOSS_PARAMS, invariant, invariantNonEmpty } from '../../core/index.js';
 import { CouplingSparsityAnalyzer } from './coupling-analyzer.js';
 import { IndependenceChecker } from './independence-checker.js';
 
 /**
- * Stosszahlansatz Denoiser — alert denoising via molecular chaos.
+ * StossDenoiser — alert denoising via coupling sparsity.
  *
- * Implements IDenoiseEngine.denoise() to classify alert records
- * using coupling sparsity analysis.
- *
- * The denoising is justified by Deng Yu's theorem:
- *   For N large and coupling sparse (S > τ),
- *   the probability of false alarm grouping ≤ K/N.
+ * Implements IDenoiseEngine: computes the coupling matrix, checks groups and classifies alerts.
  */
-export class StossDenoiser {
+export class StossDenoiser implements IDenoiseEngine {
   private readonly couplingAnalyzer: CouplingSparsityAnalyzer;
   private readonly independenceChecker: IndependenceChecker;
 
@@ -86,6 +68,93 @@ export class StossDenoiser {
   }
 
   /**
+   * Check whether an alert group satisfies the Stosszahlansatz independence condition.
+   *
+   * The group is independent when EVERY pair of distinct services it names is
+   * independent under {@link IndependenceChecker.testIndependence}. The returned
+   * decomposition error is the largest pairwise error and the confidence level is
+   * the smallest pairwise confidence, so the group verdict is no stronger than its
+   * weakest pair. A group that names a single service has no pair to test and is
+   * reported as independent with zero decomposition error.
+   *
+   * @param alertGroup - Group of alerts to evaluate
+   * @param coupling - Coupling sparsity matrix containing every service in the group
+   * @returns Independence verdict for the group
+   */
+  public checkIndependence(
+    alertGroup: AlertGroup,
+    coupling: CouplingSparsityMatrix,
+  ): IndependenceResult {
+    invariantNonEmpty(alertGroup.alerts, 'alertGroup.alerts');
+    invariant(coupling.matrix.length > 0, 'Coupling matrix must not be empty');
+
+    const dimension = coupling.dimension;
+    invariant(
+      coupling.serviceIds.length === dimension,
+      'coupling.serviceIds length must equal coupling.dimension',
+    );
+
+    const serviceIndexMap = new Map<ServiceId, number>();
+    coupling.serviceIds.forEach((id, i) => serviceIndexMap.set(id, i));
+
+    // Group the alerts by service; every service must be indexed by the coupling matrix.
+    const alertsByService = new Map<ServiceId, AlertRecord[]>();
+    for (const alert of alertGroup.alerts) {
+      invariant(
+        serviceIndexMap.has(alert.serviceId),
+        `service '${alert.serviceId}' is not present in the coupling matrix serviceIds`,
+      );
+      const existing = alertsByService.get(alert.serviceId);
+      if (existing === undefined) {
+        alertsByService.set(alert.serviceId, [alert]);
+      } else {
+        existing.push(alert);
+      }
+    }
+
+    const services = [...alertsByService.keys()];
+    if (services.length < 2) {
+      return {
+        isIndependent: true,
+        decompositionError: 0,
+        sparsityThreshold: DEFAULT_STOSS_PARAMS.sparsityThreshold,
+        confidenceLevel: 1,
+      };
+    }
+
+    let isIndependent = true;
+    let decompositionError = 0;
+    let confidenceLevel = 1;
+    for (let i = 0; i < services.length; i++) {
+      const serviceA = services[i]!;
+      for (let j = i + 1; j < services.length; j++) {
+        const serviceB = services[j]!;
+        const pair = this.independenceChecker.testIndependence(
+          alertsByService.get(serviceA)!,
+          alertsByService.get(serviceB)!,
+          coupling.matrix,
+          serviceIndexMap.get(serviceA)!,
+          serviceIndexMap.get(serviceB)!,
+        );
+        if (!pair.isIndependent) isIndependent = false;
+        if (pair.decompositionError > decompositionError) {
+          decompositionError = pair.decompositionError;
+        }
+        if (pair.confidenceLevel < confidenceLevel) {
+          confidenceLevel = pair.confidenceLevel;
+        }
+      }
+    }
+
+    return {
+      isIndependent,
+      decompositionError,
+      sparsityThreshold: DEFAULT_STOSS_PARAMS.sparsityThreshold,
+      confidenceLevel,
+    };
+  }
+
+  /**
    * Denoise a batch of alerts using Stosszahlansatz analysis.
    *
    * **Algorithm:**
@@ -97,10 +166,7 @@ export class StossDenoiser {
    *    - Non-independent, related pattern → "grouped alarm"
    * 4. Compute false positive reduction rate
    *
-   * **Deng Yu Guarantee:**
-   *   For systems satisfying Stosszahlansatz (S > 0.7, N ≥ 20):
-   *   - False positive discovery rate ≤ K/N
-   *   - Expected denoising rate ≥ S
+   * `falsePositiveReduction` is `coincidentalAlarms.length / alerts.length`.
    *
    * @param alerts - The alert batch to denoise
    * @param coupling - Pre-computed coupling sparsity matrix

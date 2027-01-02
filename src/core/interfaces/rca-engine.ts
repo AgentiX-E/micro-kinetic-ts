@@ -1,14 +1,8 @@
 /**
- * RCA Engine interface — root cause analysis using collision tree pruning.
+ * RCA Engine interface — root cause analysis over a fault propagation graph.
  *
- * This is the primary AIOps engine, implementing the mapping from
- * Deng Yu's collision tree model to fault propagation graph pruning.
- *
- * The key insight: cycles in fault propagation graphs correspond to
- * closed-loop collisions in the BBGKY hierarchy. Deng Yu proved that
- * in the rarefied gas limit (low system load), the total contribution
- * of closed loops vanishes. This allows us to prune cycles and solve
- * RCA in polynomial time on the resulting tree.
+ * Implementations build the fault graph, break its cycles into a tree, then score and rank
+ * candidates. The tree structure makes the bottom-up scoring pass linear in graph size.
  *
  * @module interfaces/rca-engine
  */
@@ -20,10 +14,7 @@ import type { LabelPriorProfile } from '../types/label-prior.js';
 /**
  * Core RCA engine interface.
  *
- * Implementations:
- * - CollisionTreeRCAEngine (tree package)
- * - TODO: GNN-based RCA engine
- * - TODO: LLM-assisted RCA engine
+ * Default implementation: `TreePruner` (tree domain).
  */
 /**
  * One edge's span duration before and after the injection, as measured BY THE CALLER.
@@ -376,8 +367,8 @@ export interface IRCAEngine {
    * The algorithm:
    * 1. Detect all cycles (Johnson's algorithm)
    * 2. Compute cycle contributions w(C) = ∏ p(e)
-   * 3. Prune cycles with w(C) < ε
-   * 4. Perform tree-based RCA on the pruned acyclic graph
+   * 3. Break every cycle at its weakest edge; `pruneEpsilon` marks cycles `significant`
+   * 4. Score and rank on the resulting DAG
    */
   analyze(graph: FaultPropagationGraph, topK?: number): Promise<readonly RootCauseResult[]>;
 
@@ -403,11 +394,8 @@ export interface IRCAEngine {
   ): Promise<PassInputAnalysis> | PassInputAnalysis;
 
   /**
-   * Compute the upper bound on total cycle contribution
-   * given the current system load.
-   *
-   * This implements the critical load theorem:
-   * if systemLoad < λ_critical, then Σw(C) ≤ K×ε
+   * Return the load-scaled scalar derived from `pruneEpsilon` (see `TreePruner`); it is a
+   * reported estimate, not a measured sum of cycle weights.
    */
   getCycleContributionBound(graph: FaultPropagationGraph): number;
 }

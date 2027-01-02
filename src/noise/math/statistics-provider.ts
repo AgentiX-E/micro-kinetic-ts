@@ -4,11 +4,10 @@
  * Implements the IStatistics interface using simple-statistics
  * for statistical computations required by the denoising engine.
  *
- * Deng Yu Theorem Mapping:
- *   The Stosszahlansatz independence proof relies on:
+ * The denoising engine relies on these operations for:
  *   - Mutual information estimation for coupling matrix C_{ij}
- *   - Independence testing via chi-squared / Hoeffding's D
- *   - The bound: sup|P(a,b) - P(a)P(b)| ≤ K/N  (Deng Yu, 2026)
+ *   - Independence testing via Hoeffding's D
+ *   - Surfaced statistics; no error bound is computed here
  *
  * @module noise/math/statistics-provider
  */
@@ -41,8 +40,7 @@ export class StatisticsProvider implements IStatistics {
   /**
    * Compute rolling statistics over a sliding window.
    *
-   * Maps to: Deng Yu's time-windowed alert pattern analysis
-   * used in short-time Stosszahlansatz verification.
+   * Used for the sliding-window alert summaries the denoising stage reports.
    */
   public rollingStats(data: Float64Array, windowSize: number): RollingStatsResult {
     invariantPositiveInt(windowSize, 'windowSize');
@@ -123,9 +121,9 @@ export class StatisticsProvider implements IStatistics {
   /**
    * Test for independence between two variables.
    *
-   * Uses Hoeffding's D statistic for continuous variables,
-   * which maps to Deng Yu's decomposition error bound:
-   *   sup|F(x,y) - F(x)F(y)|
+   * Uses Hoeffding's D statistic for continuous variables to test whether two
+   * alert streams are dependent (a nonparametric complement to the binned
+   * decomposition error in the denoiser).
    *
    * @returns TestResult with p-value, statistic, and significance
    */
@@ -166,8 +164,8 @@ export class StatisticsProvider implements IStatistics {
    * Maps to coupling strength C_{ij} = MI(alert_i, alert_j)
    * in the Stosszahlansatz coupling matrix.
    *
-   * Deng Yu Theorem: If coupling is sparse (S > τ), then
-   * the joint distribution factorizes with error O(1/N).
+   * The value becomes the coupling-matrix entry C_{ij}; no factorization error
+   * is derived from it.
    */
   public mutualInformation(x: Float64Array, y: Float64Array, params?: CouplingParams): number {
     invariant(
@@ -335,7 +333,6 @@ function discretize(data: Float64Array, bins: number): Int32Array {
  * monotone, and E[D] = 0 under independence. Returns 0 when n < 5, where the
  * denominator is undefined.
  *
- * Maps to Deng Yu's sup-norm bound in Stosszahlansatz.
  */
 export function computeHoeffdingD(x: readonly number[], y: readonly number[]): number {
   const n = x.length;

@@ -448,7 +448,7 @@ const SCORE_TERMS: readonly ScoreTermDescription[] = [
  * the scenario/fault-type/score-term vocabularies.
  *
  * The version is read from the installed manifest at call time (never hardcoded), so it
- * answers `0.2.0` for a built install and cannot drift from the published package.
+ * cannot drift from the published package.
  *
  * @returns The machine-readable description.
  */

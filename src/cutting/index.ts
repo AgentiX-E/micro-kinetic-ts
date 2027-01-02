@@ -1,17 +1,17 @@
 /**
- * @agentix-e/micro-kinetic-cutting
+ * Cutting domain — window segmentation for chronic fault analysis.
  *
- * Cutting Algorithm for AIOps Chronic Fault Detection.
+ * ## What it computes
  *
- * ## Deng Yu's Kinetic Theory Mapping (cutting algorithm)
+ * A long monitoring window is split into short observation segments:
  *
- * This package implements Deng Yu's (2026 Fields Medal) cutting algorithm
- * from kinetic theory, applied to AIOps chronic fault detection:
+ *   - **Window** → a segment of `[t_first, t_last]` with its own slice of the series
+ *   - **Local error bound ε_j** → fitted per window from its degradation rate and duration
+ *   - **Convergence check** → walks the cumulative bound against a caller tolerance
  *
- *   - **Long-time interval [0,T]** → 72h monitoring window
- *   - **N cutting windows** → Short observation segments
- *   - **Local kinetic energy ε_j** → Error bound per window
- *   - **Inductive proof** → Global convergence guarantee
+ * These are heuristic numerical constructions inspired by kinetic-theory notation, not proofs:
+ * the "induction" is a sequential loop over the bound sequence, and `converged` reports whether a
+ * prefix of the cumulative sum fell below the tolerance.
  *
  * ## Modules
  *
@@ -23,10 +23,10 @@
  * ## Usage
  *
  * ```typescript
- * import { AdaptiveWindowCutter } from '@agentix-e/micro-kinetic-cutting';
+ * import { AdaptiveWindowCutter } from '@agentix-e/micro-kinetic';
  *
  * const cutter = new AdaptiveWindowCutter();
- * const windows = cutter.segment(myTimeSeries, { maxWindows: 50 });
+ * const windows = cutter.segment(myTimeSeries, { maxWindows: 50, minWindowDurationMs: 60_000, adaptive: true });
  * const bounds = cutter.estimateLocalBounds(windows, 'mem_rss');
  * const proof = cutter.proveConvergence(bounds, 0.01);
  * ```

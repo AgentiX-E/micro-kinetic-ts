@@ -1,32 +1,18 @@
 /**
- * InductionProver — mathematical induction proof of global convergence
- * following Deng Yu's cutting algorithm H-theorem.
+ * InductionProver — sequential convergence check over a sequence of local error bounds.
  *
- * ## Theoretical Mapping (Deng Yu's cutting algorithm — inductive proof)
+ * The walk is styled as an induction over windows:
  *
- * Deng Yu's Fields Medal-winning work proves that the Boltzmann equation
- * converges to equilibrium via an inductive argument over cutting windows:
+ * **Base step (j = 0):** records `ε₀ ≤ ε_local` in the step claim and adds ε₀ to the sum.
  *
- * **Base Case (j = 0):**
- *   ε₀ ≤ ε_local, and the anomaly time T₀ is bounded by the worst
- *   anomaly in the first cutting window.
+ * **Later step (j → j+1):** computes the propagation bound `K × max(ε) / N`
+ * (`K = 1.0`, `N` = number of windows, i.e. a normalized window width of `1/N`) and records in the
+ * step claim whether `|ε_j − ε_{j−1}|` stayed within `1.1 ×` that bound. That comparison is
+ * reported in the claim text; it does not stop the walk.
  *
- * **Inductive Step (j → j+1):**
- *   Given that ε_{j-1} is bounded, we use the inter-window error
- *   propagation relation from Deng Yu's kinetic theory:
- *
- *     |ε_j - ε_{j-1}| ≤ K × r_max × δ
- *
- *   where:
- *     - K is a universal coupling constant from Deng Yu's convergence proof
- *     - r_max is the maximum degradation rate across all windows
- *     - δ is the window size
- *
- *   This proves ε_j is also bounded: ε_j ≤ ε_{j-1} + K × r_max × δ.
- *
- * **Conclusion:**
- *   If Σ_{j=0}^{k} ε_j < ε_global, then convergence is proved
- *   and the chronic fault will manifest by time t_k.
+ * **Result:** `converged` is set whenever the running cumulative error is below the caller's
+ * tolerance, and `convergenceTime` is the last window index at which that happened. This is a
+ * heuristic scan of the supplied numbers, not a mathematical proof.
  *
  * ## AIOps Interpretation
  *
@@ -55,14 +41,8 @@ import {
 } from '../../core/index.js';
 
 /**
- * Default coupling constant K from Deng Yu's kinetic theory.
- *
- * In the original proof, K is the constant that bounds the
- * inter-window error propagation: |ε_j - ε_{j-1}| ≤ K × r_max × δ.
- *
- * K = 1.0 corresponds to the normalized hard-sphere collision
- * kernel. In practice, this can be tuned based on observed
- * degradation patterns.
+ * Coupling constant K used in the propagation bound `K × max(ε) / N`.
+ * Defaults to 1.0 (normalized units); tune for a specific fleet if needed.
  */
 const DEFAULT_COUPLING_CONSTANT = 1.0;
 
@@ -73,8 +53,7 @@ const DEFAULT_COUPLING_CONSTANT = 1.0;
 const DEFAULT_MAX_PROOF_STEPS = 1000;
 
 /**
- * InductionProver implements the inductive convergence proof
- * from Deng Yu's cutting algorithm H-theorem.
+ * InductionProver implements the sequential convergence check over window error bounds.
  */
 export class InductionProver implements IConvergenceProver {
   private readonly couplingConstant: number;
@@ -88,7 +67,7 @@ export class InductionProver implements IConvergenceProver {
   /**
    * Run the full inductive convergence proof.
    *
-   * ### Algorithm (Deng Yu's induction)
+   * ### Algorithm
    *
    * 1. **Initialize**: Set cumulative error Σ = 0, proof steps = []
    * 2. **Base case (j = 0)**: ε_0 is the local error of the first window.

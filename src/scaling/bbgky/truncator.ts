@@ -1,27 +1,10 @@
 /**
- * Hierarchy Truncator — optimal BBGKY truncation strategy.
+ * Hierarchy Truncator — truncation order and error estimate for the correlation hierarchy.
  *
- * Determines where to truncate the BBGKY hierarchy based on
- * energy ratios, providing rigorous error bounds.
- *
- * ## Deng Yu Theorem Mapping
- *
- * ### Truncation Theorem (Deng Yu, 2026)
- * Deng Yu proved that in the Boltzmann-Grad limit, the BBGKY hierarchy
- * can be rigorously truncated because higher-order correlation energies
- * decay exponentially:
- *
- *   E_k / E_{k-1} ∝ (Nd²)^{k-1} / k!
- *
- * This means: for sufficiently large systems with moderate fault density,
- * only the first few correlation orders matter. The truncation error is
- * exponentially small in k.
- *
- * ### AIOps Translation
- * - E_k is the "correlation energy" of k-service fault patterns
- * - Truncation threshold η controls how much correlation we ignore
- * - Default η = 0.01: ignore correlations contributing < 1% of the energy
- * - Error bounds guarantee the approximation quality
+ * Determines where to truncate the hierarchy from consecutive energy ratios:
+ * the first order k with `E_k / E_{k-1} < eta` is the truncation point (orders 1..k-1 kept).
+ * The returned error is a geometric-series tail estimate scaled by system size and factorial;
+ * it is a heuristic estimate, not a proved bound.
  *
  * @module scaling/bbgky/truncator
  */
@@ -44,10 +27,9 @@ export class HierarchyTruncator {
    * 2. The first ratio that falls below η indicates the truncation point
    * 3. Truncate to order (k-1), i.e., keep orders 1, 2, ..., k-1
    *
-   * **Why this works (Deng Yu's theorem):**
-   *   The energy ratio E_k/E_{k-1} decays monotonically in the
-   *   Boltzmann-Grad regime (Nd² = constant). When it drops below η,
-   *   higher orders contribute negligibly to the total fault dynamics.
+   * **Why the ratio test:** when an order's energy has dropped below eta times the previous
+   * one, the higher orders are treated as negligible for the downstream summary; no
+   * decay bound is assumed.
    *
    * @param energies - Array of correlation energies E_1, E_2, ..., E_k
    * @param eta - Truncation threshold (default 0.01)
@@ -87,9 +69,8 @@ export class HierarchyTruncator {
    * This uses a geometric series bound for the tail of the
    * energy contributions from dropped orders.
    *
-   * **Deng Yu's bound:**
-   *   truncationError ≤ C × (Nd²)^{k-1} / (k-1)!
-   *   for some constant C depending on the coupling structure.
+   * **Estimate:**
+   *   `error = r / (1 − r)`, scaled by `min(1, 100 / (systemSize · (k−1)!))`.
    *
    * @param hierarchy - The BBGKY hierarchy
    * @param truncationOrder - The chosen truncation point k
@@ -112,7 +93,7 @@ export class HierarchyTruncator {
 
     const error = ratio / (1 - ratio + 1e-12);
 
-    // Deng Yu's bound: scale by system size factor
+    // Scale the geometric tail by the system-size factor
     const systemFactor = 1 / hierarchy.systemSize;
     const factorialFactor = 1 / factorial(truncationOrder - 1);
 

@@ -1,31 +1,19 @@
 /**
- * TreePruner — collision tree fault propagation graph pruner.
+ * TreePruner — the default multi-signal root-cause ranker.
  *
- * Implements the IRCAEngine interface, mapping Deng Yu's collision tree
- * pruning theory to AIOps root cause analysis.
+ * Implements `IRCAEngine`: builds a fault propagation graph, prunes cycles, then scores and
+ * ranks candidates with the weighted terms documented in `README.md` / `ARCHITECTURE.md`.
  *
- * ## Algorithm (Deng Yu Mapping)
+ * ## Algorithm
  *
- * 1. **Cycle Detection**: Enumerate all simple cycles in the fault
- *    propagation graph using Johnson's algorithm. Each cycle corresponds
- *    to a closed-loop collision trajectory C in the BBGKY hierarchy.
- *
- * 2. **Contribution Computation**: For each cycle C, compute:
- *      w(C) = ∏_{e∈C} propagationWeight(e)
- *    This is the collision cross-section product.
- *
- * 3. **Pruning**: For each cycle, remove the weakest edge (smallest
- *    propagation weight). This discards the least-probable collision
- *    trajectory and preserves the dominant fault-propagation paths.
- *
- * 4. **Tree RCA**: On the resulting acyclic tree, perform bottom-up
- *    anomaly score accumulation in O(V+E) time.
- *
- * ## Critical Load Theorem
- *
- * Deng Yu proved: if systemLoad < λ_critical, then Σw(C) ≤ K×ε.
- * This guarantees that in rarefied (low-load) regimes, residual
- * cycle contribution is bounded below the prune threshold.
+ * 1. **Cycle detection**: enumerate all simple cycles with Johnson's algorithm (`maxCycles` cap,
+ *    default 10 000).
+ * 2. **Contribution**: per cycle C, `w(C) = ∏_{e∈C} propagationWeight(e)`.
+ * 3. **Pruning**: remove the weakest edge (smallest propagation weight) of **every** detected
+ *    cycle, leaving a DAG. `pruneEpsilon` marks cycles `significant` and scales
+ *    `getCycleContributionBound`; it does not gate pruning.
+ * 4. **Scoring and ranking**: `finalScore(v) = log1p(selfAnomaly(v)) + Σ weight(term) × term(v)`
+ *    with the shipped default weights, followed by the optional relational passes.
  *
  * @module pruning/pruner
  */
@@ -404,7 +392,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * The ranking combines a node's self-anomaly with a dataset-agnostic
    * causality prior: a service whose anomaly ONSET precedes its causal
    * neighbours' is more likely to be the fault source (cause precedes
-   * effect — Deng Yu's mean free time τ). A higher weight favours the
+   * effect). A higher weight favours the
    * source over a larger downstream symptom. `0` disables the signal
    * (pure self-anomaly ranking).
    *
@@ -457,8 +445,8 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    */
   readonly onsetShape: OnsetShape;
   /**
-   * Weight of the collision SOURCE term: credit a node whose own channels carry the shape Deng Yu's picture
-   * gives a source at `t₀` — a level shift that RETURNS over the relaxation time.
+   * Weight of the collision SOURCE term: credit a node whose own channels carry the source shape at
+   * `t₀` — a level shift that RETURNS over the relaxation time.
    *
    *   finalScore(v) += collisionWeight × collisionShape(v)
    *
@@ -1005,7 +993,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    *   finalScore(v) += tauWeight × tauScore(v)
    *   tauScore(v) = max-normalised anomaly(v) × Σ_{u→v} anomaly(u) × w(u→v) × exp(-delay(u→v) / tauMs)
    *
-   * This is Deng Yu's source-plus-propagation shape moved onto `TreePruner` itself, the engine every
+   * This is the source-plus-propagation shape, offered on `TreePruner` itself, the engine every
    * published number comes from. Iterations 491–493 fenced the same shape on `TreeRCAEngine`, which
    * no scoring path resolves; this option makes the scoring engine able to price it.
    *
@@ -1243,7 +1231,7 @@ export interface TreePrunerOptions extends RCAEngineOptions {
    * changed ten times as much as another's while both moved by the same multiple — and that is exactly the
    * reading `micro-kinetic-ts-docs/rcaeval-error-scale.md` §1 shows the RE3:SockShop misses need: the truth's per-request
    * error rate rises `0.84` against a victim's `0.07`, while the victim's RELATIVE rise is the larger of the
-   * two. `Δλ` is Deng Yu's source at `t₀` stated as a number: the node whose own emission changed, before
+   * two. `Δλ` is the source at `t₀` stated as a number: the node whose own emission changed, before
    * anything the propagation `τ` carries has been added to it.
    *
    * The share is max-normalised over the case, so the term lives on the same `[0, 1]` scale as the others,
@@ -3193,10 +3181,7 @@ export interface FusionAnalysis {
 }
 
 /**
- * TreePruner — implements IRCAEngine for collision tree RCA.
- *
- * This is the primary engine for root cause analysis using
- * Deng Yu's collision tree pruning methodology.
+ * TreePruner — implements IRCAEngine: the default multi-signal root-cause ranking engine.
  *
  * @example
  * ```typescript
@@ -3380,7 +3365,7 @@ export class TreePruner {
       });
     }
 
-    // ── Collision Node Fault Aggregation (Deng Yu Boltzmann Q(f,f)) ──────────
+    // ── Collision Node Fault Aggregation (collision-energy shape) ───────────
     // When enableCollisionAggregation is off, skip aggregation and use raw
     // anomaly scores for all nodes. This enables apples-to-apples ablation
     // comparison against the baseline (no collision enhancement).
@@ -3790,7 +3775,7 @@ export class TreePruner {
           )
         : undefined;
 
-    // The τ propagation-support term: the scoring-path form of Deng Yu's source-plus-propagation
+    // The τ propagation-support term: the scoring-path form of the source-plus-propagation
     // shape. Built only when its weight is non-zero so the shipped path is byte-identical by
     // construction; it reads the same propagation weights and case latency the other terms read.
     const tauScores =
@@ -3903,16 +3888,12 @@ export class TreePruner {
    *
    * 3. **Top-K**: Return the top K results sorted by RCA score.
    *
-   * ### Deng Yu Mapping
+   * ### Pruning rule
    *
-   * The pruning step corresponds to removing closed-loop collision
-   * trajectories. Breaking the weakest collision cross-section edge in
-   * each cycle discards the least-probable trajectory while preserving the
-   * dominant fault-propagation paths — a valid approximation in the
-   * rarefied gas limit. Previously cycles with w(C) ≥ ε threw
-   * `GraphCycleError`, which made the engine unusable on dense real-world
-   * topologies (e.g. TrainTicket's 68-node, 267-edge graph) where feedback
-   * loops are inherent, so every cycle is now pruned uniformly.
+   * Every detected cycle is broken at its weakest edge (smallest propagation weight), keeping
+   * the dominant fault-propagation paths. Policies that threw on cycles above ε were dropped
+   * because dense real topologies (e.g. TrainTicket's 68-node, 267-edge graph) contain
+   * feedback loops as a matter of course.
    *
    * @param graph - Fault propagation graph
    * @param topK - Number of top results to return (default from options)
@@ -4455,25 +4436,14 @@ export class TreePruner {
   }
 
   /**
-   * Compute the upper bound on total cycle contribution given
-   * the current system load.
+   * Report a load-scaled scalar derived from `pruneEpsilon` (a reporting value, not a measured
+   * sum; it appears in no ranking formula).
    *
-   * ### Critical Load Theorem (Deng Yu)
-   *
-   * If systemLoad < λ_critical:
-   *
-   *   Σw(C) ≤ K × ε
-   *
-   * where K is the kinetic constant and ε is the prune threshold.
-   *
-   * The bound increases with system load:
-   *
-   *   bound = systemLoad × K_0 / λ_critical
-   *
-   * where K_0 = ε × (1 + systemLoad).
+   *   load >= criticalLoadThreshold:  load × ε × 2
+   *   otherwise:                      (load / λ_critical) × ε × (1 + load)
    *
    * @param graph - Fault propagation graph
-   * @returns Upper bound on total cycle contribution
+   * @returns The scaled cycle-contribution scalar
    */
   getCycleContributionBound(graph: FaultPropagationGraph): number {
     const load = graph.callGraph.systemLoad;
@@ -4498,14 +4468,10 @@ export class TreePruner {
 }
 
 /**
- * Prune insignificant cycles from the fault propagation graph.
+ * Break cycles in the fault propagation graph.
  *
- * For each insignificant cycle, find the edge with the minimum
- * propagation weight and remove it. This breaks the cycle while
- * preserving the strongest fault propagation paths.
- *
- * Deng Yu mapping: removing the weakest collision cross-section edge
- * corresponds to discarding the least probable collision trajectory.
+ * For each cycle, remove the edge with the minimum propagation weight, preserving the strongest
+ * fault propagation paths.
  *
  * @param graph - Fault propagation graph
  * @param cycles - Cycles to prune (defaults to all detected cycles)
@@ -4781,7 +4747,7 @@ function performTreeRCA(
   // Source-likelihood prior: the fraction of a node's causal neighbours
   // (children + parents in the pruned tree) whose anomaly onset is LATER
   // than its own. The fault source's disturbance precedes its neighbours'
-  // (cause precedes effect — Deng Yu's mean free time τ), so a source has a
+  // (cause precedes effect), so a source has a
   // high score while a downstream symptom (whose parent changed first) or an
   // isolated noise service (random neighbour onsets) has a low score. Onset
   // indices are derived purely from each service's own time series, never
@@ -4843,12 +4809,10 @@ function performTreeRCA(
       }
     }
 
-    // Fan-out dilution theorem (Deng Yu, 2024):
-    // In a collision tree, a parent with N children receives anomaly
-    // contributions from each child, but the total contribution is
-    // attenuated by 1/N to prevent fan-out services (like API gateways
-    // or frontends) from unfairly accumulating anomaly evidence from
-    // the entire downstream graph.
+    // Fan-out dilution:
+    // A parent with N children receives anomaly contributions from each child, but the total
+    // contribution is attenuated by 1/N to prevent fan-out services (like API gateways or
+    // frontends) from unfairly accumulating anomaly evidence from the entire downstream graph.
     //
     // Without this normalization, a frontend with 7 downstream services
     // accumulates 7× more child contributions than a specific backend
@@ -5643,7 +5607,7 @@ function performTreeRCA(
  *
  * where α is the 1-hop propagation accuracy.
  *
- * Deng Yu mapping: cumulative error bound in the BBGKY truncation.
+ * Display-only error bound derived from propagation depth.
  *
  * @internal
  */

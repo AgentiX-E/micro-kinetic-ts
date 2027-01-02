@@ -1,16 +1,12 @@
 /**
  * Embedding provider interface.
  *
- * Contract aligned with @agentix-e/log-parser-core's IEmbeddingProvider.
  * All output vectors must be L2-normalized so cosine similarity equals dot product.
  *
- * Design principle: core defines the interface contract ONLY.
- * Implementations live in separate packages:
- *   - @agentix-e/micro-kinetic-ai (this package) — built-in TF-IDF fallback
- *   - @agentix-e/micro-kinetic-ai-openai — OpenAI-compatible API provider
- *   - @agentix-e/micro-kinetic-ai-transformers — @xenova/transformers offline provider
- *   - @agentix-e/micro-kinetic-ai-onnx — ONNX Runtime offline provider
- *   - @agentix-e/micro-kinetic-ai-webllm — WebLLM browser provider
+ * Implementations shipped in this package (`src/ai/providers/`):
+ *   - TfIdfEmbeddingProvider — built-in TF-IDF fallback (no network)
+ *   - ApiEmbeddingProvider / createApiEmbeddingFromEnv — remote embedding endpoint
+ * Any other provider can satisfy the contract by implementing this interface.
  *
  * When no provider is injected, the system degrades to TfIdfEmbeddingProvider
  * (zero dependencies, zero network calls, always available).

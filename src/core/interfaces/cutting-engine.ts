@@ -1,14 +1,12 @@
 /**
  * Cutting Engine interface — chronic fault detection via time segmentation.
  *
- * Maps Deng Yu's cutting algorithm from kinetic theory:
- * - Long-time evolution interval [0, T] split into N segments
- * - Local energy estimation per segment using kinetic bounds
- * - Inductive proof of global H-theorem convergence
+ * - The interval [0, T] is split into N windows
+ * - Each window gets a degradation rate and a local error bound ε_j
+ * - `proveConvergence` scans the cumulative bound against a tolerance
  *
- * In AIOps, this handles slow-degradation faults (memory leaks,
- * connection pool exhaustion, data skew) that are invisible at
- * single-timepoint snapshots but converge to failure over hours/days.
+ * Targeted at slow-degradation faults (memory leaks, connection pool exhaustion, data skew)
+ * that are invisible in single snapshots.
  *
  * @module interfaces/cutting-engine
  */
@@ -46,7 +44,7 @@ export interface ProofStep {
 
 /** Convergence proof result. */
 export interface ConvergenceResult {
-  /** Whether global convergence was proved */
+  /** Whether the running cumulative error fell below the tolerance at some step */
   readonly converged: boolean;
   /** Upper bound on convergence time (Unix ms), if converged */
   readonly convergenceTime?: number;
@@ -54,7 +52,7 @@ export interface ConvergenceResult {
   readonly totalError: number;
   /** Inductive proof steps */
   readonly proofSteps: readonly ProofStep[];
-  /** Whether convergence was proved within the observation window */
+  /** Mirrors `converged` in the current implementation */
   readonly withinObservationWindow: boolean;
 }
 
@@ -76,11 +74,9 @@ export interface ICuttingEngine {
   segment(ts: TimeSeries, options?: CuttingOptions): CuttingWindow[];
 
   /**
-   * Estimate local error bounds for each cutting window.
-   *
-   * Uses kinetic energy estimation from Deng Yu's theory:
-   * ε_j = C × r_j × δ_j² / 2
-   * where r_j is the degradation rate and δ_j is the window duration.
+   * Estimate local error bounds for each cutting window:
+   * ε_j = C × r_j × δ_j² / 2, where r_j is the degradation rate and δ_j the window
+   * duration (hours).
    */
   estimateLocalBounds(windows: readonly CuttingWindow[], metric: string): LocalErrorBound[];
 

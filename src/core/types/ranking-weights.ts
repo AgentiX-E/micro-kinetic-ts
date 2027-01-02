@@ -55,7 +55,7 @@ export interface RankingWeights {
   /**
    * LOCAL source-likelihood prior: the fraction of a node's causal
    * neighbours whose index-based anomaly onset is LATER than its own.
-   * Cause precedes effect (Deng Yu's mean free time τ). Default 0 — the
+   * Cause precedes effect. Default 0 — the
    * naive onset detection regressed the benchmark (#193).
    */
   readonly sourceWeight: number;
@@ -65,8 +65,8 @@ export interface RankingWeights {
    */
   readonly temporalWeight: number;
   /**
-   * Collision-source prior: credits a node whose own channels carry the shape Deng Yu's picture gives a source
-   * at `t₀` — a level shift that RETURNS over the relaxation time, graded as
+   * Collision-source prior: credits a node whose own channels carry the source shape at `t₀` —
+   * a level shift that RETURNS over the relaxation time, graded as
    * `level × (1 − min(1, trimmed / 0.3))`. The hump predicate the transient guard admits channels by, read as a
    * magnitude. It was a penalty on inherited energy (`ratioContrib`) until iteration 242; the aggregation still
    * reports that number, the ranking no longer spends it. Default 0, at which the term reads nothing.
@@ -165,7 +165,7 @@ export interface RankingWeights {
    *
    *   finalScore(v) += tauWeight × tauScore(v)
    *
-   * The scoring-path form of Deng Yu's source-plus-propagation shape. OPTIONAL and absent/0 means
+   * The scoring-path form of the source-plus-propagation shape. OPTIONAL and absent/0 means
    * off, which is the shipped configuration until a paired A/B against published Top@1 earns it.
    */
   readonly tauWeight?: number;

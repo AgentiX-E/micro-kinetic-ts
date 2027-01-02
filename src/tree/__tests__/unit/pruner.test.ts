@@ -932,7 +932,7 @@ describe('TreePruner', () => {
     it('ranks the earliest-onset source above later-onset symptoms when enabled', () => {
       // A chain A → B → C where the fault is injected at A (step change at
       // index 3), and B/C change later (index 5 / index 7) with slightly
-      // HIGHER anomaly. Cause precedes effect (Deng Yu's mean free time τ),
+      // HIGHER anomaly. Cause precedes effect,
       // so with sourceWeight > 0 the source-likelihood prior must rank A first
       // despite its lower self-anomaly — this is the dataset-agnostic
       // source/symptom signal, opt-in (default is 0 / disabled).

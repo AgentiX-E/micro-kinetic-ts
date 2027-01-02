@@ -1,11 +1,7 @@
 /**
- * Collision Node Fault Aggregator — Boltzmann Q(f,f) nonlinear fault aggregation.
+ * Collision Node Fault Aggregator — nonlinear fault-energy aggregation over parents.
  *
- * ## Deng Yu Collision Tree Theory
- *
- * In Deng Yu's kinetic framework, a fault propagation graph is a deterministic
- * reaction system. Each node experiences fault energy (anomaly signal) from
- * two sources:
+ * Each node experiences fault energy (anomaly signal) from two sources:
  *
  *   1. **Local anomaly** — self-generated fault signal from metrics deviation
  *   2. **Collision gain** — aggregate of incoming fault energy from upstream
@@ -29,20 +25,14 @@
  * | cycle      | v is in any detected cycle | 1.8 | Self-reinforcing feedback loop     |
  * | chain      | inDegree ≤ 2              | 1.0 | Linear propagation, no amplification |
  *
- * ### Boltzmann Collision Operator
+ * ### Collision gain
  *
- * In the kinetic wave equation, the collision operator Q(f,f) captures how
- * fault particles interact at a node. For each node v with incoming edges
- * from parents P(v):
+ * For each node v with incoming edges from parents P(v):
  *
- *   Q(f,f)(v) = 1 - ∏_{p∈P(v)} (1 - w(p→v) · E(p))
+ *   Q(v) = 1 - ∏_{p∈P(v)} (1 - w(p→v) · E(p))
  *
- * This is the probability that AT LEAST ONE incoming fault triggers a
- * fault at v, assuming independent failure probabilities. The product
- * form aligns with Deng Yu's rarefied gas approximation for collision
- * integration.
- *
- * With collision type amplification:
+ * the noisy-OR probability that at least one incoming fault triggers a fault at v, assuming
+ * independent failure probabilities, with collision-type amplification:
  *
  *   Q(f,f)(v) = Φ(v) · [1 - ∏_{p∈P(v)} (1 - w(p→v) · E(p))]^{1/Φ(v)}
  *
@@ -250,7 +240,7 @@ export function computeBoltzmannCollisionGain(
   // Collision type amplification Φ
   const phi = getCollisionAmplification(collisionType);
 
-  // Deng Yu Q(f,f) with collision type amplification
+  // Collision gain with collision type amplification
   // Q = Φ · baseGain^{1/Φ} — the exponent redistributes amplified energy
   return phi * Math.pow(baseGain, 1 / phi);
 }

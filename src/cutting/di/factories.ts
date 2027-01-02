@@ -18,8 +18,7 @@
  * ## Usage
  *
  * ```typescript
- * import { Container, DI_TOKENS } from '@agentix-e/micro-kinetic-core';
- * import { registerCuttingFactories } from '@agentix-e/micro-kinetic-cutting';
+ * import { Container, DI_TOKENS, registerCuttingFactories } from '@agentix-e/micro-kinetic';
  *
  * const container = new Container();
  * registerCuttingFactories(container);

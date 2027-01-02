@@ -33,7 +33,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 function manifest(overrides: Partial<SinglePackageManifest> = {}): SinglePackageManifest {
   return {
     name: '@agentix-e/micro-kinetic',
-    version: '0.2.0',
+    version: '1.0.0',
     subpaths: [PUBLIC_ENTRY],
     conditions: { [PUBLIC_ENTRY]: ['import', 'require'] },
     bins: [CLI_BIN],

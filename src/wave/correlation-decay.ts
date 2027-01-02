@@ -4,27 +4,12 @@
  * Estimates how alert intensity correlations decay with time and
  * distance in the service graph, based on the spectral gap.
  *
- * ## Deng Yu Theorem Mapping
+ * Model:
  *
- * ### Correlation Decay in Wave Turbulence
- * In Deng Yu's wave kinetic theory, the energy spectrum n(k,t)
- * evolves via resonant wave interactions. The temporal correlation
- * function decays as:
+ *   C(t) = C₀ × exp(-t/τ),   τ = min(2 × timeHorizon, 1 / spectralGap)
  *
- *   C(t) = C₀ × exp(-t/τ)
- *
- * where the decay time τ is inversely proportional to the
- * spectral gap (λ₁ - λ₂) of the linearized collision operator.
- *
- * ### AIOps Translation
- * - C(t) → autocorrelation of alert intensity at a service
- * - τ → how long before alerts "de-correlate" (become independent)
- * - Spectral gap → how fast the system "forgets" an alert event
- *
- * ### Practical Implications
- * - Large spectral gap → fast decay → alerts are short-lived
- * - Small spectral gap → slow decay → alerts persist long
- * - For chronic faults, τ represents the persistence timescale
+ * where the spectral gap is read from the graph adjacency matrix. A large gap gives a short
+ * decay time (alerts decorrelate quickly); a small gap gives a long one.
  *
  * @module wave/correlation-decay
  */
@@ -51,11 +36,7 @@ export class CorrelationDecay {
    * 3. Set τ = 1/Δ (decay time constant)
    * 4. Generate C(t) = exp(-t/τ) for t ∈ [0, timeHorizon]
    *
-   * **Deng Yu's Theorem:**
-   *   For a graph with spectral gap Δ, the correlation
-   *   between any two services decays at least as fast as
-   *   exp(-Δ × t). This provides a rigorous upper bound
-   *   on the persistence of alert effects.
+   * The curve is the closed-form exponential above; `decayConstant` is τ.
    *
    * @param graph - Service call graph
    * @param timeHorizon - Time horizon for the decay curve (ms)

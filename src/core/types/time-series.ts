@@ -1,10 +1,6 @@
 /**
- * Time series and cutting algorithm types.
- *
- * These map to Deng Yu's cutting algorithm in kinetic theory:
- * - Long-time interval [0, T] → segmented into N short windows
- * - Local error estimation → kinetic energy bounds per window
- * - Inductive proof → global convergence guarantee
+ * Time series and cutting types: an interval [0, T] segmented into N windows, each with a
+ * degradation rate and a local error bound.
  *
  * @module types/time-series
  */
@@ -30,8 +26,7 @@ export interface MetricSnapshot {
 }
 
 /**
- * A single cutting window — maps to one segment [t_j, t_{j+1}]
- * in Deng Yu's cutting algorithm.
+ * A single cutting window — one segment of the time series.
  */
 export interface CuttingWindow {
   /** Zero-based index in the cutting schedule */
@@ -49,10 +44,7 @@ export interface CuttingWindow {
    * For memory leaks: r ≈ Δmem/Δt (bytes/ms)
    */
   readonly degradationRate: number;
-  /**
-   * Local error bound — kinetic energy estimate.
-   * In Deng Yu's theory: |f^N(t) - f(t)| ≤ ε_j
-   */
+  /** Local error bound ε_j for this window */
   readonly localErrorBound: number;
 }
 

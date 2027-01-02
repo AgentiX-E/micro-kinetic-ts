@@ -1,10 +1,7 @@
 /**
- * MemoryLeakDetector — chronic memory leak detection via Deng Yu
- * cutting algorithm and monotonic trend analysis.
+ * MemoryLeakDetector — chronic memory leak detection via linear trend and monotonicity analysis.
  *
- * ## Theoretical Background (Deng Yu's cutting algorithm)
- *
- * Memory leaks exhibit linear degradation in Deng Yu's framework:
+ * A leak shows:
  *   - The degradation rate r = Δmem/Δt is approximately constant
  *   - The kinetic energy estimate ε_j = r × δ_j² / 2 grows quadratically
  *     with window size when a leak is present
@@ -68,9 +65,8 @@ const DEFAULT_MEM_LEAK_OPTIONS: MemoryLeakDetectionOptions = {
 };
 
 /**
- * MemoryLeakDetector identifies monotonic memory growth patterns
- * characteristic of chronic memory leaks using Deng Yu's kinetic
- * energy estimation framework.
+ * MemoryLeakDetector identifies monotonic memory growth patterns characteristic of chronic
+ * memory leaks.
  */
 export class MemoryLeakDetector {
   /**
@@ -136,7 +132,7 @@ export class MemoryLeakDetector {
   /**
    * Compute memory degradation rate r = Δmem/Δt using numpy-ts linear regression.
    *
-   * Maps to the kinetic energy rate r_j in Deng Yu's cutting algorithm.
+   * Returns the fitted slope as the degradation rate r.
    */
   computeDegradationRate(timestamps: readonly number[], values: readonly number[]): number {
     if (values.length < 2) return 0;

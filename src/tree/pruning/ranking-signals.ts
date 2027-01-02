@@ -962,7 +962,7 @@ export const SELF_TIME_MIN_SAMPLES = 6;
  *   share(v)   = max(0, L(v) − inherited) / L(v)            ∈ [0, 1]
  * ```
  *
- * This is the transport counterpart of a **collision source**: in Deng Yu's picture a disturbance is
+ * This is the transport counterpart of a **collision source**: a disturbance is
  * *created* at a point and carried along the transport afterwards, so the observable question is not
  * how far a node moved but how much of its movement nothing upstream of the transport can account
  * for. A leaf scores `1` whenever it moved, and that is the definition rather than the degree
@@ -3484,7 +3484,7 @@ export const EMISSION_MIN_RISE = 0.1;
  * case in the corpus' numbers: on `re3ss_orders_f1_1` the truth rises 8.8× and a victim 6.1× in relative
  * terms, while their changes in errors per request are `0.84` and `0.07` — an order of magnitude apart.
  *
- * In Deng Yu's framing the source is the node whose OWN emission changed at `t₀`; the propagation `τ` is what
+ * Here the source is the node whose OWN emission changed at `t₀`; the propagation `τ` is what
  * raises everyone else's level afterwards without their emission having changed. `Δλ` is that sentence as a
  * number, and it is the only term in the sum whose unit is a RATE rather than a ratio.
  *

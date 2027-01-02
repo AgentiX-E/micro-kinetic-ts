@@ -1,18 +1,9 @@
 /**
- * TreeRCAEngine — polynomial-time root cause analysis on pruned trees.
+ * TreeRCAEngine — bottom-up score accumulation on a pruned (acyclic) fault tree.
  *
- * ## Deng Yu Kinetic Theory Mapping
- *
- * After collision tree pruning removes closed-loop collision trajectories,
- * the residual fault propagation structure is an **acyclic tree**. On trees,
- * root cause analysis is solvable in **polynomial time** O(V + E), whereas
- * general graph RCA is **NP-hard** (equivalent to minimum feedback vertex
- * set with constraints).
- *
- * This is the central complexity result from the collision tree model:
- *
- *   RCA(Cyclic Graph)  →  NP-hard
- *   RCA(Pruned Tree)   →  O(V + E)
+ * Once cycles are broken the propagation structure is a tree, so a bottom-up walk visits each
+ * edge once (O(V + E)). This engine is exposed on `DI_TOKENS.ROOT_CAUSE_RANKER`; the product
+ * ranking path resolves `TreePruner` at `DI_TOKENS.RCA_ENGINE`.
  *
  * ## Algorithm
  *
@@ -93,16 +84,8 @@ interface NodeAccumulator {
 }
 
 /**
- * TreeRCAEngine — performs polynomial-time RCA on a pruned tree.
+ * TreeRCAEngine — bottom-up accumulation on a pruned tree.
  *
- * ## Deng Yu Mapping
- *
- * - **Leaf nodes** → observable symptoms (outgoing collision products)
- * - **Root node** → original fault source (incoming collision particle)
- * - **Bottom-up accumulation** → kinetic energy integration along
- *   collision tree branches
- * - **Latency decay** → quantum mechanical amplitude decay in the
- *   kinetic wave collision term
  *
  * @example
  * ```typescript
@@ -234,7 +217,7 @@ export class TreeRCAEngine {
         }
       }
 
-      // ── Child Contribution Cap (Deng Yu Collision Bound) ──────
+      // ── Child Contribution Cap ────────────────────────────────
       // Instead of normalising by children count (which makes ALL
       // nodes along a propagation chain converge to the same score),
       // cap child contribution at the maximum anomaly in the
@@ -310,7 +293,7 @@ export class TreeRCAEngine {
  * `undefined × score × decay` produced `NaN`. From there it was arithmetic, not validation: `childContrib`
  * NaN, `totalScore` NaN, `confidence` NaN on the emitted row, and the ranking already sorted by the poison.
  *
- * `invariantRange` now rejects NaN (see `@agentix-e/micro-kinetic-core/utils/invariant`), which converts
+ * `invariantRange` now rejects NaN (see `src/core/utils/invariant.ts`), which converts
  * that silent NaN into `Expected score in [0, 1], got NaN` — a true statement about a number that has
  * already lost the information the caller needs. This guard is the layer that still HAS the information: it
  * names the edge, at the boundary, before the arithmetic starts.

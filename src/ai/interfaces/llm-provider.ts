@@ -3,14 +3,10 @@ import type { ServiceDescriptor } from './embedding-provider.js';
 /**
  * LLM provider interface for semantic entity alignment.
  *
- * Contract aligned with @agentix-e/log-parser-core's ILLMProvider interface pattern.
  * Provides entity matching capabilities for semantic alignment between
  * trace span service names and known topology service IDs.
- *
- * Design principle: core defines the interface contract ONLY.
- * Implementations live in separate packages:
- *   - @agentix-e/micro-kinetic-ai-openai — OpenAI-compatible API provider
- *   - @agentix-e/micro-kinetic-ai-webllm — WebLLM browser provider
+ * Any OpenAI-compatible chat provider can satisfy the contract; no concrete
+ * implementation ships in this package.
  *
  * When no provider is injected, the system uses only embedding-based alignment
  * (TfIdfEmbeddingProvider with substring heuristic fallback).

@@ -1,35 +1,15 @@
 /**
- * Coupling Sparsity Analyzer — Stosszahlansatz-based coupling matrix.
+ * Coupling Sparsity Analyzer — N×N coupling matrix over service alert streams.
  *
- * Computes the N×N coupling sparsity matrix from alert history
- * and service topology. This is the core data structure for
- * molecular-chaos-based alert denoising.
+ * Computes the coupling matrix from alert history and service topology:
  *
- * ## Deng Yu Theorem Mapping
+ *   C_{ij} = MI(alert_i, alert_j)     (i ≠ j; diagonal is 1)
+ *   S      = 1 − ‖C‖₀ / N²            (‖C‖₀ counts the N diagonal entries plus
+ *                                      every off-diagonal entry with |C_{ij}| > 0.001)
  *
- * ### Stosszahlansatz (Molecular Chaos Hypothesis)
- * In Deng Yu's rigorous derivation of the Boltzmann equation from
- * hard-sphere dynamics, the Stosszahlansatz states:
- *
- *   For an N-particle system with sparse coupling (S > τ),
- *   the joint distribution factorizes:
- *     P(a₁, a₂, ..., a_N) ≈ ∏_{i=1}^N P(a_i)
- *   with error bounded by K/N → 0 as N → ∞.
- *
- * ### AIOps Translation
- * - "Particle" → Microservice
- * - "P(a_i)" → Marginal alert probability for service i
- * - "P(a_i, a_j)" → Joint alert probability for services i, j
- * - "Sparse coupling" → S = 1 - ||C||₀/N² > τ
- * - "Factorizes" → Most simultaneous alerts are coincidental
- *
- * ### Core Formula
- *   S = 1 - ||C||₀ / N²
- *   where C_{ij} = MI(alert_i, alert_j)
- *   and ||C||₀ = count of |C_{ij}| > ε
- *
- * If S > τ (default τ = 0.7), the system satisfies Stosszahlansatz
- * and coincidental alerts can be safely suppressed.
+ * `satisfiesStosszahlansatz` is the flag `N ≥ 20 && S ≥ 0.7`. The Stosszahlansatz naming
+ * marks the design motivation (sparse coupling → alerts behave as independent marginal
+ * events); nothing here estimates an error bound.
  *
  * @module noise/stoss/coupling-analyzer
  */
@@ -68,9 +48,8 @@ export class CouplingSparsityAnalyzer {
    * 4. Compute sparsity S = 1 - ||C||₀ / N² where ||C||₀ counts |C_{ij}| > ε
    * 5. Identify independent groups via sparsity threshold τ
    *
-   * **Deng Yu Guarantee:**
-   *   For systems with S > 0.7 and N > 20,
-   *   the Stosszahlansatz approximation error is ≤ K/N.
+   * `satisfiesStosszahlansatz` is `S ≥ τ && N ≥ minSystemSize`; it is informational and the
+   * denoiser's classification does not read it.
    *
    * @param alertHistory - Historical alert records
    * @param serviceGraph - Service call graph topology
@@ -153,7 +132,7 @@ export class CouplingSparsityAnalyzer {
     const satisfies = sparsityScore >= threshold;
     const independentGroups = this.findIndependentGroups(matrix, N, threshold, serviceIds);
 
-    // Step 6: Validate against Deng Yu's minimum system scale
+    // Step 6: Check the minimum system-size flag
     const minSystemSize = DEFAULT_STOSS_PARAMS.minSystemSize;
     const meetsScaleRequirement = N >= minSystemSize;
 

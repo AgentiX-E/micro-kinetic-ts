@@ -4,6 +4,15 @@ Every number on this page was produced by running the shipped engine on a public
 cited from a primary source with its identifier. Nothing here is estimated, extrapolated or
 cherry-picked across cohorts.
 
+## What was measured
+
+All measured rows come from the default ranking stage only: `TreePruner` with its shipped
+`DEFAULT_TREE_PRUNER_OPTIONS` and the default anomaly-feature coefficients. The `full` scenario's
+extra stages (chronic cutting, alert denoising, fleet scaling, wave simulation) are not run by the
+benchmark harnesses, the causal direction-fusion library in `src/causal` is not called, and no LLM
+or network path is touched. The scores are the `finalScore` ranking described in
+[ARCHITECTURE.md](./ARCHITECTURE.md).
+
 ---
 
 ## Headline
@@ -15,7 +24,6 @@ cherry-picked across cohorts.
 | **RCABench agent panel** | 500 | **97.00 %** (485) | 98.00 % (490) | 98.80 % (494) | **$0.00** | 0 |
 
 All three runs use the default configuration: deterministic pipeline, LLM and agent arms disabled.
-Inference is sub-second per case on a single CPU core.
 
 ![Top-1, Top-3 and Top-5 accuracy across the three benchmark suites](./assets/benchmark-accuracy.png)
 
@@ -62,7 +70,7 @@ engine). Micro-Kinetic row: same case IDs, default configuration, commit `970006
 
 | Method | Paradigm | Top@1 | Source |
 | --- | --- | ---: | --- |
-| **Micro-Kinetic** | deterministic causal | **97.82 %** (719 / 735) | measured, commit `35859548` |
+| **Micro-Kinetic** | deterministic scorer + cycle pruning | **97.82 %** (719 / 735) | measured, commit `35859548` |
 | PRISM | graph-free deterministic | 68.0 % | [arXiv:2601.21359](https://arxiv.org/abs/2601.21359) |
 | BARO | causal discovery (pre-LLM) | 19.0 % | RCAEval, [arXiv:2412.17015](https://arxiv.org/abs/2412.17015) |
 

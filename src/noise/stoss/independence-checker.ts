@@ -1,31 +1,14 @@
 /**
- * Independence Checker — Stosszahlansatz independence testing.
+ * Independence Checker — pairwise statistical independence test for alert series.
  *
- * Tests whether two alert time series are independent under the
- * Stosszahlansatz (Molecular Chaos Hypothesis).
+ * A pair of services is called independent when all three hold:
+ * 1. the empirical decomposition error is below `maxDecompositionError`,
+ * 2. the coupling-matrix entry is below `1 − sparsityThreshold`,
+ * 3. the Hoeffding-D test does not report a significant dependence.
  *
- * ## Deng Yu Theorem Mapping
- *
- * ### Stosszahlansatz Decomposition Error
- * Deng Yu's 2026 Fields Medal work provides a rigorous bound:
- *
- *   sup_{a,b} |P(a_i, a_j) - P(a_i)P(a_j)| ≤ K/N
- *
- * where:
- * - P(a_i, a_j) = joint alert distribution of services i, j
- * - P(a_i) = marginal alert distribution of service i
- * - K = constant depending on coupling structure
- * - N = number of services
- *
- * This means: *as the system scales (N → ∞), most alert pairs
- * become effectively independent* — a provable guarantee for
- * large-scale microservice systems.
- *
- * ### AIOps Translation
- * - "P(a_i, a_j)" → Co-occurrence rate of alerts from i and j
- * - "P(a_i)P(a_j)" → Expected co-occurrence if independent
- * - "Decomposition error" → How much dependence remains
- * - "K/N" → Error vanishes as service count grows
+ * The decomposition error is the binned estimate
+ * `sup |P(a_i, a_j) − P(a_i)P(a_j)|`, which is the quantity the Stosszahlansatz describes;
+ * the naming is design inspiration, not a proved bound — no `K/N` error estimate is computed.
  *
  * @module noise/stoss/independence-checker
  */
@@ -78,32 +61,21 @@ export class IndependenceChecker {
   }
 
   /**
-   * Test whether two alert time series are independent under Stosszahlansatz.
+   * Test whether two alert time series are independent.
    *
    * **Procedure:**
-   * 1. Extract alert intensity values for services A and B
-   * 2. Compute empirical marginal distributions P(A) and P(B)
-   * 3. Compute empirical joint distribution P(A, B)
-   * 4. Calculate decomposition error: ε = sup|P(A,B) - P(A)P(B)|
-   * 5. Perform Hoeffding D independence test
-   * 6. Apply Stosszahlansatz threshold
-   *
-   * **Deng Yu's Theorem applied:**
-   *   If ε ≤ ε_max (=0.05) and the system is sufficiently large
-   *   (N ≥ 20), then the two alert series can be treated as
-   *   independent — their co-occurrence is coincidental.
-   *
-   * **Error bound guarantee:**
-   *   The probability of false independence declaration is
-   *   bounded by K/N for some constant K determined by the
-   *   coupling structure.
+   * 1. Normalize alert values to intensity in [0, 1] (`value / threshold`, clamped)
+   * 2. Compute the empirical decomposition error over binned marginals and joint histogram
+   * 3. Read the coupling strength from the supplied matrix
+   * 4. Run the Hoeffding-D independence test
+   * 5. Apply the three thresholds below; all three must hold for independence
    *
    * @param alertsA - Alert records from service A
    * @param alertsB - Alert records from service B
    * @param couplingMatrix - Flattened N×N coupling matrix (row-major)
    * @param serviceIndexA - Row index of service A in the coupling matrix
    * @param serviceIndexB - Column index of service B in the coupling matrix
-   * @returns IndependenceResult with decomposition error and confidence
+   * @returns Independence verdict with decomposition error and confidence
    */
   public testIndependence(
     alertsA: readonly AlertRecord[],

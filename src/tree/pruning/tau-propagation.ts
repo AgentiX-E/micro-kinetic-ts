@@ -1,5 +1,5 @@
 /**
- * τ propagation-support term — the scoring-path form of Deng Yu's source-plus-propagation shape.
+ * τ propagation-support term — scoring-path form of the source-plus-propagation shape.
  *
  * ## Why this exists
  *

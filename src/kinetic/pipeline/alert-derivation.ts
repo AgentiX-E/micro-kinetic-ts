@@ -12,7 +12,7 @@
  * emitted alert is measured from the series (timestamps, values, the band edge), and the
  * alert id names its origin, so a derived alert can never be mistaken for an observed one.
  *
- * Mapping to Deng Yu's Stosszahlansatz argument: the hypothesis is about the *joint*
+ * Mapping to the independence argument behind denoising: the hypothesis is about the *joint*
  * distribution of many alerts factorising into a product of marginals. The derivation
  * decides which alerts exist; it does not assume they are independent, which is what the
  * denoiser then tests against the coupling matrix.
