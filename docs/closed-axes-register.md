@@ -16873,3 +16873,16 @@ bucket serves 3 662 456 456 (all 103 `topology.json` files are 34–51 bytes sma
 `SERVED_BYTES` / `SERVED_EXTRA`. `rca100_availability.py` (138 stmts / 70 br) and
 `rca100_convert.py` (263 stmts / 114 br) are both 100/100/100/100; 65 tests in the two suites.
 Verdict: `docs/rca100-converter-robustness-584.md`. Zero tokens, ¥0.00.
+
+## §539 — Iteration 585: RCA-100 v1.0 full 103-task census — 103/103 convert and load, 1 hard violation (`t103` has no in-window spans), 20 zero-facts explained by release coverage; no engine change, no model call
+
+A census script (`scripts/rca100_census.py`, 102 stmts / 34 branch, 100/100/100/100, 20 tests)
+converts every task of the public RCA-100 v1.0 release with the shipped converter and checks four
+groups of invariants: download bytes against the bucket listing (721/721 exact), task coverage
+against `summary.json` (103/103), per-task counters (required positives, non-negative, optional
+zeros) and loader acceptance (103/103 accepted, 0 non-finite of 28 835 series, `injectTime` exact).
+Totals of the window slice: 7 769 metric entities, 775 679 metric rows, 1 274 null values skipped,
+13 047 687 logs, 12 727 475 traces, 3 109 events, 1 687 alerts, 3 496 call-graph edges. One hard
+violation: `t103` has 0 in-window spans because its span capture ends 4 m 56 s before the window
+opens (380 000 spans, 07:03:58 → 07:19:03 UTC vs window 07:23:59 → 07:27:59). Verdict:
+`docs/rca100-full-census-585.md`. Zero tokens, ¥0.00.
