@@ -92,13 +92,24 @@ Default weights (`DEFAULT_TREE_PRUNER_OPTIONS`) enabled today:
 Enabled at weight 0 (disabled): `collision`, `topo`, `tau`, `source`, `temporal`, `rise`, `prism`,
 `fanout`, `ingressAbort`, `logTransfer`, `filesystemRise`, `selfTime`, `victim`, `faultFree`.
 
-Two relational passes (`containmentOrder`, `failureContainment`) can reorder the scored list when
-their conditions are met; `topoDiscount` (default `1`, gate `1`, scope `external`) subtracts
-anomaly a callee fully explains before scoring. Tie-breaking is deterministic by service id.
+`finalScore` is the additive formula above, and `terms` sums to it exactly. `rank` is the printed
+position, decided in this order:
 
-The bottom-up tree walk also computes `propagationDepth` and the display `confidence`. The
-`finalScore` ordering itself is the flat additive formula above; check `result.terms` to see every
-contribution and `sumScoreTerms(terms) === finalScore`.
+1. Sort candidates by `finalScore` descending; ties break deterministically by service id.
+2. Apply the default-on relational passes `containmentOrder` and `failureContainment`; each may
+   swap adjacent candidates when the latency or failure evidence on the edge between them
+   supports the callee-first order.
+3. Apply the optional `failedEdgeFirst` partition (default `false`).
+4. When a `labelPrior` is supplied, apply its jurisdiction: the default `labelPriorJurisdiction:
+   'tail'` with `labelPriorHeadPin: 'corroborated'` pins the printed head to the prior-silent head
+   unless a release rule holds (`corroborated` saturated entrance term, or an unseen head still
+   inside the top-10), and keeps the fused order below it.
+5. Apply `calleeResourcePromotion` (default `off`).
+
+So a relational pass that fires, or a supplied label prior, can put a lower-`finalScore` candidate
+ahead of a higher one; `terms` still sums to each candidate's `finalScore`. `topoDiscount`
+(default `1`, gate `1`, scope `external`) subtracts anomaly a callee fully explains before scoring.
+The bottom-up tree walk also computes `propagationDepth` and the display `confidence`.
 
 ### 2.3 How the weights were chosen
 

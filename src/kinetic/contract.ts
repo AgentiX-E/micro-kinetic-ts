@@ -478,12 +478,12 @@ export function describe(): EngineDescription {
       analyzeDetailed:
         'RCAPipelineResult: { rootCauses, chronicDetected, stages: StageResult[], totalDurationMs, denoiseResult?, denoiseInputAlerts?, scalingResult?, cascadeResult?, degraded?: { code, message } }. degraded is present only when a degenerate input (empty graph / no edges / no metrics) returned an empty ranking instead of throwing.',
       rootCause:
-        'RootCauseResult: { serviceId, faultType: { category, subType, severity }, confidence, rank (1-based), finalScore?, terms?: ScoreTerm[], evidenceMetrics, propagationDepth, propagationErrorBound, viaTreeSearch, timestamp? }. finalScore is the log-space value the order is sorted by; confidence is in [0, 1]; terms sum exactly to finalScore.',
+        'RootCauseResult: { serviceId, faultType: { category, subType, severity }, confidence, rank (1-based), finalScore?, terms?: ScoreTerm[], evidenceMetrics, propagationDepth, propagationErrorBound, viaTreeSearch, timestamp? }. finalScore is the log-space score computed by the formula; rank is the printed position after the ordering passes, and a supplied labelPrior or a firing relational pass can make the printed head differ from the highest finalScore. confidence is in [0, 1]; terms sum exactly to finalScore.',
     },
     confidence:
       'confidence = clamp01(score * (1 - propagationErrorBound) * depthPenalty), depthPenalty = depth > 0 ? 1 / (1 + ln(depth + 1)) : 1; always in [0, 1]. It folds the ranking score with propagation depth and the error bound for display. It is NOT calibrated across engines — rank by finalScore and treat confidence as a ranking-support signal only.',
     ordering:
-      'rootCauses are sorted by finalScore descending; ties break deterministically by serviceId ascending. The ranking is a pure function of the graph and metrics: identical inputs produce identical ordering on repeated runs and across platforms.',
+      'finalScore is computed per candidate and terms sum exactly to it. The printed order starts from finalScore descending (ties by serviceId ascending) and is then refined by the default-on containmentOrder and failureContainment passes, the optional failedEdgeFirst partition (default false), a supplied labelPrior (default tail jurisdiction with a head pin), and calleeResourcePromotion (default off). A firing pass or a supplied label prior can put a lower-finalScore candidate ahead of a higher one. The ranking is a pure function of the graph, metrics and options: identical inputs produce identical ordering on repeated runs and across platforms.',
     topK: 'options.topK (default 5) is an upper bound on the returned rootCauses, not a quota: the engine returns at most topK candidates and may return fewer when fewer can be justified (a degraded result returns none).',
     scenarios: SCENARIOS,
     faultTypes: FAULT_TYPES,

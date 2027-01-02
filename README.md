@@ -105,6 +105,12 @@ and two relational passes (`containmentOrder`, `failureContainment`) are applied
 their options. Those steps shape the graph and candidate order, but the collision-energy score
 term itself is disabled and contributes zero.
 
+`finalScore` and `terms` describe the score; `rank` is the printed order. After sorting by
+`finalScore` descending, the default-on relational passes above may swap adjacent candidates on
+edge evidence, and a supplied `labelPrior` uses its `tail` jurisdiction to pin the printed head to
+the prior-silent head (unless a release rule holds). Either can put a lower-`finalScore` candidate
+ahead of a higher one; `terms` still sums exactly to `finalScore`.
+
 Four further analysis stages run only in the `full` scenario — and for cutting and denoising also
 in `chronic` and `alert-storm`: chronic degradation segmentation (`src/cutting`), alert denoising
 (`src/noise`), fleet scaling (`src/scaling`) and cascade simulation (`src/wave`).
@@ -137,6 +143,27 @@ On the same 500-case panel, the strongest published LLM agent reaches 90.0 % whi
 1 465 k tokens and $4.64 per case; this package reaches 97.0 % with zero model calls.
 
 ![Accuracy versus cost on the RCABench agent panel](./assets/rcabench-accuracy-vs-cost.png)
+
+### Ranking on the RCABench 1,422-case panel
+
+The producer's own evaluator, run over the emitted per-case result files, reports the same metrics
+as the headline row above. The public board (`operationspai.github.io/rcabench-leaderboard`, data
+of 2026-08-06) lists 12 algorithms and has no entry for this package yet.
+
+| Algorithm | Top@1 | Top@5 | MRR |
+| --- | ---: | ---: | ---: |
+| **Micro-Kinetic** (measured; not yet on the board) | **98.38 %** | **99.51 %** | **0.9880** |
+| MicroRCA | 52.60 % | 70.96 % | 0.6088 |
+| MicroDig | 51.48 % | 78.48 % | 0.6361 |
+| MicroHECL | 51.48 % | 51.48 % | 0.5148 |
+| Nezha | 50.14 % | 71.52 % | 0.5971 |
+| BARO | 41.21 % | 69.83 % | 0.5383 |
+
+![RCABench 1,422-case panel Top@1 ranking](./assets/rcabench-top1-ranking.png)
+
+The submission package is prepared — an adapter, a root `Dockerfile` and the controller patch for
+the board's `config/algorithms.json` and `containers/run_algorithm.py`. The board evaluates only
+branches promoted by its maintainers, so the row is pending review rather than published.
 
 Full rankings, cohorts, provenance and reproduction notes are in [BENCHMARKS.md](./BENCHMARKS.md).
 Each panel is reported on its own cohort.
@@ -239,9 +266,6 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the dependency layers and invariant
 | [BENCHMARKS.md](./BENCHMARKS.md) | Full rankings, cohorts, provenance and how each number was measured |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Module map, default configuration, analysis modules, build toolchain |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development setup, test and coverage rules, commit conventions |
-
-Internal working documents (audits, iteration logs, pre-registrations) live in the companion
-repository [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs).
 
 ---
 

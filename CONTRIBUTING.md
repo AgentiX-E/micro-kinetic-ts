@@ -104,7 +104,7 @@ type(scope): description
 Common types: `feat`, `fix`, `test`, `refactor`, `style`, `docs`, `ci`, `chore`.
 
 **All commit messages, code comments and external documentation must be in English.** Internal
-working notes (audits, iteration logs) belong in the companion repository, not here.
+working notes (audits, iteration logs) are not part of this repository.
 
 ## CI pipeline
 
@@ -150,5 +150,3 @@ All tokens are `Symbol.for('micro-kinetic:*')` — avoid magic strings.
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — module map, defaults and analysis modules
 - [USER_GUIDE.md](./USER_GUIDE.md) — how the library is meant to be used
 - [BENCHMARKS.md](./BENCHMARKS.md) — measured results and provenance
-- [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs) — internal
-  audit and iteration records (not shipped in this repository)

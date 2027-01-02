@@ -274,9 +274,11 @@ describe('describe (the self-describing engine)', () => {
   it('documents the output contract and the confidence/ordering semantics', () => {
     expect(info.outputs.rootCause).toContain('finalScore');
     expect(info.outputs.rootCause).toContain('terms');
+    expect(info.outputs.rootCause).toContain('labelPri');
     expect(info.confidence).toContain('[0, 1]');
     expect(info.confidence).toContain('finalScore');
     expect(info.ordering).toContain('serviceId');
+    expect(info.ordering).toContain('labelPrior');
     expect(info.topK).toContain('upper bound');
     expect(info.inputs.metrics).toContain('missing from the map is tolerated');
   });

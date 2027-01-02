@@ -54,7 +54,7 @@ export * from '../storage-remote/index.js';
 
 // ── Fault Classifiers ─────────────────────────────────────
 
-export { LLMFaultClassifier } from './classifiers/llm-classifier.js';
+export { DEFAULT_LLM_CONFIG, LLMFaultClassifier } from './classifiers/llm-classifier.js';
 export type { LLMClassifierConfig } from './classifiers/llm-classifier.js';
 export { PyramidFaultClassifier } from './classifiers/pyramid-classifier.js';
 export type { PyramidClassifierConfig } from './classifiers/pyramid-classifier.js';

@@ -77,4 +77,15 @@ describe('Barrel exports (index.ts)', () => {
     // Should re-export WaveCascadeModel from wave
     expect(mod.WaveCascadeModel).toBeDefined();
   });
+
+  it('should export the documented LLM defaults with the classifier', () => {
+    expect(mod.LLMFaultClassifier).toBeDefined();
+    expect(mod.DEFAULT_LLM_CONFIG).toEqual({
+      apiEndpoint: 'https://api.deepseek.com/v1/chat/completions',
+      model: 'deepseek-chat',
+      maxTokens: 512,
+      temperature: 0,
+      timeoutMs: 10000,
+    });
+  });
 });

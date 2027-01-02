@@ -24,7 +24,21 @@ or network path is touched. The scores are the `finalScore` ranking described in
 
 All three runs use the default configuration: deterministic pipeline, LLM and agent arms disabled.
 
-![Top-1, Top-3 and Top-5 accuracy across the three benchmark suites](./assets/benchmark-accuracy.png)
+### Leaderboard status
+
+The public RCABench leaderboard
+([`operationspai.github.io/rcabench-leaderboard`](https://operationspai.github.io/rcabench-leaderboard/),
+data of 2026-08-06) carries 12 algorithms and no entry for this package. Its leading published
+Top@1 on the same 1,422-case panel is MicroRCA at 52.60 % (Top@5 70.96 %, MRR 0.6088), followed by
+MicroDig 51.48 %, MicroHECL 51.48 %, Nezha 50.14 %, BARO 41.21 %, SimpleRCA 33.19 %, ShapleyIQ
+31.29 %, CausalRCA 17.37 %, MicroRank 13.50 %, Eadro 9.80 %, ART 2.36 % and DiagFusion 2.03 %
+(Eadro, ART and DiagFusion are scored on 296 cases). This package's 1,422-case row is measured locally; running the
+board's own evaluator over the emitted per-case result files reproduces the same metrics. The
+submission package (adapter, root `Dockerfile`, controller patch) is prepared and waits on a
+maintainer-promoted branch, because the board executes only branches it promotes to its own
+repository.
+
+![Top-1 accuracy across the three benchmark suites](./assets/benchmark-accuracy.png)
 
 ---
 

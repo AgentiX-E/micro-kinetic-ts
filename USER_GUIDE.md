@@ -120,9 +120,10 @@ interface RootCauseResult {
 ```
 
 Use `confidence` when showing a result to a human; use `finalScore` and its `terms` breakdown
-when comparing two candidates or explaining why one outranked the other. Every term is either
-weighted evidence or zero with a recorded cause (`term.cause`, e.g. `WEIGHT_ZERO`,
-`INPUT_MAP_ABSENT`).
+when comparing two candidates or explaining why one outranked the other. `finalScore` is the score
+the formula produces and `terms` sums exactly to it; `rank` is the printed position, which the
+ordering passes below can adjust. Every term is either weighted evidence or zero with a recorded
+cause (`term.cause`, e.g. `WEIGHT_ZERO`, `INPUT_MAP_ABSENT`).
 
 ### 2.4 Alerts
 
@@ -145,6 +146,52 @@ If you do not have observed alerts, the pipeline can derive them from metrics; s
 ---
 
 ## 3. The API at a glance
+
+### Quickstart: a complete run
+
+Two small files are enough to see the engine work. `graph.json` describes the topology;
+`metrics.json` maps each service to metric series:
+
+```json
+{
+  "nodes": [{ "id": "gw" }, { "id": "db" }],
+  "edges": [{ "from": "gw", "to": "db", "type": "REST", "callRate": 100, "p99Latency": 10 }],
+  "systemLoad": 0.6
+}
+```
+
+```json
+{
+  "db": [
+    { "label": "cpu", "timestamps": [0, 60000, 120000, 180000], "values": [20, 45, 70, 95], "unit": "%" }
+  ]
+}
+```
+
+From the command line:
+
+```bash
+micro-kinetic analyze graph.json metrics.json --top-k 5 --scenario acute
+```
+
+It prints `db` at rank 1 with a CPU anomaly. From code, the same run is:
+
+```typescript
+import { analyze, buildCallGraph, buildMetricMap } from '@agentix-e/micro-kinetic';
+
+const graph = buildCallGraph(graphJson); // the parsed graph.json document
+const metrics = buildMetricMap(metricsJson); // the parsed metrics.json document
+const rootCauses = await analyze(graph, metrics, 5);
+
+for (const r of rootCauses) {
+  console.log(r.rank, r.serviceId, r.faultType.category, r.confidence.toFixed(3));
+}
+```
+
+`buildCallGraph` accepts either a `nodes` array (as above) or an object keyed by service id; both
+adapters default optional fields and reject malformed documents with a named error.
+
+### Which function to call
 
 Three functions cover the common cases, and `createKinetic()` exposes the engines when you need
 them:
@@ -171,7 +218,7 @@ Scenario presets select which stages run:
 | Scenario | Stages enabled | Notes |
 | --- | --- | --- |
 | `acute` | Tree RCA only | Fastest; for live triage |
-| `chronic` | Tree RCA + cutting | Preset config sets `topK: 3`; `analyze()` always passes its own `topK` (default `5`) |
+| `chronic` | Tree RCA + cutting | Preset config sets `topK: 3` and `maxPropagationDepth: 20`; `analyze()` always passes its own `topK` (default `5`) |
 | `alert-storm` | Tree RCA + denoising | |
 | `full` | All five stages | Default; postmortems and evaluation |
 
@@ -179,6 +226,28 @@ Only stage 1 (the `TreePruner` ranking stage) produces `rootCauses`. Stages 2–
 fields and never change the order, `finalScore` or `terms` of the ranked root causes. `analyze()`
 returns `rootCauses` only, but its default `scenario: 'full'` still executes all five stages;
 pass `scenario: 'acute'` to run the ranking stage alone.
+
+### Pre-flight validation and self-description
+
+Check inputs without running the engine, and query the machine-readable contract:
+
+```typescript
+import { buildCallGraph, buildMetricMap, validateCallGraph, validateMetricMap, describe } from '@agentix-e/micro-kinetic';
+
+const graph = buildCallGraph(graphJson);
+const metrics = buildMetricMap(metricsJson);
+
+console.log(validateCallGraph(graph)); // { ok: true, issues: [] }
+console.log(validateMetricMap(metrics)); // { ok: true, issues: [] }
+
+const info = describe();
+console.log(info.version, info.inputs, info.outputs, info.confidence, info.ordering);
+```
+
+`validateCallGraph` / `validateMetricMap` take the converted values (not the JSON documents) and
+return every structural problem in `issues` instead of throwing. `describe()` reports the package
+name and version, input/output field shapes, confidence and ordering semantics, scenario presets,
+fault categories and score terms; it reads the installed manifest version at call time.
 
 ### Dependency injection
 
@@ -244,9 +313,16 @@ for (const r of results) {
    `temporal`, `rise`, `prism`, `fanout`, `ingressAbort`, `logTransfer`, `filesystemRise`,
    `selfTime`, `victim` and `faultFree` terms ship at weight 0 (disabled). The full table with
    weights is in [README.md](./README.md).
-4. `rank` is the order of `finalScore`, after the optional relational passes. `confidence` folds
-   in propagation depth and the display error bound `ε_k = 1 − α^k` (`α = 0.8`); it is not the
-   sort key. The returned `terms` array sums exactly to `finalScore`.
+4. The printed order starts from `finalScore` descending (ties by service id) and is then refined:
+   the default-on passes `containmentOrder` and `failureContainment` may swap adjacent candidates
+   when the evidence on their edge supports the callee-first order; `failedEdgeFirst` defaults to
+   `false`; a supplied `labelPrior` uses `labelPriorJurisdiction: 'tail'` and
+   `labelPriorHeadPin: 'corroborated'`, which pins the printed head to the prior-silent head
+   unless a release rule holds and keeps the fused order below it; `calleeResourcePromotion`
+   defaults to `off`. `rank` is the printed position and can therefore sit ahead of a higher
+   `finalScore`; compare `finalScore` and `terms` when you need the scoring margin. `confidence`
+   folds in propagation depth and the display error bound `ε_k = 1 − α^k` (`α = 0.8`); it is not
+   the sort key. The returned `terms` array sums exactly to `finalScore`.
 
 ### Direct engine access
 
@@ -635,7 +711,7 @@ accepted by `buildAlerts`.
 
 | Key | Default | Where the code reads it |
 | --- | --- | --- |
-| `PRUNE_EPSILON` | `0.001` | `TreePruner` option `pruneEpsilon`; also the tolerance passed to `ConvergenceProver.prove` by the chronic stage |
+| `PRUNE_EPSILON` | `0.001` | `TreePruner` option `pruneEpsilon`; also the tolerance passed to `InductionProver.prove` (via `IConvergenceProver`) by the chronic stage |
 | `CRITICAL_LOAD_THRESHOLD` | `0.7` | `TreePruner.getCycleContributionBound`; carried in the pipeline config |
 | `DEFAULT_TOP_K` | `5` | Pipeline config default (`analyze()` defaults `topK` to `5` as well) |
 | `MAX_PROPAGATION_DEPTH` | `10` | Range-checked engine option; the current ranking does not truncate traversal by depth |
@@ -752,7 +828,8 @@ and the reason code. Normal analyses have no `degraded` field.
 
 **Why is `confidence` low on a correct answer?**
 `confidence` folds in propagation-depth and error-bound penalties for display. Check `finalScore`
-and its `terms` breakdown to see what the sort actually used.
+and its `terms` breakdown to see the score each candidate received; `rank` can differ from the
+`finalScore` order when an ordering pass or a supplied label prior acts.
 
 **Alert denoising removed something important.**
 Treat the denoiser's output as a ranking hint, not a delete list, and inspect `groupedAlarms`. The

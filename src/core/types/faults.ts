@@ -60,26 +60,23 @@ export interface RootCauseResult {
   /** Rank in Top-K results (1-based) */
   readonly rank: number;
   /**
-   * The raw ranking score this result was ordered by, in the (log-space)
+   * The raw ranking score this result was scored by, in the (log-space)
    * `finalScore` produced by the tree pruner:
    *
    *   finalScore(v) = log1p(selfAnomaly(v)) + Σ signalWeight × signal(v)
    *
    * Unlike `confidence` — which folds in propagation-depth and error-bound
-   * penalties for display — `finalScore` is the exact value the sort uses, so
-   * the gap between two candidates' `finalScore` values is the engine's true
-   * ranking margin. It is only populated by the tree pruner; other producers
-   * (log/trace/fusion providers) leave it `undefined`.
+   * penalties for display — `finalScore` is the score the formula computes, and
+   * `terms` sums to it exactly. It is only populated by the tree pruner; other
+   * producers (log/trace/fusion providers) leave it `undefined`.
    *
-   * **Except at the head, where the label prior's `tail` jurisdiction pins it.** The prior may reorder the tail
-   * and may not decide the answer, so the published head is the one the prior-SILENT arithmetic produced —
-   * while the prior's contribution is still summed into every `finalScore`. On a case where the prior speaks and
-   * its swing exceeds the head-to-tail separation, the printed order is therefore NOT the order of the printed
-   * numbers, and the gap between the head's and the runner-up's `finalScore` is not a margin the engine used.
-   * Measured on the 19 TrainTicket near-ties (`micro-kinetic-ts-docs/head-pin-price.md` §2): 16 of them print the truth's score
-   * ABOVE the score of the answer placed ahead of it. A reader differencing two candidates' breakdowns to ask
-   * what a case was lost on must check that pin first — the arithmetic is sound, the ORDER is what the pin
-   * decides, and the difference is not visible in either number.
+   * The printed `rank` is not a strict `finalScore` sort. Two relational passes
+   * that ship enabled (`containmentOrder`, `failureContainment`) may swap
+   * adjacent candidates on edge evidence, and a caller-supplied `labelPrior`
+   * under its default `tail` jurisdiction pins the printed head to the
+   * prior-silent head. Either can put a lower-`finalScore` candidate ahead of a
+   * higher one; compare `finalScore` and `terms` for the scoring margin, and read
+   * `rank` as the printed position.
    */
   readonly finalScore?: number;
   /**
