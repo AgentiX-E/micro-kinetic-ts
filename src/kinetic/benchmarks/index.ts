@@ -91,6 +91,7 @@ export {
 
 export type {
   Cohort,
+  CostReading,
   EntryMargin,
   LeaderboardEntry,
   LeaderboardTable,

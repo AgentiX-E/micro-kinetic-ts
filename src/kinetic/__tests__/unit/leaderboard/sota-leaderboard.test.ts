@@ -9,6 +9,8 @@
  * @module benchmarks/leaderboard/sota-leaderboard.test
  */
 
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -90,12 +92,14 @@ describe('createSotaLeaderboard', () => {
     expect(Object.isFrozen(table.entries)).toBe(true);
   });
 
-  it('contains the canonical 18 cells', () => {
+  it('contains the canonical 33 cells', () => {
     // Grown from 18 in iteration 300 — four cells, and each one is a competitor this table had not recorded: a
     // general agent at 66.7 % on the SAME 90 cases the agent arm is read on, the harness that beat it on the
     // 270-case slice, and two graph methods (TD-RCA, eIRWR) whose cohorts are not RCAEval's at all. The count is
-    // pinned so that a cell cannot be added without a reader noticing.
-    expect(table.entries).toHaveLength(22);
+    // pinned so that a cell cannot be added without a reader noticing. Iteration 582 adds the eleven cells of the
+    // public LLM-agent panel (`rcabench-agent-panel`: ten published arXiv:2608.21310 arms plus our own row on the
+    // same 500 case ids): 22 + 11 = 33.
+    expect(table.entries).toHaveLength(33);
   });
 
   it('is valid: no errors, only the two venue-only warnings', () => {
@@ -124,9 +128,12 @@ describe('createSotaLeaderboard', () => {
       (e): e is LeaderboardEntry & { readonly provenance: OursMeasuredProvenance } =>
         isOursMeasured(e.provenance),
     );
-    expect(ours).toHaveLength(2);
+    expect(ours).toHaveLength(3);
     for (const entry of ours) {
-      expect(entry.provenance.commit).toBe('35859548');
+      // The two RCAEval cells reproduce at the golden battery commit; the RCABench panel row is derived from the
+      // FSE'26 verdict artifact at 970006ad (its 500 ids are a subset of the 1 422-case panel).
+      const expectedCommit = entry.cohort === 'rcabench-agent-panel' ? '970006ad' : '35859548';
+      expect(entry.provenance.commit).toBe(expectedCommit);
     }
   });
 });
@@ -328,5 +335,166 @@ describe('marginTo', () => {
     const a = makeEntry({ method: 'A', result: 0.5 });
     const zero = makeEntry({ method: 'Zero', result: 0 });
     expect(() => marginTo(a, zero)).toThrow(/zero result/);
+  });
+});
+
+// ── rcabench-agent-panel: the public LLM-agent ledger row ──
+
+describe('rcabench-agent-panel ledger row', () => {
+  const table = createSotaLeaderboard('2026-09-08T00:00:00.000Z');
+  const panel = entriesByCohort(table, 'rcabench-agent-panel');
+
+  it('carries eleven cells: ten published LLM-agent arms and our deterministic row', () => {
+    expect(panel).toHaveLength(11);
+    const agents = panel.filter((e) => e.paradigm === 'llm-agent');
+    expect(agents).toHaveLength(10);
+    const ours = panel.filter((e) => e.method === 'Micro-Kinetic');
+    expect(ours).toHaveLength(1);
+    expect(ours[0]!.paradigm).toBe('deterministic-causal');
+    for (const entry of agents) {
+      expect(entry.cohort).toBe('rcabench-agent-panel');
+      expect(entry.metric).toBe('Acc@1');
+      expect(isPublished(entry.provenance)).toBe(true);
+    }
+  });
+
+  it('records our reading on the same 500 case ids as 485/500 with zero cost', () => {
+    const ours = panel.find((e) => e.method === 'Micro-Kinetic')!;
+    expect(ours.result).toBe(485 / 500);
+    expect(ours.cost).toEqual({ usdPerCase: 0, ktokPerCase: 0, roundsPerCase: 0 });
+    expect(isOursMeasured(ours.provenance)).toBe(true);
+    if (isOursMeasured(ours.provenance)) {
+      expect(ours.provenance.commit).toBe('970006ad');
+      expect(ours.provenance.harness).toBe('fse26-leaderboard');
+    }
+  });
+
+  it('orders the ten published arms exactly as Table 2 of arXiv:2608.21310', () => {
+    const results = panel.filter((e) => e.paradigm === 'llm-agent').map((e) => e.result);
+    expect(results).toEqual([0.9, 0.796, 0.792, 0.776, 0.652, 0.534, 0.482, 0.466, 0.458, 0.426]);
+  });
+
+  it('pins the best published arm, its cost and the +7.0 pp margin', () => {
+    const ours = panel.find((e) => e.method === 'Micro-Kinetic')!;
+    const best = panel.find((e) => e.method === 'ThinkDepth.ai (Claude Sonnet 4.6)')!;
+    expect(best.result).toBe(0.9);
+    expect(best.cost).toEqual({ usdPerCase: 4.64, ktokPerCase: 1465, roundsPerCase: 31.2 });
+    const margin = marginTo(ours, best);
+    expect(margin.ppGap).toBeCloseTo(7.0, 10);
+    expect(margin.ratio).toBeCloseTo(0.97 / 0.9, 10);
+  });
+
+  it('carries a cost reading on every cell, with non-negative finite numbers', () => {
+    for (const entry of panel) {
+      expect(entry.cost).toBeDefined();
+      expect(Number.isFinite(entry.cost!.usdPerCase)).toBe(true);
+      expect(entry.cost!.usdPerCase).toBeGreaterThanOrEqual(0);
+      if (entry.cost!.ktokPerCase !== undefined) {
+        expect(entry.cost!.ktokPerCase).toBeGreaterThanOrEqual(0);
+      }
+      if (entry.cost!.roundsPerCase !== undefined) {
+        expect(entry.cost!.roundsPerCase).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it('leaves rounds unrecorded for the three arms that report none', () => {
+    const noRounds = panel.filter((e) => e.cost?.roundsPerCase === undefined);
+    expect(noRounds.map((e) => e.method).sort()).toEqual([
+      'GoS (Qwen3.5-Plus)',
+      'OpsAgent (Qwen3.5-Plus)',
+      'mABC (Qwen3.5-Plus)',
+    ]);
+  });
+
+  it('refuses to compare the panel row against the 1 422-case cross-benchmark row', () => {
+    const ours = panel.find((e) => e.method === 'Micro-Kinetic')!;
+    const fse = table.entries.find((e) => e.method === "FSE'26 best-of-11")!;
+    expect(() => marginTo(ours, fse)).toThrow(/different cohorts/);
+  });
+
+  it('is backed by a 500-id case list with no duplicates', () => {
+    const ids = readFileSync(
+      new URL('../../../../../data/rcabench/cases_500.txt', import.meta.url),
+      'utf8',
+    )
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    expect(ids).toHaveLength(500);
+    expect(new Set(ids).size).toBe(500);
+  });
+});
+
+// ── validateLeaderboard — cost readings ───────────────────
+
+describe('validateLeaderboard — cost readings', () => {
+  it('accepts a non-negative cost reading', () => {
+    const report = validateLeaderboard(
+      makeTable(makeEntry({ cost: { usdPerCase: 1.5, ktokPerCase: 100 } })),
+    );
+    expect(report.valid).toBe(true);
+    expect(report.issues).toHaveLength(0);
+  });
+
+  it('accepts an entry without a cost reading', () => {
+    const report = validateLeaderboard(makeTable(makeEntry()));
+    expect(report.valid).toBe(true);
+  });
+
+  it('flags a negative usdPerCase as an error naming the entry', () => {
+    const report = validateLeaderboard(
+      makeTable(makeEntry({ method: 'BadUSD', cost: { usdPerCase: -0.01 } })),
+    );
+    expect(report.valid).toBe(false);
+    expect(report.issues).toHaveLength(1);
+    expect(report.issues[0]!.code).toBe(VALIDATION_CODES.invalidCost);
+    expect(report.issues[0]!.severity).toBe('error');
+    expect(report.issues[0]!.message).toContain('BadUSD');
+  });
+
+  it('flags a non-finite usdPerCase', () => {
+    const report = validateLeaderboard(makeTable(makeEntry({ cost: { usdPerCase: Number.NaN } })));
+    expect(report.valid).toBe(false);
+    expect(report.issues[0]!.code).toBe(VALIDATION_CODES.invalidCost);
+  });
+
+  it('flags a negative ktokPerCase', () => {
+    const report = validateLeaderboard(
+      makeTable(makeEntry({ cost: { usdPerCase: 0, ktokPerCase: -1 } })),
+    );
+    expect(report.valid).toBe(false);
+    expect(report.issues[0]!.code).toBe(VALIDATION_CODES.invalidCost);
+  });
+
+  it('flags a non-finite ktokPerCase', () => {
+    const report = validateLeaderboard(
+      makeTable(makeEntry({ cost: { usdPerCase: 0, ktokPerCase: Number.POSITIVE_INFINITY } })),
+    );
+    expect(report.valid).toBe(false);
+    expect(report.issues[0]!.code).toBe(VALIDATION_CODES.invalidCost);
+  });
+
+  it('flags a negative roundsPerCase', () => {
+    const report = validateLeaderboard(
+      makeTable(makeEntry({ cost: { usdPerCase: 0, roundsPerCase: -2 } })),
+    );
+    expect(report.valid).toBe(false);
+    expect(report.issues[0]!.code).toBe(VALIDATION_CODES.invalidCost);
+  });
+
+  it('flags every bad field of one cost reading independently', () => {
+    const report = validateLeaderboard(
+      makeTable(
+        makeEntry({
+          cost: { usdPerCase: -1, ktokPerCase: Number.NaN, roundsPerCase: -3 },
+        }),
+      ),
+    );
+    expect(report.valid).toBe(false);
+    expect(report.issues).toHaveLength(3);
+    for (const issue of report.issues) {
+      expect(issue.code).toBe(VALIDATION_CODES.invalidCost);
+    }
   });
 });

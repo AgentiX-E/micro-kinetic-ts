@@ -60,7 +60,14 @@ export type Cohort =
   /** Single-system / single-slice results (not comparable to the full benchmark). */
   | 'rcaeval-single-system'
   /** Non-RCAEval benchmarks (AIOPS-2022, TrainTicket, FSE'26, ORCA-bench). */
-  | 'cross-benchmark';
+  | 'cross-benchmark'
+  /**
+   * The 500-case RCABench agent panel published by arXiv:2608.21310 (Follow-the-Trace artifact): the exact
+   * 500 case ids of `data/rcabench/cases_500.txt`, a subset of the 1 422-case FSE'26 panel. Kept separate
+   * from {@link Cohort.cross-benchmark} because a reading on a 500-case subset is not the 1 422-case row,
+   * and comparing the two is exactly what {@link requireComparable} exists to refuse.
+   */
+  | 'rcabench-agent-panel';
 
 /** Provenance for a result we measured in this repository. */
 export interface OursMeasuredProvenance {
@@ -85,6 +92,20 @@ export interface PublishedProvenance {
 /** A provenance discriminator union. */
 export type Provenance = OursMeasuredProvenance | PublishedProvenance;
 
+/**
+ * The per-case cost reading attached to a cell, so accuracy and spend are one record rather than two
+ * footnotes. Every field is optional except the USD figure: a published arm that reports no token count
+ * (or no round count) simply omits that field rather than filling in a zero it never measured.
+ */
+export interface CostReading {
+  /** Published model spend per case, in USD. Zero for a deterministic row. */
+  readonly usdPerCase: number;
+  /** Published tokens per case, in thousands (input + output). */
+  readonly ktokPerCase?: number;
+  /** Published agent rounds per case, when the source reports them. */
+  readonly roundsPerCase?: number;
+}
+
 /** A single leaderboard cell. */
 export interface LeaderboardEntry {
   /** Method / system name. */
@@ -103,6 +124,8 @@ export interface LeaderboardEntry {
   readonly suite?: string;
   /** Free-form clarification (e.g. LLM backbone, sample size). */
   readonly note?: string;
+  /** Per-case cost reading (USD, ktok, rounds), when the source reports it. */
+  readonly cost?: CostReading;
   /** Mandatory provenance. */
   readonly provenance: Provenance;
 }
@@ -120,7 +143,7 @@ export interface LeaderboardTable {
 // ── Constants ─────────────────────────────────────────────
 
 /** Schema version of {@link LeaderboardTable}. */
-export const SOTA_LEADERBOARD_VERSION = '1.0.0';
+export const SOTA_LEADERBOARD_VERSION = '1.1.0';
 
 /**
  * Stable validation issue codes, exported so tests (and callers) can assert on
@@ -139,6 +162,8 @@ export const VALIDATION_CODES = {
   missingSource: 'MISSING_SOURCE',
   /** `published` provenance has no arXiv id and no DOI (venue-only cite). */
   missingCitationId: 'MISSING_CITATION_ID',
+  /** A cost reading carries a negative or non-finite number. */
+  invalidCost: 'INVALID_COST',
   /** Two cells share the same (method, cohort, metric, system, suite) key. */
   duplicateEntry: 'DUPLICATE_ENTRY',
 } as const;
@@ -257,6 +282,25 @@ export function validateLeaderboard(table: LeaderboardTable): ValidationReport {
           message: `"${entry.method}" is citeable by venue only (no arXiv id / DOI) — weak provenance`,
           entry,
         });
+      }
+    }
+
+    if (entry.cost !== undefined) {
+      const fields: readonly (readonly [string, number | undefined])[] = [
+        ['usdPerCase', entry.cost.usdPerCase],
+        ['ktokPerCase', entry.cost.ktokPerCase],
+        ['roundsPerCase', entry.cost.roundsPerCase],
+      ];
+      for (const [field, value] of fields) {
+        if (value === undefined) continue;
+        if (!Number.isFinite(value) || value < 0) {
+          issues.push({
+            severity: 'error',
+            code: VALIDATION_CODES.invalidCost,
+            message: `cost reading for "${entry.method}" has an invalid ${field}: ${String(value)}`,
+            entry,
+          });
+        }
       }
     }
 
@@ -399,6 +443,16 @@ function oursEntries(): readonly LeaderboardEntry[] {
       system: 'OnlineBoutique',
       note: '90 cases; 89/90, the cell the channel-precedence guard took up by three cases',
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
+    },
+    {
+      method: 'Micro-Kinetic',
+      paradigm: 'deterministic-causal',
+      result: 485 / 500,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Same 500 case ids as the arXiv:2608.21310 Follow-the-Trace artifact (a subset of the 1 422-case panel); Top@3 490/500 (98.0 %), Top@5 494/500 (98.8 %), deterministic, zero model calls, zero tokens; default configuration, LLM/agent arm off',
+      cost: { usdPerCase: 0, ktokPerCase: 0, roundsPerCase: 0 },
+      provenance: { kind: 'ours-measured', commit: '970006ad', harness: 'fse26-leaderboard' },
     },
   ];
 }
@@ -561,6 +615,154 @@ export function createSotaLeaderboard(generatedAt: string): LeaderboardTable {
       metric: 'AC@1',
       note: 'Averaged over mixed public benchmarks, not RCAEval-only',
       provenance: { kind: 'published', source: 'Zhang et al. (CUHK-SZ)', arxivId: '2510.22613' },
+    },
+
+    // ── rcabench-agent-panel (500 cases, Acc@1) ───────────
+    //
+    // Table 2 of arXiv:2608.21310v2, read verbatim from the arXiv HTML on 2027-01-02: ten
+    // framework-backbone configurations (nine frameworks, two backbones) on the same 500 RCABench
+    // cases. Cost is the paper's per-case column (ktok = input + output tokens in thousands, USD
+    // at the 2026-02-15 list prices); rounds are the paper's `avg` column and are omitted where the
+    // paper reports no round split. The best arm is ThinkDepth.ai on Claude Sonnet 4.6 at 90.0 %.
+    {
+      method: 'ThinkDepth.ai (Claude Sonnet 4.6)',
+      paradigm: 'llm-agent',
+      result: 0.9,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.79 / Edge F1 0.64 (avg); best of the ten published arms',
+      cost: { usdPerCase: 4.64, ktokPerCase: 1465, roundsPerCase: 31.2 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'ClaudeCode (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.796,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.76 / Edge F1 0.57 (avg); general coding harness',
+      cost: { usdPerCase: 0.18, ktokPerCase: 1512, roundsPerCase: 53.6 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'ThinkDepth.ai (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.792,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.78 / Edge F1 0.59 (avg); the same framework on the other backbone',
+      cost: { usdPerCase: 0.21, ktokPerCase: 1744, roundsPerCase: 44.7 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'AIQ (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.776,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.77 / Edge F1 0.55 (avg)',
+      cost: { usdPerCase: 0.19, ktokPerCase: 1516, roundsPerCase: 51.1 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'TaskWeaver (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.652,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.70 / Edge F1 0.47 (avg); fixed-plan framework',
+      cost: { usdPerCase: 0.09, ktokPerCase: 672, roundsPerCase: 13.7 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'RCLAgent V2 (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.534,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.59 / Edge F1 0.35 (avg); one sub-agent per span',
+      cost: { usdPerCase: 0.13, ktokPerCase: 773, roundsPerCase: 140 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'GoS (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.482,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.64 / Edge F1 0.40 (avg); hypotheses fixed up front; no round split reported',
+      cost: { usdPerCase: 0.01, ktokPerCase: 92 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'OpenRCA (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.466,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.52 / Edge F1 0.25 (avg); commits early',
+      cost: { usdPerCase: 0.05, ktokPerCase: 364, roundsPerCase: 6.4 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'OpsAgent (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.458,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.65 / Edge F1 0.42 (avg); pre-extracted feature set, no telemetry queries; no round split reported',
+      cost: { usdPerCase: 0.01, ktokPerCase: 83 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
+    },
+    {
+      method: 'mABC (Qwen3.5-Plus)',
+      paradigm: 'llm-agent',
+      result: 0.426,
+      cohort: 'rcabench-agent-panel',
+      metric: 'Acc@1',
+      note: 'Node F1 0.41 / Edge F1 0.09 (avg); no round split reported',
+      cost: { usdPerCase: 0.04, ktokPerCase: 163 },
+      provenance: {
+        kind: 'published',
+        source: 'Lu et al., Beyond Fault Localization (arXiv:2608.21310v2) Table 2',
+        arxivId: '2608.21310',
+      },
     },
 
     // ── cross-benchmark ───────────────────────────────────
