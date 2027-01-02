@@ -5,7 +5,7 @@
  *
  * The first is that the shortlist is EVIDENCE and not instruction: it rides in a tool result, the system prompt stays
  * byte-identical to the published one, and an arm that carries no shortlist renders exactly the text every earlier arm
- * printed. Iteration 342b measured a paragraph appended to the prompt costing −43 pp while the tool it advertised was
+ * printed. A previous revision measured a paragraph appended to the prompt costing −43 pp while the tool it advertised was
  * never called, so the next intervention has to change what an investigation can SEE without changing what it is TOLD.
  *
  * The second is that the artifact must not have to be read through a truncated transcript. The recorded `trace` keeps

@@ -1,11 +1,11 @@
 /**
  * A deterministic causal ranker for the OpenStack-RCA-Bench log-only population.
  *
- * ## Why this module exists (iteration 400)
+ * ## Why this module exists (a previous revision)
  *
  * The project's engine localises service faults from metrics and traces. OpenStack-RCA-Bench
  * (ASE'26, DOI 10.1145/3832783.3834650, Zenodo 20136820) carries NO metric or trace channel — its
- * 64 validated incidents expose only journald logs (145,133 lines). Iteration 395 recorded this as
+ * 64 validated incidents expose only journald logs (145,133 lines). A previous revision recorded this as
  * a "scope truth: structurally unable, forcing a log reader would contradict deterministic-only
  * design". That conclusion conflated two different things: an LLM/agent that REASONS over logs is
  * nondeterministic, but a parser of the audit trail that fault injection necessarily leaves in
@@ -127,7 +127,7 @@ const ALIASES: Readonly<Record<string, string>> = {
   'keystone-internal': 'keystone',
   'nova-osapi': 'nova-api',
   // `glance-api-internal` is itself a ground-truth service in this benchmark: do NOT fold it into
-  // `glance-api`. Iteration 400 found that alias cost one case (INC-2026-043) — a reminder that an
+  // `glance-api`. A previous revision found that alias cost one case (INC-2026-043) — a reminder that an
   // alias map is evidence, not a convenience, and a wrong alias is a silent misclassification.
 };
 
@@ -210,18 +210,18 @@ export function causalEvents(line: string): CausalEvent[] {
   const cephId = ceph?.[1];
   if (cephId !== undefined) out.push({ service: `ceph-osd-${cephId}`, kind: 'ceph-stop' });
 
-  // 6. Pacemaker resource disable (iteration 401). `pcs resource disable <name>-bundle` names the
+  // 6. Pacemaker resource disable (a previous revision). `pcs resource disable <name>-bundle` names the
   //    system object that was stopped. The `enable` recovery command is deliberately NOT matched:
   //    it restores service and is not a causal stop signal.
   const pcs = /\bpcs\s+resource\s+disable\s+([A-Za-z0-9_.-]+)/i.exec(line)?.[1];
   if (pcs) addResource(pcs, 'pcs-resource-stop');
 
-  // 7. Container runtime kill (iteration 401). `podman kill ... <name>-podman-N` names the killed
+  // 7. Container runtime kill (a previous revision). `podman kill ... <name>-podman-N` names the killed
   //    container. The ordinal and `-bundle` suffix are runtime conventions, stripped generically.
   const podman = /\bpodman\s+kill\b[^\n]*?\s([A-Za-z0-9_.-]+-podman-\d+)/i.exec(line)?.[1];
   if (podman) addResource(podman, 'container-kill');
 
-  // 8. iptables port block (iteration 401). The DESTINATION PORT maps through the published service
+  // 8. iptables port block (a previous revision). The DESTINATION PORT maps through the published service
   //    registry. The `--comment rca_fault_injection_<name>` token is deliberately NOT read: it is the
   //    injector's own label, and using it would score the answer rather than the incident. An unknown
   //    port therefore produces no event at all (asserted by the scope-honesty test).

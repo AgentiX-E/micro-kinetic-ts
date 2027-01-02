@@ -49,7 +49,7 @@ export { rankNormalizeScores } from './causal/topology-fault-graph.js';
 // chain: it decides WHETHER a case's anomaly scores were rescaled at all, so a consumer holding a
 // per-service vector and a node count can say which quantity it is looking at. Without it, a
 // below-threshold vector reads as a rescaled one and the reader inherits the engine's ORDER while
-// silently inventing its gaps — the defect `micro-kinetic-ts-docs/fse26-cv-screen.md` §"The cause, and the fix" records.
+// silently inventing its gaps — the defect the fse26-cv-screen benchmark note records.
 export { ANOMALY_NORMALIZE_NODE_THRESHOLD } from './causal/topology-fault-graph.js';
 // The SHIPPED value of the axis that decides WHICH rescale a large topology gets. Exported so a consumer
 // does not have to state it: until it existed, the golden and FSE'26 parsers each carried their own `true`
@@ -58,7 +58,7 @@ export { ANOMALY_NORMALIZE_NODE_THRESHOLD } from './causal/topology-fault-graph.
 export { DEFAULT_RANK_NORMALIZATION } from './causal/topology-fault-graph.js';
 // The three topology knobs that were bare literals in this package's defaults table AND in both parsers'
 // option objects — eighteen declaration sites, zero names — plus the two whose workflow descriptions can
-// only state their shipped value in WORDS. `micro-kinetic-ts-docs/ranking-default-owners.md` is the census that found them,
+// only state their shipped value in WORDS. The ranking-default-owners benchmark note is the census that found them,
 // and `packages/kinetic/__tests__/unit/ranking-default-owners.test.ts` is what keeps the list from growing
 // back one instance at a time.
 export {
@@ -94,7 +94,7 @@ export {
   END_WINDOW_SAMPLES,
   // The stationarity guard's two constants and its ONE statistic, exported together because a census that
   // counts refusals must read the same number the engine refuses on — a re-derived drift is a second
-  // definition of "stationary", which is the defect `micro-kinetic-ts-docs/baseline-anchor.md` §7b exists to prevent.
+  // definition of "stationary", which is the defect the baseline-anchor benchmark note exists to prevent.
   MIN_STATIONARY_PRE_SAMPLES,
   POOL_ADMISSIONS,
   PRE_WINDOW_GUARDS,
@@ -564,7 +564,7 @@ export {
 export type { LatencyFloorJurisdiction } from './pruning/latency-floor-jurisdiction.js';
 
 // The base anomaly's SHAPE: which function of the candidate's rank-normalised own anomaly the base term
-// pays (`log1p` shipped, `relaxed-rank` the iteration 569 pre-registered proposal).
+// pays (`log1p` shipped, `relaxed-rank` the previous revision pre-registered proposal).
 export {
   DEFAULT_SELF_ANOMALY_SHAPE,
   RELAXED_RANK_ONSET,

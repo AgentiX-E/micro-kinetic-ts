@@ -12,8 +12,8 @@
  * Two shapes exist:
  *
  * - `'log1p'` — the SHIPPED shape: `log1p(s)`. Every published number was measured with it.
- * - `'relaxed-rank'` — the iteration 569 pre-registered non-monotone proposal, fixed in
- *   `docs-repository:PREREGISTRATION_569.md`:
+ * - `'relaxed-rank'` — the previous revision pre-registered non-monotone proposal, fixed in
+ *   `docs-repository:the pre-registration record:
  *
  *       g(s) = log1p(s) − λ · max(0, s − θ)^2,   θ = 1/2,  λ = 1
  *
@@ -29,7 +29,7 @@
  * benchmark proposal module `benchmarks/src/base-anomaly-proposal.ts` (`relaxedRankAnomaly`), which is the
  * strict recorded-value contract; a parity test holds the two together.
  *
- * The proposal is under an identity-gated screen (iteration 570) and changes no default: the shipped
+ * The proposal is under an identity-gated screen (a previous revision) and changes no default: the shipped
  * `DEFAULT_SELF_ANOMALY_SHAPE` is `'log1p'`, bit-identical to the literal.
  *
  * @module tree/pruning/base-anomaly-shape
@@ -67,7 +67,7 @@ export const RELAXED_RANK_SLOPE = 1;
  * The relaxed-rank base anomaly at a rank-normalised own-anomaly share.
  *
  * `g(s) = log1p(s) − max(0, s − 1/2)^2` on `[0, 1]`; a share outside the domain is clamped to `[0, 1]`
- * first so the scoring path stays total. The formula and its constants are the iteration 569 proposal.
+ * first so the scoring path stays total. The formula and its constants are the previous revision proposal.
  *
  * @param share - The candidate's rank-normalised own anomaly `s`.
  * @returns `g(clamp(s, 0, 1))`.

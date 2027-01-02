@@ -1,10 +1,10 @@
 /**
  * The two-literal conjunction discriminator screen over FSE'26 recorded fingerprints.
  *
- * ## The question (`docs-repository:PREREGISTRATION_566.md`)
+ * ## The question (`docs-repository:the pre-registration record)
  *
- * Iteration 565 closed the twenty univariate content claim families over the recorded fingerprint
- * (register §522): none reached the 0.90 reference line, none cleared the 0.902439 bar, best
+ * A previous revision closed the twenty univariate content claim families over the recorded fingerprint
+ * (register the earlier record): none reached the 0.90 reference line, none cleared the 0.902439 bar, best
  * ceiling precision 0.038251, max repairs 15. What that left open on the deterministic side is
  * **conjunctions**: a per-switch discriminator that fires only when two recorded-fingerprint
  * literals hold together. This module prices that axis offline before a token is spent.

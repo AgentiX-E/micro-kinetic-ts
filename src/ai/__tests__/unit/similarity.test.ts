@@ -1,7 +1,7 @@
 /**
  * Unit tests for the dependency-free vector similarity utilities.
  *
- * Iteration 432: `normalizeL2` had no finiteness guard. A single non-finite component
+ * A previous revision: `normalizeL2` had no finiteness guard. A single non-finite component
  * poisoned the squared sum to Infinity, and every output component then became either
  * NaN (Infinity/Infinity) or 0. `ApiEmbeddingProvider` applies this normalizer by default
  * and its response parser checks only length/dimension, so a corrupt provider vector

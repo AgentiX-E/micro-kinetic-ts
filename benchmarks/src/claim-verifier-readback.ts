@@ -3,9 +3,9 @@
  * admits on the recorded evidence, and whether any content claim family over that evidence can
  * clear the 564 break-even bar before a token is spent.
  *
- * ## The question (`docs-repository:PREREGISTRATION_565.md`)
+ * ## The question (`docs-repository:the pre-registration record)
  *
- * Iteration 564 priced the switch arm by gate: the tightest break-even on the panel is 0.902439
+ * A previous revision priced the switch arm by gate: the tightest break-even on the panel is 0.902439
  * (`margin-band:0.1`: 41 opened = 4 misses + 37 hits) and no gate is reachable at the 0.90
  * reference line. The proposed next lever was an abstain-first **content verifier**: a proposer
  * names a candidate and a claim quoting recorded evidence, the mechanical verifier admits the

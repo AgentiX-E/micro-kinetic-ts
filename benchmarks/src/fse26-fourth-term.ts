@@ -387,7 +387,7 @@ export function faultTypeSplit(
   const movements = [...byType.entries()]
     .map(([faultType, row]) => ({ faultType, ...row }))
     // The tie-break calls the repository's comparator rather than spelling the string order a second time. The census
-    // fence names `compareCasePaths` as its only owner, and a `localeCompare` here is exactly the defect iteration 110
+    // fence names `compareCasePaths` as its only owner, and a `localeCompare` here is exactly the defect a previous revision
     // committed in another module — this time the fence caught it before the commit, not after.
     .sort(
       (a, b) =>

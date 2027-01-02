@@ -5,7 +5,7 @@
  * one with time series and one without, a `.DS_Store` beside the case directories, a BOM on the CSV, a metric gap,
  * a service name with a hyphen, and a `tool_cache.json` carrying all three key conventions. Every one of those is a
  * property observed in the real 3.7 GB tree on 2026-11-26 — the aggregate counts are in
- * `micro-kinetic-ts-docs/cloud-opsbench-connection.md` — so a format change upstream fails here instead of quietly mis-loading a
+ * The cloud-opsbench-connection benchmark note — so a format change upstream fails here instead of quietly mis-loading a
  * corpus.
  */
 

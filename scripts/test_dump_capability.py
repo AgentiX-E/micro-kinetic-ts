@@ -25,7 +25,7 @@ LOCAL_DUMPS = Path('/Users/lambertyan/WorkBuddy/2026-08-08-10-23-08/.bench-cache
 FSE26_DUMP = Path('/Users/lambertyan/WorkBuddy/2026-08-08-10-23-08/.bench-cache/dump-35035314921.txt')
 #: The three-decimal FSE'26 artifact the stability screen and the separator verdict are read from. Under
 #: `artifacts/`, which is git-ignored, so every test that reads it skips rather than fails on a machine that
-#: has never fetched it — and the numbers are recorded in `micro-kinetic-ts-docs/artifact-capability-audit.md` for the same
+#: has never fetched it — and the numbers are recorded in the artifact-capability-audit benchmark note for the same
 #: reason the artifact is not the record.
 SHIPPED_FSE26 = Path(__file__).resolve().parent.parent / 'artifacts/r35107871516/fse26-results.txt'
 
@@ -448,7 +448,7 @@ class DeclarationTableTest(unittest.TestCase):
         # the artifact CARRIES — and they are excluded from the field equality by an explicit set rather
         # than by being forgotten, because an exclusion nobody decided is not an exclusion.
         #
-        # `metric-list` was the third until iteration 41, when the truncation check THIS FILE'S OWN
+        # `metric-list` was the third until a previous revision, when the truncation check THIS FILE'S OWN
         # declaration named as its way out was built: the channel gained `metricNames` and left the set. The
         # set is derived from the declarations, so it shrank by itself — this assertion is what made the
         # departure a decision rather than a disappearance.

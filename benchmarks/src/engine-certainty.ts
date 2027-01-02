@@ -3,7 +3,7 @@
  *
  * ## What this is, and what it is not
  *
- * Iteration 331 refuted a guard keyed on the ANSWER's loudness — *"a resolver may not take an answer away from a head
+ * A previous revision refuted a guard keyed on the ANSWER's loudness — *"a resolver may not take an answer away from a head
  * that is itself loud"* — and the refutation was mechanical: loudness is the resolver's own premise read backwards, so
  * the two rules cannot both hold on one case. This guard reads a different quantity, and it reads it about the
  * **engine** rather than about the answer: the score margin between the engine's first and second candidate. A margin
@@ -66,8 +66,8 @@ export interface CertaintyCase {
    * The margin between the engine's first and second **published** candidate, or `null` when it cannot be computed.
    *
    * Published and not sorted: the engine's order is not a function of its scores (two relational passes permute a
-   * finished list), so the pair a reader sees is the pair this margin is about. Iteration 334 read the same number
-   * off the score-sorted pair and could only call its reading a reading about the TERM order; iteration 336 reads the
+   * finished list), so the pair a reader sees is the pair this margin is about. A previous revision read the same number
+   * off the score-sorted pair and could only call its reading a reading about the TERM order; a previous revision reads the
    * published pair, which is the engine's own `top1Score − top2Score`.
    */
   readonly margin: number | null;
@@ -149,7 +149,7 @@ export function certaintyCasesOf(cases: readonly PublishedCase[]): CertaintyCase
  * The answer the guard settles on.
  *
  * `null` is the shipped pipeline, byte for byte: a `null` margin is an UNMEASURED boundary rather than a zero, and the
- * guard refuses on it for the reason iteration 329 paid for — a rule that fires on an artifact which predates its
+ * guard refuses on it for the reason a previous revision paid for — a rule that fires on an artifact which predates its
  * column is a rule whose most important clause was never checked.
  *
  * @param one - The case.

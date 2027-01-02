@@ -42,7 +42,7 @@ function meta(overrides: Partial<RunMetadata> = {}): RunMetadata {
 
 describe('mcnemar', () => {
   it('reproduces the figures this programme published', () => {
-    // 22 against 14 is the free repeat of 11-25 read against 11-24; `sota-comparison.md` §20 quotes p = 0.243, which
+    // 22 against 14 is the free repeat of 11-25 read against 11-24; the sota-comparison benchmark note quotes p = 0.243, which
     // is the continuity-corrected chi-square. Both forms are reported so a reader can reconcile the two.
     expect(mcnemarAsymptotic(22, 14)).toBeCloseTo(0.243, 3);
     // 16 against 30 is the schedule arm against the same night's control, quoted at p = 0.054.
@@ -240,7 +240,7 @@ describe('the refusal', () => {
 
   it('refuses two artifacts that differ only in the transcript cap, unless the cap IS the axis', () => {
     // The cap is a harness setting: it decides what the model can still see, so a delta across it is the cap's. A
-    // comparison that ignored it would publish the cap as the arm effect — the exact error iteration 346 made with a
+    // comparison that ignored it would publish the cap as the arm effect — the exact error a previous revision made with a
     // gate, in a smaller field.
     const reference = { budget: { maxRounds: 6, maxToolCalls: 10, transcriptChars: 9_000 } };
     const capped = { budget: { maxRounds: 6, maxToolCalls: 10, transcriptChars: 900 } };

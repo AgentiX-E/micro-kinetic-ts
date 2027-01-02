@@ -489,7 +489,7 @@ async function main(): Promise<void> {
 
   // THE DIRECTIONAL EVIDENCE, and whether it separates the cases the engine misses. The observables are
   // derived from each case's OWN traces (never from its ground truth), so a reading about them is deployable;
-  // the truth is used only to evaluate the reading. This is the measurement §85's falsifier asks for, and it
+  // the truth is used only to evaluate the reading. This is the measurement the earlier record's falsifier asks for, and it
   // has never been taken on the RCAEval side because `failedTraceEdges`/`edgeLatencies` are FSE'26-only.
   {
     const engine = createEngineWithConfig(withRankingWeights(vectorToRanking(initial)));
@@ -513,9 +513,9 @@ async function main(): Promise<void> {
       const d = await diagnoseCase(engine, l.benchCase);
       if (d.top1 !== undefined) top1ByCase.set(l.benchCase.id, d.top1);
     }
-    // THE FINITE CYCLE CERTIFICATE, over the whole corpus. `KINETIC_MAPPING_AUDIT.md` §1 records that the
+    // THE FINITE CYCLE CERTIFICATE, over the whole corpus. the kinetic mapping audit record records that the
     // "cycles contribute nothing" claim is a Boltzmann-Grad LIMIT statement whose hypotheses these graphs do not
-    // satisfy by construction, and §3.1 proposes replacing it with a finite bound. This is that bound, measured:
+    // satisfy by construction, and the earlier record proposes replacing it with a finite bound. This is that bound, measured:
     // for each case, at which per-hop attenuation is the tree reduction PROVED (bound < eps), merely convergent,
     // or refuted outright (d*alpha >= 1)? The answer is a curve over alpha rather than a claim, because alpha is
     // the one parameter the certificate does not determine on its own.
@@ -557,7 +557,7 @@ async function main(): Promise<void> {
       }
     }
 
-    // MEASURING α — the one parameter the certificate cannot derive. §95 could only SWEEP it, which answers "how
+    // MEASURING α — the one parameter the certificate cannot derive. The earlier record could only SWEEP it, which answers "how
     // strong would the attenuation have to be?"; this answers "what is it?". Two estimators, both label-free and
     // both read from the case's own telemetry: the ratio of a downstream service's anomaly score to its upstream's
     // along each call edge, and the engine's own per-edge propagation weight. They are reported separately because

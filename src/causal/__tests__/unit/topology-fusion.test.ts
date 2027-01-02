@@ -415,7 +415,7 @@ describe('TopologyFusion', () => {
 
     // BUG2 — minEdgeConfidence is declared and defaulted but mergeEdges never reads it, so the
     // switch is inert. A caller who sets a floor expects low-confidence provider edges to be refused.
-    it('filters provider edges below minEdgeConfidence (iteration 427)', async () => {
+    it('filters provider edges below minEdgeConfidence (a previous revision)', async () => {
       const low = makeProvider('low', 0.5, [makeEdge('a', 'b')], ['a', 'b']);
       const high = makeProvider('high', 0.9, [makeEdge('b', 'c')], ['b', 'c']);
       const fusion = new TopologyFusion({
@@ -432,7 +432,7 @@ describe('TopologyFusion', () => {
 
     // BUG4 — when a later, higher-confidence provider overrides an earlier edge for the same pair,
     // the loser's contribution count is never decremented, so census data double-counts the pair.
-    it('does not count a provider contribution for an edge it lost to a later winner (iteration 427)', async () => {
+    it('does not count a provider contribution for an edge it lost to a later winner (a previous revision)', async () => {
       const low = makeProvider('low', 0.5, [makeEdge('a', 'b')], ['a', 'b']);
       const high = makeProvider('high', 0.9, [makeEdge('a', 'b')], ['a', 'b']);
       const fusion = new TopologyFusion({ providers: [low, high] });
@@ -445,7 +445,7 @@ describe('TopologyFusion', () => {
     });
   });
 
-  it('keeps defaults when optional config keys are explicitly undefined (iteration 433)', async () => {
+  it('keeps defaults when optional config keys are explicitly undefined (a previous revision)', async () => {
     // A caller assembling a config from optional fields passes `{ ringConnectUnmatched: undefined }`.
     // Spreading that over the defaults used to erase the default `true`, silently disabling
     // ring-connect: two orphan services that must be joined by the default got no edges at all.

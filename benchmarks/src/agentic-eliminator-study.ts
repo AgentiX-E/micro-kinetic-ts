@@ -324,7 +324,7 @@ export async function runStudy(
     // The refusals above say what the verifier did with the claims. This says what the model was LOOKING at, which
     // the refusal counts cannot: a claim refused for citing a label the eliminated row never printed and a claim
     // refused for citing one only that row printed are both "unverifiable", and only the second is a rule the
-    // prompt could have stated. §284 found 1 774 such claims, 774 of them the second kind.
+    // prompt could have stated. The earlier record found 1 774 such claims, 774 of them the second kind.
     for (const line of formatCitationCensus(citationCensusOf(population, replay.byCase))) out(line);
     // And this says whether the model's preference depends on the case at all. The accuracy above cannot tell a
     // reader that misjudges a row from one that never read it, and on this corpus the second is what happened: the

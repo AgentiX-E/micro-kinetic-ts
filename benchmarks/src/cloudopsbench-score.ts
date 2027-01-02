@@ -5,7 +5,7 @@
  *
  * Cloud-OpsBench publishes a **component accuracy** (`CA`) per system and a **joint** score (`JRA`) that also
  * requires the evidence the answer implied. This engine can be scored on the first and not the second
- * (`micro-kinetic-ts-docs/closed-axes-register.md` §361: 0 of 754 cases have every milestone inside a metric/log/edge surface), so
+ * (the closed-axes-register benchmark note 0 of 754 cases have every milestone inside a metric/log/edge surface), so
  * the only honest cell is `CA`. Writing that cell means counting verdicts, and counting is exactly where a
  * benchmark reading goes wrong silently:
  *

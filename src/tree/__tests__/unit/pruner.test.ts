@@ -1301,7 +1301,7 @@ describe('TreePruner', () => {
     });
 
     it('ships the deduction ON, at the boundary gate, and the two axes are separable on one fixture', () => {
-      // Iteration 163 enrolled the pair. The default is compared against the configuration it claims to be,
+      // A previous revision enrolled the pair. The default is compared against the configuration it claims to be,
       // score for score, because a default that only equals itself is a constant with a comment.
       expect(DEFAULT_TOPO_DISCOUNT).toBe(1);
       expect(DEFAULT_TOPO_DISCOUNT_GATE).toBe(1);
@@ -1326,7 +1326,7 @@ describe('TreePruner', () => {
     });
 
     it('aggregates the explanation by SUM only when asked, and the fan-out is where it matters', () => {
-      // The shape `micro-kinetic-ts-docs/topo-share.md` §11 found in the rank-2 band: a node that calls everything and is
+      // The shape the topo-share benchmark note found in the rank-2 band: a node that calls everything and is
       // called by nothing. `hub` calls `x` and `y` on a response channel and its own reading is the aggregate
       // of both, so a maximum over its callees explains about one of them and a sum explains the whole.
       const fanGraph = makeCallGraph(
@@ -1462,7 +1462,7 @@ describe('TreePruner', () => {
     });
 
     it('reports the share the gate read, so a case can be explained without re-running the arm', () => {
-      // The instrument iteration 195 owed and this iteration built: the deduction's own reading of how much
+      // The instrument a previous revision owed and this iteration built: the deduction's own reading of how much
       // of a candidate its callees accounted for, on the candidate's evidence row rather than in a place a
       // reader has to reconstruct. Without it the only way to know whether a gate charged a case is to run
       // the grid and watch the cell move, which cannot distinguish "the gate refused it" from "something
@@ -1646,7 +1646,7 @@ describe('TreePruner', () => {
     it('runs the deduction in DEVIATION space, so its cost does not scale with the fleet', () => {
       // The end-to-end half of `topo-deduction-space.test.ts`, asserted on what @1/@3/@5 read. A
       // 24-service fleet trips `ANOMALY_NORMALIZE_NODE_THRESHOLD` (20), so `anomalyScores` there is a RANK
-      // with steps of 1/23 while a 19-service fleet's is a deviation. Iteration 157's call site subtracted
+      // with steps of 1/23 while a 19-service fleet's is a deviation. A previous revision's call site subtracted
       // a rank-scaled quantity from the first one, so the deduction overtook `rho·w·(n−1)` services
       // instead of the one the physics names — the mechanism behind RE1:TrainTicket's −5.6 pp.
       const fleet = (n: number) => {
@@ -1839,7 +1839,7 @@ describe('TreePruner', () => {
   });
 
   describe('the trace vote and the anomaly LEADER (traceSkipsLeader)', () => {
-    // Iteration 148 measured the term's decisions on the blocking cell: on TrainTicket RE3 the vote is cast in 20
+    // A previous revision measured the term's decisions on the blocking cell: on TrainTicket RE3 the vote is cast in 20
     // of 30 cases, is right in 15 (75.0%), and in ALL FIVE wrong votes it became the top-1 — exactly the five
     // cases the term-gap census charges `trace=+1.000` for. A removal arm then reads the pin as worth ten cases
     // over the suite, so the term stays and the question becomes WHICH votes to keep.
@@ -1945,8 +1945,8 @@ describe('TreePruner', () => {
 
     it('spends nothing on inherited energy, because the term is keyed on the hump SHAPE now', () => {
       // The term used to be `−collisionWeight × ratioContrib` and this fixture is the case it was built for: `A`
-      // is the source and `B`/`C` inherit its energy. Iteration 242 re-keyed the term (docs/transient-guard-
-      // evidence.md §13), so a weight of TEN buys nothing here — no channel of this case is a hump, and the
+      // is the source and `B`/`C` inherit its energy. A previous revision re-keyed the term (docs/transient-guard-
+      // evidence.md the earlier record), so a weight of TEN buys nothing here — no channel of this case is a hump, and the
       // ranking is the one the rest of the formula produces.
       const heavy = new TreePruner({ collisionWeight: 10.0 }).analyze(
         new TreePruner({ collisionWeight: 10.0 }).buildFaultGraph(callGraph, metrics),
@@ -2224,7 +2224,7 @@ describe('TreePruner — failed-edge-direction signal', () => {
     // signal is trusted: at weight 0 the presence of failed edges must be
     // unobservable THROUGH THE TERM, exactly like an absent field. The flow is
     // switched off for the score comparison because it reads the same rows for a
-    // different reason — iteration 291 turned it on by default — and a fixture
+    // different reason — a previous revision turned it on by default — and a fixture
     // that left it on would attribute the flow's promotion to the term.
     const pruner = new TreePruner({ failureContainment: false });
     const without = scores(pruner);
@@ -2260,7 +2260,7 @@ describe('TreePruner — failed-edge-direction signal', () => {
     // dominant metric and an inbound rise of 400. Both halves are the fixture's,
     // and the two tests below are what make them load-bearing rather than
     // decoration.
-    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in iteration 125, so
+    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in a previous revision, so
     // `new TreePruner()` is no longer "without this term".
     const base = new TreePruner({ failedEdgeWeight: 0 });
     const enabled = new TreePruner({ failedEdgeWeight: 1 });
@@ -2278,7 +2278,7 @@ describe('TreePruner — failed-edge-direction signal', () => {
     // the metric that won the rank-1's anomaly. A gate that admitted this would
     // be reading the injected fault CLASS rather than an observable, which is the
     // defect that kept the term out of the engine for six iterations.
-    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in iteration 125, so
+    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in a previous revision, so
     // `new TreePruner()` is no longer "without this term".
     const base = new TreePruner({ failedEdgeWeight: 0 });
     const enabled = new TreePruner({ failedEdgeWeight: 1 });
@@ -2303,7 +2303,7 @@ describe('TreePruner — failed-edge-direction signal', () => {
     // so the case is refused at every point a reader could plausibly reconstruct
     // the rule from — the harmful types' median rise is 9.0, an order of magnitude
     // under even the smallest floor the corpus admits.
-    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in iteration 125, so
+    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in a previous revision, so
     // `new TreePruner()` is no longer "without this term".
     const base = new TreePruner({ failedEdgeWeight: 0 });
     const enabled = new TreePruner({ failedEdgeWeight: 1 });
@@ -2320,7 +2320,7 @@ describe('TreePruner — failed-edge-direction signal', () => {
     // all. Admitting on the target's rise would make the gate unobservable here;
     // admitting on the rank-1's is what the benchmark measured, and it is the only
     // subject that exists before the term is applied.
-    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in iteration 125, so
+    // The term-OFF pole, stated rather than inherited: the shipped default became 3 in a previous revision, so
     // `new TreePruner()` is no longer "without this term".
     const base = new TreePruner({ failedEdgeWeight: 0 });
     const enabled = new TreePruner({ failedEdgeWeight: 1 });
@@ -3306,7 +3306,7 @@ describe('TreePruner — DB-connection-pool dominance penalty', () => {
     it('ships the term OFF, which is the recorded point after the golden rejected it', () => {
       // The pair SHIPPED once — at `0.036552` with `earliest-only` — and was reverted: it
       // gained 4 cases of 1422 on FSE'26 with zero regressed fault types and moved six of
-      // the nine RCAEval golden cells, two of them by ~41pp (`fse26-onset-verdict.md` §8).
+      // the nine RCAEval golden cells, two of them by ~41pp (the fse26-onset-verdict benchmark note).
       // So the default is the ablation, and that is a MEASUREMENT rather than an absence.
       expect(DEFAULT_TEMPORAL_WEIGHT).toBe(0);
       expect([...scores(undefined)]).toEqual([...scores(OFF)]);
@@ -3646,7 +3646,7 @@ describe('the score breakdown — the total IS its terms', () => {
     // A breakdown that reported magnitudes would sum to something else, so a negative contribution is evidence
     // the sign convention travelled with the term rather than being re-applied by a reader.
     //
-    // The example used to be `collision`, whose share of a node's energy was a PENALTY; iteration 242 re-keyed
+    // The example used to be `collision`, whose share of a node's energy was a PENALTY; a previous revision re-keyed
     // that term on the hump shape and it now CREDITS, so the convention is asserted on the families that still
     // subtract: the pool-dominance penalty (here) and PRISM's victim mask. A fixture that kept pointing at
     // `collision` would have gone on passing for the opposite reason.
@@ -3720,9 +3720,9 @@ describe('the score breakdown — the total IS its terms', () => {
       'dualFamily',
       'podState',
       'tau',
-      // Iteration 544: the latency-magnitude term, appended last in `performTreeRCA` after the tau term.
+      // A previous revision: the latency-magnitude term, appended last in `performTreeRCA` after the tau term.
       'latencyMagnitude',
-      // Iteration 367: appended rather than inserted, because the term is appended in `performTreeRCA` — it is
+      // A previous revision: appended rather than inserted, because the term is appended in `performTreeRCA` — it is
       // built from a SECOND cache (`gatedCache`) that wraps the first, so the prior is the last row of every
       // breakdown. It appears at the shipped weight of 0 on the rule every zero-weight term here follows: an
       // absent row would make `classifyTermZero` report an ENTRY absence for a term the formula holds.
@@ -3956,7 +3956,7 @@ describe('the cause a zero term carries — and the ones it cannot carry', () =>
   });
 
   it('penalises a collapse whose logScore came from a non-logic row (silent symptom)', () => {
-    // Iteration 413 bug 1: the rise gate's `hasLogicException` must come from the deepest-exception
+    // A previous revision bug 1: the rise gate's `hasLogicException` must come from the deepest-exception
     // set (self-caused logic rows only), NOT from `logScore > 0`. In `all`/`logicHttpLog` modes a
     // propagated HTTP row is admitted into logScores, so a symptom with no logic exception of its
     // own would otherwise have its collapse penalty neutralised — the exact opposite of the gate's
@@ -4094,7 +4094,7 @@ describe('the gated term — a decline, a neutral direction and a missing map ar
 
 describe('TreePruner — self-time prior', () => {
   // Every pruner below states the OTHER axis explicitly at 0, because this block measures one term against
-  // a fixed background: iteration 163 enrolled the topological deduction, and a test whose background moved
+  // a fixed background: a previous revision enrolled the topological deduction, and a test whose background moved
   // under it would still be green while asserting a different comparison than the one it was written for.
   // The failure this term exists for, in its smallest form: a CALLEE breaks and a CALLER's own response
   // time rises with it, because a caller's latency CONTAINS its callees'. The two services carry the
@@ -4243,7 +4243,7 @@ describe('TreePruner — self-time prior', () => {
 
   it('PUSHES the caller down under the fleet scope, and only under it', () => {
     // A signed term is a different mechanism from an unsigned one rather than a rescaled one:
-    // `micro-kinetic-ts-docs/self-time-share.md` §6 refused the absolute arm because on a graph that is mostly leaves it pays
+    // The self-time-share benchmark note refused the absolute arm because on a graph that is mostly leaves it pays
     // every leaf its whole rise and therefore only ever pushes HUBS down. Here the direction is available for
     // the caller too, which is the service the term exists to demote.
     const weight = 0.3;
@@ -4306,7 +4306,7 @@ describe('TreePruner — self-time prior', () => {
 
 describe('TreePruner — the decisive-stability statistic', () => {
   // The rank cannot express a separation: one step is `1/(n−1)`, so the sweep in
-  // `PROGRESS_2026-11-17g.md` §4.4 needs a multiplier near 350 to close a median 0.53 gap and loses the
+  // the progress log.4 needs a multiplier near 350 to close a median 0.53 gap and loses the
   // corpus by ×160. These tests pin the WIRING rather than the statistic — the statistic has its own unit
   // tests in `ranking-signals.test.ts`, where a `cv` can be stated instead of coaxed out of a time series.
   const STEADY = 'ts-a-service';
@@ -4385,7 +4385,7 @@ describe('TreePruner — the internal/external symmetry mask', () => {
   // PRISM's axiom (arXiv:2601.21359) as a MASK rather than a score. A fault propagates through
   // observable interfaces and does not penetrate a component's internal state, so a component with an
   // external anomaly and NO internal one is downstream of something. The measurement that fixes the form
-  // is iteration 140's six-arm sweep: PRISM's own conjunctive score, ADDED at a weight that can reorder
+  // is a previous revision's six-arm sweep: PRISM's own conjunctive score, ADDED at a weight that can reorder
   // everything, takes RE3-TrainTicket from 15 to 24 of 30 cases and costs RE1 37 — it trades one
   // population for another. A bounded multiplier on a candidate's own evidence cannot do that.
   const SOURCE = 'ts-consign-service';
@@ -4521,7 +4521,7 @@ describe('TreePruner — the internal/external symmetry mask', () => {
 });
 
 describe('TreePruner — the dual-family presence bonus', () => {
-  // The audit `micro-kinetic-ts-docs/re3-quiet-truth.md` §6 puts a number on the blocking cell's defect: the truth sits at
+  // The audit the re3-quiet-truth benchmark note puts a number on the blocking cell's defect: the truth sits at
   // MEDIAN RANK 33 of 68, i.e. the engine calls it an average component, while the same engine puts the same
   // corpus's truth at rank 2 and rank 9 on the other two suites. Every MAGNITUDE lever failed there; the one
   // thing that reaches the truth is a SHAPE test — PRISM's `min(Sⁱ,Sᵉ)`, 23 of 30 — and every attempt to
@@ -4669,7 +4669,7 @@ describe('TreePruner — the dual-family presence bonus', () => {
   });
 
   it('ships the ENROLLED pair (gate 0.25, the default mode) — read from the constants, not from literals', () => {
-    // The gate is the enrolment of iteration 146; the mode's default became `channel-rise` in iteration 531.
+    // The gate is the enrolment of a previous revision; the mode's default became `channel-rise` in a previous revision.
     // A pruner that named neither option must be the same run as one that named both shipped values; a
     // literal here would be a second owner of a published configuration.
     const implicit = gatedGraph(new TreePruner({ dualFamilyWeight: 0.25 }));
@@ -4750,7 +4750,7 @@ describe('TreePruner — the dual-family presence bonus', () => {
   });
 
   it('ships `channel-rise` and forwards it: a collapsing internal family does not stay a member', () => {
-    // Iteration 531: the default mode reads the internal family as a RISE only. `ts-faller`'s cpu collapses
+    // A previous revision: the default mode reads the internal family as a RISE only. `ts-faller`'s cpu collapses
     // 10 → 2 (−0.8σ) while its latency rises 10 → 40 (+3); `ts-riser`'s cpu rises 10 → 30 (+2) with the
     // same external rise. Under the `channel` ablation both are members; under the shipped default the
     // faller is not, and its own internal rise is zero.
@@ -4914,7 +4914,7 @@ describe('the base term’s weight — the one quantity the formula used to writ
   it('is carried by `toRankingWeights`, so the L2 search can persist it', () => {
     // The offline optimizer round-trips through this function. A field the formula reads but this projection
     // drops is a weight the search cannot move and a reader cannot see — the defect
-    // `rank-normalization-default-audit.md` records for a value with three owners.
+    // the rank-normalization-default-audit benchmark note records for a value with three owners.
     const weights = toRankingWeights({
       selfAnomalyWeight: 0.75,
       sourceWeight: 1,
@@ -5111,7 +5111,7 @@ describe('the pod-state term — the lifecycle evidence a level statistic cannot
   });
 
   it('ships at the weight its sweep read as decisive, and the default is that weight', () => {
-    // `micro-kinetic-ts-docs/pod-state-term.md` §6 reads 31.7% at 0, 99.3% at 4 and 100.0% at 8 and 16 on the 145
+    // The pod-state-term benchmark note reads 31.7% at 0, 99.3% at 4 and 100.0% at 8 and 16 on the 145
     // lifecycle datapacks of the archive's second wave: 4 is the smallest weight at which the term decides, so
     // the constant is asserted by VALUE. A change here without a matching sweep is a change to a measured number.
     expect(DEFAULT_POD_STATE_WEIGHT).toBe(8);

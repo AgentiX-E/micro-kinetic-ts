@@ -1,7 +1,7 @@
 /**
  * TDD for the CIE split study: the corrected probe, and the contamination it measures.
  *
- * The §1.28.4 probe called the row's all-channel surprise the "internal" axis — but that max includes latency,
+ * The the earlier record probe called the row's all-channel surprise the "internal" axis — but that max includes latency,
  * which is CIE's EXTERNAL channel. The shape it counted was therefore not CIE's shape. These tests pin the three
  * distinctions the correction has to draw: internal channels are cpu/mem/disk/socket only; a channel family that
  * was never measured is absent, not zero; and the contaminated and genuine axes are counted side by side so the
@@ -165,7 +165,7 @@ describe('readCieSplit', () => {
 
   it('counts a missing internal family as unmeasured on the genuine axis but still spoke on the contaminated one', () => {
     // This asymmetry is the whole defect: with no internal channels, CIE's axiom cannot speak, but the
-    // all-channel proxy still returned a verdict — which is exactly how §1.28.4 counted a larger population.
+    // all-channel proxy still returned a verdict — which is exactly how the earlier record counted a larger population.
     const reading = readCieSplit([
       victimCase({
         channels: { w: [channel('latency_p99', 30)], t: [channel('latency_p99', 20)] },
@@ -178,7 +178,7 @@ describe('readCieSplit', () => {
   });
 
   it('lets the contaminated axis speak on a truth the fingerprint never listed', () => {
-    // §1.28.4 used the row's maps, which cover pruned truths too; coupling the proxy to the fingerprint would
+    // The earlier record used the row's maps, which cover pruned truths too; coupling the proxy to the fingerprint would
     // under-report the reading being corrected.
     const reading = readCieSplit([
       victimCase({
@@ -229,7 +229,7 @@ describe('readCieSplit', () => {
 
   it('refuses a non-finite row external on the contaminated axis rather than invent an ordering', () => {
     // The genuine split reads its external family from the fingerprint channels, so it still speaks; the row's
-    // external map exists only to reproduce §1.28.4, and a NaN there refuses that reproduction.
+    // external map exists only to reproduce the earlier record, and a NaN there refuses that reproduction.
     const reading = readCieSplit([victimCase({ external: { w: Number.NaN, t: 1 } })]);
     expect(reading.scored).toBe(1);
     expect(reading.genuine.victimShape).toBe(1);

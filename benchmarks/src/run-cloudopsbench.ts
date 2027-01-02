@@ -16,7 +16,7 @@
  * The corpus's headline score is `JRA`, which multiplies correctness by evidence closure. This engine is not
  * scored on it and this runner does not print it: the corpus's twelve tools read Kubernetes objects, so 0 of 754
  * cases have every milestone inside this engine's metric/log/edge surface
- * (`micro-kinetic-ts-docs/closed-axes-register.md` §361). A `JRA` here would be a zero this programme wrote into its own
+ * (the closed-axes-register benchmark note). A `JRA` here would be a zero this programme wrote into its own
  * numerator, not a property of the engine.
  *
  * ## The configuration is the shipped default, by construction
@@ -215,7 +215,7 @@ async function main(): Promise<void> {
   // objects the loader built and the anchor stays byte-identical.
   //
   // The predicate reads `engineOptions` and not `args`, which is the whole correction: `(args.labelPriorWeight ?? 0)`
-  // stood here until iteration 370 and agreed with the engine only while the shipped weight was 0. At the enrolled
+  // stood here until a previous revision and agreed with the engine only while the shipped weight was 0. At the enrolled
   // 0.1 a bare run reached the engine with weight 0.1 and attached NO history, so every `p(v)` was absent, the term
   // was skipped, and the report called the result "shipped default (0, the ablation)". A configuration claim has to
   // be derived from the configuration, not restated beside it.
@@ -303,7 +303,7 @@ async function main(): Promise<void> {
         // the shipped release moved from `always` to `corroborated` and the tail arms with it, so `tail` alone no
         // longer names the configuration that produced the counts.
         labelPriorHeadPin: engineOptions.signals.labelPriorHeadPin,
-        // The dual-family triple travels with the reading for the same reason: iteration 531 moved the mode default
+        // The dual-family triple travels with the reading for the same reason: a previous revision moved the mode default
         // from `channel` to `channel-rise` and every arm here moved 80 → 84 at the head with it.
         dualFamilyWeight: engineOptions.signals.dualFamilyWeight,
         dualFamilyGate: engineOptions.signals.dualFamilyGate,
@@ -343,7 +343,7 @@ async function main(): Promise<void> {
           dataDir,
           useInjectTime: args.useInjectTime,
           topology: args.topology,
-          // The RESOLVED values, not the flags: `null` used to mean "shipped", and after iteration 369 a reader
+          // The RESOLVED values, not the flags: `null` used to mean "shipped", and after a previous revision a reader
           // cannot recover which configuration produced these numbers from a `null` — the shipped weight moved and
           // the shipped jurisdiction moved with it. A dump states what ran.
           dualFamilyWeight: engineOptions.signals.dualFamilyWeight,

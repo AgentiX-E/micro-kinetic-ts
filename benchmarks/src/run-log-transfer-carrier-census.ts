@@ -12,7 +12,7 @@
  *     --terms <terms.ndjson> --data-dir <fse26 json dir> [--per-case <per-case.ndjson>]
  *
  * With `--per-case`, a case is a miss when the recorded published head is not accepted (the 22-miss
- * population of register §510); without it the head is read from the terms dump ordering.
+ * population of register the earlier record); without it the head is read from the terms dump ordering.
  *
  * @module benchmarks/run-log-transfer-carrier-census
  */

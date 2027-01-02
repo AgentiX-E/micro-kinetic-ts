@@ -69,7 +69,7 @@ export function parseWeight(raw: string, shipped: number): number {
 export function parseUnitInterval(raw: string, shipped = 0): number {
   // Through `parseWeight`, so the "is this a number at all" rule has ONE owner — including the empty
   // string, which `Number('')` reads as `0` and which is inside this function's range: an empty value
-  // would have become the legitimate setting `0`. That was the defect iteration 125 found inside
+  // would have become the legitimate setting `0`. That was the defect a previous revision found inside
   // `parseWeight`, and writing this function with a raw `Number` reintroduced it one iteration later.
   // The `NaN` sentinel is how `parseWeight`'s refusal is told apart from a legitimate `0`; this function
   // then adds the UPPER bound and nothing else.

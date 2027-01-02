@@ -316,7 +316,7 @@ export interface PassInputAnalysis {
    * It exists because `share` and the post-deduction anomaly are the only quantities that can describe a
    * candidate the deduction REMOVED: such a node has no `RootCauseResult` at all, so every per-candidate field
    * on `results` is unavailable for exactly the population the operator is accused of deleting
-   * (`micro-kinetic-ts-docs/pool-absence-ledger.md`).
+   * (the pool-absence-ledger benchmark note).
    */
   readonly deduction?: PassInputDeduction | undefined;
 }

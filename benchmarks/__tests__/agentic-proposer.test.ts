@@ -311,7 +311,7 @@ describe('proposeClaims — gated synthesis repair', () => {
     expect(records[0]!.malformed).toBe('the reply is not JSON');
   });
 
-  it('keeps tokens already billed when a repair call throws (iteration 418)', async () => {
+  it('keeps tokens already billed when a repair call throws (a previous revision)', async () => {
     // The first call bills tokens and returns a malformed reply; with the gate on, the pure repair driver
     // makes a second call that throws 503. The old catch wrote promptTokens: 0 / completionTokens: 0,
     // erasing the whole case's spend — a later rate-limit failure made the bill look free.
@@ -337,7 +337,7 @@ describe('proposeClaims — gated synthesis repair', () => {
     expect(summary.promptTokens).toBe(5000);
   });
 
-  it('accumulates a completed repair turn before a later repair throws (iteration 418)', async () => {
+  it('accumulates a completed repair turn before a later repair throws (a previous revision)', async () => {
     // First call malformed, first repair also malformed (both bill and return), second repair throws.
     // Every RETURNED completion's tokens must survive the failure record.
     const client = new ScriptedClient(

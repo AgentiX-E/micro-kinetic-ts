@@ -504,7 +504,7 @@ describe("the capability census's population — the artifact it describes", () 
     // the artifact CARRIES — and the projection's empty `fields` array is how they are excluded from the field
     // equality by decision rather than by omission.
     //
-    // `metric-list` was the third until iteration 41 BUILT the reader the declaration named: its own `why`
+    // `metric-list` was the third until a previous revision BUILT the reader the declaration named: its own `why`
     // said the channel was "rendered on every row and parsed by no reader ... so a truncation check built on
     // it would be the first thing to read it", the check exists now, and the channel carries `metricNames`.
     // This assertion is what made the departure a reviewed decision rather than a line that disappeared.
@@ -857,7 +857,7 @@ describe("the block's SECOND undetermined token, on both sides of the fence", ()
     expect(Number.isFinite(service.failedEdgeScore ?? Number.NaN)).toBe(false);
     expect(service.failedEdgeScore).toBeUndefined();
     expect(service.latRise).toBeUndefined();
-    // …and the two fields whose TYPE used to be a required number carry the same `undefined` now. Iteration 28
+    // …and the two fields whose TYPE used to be a required number carry the same `undefined` now. A previous revision
     // asserted the opposite here — `Number.isNaN(...)` — because the NaN was the type's own admission rather
     // than a defect the reader could fix alone. The type is widened, so the assertion is inverted rather than
     // deleted: a record of what the defect looked like is what made the fix legible.
@@ -880,7 +880,7 @@ describe("the block's SECOND undetermined token, on both sides of the fence", ()
 });
 
 describe("the reader's TYPES — the half the value fence could not reach", () => {
-  // Iteration 28 gave the reader ONE owner for "is this token a measurement?" and then threw the answer away
+  // A previous revision gave the reader ONE owner for "is this token a measurement?" and then threw the answer away
   // for the two fields whose TYPE was a required `number`: `measured()` returned `undefined` and the parse
   // wrote `Number.NaN` back. `NaN` IS a `number`, so the write type-checked, every downstream "is it
   // measured?" test answered YES, and the two comparisons a ranking is made of fail in BOTH directions

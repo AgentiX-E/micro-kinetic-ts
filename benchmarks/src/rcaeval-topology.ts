@@ -310,7 +310,7 @@ export interface RCAEvalGraphOptions {
  * **Off by default.** The rule restores 7 594 topology edges across the 245 TrainTicket cases, and that is a
  * measurement of the GRAPH, not of any cell: what those edges do to a ranking can only be learned by walking the
  * corpus. Shipping an unmeasured graph edit would move a number nobody could attribute, so the default reproduces
- * every cell published before iteration 452 byte for byte and `BENCHMARK_TOPOLOGY_ALIASES=1` turns the rule on for
+ * every cell published before a previous revision byte for byte and `BENCHMARK_TOPOLOGY_ALIASES=1` turns the rule on for
  * the A/B. Flip this default once the A/B has spoken, and not before.
  *
  * @param env - The environment to read; injected so a test does not have to mutate `process.env`.
@@ -492,7 +492,7 @@ export async function enhanceRCAEvalCallGraph(
  *
  * @param aliases - Whether a decorated corpus spelling may stand for the topology id it decorates. See
  *   `topology-aliases.ts` for the rule and the 245-case evidence; `false` reproduces the graph every published
- *   cell before iteration 452 was measured on.
+ *   cell before a previous revision was measured on.
  */
 function buildFromRegistry(
   system: 'OnlineBoutique' | 'SockShop' | 'TrainTicket',

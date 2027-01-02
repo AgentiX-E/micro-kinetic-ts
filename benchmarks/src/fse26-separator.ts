@@ -549,7 +549,7 @@ export const SERVICE_FIELD_AUDIT: Readonly<Record<keyof DiagnosedService, string
   latEdges: 'read: `inLatEdges`',
   onsetDelayMs: 'read: `onset`, and `temporal` through the engine’s own slope map',
   dominantMetric:
-    'read: `decisiveTrend`, `decisiveCv`, `decisiveBurst` and `decisiveBaseline` use it as the SELECTOR of which rendered decomposition is the decisive one. The label is still not screened as a VALUE — the label/family axis is closed by `fse26-family-screen-verdict.md`, which scanned every family hand-registered and measured — but which metric drove a score is data the engine already answered, and reading it is what stops those four from measuring a different metric from the one that decided the ranking',
+    'read: `decisiveTrend`, `decisiveCv`, `decisiveBurst` and `decisiveBaseline` use it as the SELECTOR of which rendered decomposition is the decisive one. The label is still not screened as a VALUE — the label/family axis is closed by the fse26-family-screen-verdict benchmark note, which scanned every family hand-registered and measured — but which metric drove a score is data the engine already answered, and reading it is what stops those four from measuring a different metric from the one that decided the ranking',
   errorCount: 'read: `errLines`',
   fatalCount: 'read: `errLines`',
   logicExceptionCount: 'read: `sigLines`',
@@ -1201,7 +1201,7 @@ export function separatorCensus(
   // comparator that answers `1` for equal keys claims an order it cannot honour, leaving the two cells to
   // be placed by whatever the engine's sort happens to do. A stable sort can only preserve the order of
   // elements its comparator calls EQUAL, so the arm is what makes the report's row order a property of the
-  // DATA. (Iteration 39's probe measured that this runtime does not currently punish the two-valued form:
+  // DATA. (A previous revision's probe measured that this runtime does not currently punish the two-valued form:
   // five tie shapes, no differing output. The arm is written for the contract, and the record says so.)
   const byP = (a: SeparatorSurvivor, b: SeparatorSurvivor) =>
     a.p - b.p || (a.faultType < b.faultType ? -1 : a.faultType > b.faultType ? 1 : 0);

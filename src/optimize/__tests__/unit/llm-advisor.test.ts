@@ -202,7 +202,7 @@ describe('LLMAdvisor API path (controlled fetch)', () => {
     delete process.env.DEEPSEEK_API_KEY;
   });
 
-  it('does not reuse a cached answer when a prompt field other than n/d/tc changed (iteration 418)', async () => {
+  it('does not reuse a cached answer when a prompt field other than n/d/tc changed (a previous revision)', async () => {
     // The old cache key covered only serviceCount, graphDensity, traceCoverage, history count and
     // decayAlpha/accuracy. `metricCV`, `maxDepth` and the candidate configs are all rendered into the
     // prompt but were absent from the key: two different questions collided, the second reply was a
@@ -237,7 +237,7 @@ describe('LLMAdvisor API path (controlled fetch)', () => {
     expect(r2.reasoning).toBe('cv-high');
   });
 
-  it('does not reuse a cached answer when a candidate continuous field changes (iteration 424)', async () => {
+  it('does not reuse a cached answer when a candidate continuous field changes (a previous revision)', async () => {
     // The candidate lines rendered by buildPrompt only include the discrete fields and decayAlpha. pruneEpsilon,
     // temporalBonus, defaultWeight and childContributionCap change the configuration actually being ranked but
     // do not change the rendered string, so two different candidate sets collide on the same cache key: the
@@ -455,7 +455,7 @@ describe('LLMAdvisor — provider-agnostic client seam', () => {
     // `this.options = {...DEFAULTS, ...options}` lets an explicitly-undefined `maxCallsPerCycle` erase the
     // default of 2, so `callCount >= undefined` is always false and an injected client is billed without any
     // ceiling. A caller assembling options from optional env vars hits this shape. Strip undefined keys so
-    // only real overrides win. Iteration 426.
+    // only real overrides win. A previous revision.
     let calls = 0;
     const injected: import('../../../ai/index.js').ChatClient = {
       model: 'replacement-provider',

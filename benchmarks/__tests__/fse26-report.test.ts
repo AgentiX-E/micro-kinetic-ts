@@ -58,7 +58,7 @@ function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
     // left it out would describe a configuration the engine never ships.
     failedEdgeFirst: false,
     failedEdgeFirstScope: 'credited',
-    // The failure-flow pass's REACH, at its shipped reading since iteration 313 (`global-measured`, measured at
+    // The failure-flow pass's REACH, at its shipped reading since a previous revision (`global-measured`, measured at
     // 1 156 → 1 186 `Top@1` with no loss). Carried for the same reason the partition's two fields are: it decides
     // which candidate pairs may be compared, so a fixture that omitted it would describe a configuration no run
     // ships — and a fixture pinned to `adjacent` would print a field the shipped line does not.
@@ -67,7 +67,7 @@ function makeConfig(overrides: Partial<FSE26RunConfig> = {}): FSE26RunConfig {
     // Shipped composition. The four are REQUIRED fields rather than optional ones so that a test fixture
     // cannot omit them: an optional field here is a fixture that silently describes a different engine.
     anomalyTrendWeight: 0.15,
-    // The coefficient was REMOVED in iteration 137 (the joint sweep's monotone curve); the fixture states
+    // The coefficient was REMOVED in a previous revision (the joint sweep's monotone curve); the fixture states
     // the shipped value, because a fixture that retyped the old one would describe an engine we no longer ship.
     anomalyBurstWeight: 0,
     anomalyCvWeight: 0.05,
@@ -222,7 +222,7 @@ describe('FSE26 report — attribution', () => {
       'dropMetrics',
       'metricRiseCeiling',
       'dropDeviationMode',
-      // Iteration 187: the deviation window's anchor postdates those runs too, and it is the field that decides
+      // A previous revision: the deviation window's anchor postdates those runs too, and it is the field that decides
       // whether every metric on a case is measured against the level the service actually ran at — so an
       // artifact that omitted it could not be compared with one that carried it.
       'baselineAnchor',
@@ -284,15 +284,15 @@ describe('FSE26 report — attribution', () => {
       // ranking covers, so an artifact that admitted the whole graph cannot be read back into a run whose
       // ranking was a subset — the two have different denominators, and `pool` alone cannot say which.
       'poolAdmission',
-      // Iteration 215: and the guard's statistic, appended rather than grouped with the anchor it belongs
+      // A previous revision: and the guard's statistic, appended rather than grouped with the anchor it belongs
       // beside — the ORDER of `REPORTED_CONFIG_FIELDS` is what this list mirrors, and a reader comparing an
       // artifact against it reads a set, not a sequence. The shipped statistic and the arm measured at +13
       // cases on the golden half produce byte-identical artifacts without a field that names which one ran.
       'transientGuardTest',
-      // Iteration 543: and the corroborated-callee arm, appended on the same rule — it postdates those runs,
+      // A previous revision: and the corroborated-callee arm, appended on the same rule — it postdates those runs,
       // it ships `off`, and a record that omitted it could not separate the promoted arm from the published one.
       'calleeResourcePromotion',
-      // Iteration 544: the latency-magnitude weight, on the same rule — it ships 0 (OFF) until its readback is
+      // A previous revision: the latency-magnitude weight, on the same rule — it ships 0 (OFF) until its readback is
       // recorded, and a record that omitted it could not separate an armed arm from the shipped run.
       'latencyMagnitudeWeight',
     ]);
@@ -341,7 +341,7 @@ describe('FSE26 report — the two renderings agree', () => {
         'anomalyTrendWeight=0.15 anomalyBurstWeight=0 anomalyCvWeight=0.05 anomalyBreadthWeight=0.05 ' +
         'anomalyBreadthGate=0.8 ' +
         'metricRiseCeiling=0 dropDeviationMode=bounded ' +
-        // Iteration 187, on the same unconditional rule and for a sharper reason: the shipped anchor is
+        // A previous revision, on the same unconditional rule and for a sharper reason: the shipped anchor is
         // `whole-file`, so an omitted-when-default field would render the shipped run and a run that measured
         // every metric against the pre-injection segment byte-identically — the exact confusion the line is for.
         'baselineAnchor=whole-file ' +
@@ -362,9 +362,9 @@ describe('FSE26 report — the two renderings agree', () => {
         // the field being a value rather than a property of the deduction.
         `temporalWeight=0 onsetShape=earliness selfAnomalyWeight=1 ` +
         // Both relational passes are printed unconditionally — not because they share a default (they do not:
-        // iteration 291 turned the flow ON) but because an omitted-when-default field would make an arm that
+        // a previous revision turned the flow ON) but because an omitted-when-default field would make an arm that
         // switched one OFF byte-identical to the shipped run, on the artifact that is supposed to attribute the
-        // difference. Iteration 289 added the second switch here for that reason.
+        // difference. A previous revision added the second switch here for that reason.
         'containmentOrder=true' +
         ' errorContainment=true' +
         ' licenseByExcursion=true' +
@@ -430,7 +430,7 @@ describe('FSE26 report — the two renderings agree', () => {
   });
 
   it('names the latency-magnitude weight on every run, and its 0 ablation renders differently', () => {
-    // The term was enrolled at 0.2 in iteration 545 (719/735 = 97.82 %), so the shipped run carries a value and
+    // The term was enrolled at 0.2 in a previous revision (719/735 = 97.82 %), so the shipped run carries a value and
     // the line names it unconditionally — an omitted-when-default rule would render the 0 ablation identically.
     expect(formatFSE26ConfigLine(makeConfig())).toContain('latencyMagnitudeWeight=0.2');
     expect(formatFSE26ConfigLine(makeConfig({ latencyMagnitudeWeight: 0 }))).toContain(
@@ -479,7 +479,7 @@ describe('FSE26 report — the two renderings agree', () => {
   });
 
   it('names the ratio ceiling and the drop mode on EVERY run', () => {
-    // UNCONDITIONAL since iteration 141, and the token is the FIELD name. Both changed for one reason: the
+    // UNCONDITIONAL since a previous revision, and the token is the FIELD name. Both changed for one reason: the
     // reported-field partition is read by matching `<field>=` on the line, so a shorter token
     // (`riseCeiling=`) left the field looking unreported and forced an exemption that then contradicted the
     // printed name. The ceiling ships at 0 and the mode at `bounded`, so an omitted-when-default rule would
@@ -723,11 +723,11 @@ describe('summariseFailedEdgeCoverage', () => {
         token: 'suppressNearZeroBaselineRise=true',
         shipped: 'suppressNearZeroBaselineRise',
       },
-      // Iteration 190's pair. The WEIGHT rides the same omit-when-default rule — it ships at 0 — and the
+      // A previous revision's pair. The WEIGHT rides the same omit-when-default rule — it ships at 0 — and the
       // SCOPE is nested under it, because a scope combined with a zero deduction is not a configuration the
       // engine can distinguish: the map is never built.
       { patch: { topoDiscount: 0.5 }, token: 'topoDiscount=0.5', shipped: 'topoDiscount' },
-      // Iteration 195's gate, nested under the same weight as the scope and for the same reason. It is
+      // A previous revision's gate, nested under the same weight as the scope and for the same reason. It is
       // printed whenever the weight is non-zero — INCLUDING at 0, the value it ships with — because a gated
       // arm and an ungated one differ in this field alone, and a line that omitted it at its default would
       // render the two byte-identically on the artifact whose job is to attribute the difference.
@@ -778,7 +778,7 @@ describe('summariseFailedEdgeCoverage', () => {
   });
 
   it('renders the edge-rise axis with the quantity it is measured against', () => {
-    // The axis gained a SECOND half in iteration 308: `2` compares an edge's rise to a constant and
+    // The axis gained a SECOND half in a previous revision: `2` compares an edge's rise to a constant and
     // `2:inbound` compares it to the caller's own inbound rise — the same threshold, a different rule, and
     // different units. The renderer tested `typeof … === 'number'`, so an inbound arm would have printed
     // NOTHING, on the one field whose absence is a rule: the line would have reported the absence of an axis

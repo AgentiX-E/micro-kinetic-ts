@@ -3,10 +3,10 @@
  *
  * ## The hole this closes
  *
- * `micro-kinetic-ts-docs/cloud-opsbench-connection.md` §8 publishes `CA@1` `0.5128` on 156 cases, and `micro-kinetic-ts-docs/label-prior.md` §6
+ * The cloud-opsbench-connection benchmark note publishes `CA@1` `0.5128` on 156 cases, and the label-prior benchmark note
  * publishes four arms over the same 156. **Nothing compares either against a recorded reading.** The nine RCAEval
  * cells have `benchmarks/baselines/rcaeval-nine-cells.json` and a gate that fails a job on any cell that moved; this
- * corpus has prose. §371 then demonstrated what prose is worth: an arm rotted, the runner went on printing a
+ * corpus has prose. The earlier record then demonstrated what prose is worth: an arm rotted, the runner went on printing a
  * configuration it was not running, and every assertion in the repository stayed green because every one of them
  * compares a document against ITSELF.
  *
@@ -17,7 +17,7 @@
  *
  * Cloud-OpsBench has 754 case directories of which 156 are scorable, and the scorable set is derived — a change to
  * the alert-window rule or to the service alphabet moves it. A comparison that reported `at1: 80 → 74` for two
- * different denominators would be the conflation `micro-kinetic-ts-docs/cloud-opsbench-connection.md` §8 exists to prevent:
+ * different denominators would be the conflation the cloud-opsbench-connection benchmark note exists to prevent:
  * *"0.5128 versus 0.88 is a denominator difference dressed as a capability one."* So `cases` must match, and a
  * mismatch throws. A population change is an announcement, not a regression, and it deserves its own commit.
  *
@@ -32,7 +32,7 @@
 /**
  * The log channel an arm ran with.
  *
- * Added in iteration 372, when the corpus turned out to state `raw_data/logs.json` in **754 of 754** directories
+ * Added in a previous revision, when the corpus turned out to state `raw_data/logs.json` in **754 of 754** directories
  * while `cloudopsbench-suite.ts` declared it carried no log at all. Absent on an {@link ArmReading} means the arm read
  * no artefact; `weight: 0` means it read one and priced the term at nothing — and those two are NOT the same
  * configuration, which is why this is a structure rather than a boolean.
@@ -57,7 +57,7 @@ export interface ArmReading {
   /**
    * The `tail` pin's release policy this arm ran at — `always` or `corroborated`.
    *
-   * Added in iteration 535, when `DEFAULT_LABEL_PRIOR_HEAD_PIN` moved from `always` to `corroborated` and the
+   * Added in a previous revision, when `DEFAULT_LABEL_PRIOR_HEAD_PIN` moved from `always` to `corroborated` and the
    * shipped `tail` arms stopped clamping an unseen silent head that still sits inside the fused top-10 window
    * (or whose fused head carries saturated entrance credit). `tail` alone does not say which head the arm pinned
    * or released, so a reading produced under `corroborated` would otherwise be recorded under a name that only
@@ -74,7 +74,7 @@ export interface ArmReading {
   /**
    * The fleet-relative comparison the dual-family gate applied — `min`, `channel` or `channel-rise`.
    *
-   * Added in iteration 532, when iteration 531 moved `DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to
+   * Added in a previous revision, when a previous revision moved `DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to
    * `channel-rise` and every arm on this corpus moved with it: `shipped-before-enrolment` read `80/110/129`
    * under `channel` and `84/111/129` under `channel-rise`. The label prior's four fields named a configuration
    * that did not include the engine default deciding the membership, so the reading changed under a name that
@@ -204,7 +204,7 @@ export function parseArmBaseline(text: string): ArmBaseline {
       throw new Error(`arm-baseline: \`${arm.arm}\` names no jurisdiction`);
     }
     // The `tail` pin's release policy, required for the same reason as the dual-family mode: `tail` alone does not
-    // say which head the arm pinned or released, and iteration 535 moved the shipped release under the same word.
+    // say which head the arm pinned or released, and a previous revision moved the shipped release under the same word.
     if (typeof arm.labelPriorHeadPin !== 'string' || arm.labelPriorHeadPin === '') {
       throw new Error(`arm-baseline: \`${arm.arm}\` names no label-prior head pin`);
     }
@@ -295,12 +295,12 @@ export function compareArms(baseline: ArmBaseline, actual: readonly ArmReading[]
     }
     // ── The configuration before the counts ────────────────────────────────────────────────────────────────
     //
-    // A recorded arm is a CONFIGURATION with a reading, not a row of three numbers. Until iteration 372 this
+    // A recorded arm is a CONFIGURATION with a reading, not a row of three numbers. Until a previous revision this
     // compared counts only, so an arm whose prior weight, gate, jurisdiction or log channel moved while its three
     // counts happened to land on the recorded values passed in silence — and the report kept the old
     // configuration's name. That is precisely the failure `cloudopsbench-engine-options.ts` was written to end, one
-    // level up: a claim about a configuration that does not consult the configuration. Iteration 532 extended the
-    // same fence to the dual-family triple, because iteration 531 moved its mode default and the counts moved with
+    // level up: a claim about a configuration that does not consult the configuration. A previous revision extended the
+    // same fence to the dual-family triple, because a previous revision moved its mode default and the counts moved with
     // it; a mode that moves without a count moving must still be a refusal, not a silent re-recording.
     const compared: readonly (readonly [string, unknown, unknown])[] = [
       ['weight', reading.weight, seen.weight],

@@ -18,9 +18,9 @@
  *
  * ## The rule the line obeys
  *
- * Every option the runner FORWARDS is named, unconditionally — and, since iteration 292, so are the three
+ * Every option the runner FORWARDS is named, unconditionally — and, since a previous revision, so are the three
  * engine defaults this half cannot dispatch (`containmentOrder`, `failureContainment`, `failureAttribution`),
- * read from the constants rather than restated. The reason is a run rather than a principle: iteration 291
+ * read from the constants rather than restated. The reason is a run rather than a principle: a previous revision
  * flipped `failureContainment` under every golden cell and the line did not move a byte, so two runs with
  * different engines produced byte-identical artifacts on the one surface whose job is to say otherwise. That is
  * stricter than the FSE'26
@@ -176,7 +176,7 @@ export interface RCAEvalSignalOptions {
    *
    * On the projection rather than left to the engine's default because a bare run of the shipped engine IS this
    * value, and a dropped key would report the 519 order under the shipped configuration's name. `corroborated`
-   * is the shipped policy since iteration 535; `always` stays reachable so a dispatch can ablate it.
+   * is the shipped policy since a previous revision; `always` stays reachable so a dispatch can ablate it.
    */
   readonly labelPriorHeadPin: LabelPriorHeadPin;
   /**
@@ -360,7 +360,7 @@ export const NON_ENGINE_OPTION_KEYS: readonly string[] = [
   'lossCensus',
   // How many cases the loader holds at once. A property of the walk, not of the engine: the cell is folded from
   // the slices exactly as it would be folded from one pass (`mergeLoadStats`/`mergeRunResults`), so the published
-  // numbers must be identical at any chunk size — `micro-kinetic-ts-docs/rcaeval-memory-bound.md` measures that invariance.
+  // numbers must be identical at any chunk size — the rcaeval-memory-bound benchmark note measures that invariance.
   'caseChunk',
   // Where the fault-free profile is read FROM. The profile itself reaches the engine through the projection's
   // second argument, because reading a file is IO and this module is the pure projection the fences check; the
@@ -546,7 +546,7 @@ export function formatSignalLine(opts: CliOptions): string {
     // omitted-when-default rule would render the measured arm and the shipped run identically.
     // Unconditional, unlike the FSE'26 twin's: this half's census test requires every REPORTED field to be
     // named on the line, and the scope is reported. On a half that prints the weight, printing it without the
-    // scale it multiplies is the one omission the artifact cannot survive — `micro-kinetic-ts-docs/self-time-share.md` §6 refused
+    // scale it multiplies is the one omission the artifact cannot survive — the self-time-share benchmark note refused
     // the `absolute` arm and this is the field that names its replacement.
     `selfTimeWeight=${opts.selfTimeWeight} selfTimeScope=${opts.selfTimeScope} ` +
     // The STATISTIC that weight reads, printed beside the scope of the term above it because both answer
@@ -601,9 +601,9 @@ export function formatSignalLine(opts: CliOptions): string {
     (opts.calleeResourcePromotion === 'off'
       ? ''
       : ` calleeResourcePromotion=${opts.calleeResourcePromotion}`) +
-    // UNCONDITIONAL, on the self-time rule: iteration 545 enrolled the term at 0.2 (719/735 = 97.82 %), so the
+    // UNCONDITIONAL, on the self-time rule: a previous revision enrolled the term at 0.2 (719/735 = 97.82 %), so the
     // shipped run carries a value rather than an absence, and the 0 ablation must render differently from the
-    // shipped run on the one artifact whose job is to attribute the difference (`micro-kinetic-ts-docs/latency-magnitude.md`).
+    // shipped run on the one artifact whose job is to attribute the difference (the latency-magnitude benchmark note).
     ` latencyMagnitudeWeight=${opts.latencyMagnitudeWeight}` +
     // The ONE field on this line that is CONDITIONAL, and the exception is the axis's own shape: every other
     // field here ships at a VALUE of its axis, so omitting it on the default would render an arm and the
@@ -623,7 +623,7 @@ export function formatSignalLine(opts: CliOptions): string {
     // APPENDED on the same rule as every field above, and these three are the line's only CONSTANT-sourced
     // fields: the golden half cannot DISPATCH the two relational passes or the attribution reading — GitHub's
     // 25-input ceiling on the FSE'26 workflow left no room, and this half never grew the inputs at all — so the
-    // engine's own defaults are what these runs execute. Iteration 291 flipped `failureContainment` under this
+    // engine's own defaults are what these runs execute. A previous revision flipped `failureContainment` under this
     // artifact and NOTHING in it moved, because the field was not on the line: a run before the flip and a run
     // after it were byte-identical on the one surface whose job is to say which configuration produced a number.
     // Reading them from the constants rather than writing the values keeps that from recurring — the line follows

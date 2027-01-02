@@ -1,7 +1,7 @@
 /**
  * Does ONE composition serve both populations? — the formula axis, second form.
  *
- * Iteration 110 closed the SCALE question with four numbers: replacing any term's magnitude by its within-case rank
+ * A previous revision closed the SCALE question with four numbers: replacing any term's magnitude by its within-case rank
  * costs 13 to 257 cases. **Magnitude is evidence**, so the remaining degree of freedom is not how a term is READ but
  * how the terms are COMBINED.
  *

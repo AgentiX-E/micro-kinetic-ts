@@ -1,7 +1,7 @@
 /**
  * Can the fault CLASS be recovered from observables? The audit that decides whether the class gate can ship.
  *
- * Iterations 16 and 17 gated the failed-edge direction term on `classifyFaultType(case.faultType)` and measured
+ * previous revisions and 17 gated the failed-edge direction term on `classifyFaultType(case.faultType)` and measured
  * **819 (+69) with zero regressed types**. That number is correct and it is **not deployable**: `faultType` arrives in
  * the dump's `DIAG` header as the INJECTED LABEL, and the engine never sees it. A gate keyed on the answer is an oracle.
  *
@@ -299,7 +299,7 @@ export function rankOneLatencyDominant(kase: DiagnosedCase): boolean {
  *
  * **FITTED, not derived.** A scan of 60…300 puts the first zero-regression point at 250; below it one type still breaks.
  * It is exported so the report prints the number it ran with, and so it.121 can hold it out across folds rather than
- * trusting a scan — a threshold chosen by looking at the whole corpus is exactly the defect iteration 117 corrected for
+ * trusting a scan — a threshold chosen by looking at the whole corpus is exactly the defect a previous revision corrected for
  * the class set, and this one has NOT yet paid that debt.
  */
 export const DEPLOYABLE_LAT_RISE_FLOOR = 250;
@@ -352,7 +352,7 @@ export function deployableGateReport(
   /**
    * The rank-1 latency rise below which the term is refused, in the dump's own units.
    *
-   * `0` is iteration 119's gate: the dominant metric alone. **A floor is a SECOND observable and it is what closes the
+   * `0` is a previous revision's gate: the dominant metric alone. **A floor is a SECOND observable and it is what closes the
    * residue**: the two types the metric-only gate kept breaking have a median rank-1 rise of **9.0** while the cases
    * the gate is FOR have **340.9** — a 38× separation that no metric NAME could give, because the harmful types' dominant
    * metric is literally `http.server.request.duration`, the same series as the useful ones.
@@ -448,7 +448,7 @@ export interface FloorHoldout {
  *
  * **The chooser never sees the held-out fold.** Per fold it takes the floor that maximises the TRAINING net **subject to
  * regressing no fault type on the training folds** — the engine's criterion as a constraint, inside the choice, which is
- * the lesson iteration 117 paid for. Ties go to the SMALLEST floor, because a smaller floor admits more and is the
+ * the lesson a previous revision paid for. Ties go to the SMALLEST floor, because a smaller floor admits more and is the
  * stronger claim to have to defend.
  *
  * Measured on this corpus: **4 of 5 folds choose 250**, the fifth chooses 100, and the held-out total is **+43 against
@@ -749,7 +749,7 @@ export interface PortAgreement {
 /**
  * Hold the ENGINE's ported predicate to the BENCHMARK's proxy, over the artifact.
  *
- * Section 22 licensed an arm that was measured *in the benchmark*; iteration 123 moved the predicate
+ * Section 22 licensed an arm that was measured *in the benchmark*; a previous revision moved the predicate
  * into `src/tree/pruning/pruner.ts`. Those are two implementations of one rule, and the
  * entire claim that the engine now does what the measurement describes rests on their agreeing — so
  * it is checked rather than asserted. The two read the same two observables **through different

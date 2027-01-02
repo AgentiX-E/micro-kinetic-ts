@@ -16,7 +16,7 @@
  *   request, and a riser that is a VICTIM is re-routed traffic or a retry storm.
  *
  * So this census prints the evidence the rule had beside the rise and did not read, for the vote AND for the
- * truth, and then attributes every wrong vote to the guard that excluded the truth. Since iteration 152 the vote's
+ * truth, and then attributes every wrong vote to the guard that excluded the truth. Since a previous revision the vote's
  * segment also carries the FLEET's drift and the quotient `growth / drift`: the reading that came back is that the
  * two populations differ in the fleet's move (0.05-0.11 under the hits, 0.79-0.99 under the misses) and not in
  * the rise (1.16-2.22 against 1.16-1.47), so a line that printed the rise alone would be printing the one number

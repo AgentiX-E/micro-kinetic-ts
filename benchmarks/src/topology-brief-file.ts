@@ -11,7 +11,7 @@
  *
  * ## Why it refuses more than one record
  *
- * `agentic-presentation-width.md` records the class of defect this file is written against: an artifact whose
+ * the agentic-presentation-width benchmark note records the class of defect this file is written against: an artifact whose
  * contract two readers assume differently. A brief is constant over the population it was measured on, and the
  * corpus this repository reads declares no per-case system — the datapack prefix is a batch id, not a deployment
  * (all ten prefixes carry the same 49 services). So a file holding two briefs cannot say which case belongs to

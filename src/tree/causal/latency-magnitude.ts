@@ -29,11 +29,11 @@
  *
  * ## Admission status
  *
- * Enrolled at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = 0.2 (iteration 545). The reading is 719/735 = 97.82 %
+ * Enrolled at {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT} = 0.2 (a previous revision). The reading is 719/735 = 97.82 %
  * against the 711 anchor (+9 gains, −1 loss, no cell down, RE3 90/90, exact McNemar two-sided p = 0.0215); the
- * weight was first found in-sample in iteration 544 and re-validated on a pre-registered held-out half in 545
+ * weight was first found in-sample in a previous revision and re-validated on a pre-registered held-out half in 545
  * (held-in re-selection 0.2, held-out 3 gains / 1 loss). The in-sample discovery is disclosed in
- * `micro-kinetic-ts-docs/latency-magnitude.md`, which owns the measurement. Its input is a plain metric channel
+ * The latency-magnitude benchmark note, which owns the measurement. Its input is a plain metric channel
  * (`latency-90`) the golden corpus carries; the term is inert on corpora whose labels are not that channel.
  *
  * @module tree/causal/latency-magnitude
@@ -49,7 +49,7 @@ export const LATENCY_MAGNITUDE_CHANNEL = 'latency-90';
 export const LATENCY_MAGNITUDE_CAP = 100;
 
 /**
- * The shipped weight of the latency-magnitude term — **0.2**, the arm enrolled in iteration 545.
+ * The shipped weight of the latency-magnitude term — **0.2**, the arm enrolled in a previous revision.
  *
  * Measured on the golden nine cells: 719/735 = 97.82 % against the 711 anchor, +9 gains and −1 loss, no cell
  * down, RE3 90/90 (exact McNemar two-sided p = 0.0215). 0 remains reachable as the ablation.

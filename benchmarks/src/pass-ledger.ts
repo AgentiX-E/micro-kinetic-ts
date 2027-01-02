@@ -15,7 +15,7 @@
  *
  * ## The control, and the correction that produced it
  *
- * The first version of this module called `sort(score)` "the engine without the passes". Iteration 456 refuted
+ * The first version of this module called `sort(score)` "the engine without the passes". A previous revision refuted
  * that on the corpus: `RE1` publishes `paymentservice` at −0.322 above `checkoutservice` at +0.208 on
  * `re1ob_checkoutservice_loss_3`, while neither pass can act (no traces, no band). The order is
  * `pin(stratify(score))` — the emission term's jurisdiction and the label prior's `tail` pin, both of which move

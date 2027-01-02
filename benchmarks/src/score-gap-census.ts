@@ -1,9 +1,9 @@
 /**
  * A re-scorable census of the first/second score margin.
  *
- * ## Why a module and not a table in `micro-kinetic-ts-docs/rank-depth.md`
+ * ## Why a module and not a table in the rank-depth benchmark note
  *
- * §5 of that document records a "calibration curve" of the relative gap `(s₁ − s₂)/|s₁|`: 103 cases below
+ * The earlier record of that document records a "calibration curve" of the relative gap `(s₁ − s₂)/|s₁|`: 103 cases below
  * 0.02, 19.4 % accurate, truth twice as often at rank 3 as at rank 2. It was written on 2026-11-20 against an
  * engine that answered 1 141/1 422 cases at rank 1, and it quote-carries no artifact id. When the shipped engine
  * moved to 1 192 rank-1 answers, the curve could be neither re-scored nor refuted — a number with no owner.
@@ -27,7 +27,7 @@
  * @module benchmarks/score-gap-census
  */
 
-/** The sub-0.02 stratum cutoff — the one owner of the number §5's table and item 3's plan both use. */
+/** The sub-0.02 stratum cutoff — the one owner of the number the earlier record's table and item 3's plan both use. */
 export const STRATUM_GAP = 0.02;
 
 /**
@@ -206,7 +206,7 @@ export function buildCensus(rows: readonly ScoredGap[]): GapCensus {
 
 /**
  * The twin direction the stratum supports. Returns `rank3` only when rank 3 strictly outnumbers rank 2 — the
- * §5 premise — and `rank2` when the artifact says the opposite. A tie or an empty stratum supports neither.
+ * The earlier record premise — and `rank2` when the artifact says the opposite. A tie or an empty stratum supports neither.
  */
 export function twinDirection(census: GapCensus): TwinDirection {
   const { 2: r2, 3: r3 } = census.stratum.ranks;

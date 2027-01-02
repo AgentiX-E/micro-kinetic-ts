@@ -3,8 +3,8 @@
  *
  * ## What this prices, and why it needed the margin to price it
  *
- * Four arms have now been refused on this corpus for the same shape: neighbour propagation (§363), the alert window
- * (§362), the dual-family gate's high end and the raw label prior all lift one cell and charge another. The prior is
+ * Four arms have now been refused on this corpus for the same shape: neighbour propagation, the alert window
+ *, the dual-family gate's high end and the raw label prior all lift one cell and charge another. The prior is
  * the sharpest case: ranking a case's candidates by how often each is the labelled root cause ELSEWHERE in the same
  * system — a deployment's own incident history, which is available at inference time and contains nothing about the
  * case being scored — moves `boutique/codedefect` from 0.3636 to **0.5227** at weight 0.05 while collapsing

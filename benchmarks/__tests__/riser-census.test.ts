@@ -226,7 +226,7 @@ describe('the per-case line', () => {
   });
 
   it('prints the FLEET drift and the share beside the rise, because the rise alone cannot be read', () => {
-    // The reading of iteration 152 in one line: 1.52 on a fleet that fell to 8% is a 19x share gain, and 1.16 on a
+    // The reading of a previous revision in one line: 1.52 on a fleet that fell to 8% is a 19x share gain, and 1.16 on a
     // fleet that held is 1.26. Same column of rise values, opposite statements.
     const line = formatRiserCaseLine({
       caseId: 'c3',

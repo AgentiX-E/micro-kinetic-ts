@@ -330,7 +330,7 @@ describe('reading a profile back out of the file the walk wrote', () => {
   });
 
   it('refuses a shorter line BY NAME rather than reading a missing column as a measured quiet', () => {
-    // Iteration 329's cache predates the symptom column. Filling its missing slots with `null` would make an absent
+    // A previous revision's cache predates the symptom column. Filling its missing slots with `null` would make an absent
     // column indistinguishable from a measured zero — the defect this guard exists to prevent.
     expect(() => departureFromSlots('case-old', [1, 2, 3])).toThrow(/3 slots/);
     expect(() => departureFromSlots('case-old', [1, 2, 3])).toThrow(/case-old/);

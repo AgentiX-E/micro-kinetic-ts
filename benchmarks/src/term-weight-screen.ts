@@ -8,7 +8,7 @@
  *
  * ## Why this is a module and not the script it used to be
  *
- * `micro-kinetic-ts-docs/term-weight-landscape.md` published the landscape from a 60-line script that lived outside the tree. A
+ * The term-weight-landscape benchmark note published the landscape from a 60-line script that lived outside the tree. A
  * number that cannot be re-derived by running the repository is a number a reader has to take on trust, and the
  * table it produced prints "the best of each row" — a selection whose rule lives in whoever wrote the script.
  * The module removes both: the grid is a literal, every point is printed, and the argument parser refuses a
@@ -313,7 +313,7 @@ export function evaluateWeights(
 /**
  * The weight each term was CONFIGURED with, as the dump recorded it — the largest coefficient it recorded per name.
  *
- * Not the first appearance, which is what this function did until iteration 277 and what made every screen in this
+ * Not the first appearance, which is what this function did until a previous revision and what made every screen in this
  * repository understate the run it was measuring. A gated term records `configured × admitted(case)`, so a case the
  * gate REFUSED records 0: the first appearance of `failedEdge` in the archive dump is a refusal, and reading it as a
  * configuration fabricated a vector that answered 1031 of 1422 where the run answered 1073. The theorem and its two

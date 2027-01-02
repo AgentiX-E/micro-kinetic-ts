@@ -1,10 +1,10 @@
 /**
- * The `logTransfer` reallocation screen on FSE'26 (iteration 559).
+ * The `logTransfer` reallocation screen on FSE'26 (a previous revision).
  *
  * ## Question
  *
  * The log callee-transfer term moves a reporting caller's whole log share to the outbound callee with
- * the largest latency share. The 558 census (register §515) verified the replay on all 1 422 cases and
+ * the largest latency share. The 558 census (register the earlier record) verified the replay on all 1 422 cases and
  * showed that on the three `logTransfer`-carrier misses the winner is an ancestor of the truth that
  * receives TWO full shares (2.0 slope = 1.5 score) while the truth carries no log share. Deleting the
  * term does not flip them. This module tests whether one of four label-free reallocation rules on the
@@ -12,7 +12,7 @@
  *
  * ## Arms
  *
- * Eight pre-registered arms in four families (`docs-repository:PREREGISTRATION_559.md`):
+ * Eight pre-registered arms in four families (`docs-repository:the pre-registration record):
  *
  * - `multiplicity` (`capMax`, `split`): a receiver's inflow is capped at its single largest report
  *   (`capMax`) or replaced by its mean report (`split`).

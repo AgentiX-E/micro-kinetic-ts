@@ -3,14 +3,14 @@
  *
  * ## The distinction this module exists to draw
  *
- * Iteration 318 measured a **seeded** arm — the engine's order printed into the prompt — and it scored *worse* than
+ * A previous revision measured a **seeded** arm — the engine's order printed into the prompt — and it scored *worse* than
  * the free arm. The reason is not mysterious once the two mechanisms are named: a list in the prompt invites the
  * model to anchor on its first entry and to re-rank it, which is the shape this repository has already priced at
  * chance (`z = −9.26` over 5 335 claims). A **schedule** is the other thing entirely: the order stays in the
  * harness, the model asks for "the next one" and receives one service, and nothing in its prompt discloses the
  * sequence it is following. Same information budget, different reader.
  *
- * Iteration 341 found the population this is aimed at: of the 94 published misses, **74 never queried the labelled
+ * A previous revision found the population this is aimed at: of the 94 published misses, **74 never queried the labelled
  * culprit at all** (5.20 % of the corpus) while the evidence sat in the case's own `metrics` and `traceEdges` in
  * every one of them, and the arm spent 4.99 of its ten allowed tool calls. That is not a budget failure and not a
  * reasoning failure by construction; it is a *selection* failure, and a schedule is the cheapest instrument that
@@ -56,7 +56,7 @@ import { DEFAULT_QUERY_BUDGET, type QueryBudget } from './query-agent.js';
  *
  * This is the correction that re-prices the whole schedule question. `DEFAULT_QUERY_BUDGET` states ten calls and six
  * rounds, so the second number was never reachable and the first was never binding; the budget the arm actually
- * spends is five, and a schedule's zero-cost width is five — not ten. Iteration 341 read "4.99 of ten, stopped early
+ * spends is five, and a schedule's zero-cost width is five — not ten. A previous revision read "4.99 of ten, stopped early
  * with half its budget unspent" off the stated number, and that sentence is withdrawn here: 4.99 of five is a budget
  * spent to the last call.
  *

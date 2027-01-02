@@ -62,7 +62,7 @@ export function discriminatorConfigs(opts: TermOracleOptions): readonly Discrimi
  *
  * **Why this exists.** The four-point menu above contains exactly one configuration that preserves all terms —
  * `shipped` — and it IS the baseline, so a rule choosing from that menu can only ever help by REMOVING a term
- * (`lat only` zeroes `logWeight`). That is the structural reason §6 of `fse26-discriminator-verdict.md` could not
+ * (`lat only` zeroes `logWeight`). That is the structural reason the earlier record of the fse26-discriminator-verdict benchmark note could not
  * be cleared: the bar demands a mechanism that does not remove a term, and the menu offered none above the
  * baseline. The bar was not unreachable because of the features; it was unreachable because of the MENU.
  *
@@ -475,7 +475,7 @@ export interface ConfigRule {
    * criterion asks about, and a report that printed only the net would recommend it.
    *
    * This is also the number that makes {@link formatDiscriminatorReport}'s TRADES clause reachable, and the
-   * shipped measurement IS an instance of it: `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` §4 records `lat only` at
+   * shipped measurement IS an instance of it: the fse26-discriminator-verdict benchmark note records `lat only` at
    * held-out net `+13` with **25 fixed / 11 broken**, and that document's own verdict is the clause's text.
    * A fixture has to be built for it — every configuration on the real corpus breaks 88 to 590 cases in
    * sample, and the fixtures' rules broke nothing out of sample — which is why the arm stood unexercised.
@@ -607,7 +607,7 @@ export function formatDiscriminatorReport(screen: DiscriminatorScreen, label?: s
   // The sign is not a branch. The guard above RETURNS unless `best.heldOutNet > 0`, so a conditional sign
   // here would carry an arm no input can take — and it did: the coverage report counted
   // `heldOutNet >= 0 ? '+' : ''` as an uncovered branch for as long as it stood, which is the same defect
-  // iteration 31 removed from the separator's rate: a fallback written for a state the guard has already
+  // a previous revision removed from the separator's rate: a fallback written for a state the guard has already
   // excluded. What the guard PROVES, the headline states.
   lines.push(
     `  best held-out: ${best.config} net +${best.heldOutNet} ` +

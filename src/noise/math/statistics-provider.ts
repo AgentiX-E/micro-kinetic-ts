@@ -60,7 +60,7 @@ export class StatisticsProvider implements IStatistics {
       const m = ss.mean(window);
       // sampleVariance requires at least two points; a windowSize of 1 is legal
       // (invariantPositiveInt allows it) and must report zero dispersion, matching
-      // the repository's `count < 2 -> variance 0` convention. Iteration 439.
+      // the repository's `count < 2 -> variance 0` convention. A previous revision.
       const v = window.length > 1 ? ss.sampleVariance(window) : 0;
       mean[i] = m;
       variance[i] = v;
@@ -93,7 +93,7 @@ export class StatisticsProvider implements IStatistics {
     // which propagates into the whole density vector and defeats every downstream
     // threshold. A constant sample produces h=0 under Silverman's rule, and a
     // caller can also pass an explicit non-positive value. Refuse both at the
-    // boundary rather than emit a plausible-looking NaN density (iteration 434).
+    // boundary rather than emit a plausible-looking NaN density (a previous revision).
     invariant(Number.isFinite(h) && h > 0, `kde bandwidth must be finite and positive, got ${h}`);
 
     const m = Math.min(512, Math.ceil(n * 2));
@@ -289,7 +289,7 @@ function discretize(data: Float64Array, bins: number): Int32Array {
   // Spreading a typed array into Math.min/max passes one argument per element.
   // Beyond the engine's argument limit (~125k) that throws RangeError rather than
   // returning a bin index, so a long production metric series could never be scored.
-  // A linear scan is O(n) with no argument-count ceiling (iteration 434).
+  // A linear scan is O(n) with no argument-count ceiling (a previous revision).
   let min = Infinity;
   let max = -Infinity;
   for (let i = 0; i < data.length; i++) {

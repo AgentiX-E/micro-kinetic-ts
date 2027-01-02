@@ -11,11 +11,11 @@
  *
  * `⊕` is {@link TopoClosure}: a MAXIMUM when a caller's request takes one branch of its fan-out, and a SUM
  * when it fans out and waits for every branch. It ships as the maximum, which is what every published
- * population was measured under; `micro-kinetic-ts-docs/topo-closure.md` is the ablation.
+ * population was measured under; The topo-closure benchmark note is the ablation.
  *
  * A node that calls nothing anomalous keeps all of its anomaly; a node whose anomaly is entirely
  * accounted for by what it calls loses `rho` of it and no more; and a node whose anomaly is only
- * PARTLY accounted for is left alone entirely, which is what `gate` decides and what §"The gate"
+ * PARTLY accounted for is left alone entirely, which is what `gate` decides and what "The gate"
  * below is about.
  *
  * The `min` is inside the `rho`, not outside, and that placement is the operator: it makes the relative
@@ -44,7 +44,7 @@
  * — **linear in the population**. At `rho = 0.5`, `w = 0.5` and the top rank that is 15.5× the node's
  * own anomaly, i.e. the node is zeroed; the identical weight on OnlineBoutique's deviation is a 25%
  * nudge. Same weight, same topology, same physics, a verdict that differs by the number of services in
- * the fleet. Iteration 157 measured exactly that: RE1:TrainTicket 83.2% → 77.6% and RE2:TrainTicket
+ * the fleet. A previous revision measured exactly that: RE1:TrainTicket 83.2% → 77.6% and RE2:TrainTicket
  * 83.3% → 81.1% while RE1:OnlineBoutique gained, and the fault families that lost (DELAY 64.0% → 56.0%,
  * LOSS 52.0% → 32.0%) are the ones whose anomalies sit highest on the rank surface.
  *
@@ -68,20 +68,20 @@
  *
  * ## The gate, which is the one thing that document named and did not measure
  *
- * `micro-kinetic-ts-docs/topo-discount-scope.md` §6 leaves exactly two arms unrun, and names this one:
+ * The topo-discount-scope benchmark note leaves exactly two arms unrun, and names this one:
  *
  * > …or to gate the deduction on `explained / anomaly >= θ`, so a node that a callee explains only
  * > slightly is not moved at all.
  *
  * The measurement that motivates it is the shape of the nine cells at `rho = 1`, in deviation space,
- * against a control that reproduces the shipped run case for case (`micro-kinetic-ts-docs/anomaly-space.md` §6):
+ * against a control that reproduces the shipped run case for case (the anomaly-space benchmark note):
  * five cells gain eight cases and three cells lose four, for `631 → 635`. A weight cannot separate
  * those two groups — raising it gains and loses in the same direction, because the operator charges
  * every caller whose callee moves at all. What separates them is a property of the NODE rather than of
  * the configuration: a symptom's anomaly is *mostly* its callees' (that is what containment means),
  * while a source's callee accounts for a *fraction* of it, because the source's own reading is the
  * fault. `gate` is that fraction, and at `rho = 1` it turns the operator from "deduct a share" into
- * "deduct everything, but only from a node that is mostly explained" — the influx balance of §"The
+ * "deduct everything, but only from a node that is mostly explained" — the influx balance of "The
  * operator" with a support condition instead of a linearisation.
  *
  * **`gate = 0` is not a small default, it is the operator without the gate**, because
@@ -183,7 +183,7 @@ export interface TopoDeductionInput {
  *
  * ## Why this is a choice rather than a constant
  *
- * The operator has defined `explained` as a maximum since iteration 158, with the reason written beside it:
+ * The operator has defined `explained` as a maximum since a previous revision, with the reason written beside it:
  * "the caller's traffic splits across its callees, so the fractions do not compose into a total". That
  * sentence describes a caller whose request takes ONE branch — the traffic splits, so at most one callee is
  * on the path of any given request, and the worst of them is the explanation.
@@ -194,7 +194,7 @@ export interface TopoDeductionInput {
  * aggregation is held as a named choice and measured rather than assumed.
  *
  * `max` is the shipped value and every published number on the golden nine cells was read under it. `sum` is
- * the ablation `micro-kinetic-ts-docs/topo-closure.md` measures, and the reason it is admissible at all is {@link
+ * the ablation the topo-closure benchmark note measures, and the reason it is admissible at all is {@link
  * TopoDeductionResult}: the explanation stays capped at the whole inside `min(a, e)`, and the gate still
  * decides WHETHER a node is charged, so the two closures are one operator with two readings rather than two
  * operators.
@@ -260,7 +260,7 @@ export function isTopoClosure(value: string): value is TopoClosure {
  *
  * `onset` asks which way the movement travelled in TIME. `channel` asks it of the data's own amplitude: an
  * influx that a call boundary carried must show up on the callee's own channel at least as strongly as on
- * the caller's, on the SAME channel. `micro-kinetic-ts-docs/closed-axes-register.md` §415 measured that the operator's charge
+ * the caller's, on the SAME channel. The closed-axes-register benchmark note measured that the operator's charge
  * compares one service's tail with another's body — on all six of the corpus's charged truths the caller
  * rose on one channel and the callee on another — and named the repair: withhold an edge unless the callee
  * rose on the channel where the caller rose.
@@ -276,7 +276,7 @@ export function isTopoClosure(value: string): value is TopoClosure {
  * comparison of two ratios, so no constant is chosen — `1` is the identity "the callee rose at least as
  * much as the caller on the channel the caller rose most on".
  *
- * `channel` is the shipped reading since iteration 542: the arm moved the nine cells 709 -> 711 with no cell
+ * `channel` is the shipped reading since a previous revision: the arm moved the nine cells 709 -> 711 with no cell
  * falling by more than one and RE3 held at 90/90, and the register carries its price and its two predicted
  * losses (`re1ss_payment_loss_1`, `re2ss_user_loss_2`).
  */
@@ -292,7 +292,7 @@ export const TOPO_PRECEDENCES: Readonly<Record<TopoPrecedence, true>> = {
 /**
  * The shipped {@link TopoPrecedence}.
  *
- * `channel`, enrolled by iteration 542 (nine cells 709 -> 711, RE3 90/90): a call boundary may carry a
+ * `channel`, enrolled by a previous revision (nine cells 709 -> 711, RE3 90/90): a call boundary may carry a
  * movement only where the callee rose at least as strongly on the caller's loudest shared channel.
  */
 export const DEFAULT_TOPO_PRECEDENCE: TopoPrecedence = 'channel';
@@ -369,7 +369,7 @@ export interface TopoEdgeRise {
    * What the threshold is measured AGAINST.
    *
    * - `absolute` divides by 1 and is the first form this axis was measured in: an edge is admitted when its
-   *   rise reaches `threshold`. On FSE'26 it is **refused** (`micro-kinetic-ts-docs/closed-axes-register.md` §317): the corpus's
+   *   rise reaches `threshold`. On FSE'26 it is **refused** (the closed-axes-register benchmark note): the corpus's
    *   ambient rise varies by two orders of magnitude between cases, so a constant that admits the 199× edge
    *   that IS the fault also admits the 3.9× edge that is the network multiplying everything. Measured over
    *   the 37 cases the absolute arm moved, the charged node's out-rise was ~200× where the charge was right and
@@ -472,7 +472,7 @@ function accumulate(into: Map<ServiceId, number>, from: ServiceId, value: number
  * left alone because nothing explained it, because the scope excluded it, because the gate refused it, or
  * because `rho` was 0. Those are four different facts about four different objects — a corpus, a
  * configuration, a threshold, a weight — and an artifact that records only the post-deduction anomaly files
- * all four as the same reading. Iteration 195 hit exactly that wall: the one cell the gate could not repair
+ * all four as the same reading. A previous revision hit exactly that wall: the one cell the gate could not repair
  * needed the pre-deduction anomaly of a single case, and no artifact carried it, so the next arm had to be
  * chosen by running a grid and watching cells move instead of by reading a mechanism.
  *
@@ -631,7 +631,7 @@ export function deductExplainedAnomalies(
 
   // ── The channel scope: TWO questions, and only one of them is about a call boundary ──────────────
   //
-  // Until iteration 166 both sides were decided by one predicate, on the argument that "does this channel
+  // Until a previous revision both sides were decided by one predicate, on the argument that "does this channel
   // cross a call boundary" is one question. It is two, and the physical statement holds for one of them:
   //
   //   - the CALLEE side asks whether this node's deviation may be an explanation its callers inherit. The
@@ -642,7 +642,7 @@ export function deductExplainedAnomalies(
   //   - the CALLER side asks whether this node's deviation may be explained AWAY. The answer does depend on
   //     the caller's channel, because an internal reading (`cpu`, `mem`, `diskio`) is the component's own
   //     work. No callee produces a caller's CPU, and charging it is what cost `all` four cases on the same
-  //     cell (`micro-kinetic-ts-docs/topo-discount-scope.md` §7 records both arms against the same control).
+  //     cell (the topo-discount-scope benchmark note records both arms against the same control).
   //
   // So `all` frees both sides, `external` restricts both, and `caller` keeps the conjunct that is physical and
   // drops the one that is not. The names are the matrix, and the fence in
@@ -694,7 +694,7 @@ export function deductExplainedAnomalies(
    * `absolute` divides by one, which is the first form of this axis; `inbound` divides by the caller's own
    * inbound rise, which is the queueing split: a caller whose own response slowed has its own work in the
    * reading and a dependent's degradation cannot account for it. The second form exists because the first was
-   * measured and refused (`micro-kinetic-ts-docs/closed-axes-register.md` §317): on FSE'26 the ambient rise differs by two
+   * measured and refused (the closed-axes-register benchmark note): on FSE'26 the ambient rise differs by two
    * orders of magnitude between cases, so one constant admits both the edge that IS the fault and the one the
    * network multiplied along with everything else.
    *
@@ -798,7 +798,7 @@ export function deductExplainedAnomalies(
 
   // The aggregation over callees, chosen once here rather than branched per edge: a `max` and a `sum` over the
   // same single term are the same number, which is why the closure is invisible on a tree and decisive on a
-  // fan-out (`micro-kinetic-ts-docs/topo-closure.md` measures the second).
+  // fan-out (the topo-closure benchmark note measures the second).
   const fold = closure === 'max' ? keepLargest : accumulate;
 
   // The largest single term, kept BESIDE the fold rather than derived from it: under `sum` the total is a sum of

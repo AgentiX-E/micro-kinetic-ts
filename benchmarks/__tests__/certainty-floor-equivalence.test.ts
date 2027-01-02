@@ -1,8 +1,8 @@
 /**
  * The floor must ship what the guard would have shipped, because the two rules read the same number.
  *
- * The certainty floor was added in iteration 348 as the first saving taken BEFORE the call, and it settled a skipped
- * case on `priorTop ?? engine.top1`. The certainty guard — shipped since iteration 336, and the rule the floor is a
+ * The certainty floor was added in a previous revision as the first saving taken BEFORE the call, and it settled a skipped
+ * case on `priorTop ?? engine.top1`. The certainty guard — shipped since a previous revision, and the rule the floor is a
  * pre-call form of — settles on `engine.top1`. Two rules that read the same column and answer differently are two
  * rules, and `cost-model.ts` prices a skipped case with `engineRight` (`engineWinner` against `truth`), which is the
  * GUARD's answer. So the artifact would have priced one rule while the arm shipped another — the defect iteration

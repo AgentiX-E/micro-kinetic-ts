@@ -6,7 +6,7 @@
  * The `dualFamily` term is `dualFamilyWeight × 1[v ∈ dualFamilyServices]` at the shipped weight **0.25**:
  * a bounded indicator that a component's internal and external channels are both moving relative to their
  * own fleet champions (`computeDualFamilyServices`, gate `0.25`, mode `channel-rise`). On the 22 FSE'26
- * misses the term is the largest head-minus-witness contribution on two cases (register §510, §517).
+ * misses the term is the largest head-minus-witness contribution on two cases (register the earlier record, the earlier record).
  * This module replays the term from each case's raw metrics through the production engine pipeline under
  * the FSE'26 published option set, so a runner can verify the recorded contribution on every candidate
  * and the membership set itself, and it holds the pure profile arithmetic over the recorded scores, the

@@ -147,7 +147,7 @@ function report(rows: readonly CostRow[], args: Args): string {
     );
   }
   // The cache line, printed only when the artifact can speak to it: `null` is "this file cannot say", `0` is "it served
-  // nothing", and a report that showed them the same would repeat iteration 349's withdrawal.
+  // nothing", and a report that showed them the same would repeat a previous revision's withdrawal.
   lines.push(
     audit.cacheHitTokens === null
       ? 'cache: not recorded by this artifact — the bill above is the no-cache bound'

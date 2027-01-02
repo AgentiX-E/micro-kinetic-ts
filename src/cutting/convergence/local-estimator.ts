@@ -300,7 +300,7 @@ export function computeExponentialErrorBound(
   // lambda -> 0 is a removable singularity: the analytic limit of
   // r*(exp(lambda*delta) - lambda*delta - 1)/lambda^2 is r*delta^2/2, exactly
   // the linear bound. Without this guard x=0 enters the Taylor branch with
-  // taylor=0 and returns 0/(0*0) = NaN. Iteration 439.
+  // taylor=0 and returns 0/(0*0) = NaN. A previous revision.
   if (lambda === 0) return computeLinearErrorBound(rate, durationHours, scale);
 
   const x = lambda * durationHours;

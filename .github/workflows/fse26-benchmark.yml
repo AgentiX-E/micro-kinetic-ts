@@ -52,7 +52,7 @@ on:
         required: false
         default: ''
       ranking_knobs:
-        description: "Comma-separated name=value pairs for the eight ranking knobs that a dispatch could not state until iteration 96. They are ONE input rather than eight because of a HARD GITHUB LIMIT, not a preference: a workflow_dispatch accepts at most 25 inputs, naming them one per input took this workflow to 30, and the workflow file was therefore INVALID - the push-triggered validation run failed and the dispatch was refused with HTTP 422. Accepted names: trace_weight, topo_weight, collision_weight, prism_weight, prism_pooling, collapse_discount, suppress_idle_transients, suppress_near_zero_baseline_rise, anomaly_trend_weight, anomaly_burst_weight, anomaly_cv_weight, anomaly_breadth_weight, anomaly_breadth_gate, self_time_weight, self_time_scope, stability_scope, victim_weight, self_anomaly_weight, dual_family_weight, dual_family_gate, dual_family_gate_mode, pod_state_weight, trace_skips_leader, failure_containment, failure_attribution, drop_deviation, zero_baseline_latency, cap_trend_bonus, rise_ceiling, baseline_anchor, topo_discount, topo_scope, topo_discount_gate, topo_closure, edge_explained, log_normalisation, transient_guard_test, label_prior_weight, label_prior_margin_gate, label_prior_jurisdiction, label_prior_head_pin, tau_weight, lat_floor_jurisdiction, lat_credit_shape, lat_baseline_shrink, fanout_latency_weight, ingress_abort_weight, log_transfer_weight, filesystem_rise_weight, error_containment. The topological deduction is TWO names because they answer two questions - how much of an explained anomaly is deducted, and which channels a callee is allowed to explain (`all` is the ablation arm of the shipped `external`, `caller` restricts only the caller-side channel) - and its weight ships at 0, so a bare dispatch is unchanged by construction. The two suppression switches take 1 to switch ON and 0 to switch OFF (emitting the runner's own negated pole); every other name takes its value verbatim, and a malformed VALUE falls back to the runner's shipped value on the CLI's own rule rather than inventing a configuration. Example: suppress_idle_transients=1,trace_weight=1. An unrecognised NAME fails the step rather than being dropped, because a silently ignored knob is a run that reports a configuration nobody asked for"
+        description: "Comma-separated name=value pairs for the eight ranking knobs that a dispatch could not state until a previous revision. They are ONE input rather than eight because of a HARD GITHUB LIMIT, not a preference: a workflow_dispatch accepts at most 25 inputs, naming them one per input took this workflow to 30, and the workflow file was therefore INVALID - the push-triggered validation run failed and the dispatch was refused with HTTP 422. Accepted names: trace_weight, topo_weight, collision_weight, prism_weight, prism_pooling, collapse_discount, suppress_idle_transients, suppress_near_zero_baseline_rise, anomaly_trend_weight, anomaly_burst_weight, anomaly_cv_weight, anomaly_breadth_weight, anomaly_breadth_gate, self_time_weight, self_time_scope, stability_scope, victim_weight, self_anomaly_weight, dual_family_weight, dual_family_gate, dual_family_gate_mode, pod_state_weight, trace_skips_leader, failure_containment, failure_attribution, drop_deviation, zero_baseline_latency, cap_trend_bonus, rise_ceiling, baseline_anchor, topo_discount, topo_scope, topo_discount_gate, topo_closure, edge_explained, log_normalisation, transient_guard_test, label_prior_weight, label_prior_margin_gate, label_prior_jurisdiction, label_prior_head_pin, tau_weight, lat_floor_jurisdiction, lat_credit_shape, lat_baseline_shrink, fanout_latency_weight, ingress_abort_weight, log_transfer_weight, filesystem_rise_weight, error_containment. The topological deduction is TWO names because they answer two questions - how much of an explained anomaly is deducted, and which channels a callee is allowed to explain (`all` is the ablation arm of the shipped `external`, `caller` restricts only the caller-side channel) - and its weight ships at 0, so a bare dispatch is unchanged by construction. The two suppression switches take 1 to switch ON and 0 to switch OFF (emitting the runner's own negated pole); every other name takes its value verbatim, and a malformed VALUE falls back to the runner's shipped value on the CLI's own rule rather than inventing a configuration. Example: suppress_idle_transients=1,trace_weight=1. An unrecognised NAME fails the step rather than being dropped, because a silently ignored knob is a run that reports a configuration nobody asked for"
         required: false
         default: ''
       drop_metrics:
@@ -60,11 +60,11 @@ on:
         required: false
         default: ''
       event_extra_labels:
-        description: "Comma-separated metric labels to ADMIT to the event family, as a converter spells them (empty = the shipped family, both RCAEval `error` and FSE'26 `http.response.error_rate`). The complement of drop_metrics and it exists because the two converters that produced this project's two corpora spell one physical quantity two ways: RCAEval writes `error`, FSE'26 writes `http.response.error_rate`. Iteration 497 admitted the FSE'26 spelling to the shipped family after the full 1 422-case panel met the pre-registered test: Top@1 83.83 % (1 192) → 84.90 % (1 207), 15 gained / 0 lost, zero fault types down, with the spelling kept out of the topological deduction's calibrated response-channel family (micro-kinetic-ts-docs/duty-cycle-window.md §5.1, micro-kinetic-ts-docs/topo-discount-scope.md §9.6). This input remains for other producer spellings"
+        description: "Comma-separated metric labels to ADMIT to the event family, as a converter spells them (empty = the shipped family, both RCAEval `error` and FSE'26 `http.response.error_rate`). The complement of drop_metrics and it exists because the two converters that produced this project's two corpora spell one physical quantity two ways: RCAEval writes `error`, FSE'26 writes `http.response.error_rate`. A previous revision admitted the FSE'26 spelling to the shipped family after the full 1 422-case panel met the pre-registered test: Top@1 83.83 % (1 192) → 84.90 % (1 207), 15 gained / 0 lost, zero fault types down, with the spelling kept out of the topological deduction's calibrated response-channel family (the duty-cycle-window benchmark note, the topo-discount-scope benchmark note). This input remains for other producer spellings"
         required: false
         default: ''
       failed_edge_weight:
-        description: 'Weight of the failed-edge-direction signal, which charges each failed call to its CALLEE (empty = the runner default, which is the SHIPPED 3: a gated term worth +41 cases on this corpus with zero regressed fault types). Set it to 0 for the ablation, which is the configuration every published cell before iteration 125 ran'
+        description: 'Weight of the failed-edge-direction signal, which charges each failed call to its CALLEE (empty = the runner default, which is the SHIPPED 3: a gated term worth +41 cases on this corpus with zero regressed fault types). Set it to 0 for the ablation, which is the configuration every published cell before a previous revision ran'
         required: false
         default: ''
       failed_edge_mode:
@@ -117,7 +117,7 @@ jobs:
       # The corpus, through the ONE owner of "which released cache can this checkout consume".
       #   What used to be three inline steps here -- resolve the tag from the converter digest, download the
       #   seven shards, verify the manifest's digest and every shard's size and sha256 -- now lives in
-      #   `.github/actions/rcabench-shards`, and it moved for the reason `micro-kinetic-ts-docs/sota-comparison.md` §0p records
+      #   `.github/actions/rcabench-shards`, and it moved for the reason the sota-comparison benchmark note records
       #   twice: a second copy of a guard is a guard enforced in one place and skipped in another. The agentic
       #   study (`.github/workflows/benchmark-agentic.yml`) is the second consumer, of the same corpus.
       #
@@ -148,7 +148,7 @@ jobs:
       #   The containment pass ships ON (`DEFAULT_CONTAINMENT_ORDER`) and is inert without a profile: it reads
       #   the corpus's per-channel excursions to decide whether an adjacent pair is inverted. A cell measured
       #   without one therefore reports the pass as "no change" — which is a statement about a missing file, not
-      #   about the engine. Measured on one corpus manifest with identical engine defaults (register §314):
+      #   about the engine. Measured on one corpus manifest with identical engine defaults (register the earlier record):
       #
       #     without a profile  1 141 / 1 422 = 80.24 %   Top@3 1 228   Top@5 1 249
       #     with one           1 156 / 1 422 = 81.29 %   Top@3 1 228   Top@5 1 249
@@ -292,7 +292,7 @@ jobs:
           if [ -n "${{ inputs.onset_shape }}" ]; then
             ONSET_SHAPE_ARG=(--onset-shape "${{ inputs.onset_shape }}")
           fi
-          # AT A PLATFORM LIMIT: a step's script is validated against 21 000 characters, and iteration 369's
+          # AT A PLATFORM LIMIT: a step's script is validated against 21 000 characters, and a previous revision's
           # one-knob addition tripped it at 21 566. A new name must TRIM here rather than append: ~700 left.
           # The eight knobs, through ONE input. The allow-list BELOW is the point rather than the parsing:
           # every flag is spelled here in code, so the dispatch-surface census still reads a reach rather than
@@ -470,7 +470,7 @@ jobs:
                   ;;
                 # The SECOND relational pass, and the only one a dispatch can state: it needs no corpus profile,
                 # so the arm is reproducible here the day it is named. Ships 0, and the arm has to be dispatched
-                # rather than assumed — micro-kinetic-ts-docs/containment-order.md §10 carries the measurement.
+                # rather than assumed — the containment-order benchmark note carries the measurement.
                 failure_containment)
                   case "$value" in
                     1) KNOB_ARGS+=(--failure-containment) ;;
@@ -479,7 +479,7 @@ jobs:
                   esac
                   ;;
                 # Error containment order (iter 515): callee above caller on a known-shape failed edge when both
-                # error rates rose. Ships 1 here; engine default 0. micro-kinetic-ts-docs/error-containment-order.md.
+                # error rates rose. Ships 1 here; engine default 0. The error-containment-order benchmark note.
                 error_containment)
                   case "$value" in
                     1) KNOB_ARGS+=(--error-containment) ;;
@@ -580,7 +580,7 @@ jobs:
               esac
             done
           fi
-          # The failure-flow REACH is STATED here rather than defaulted. `micro-kinetic-ts-docs/failure-containment-reach.md` §6 is
+          # The failure-flow REACH is STATED here rather than defaulted. The failure-containment-reach benchmark note is
           # the read: `global-measured` takes this corpus from 1 156 to **1 186 `Top@1`** (30 gained, none lost,
           # eight fault types up), outcome-identical on all 735 RCAEval cases across six protocols. It is NOT the
           # engine's default (`adjacent`, one owner) and not an input either: `ranking_knobs` is at budget, so the
@@ -616,7 +616,7 @@ jobs:
             --leaderboard-out fse26-leaderboard \
             --output fse26-results.json 2>&1 | tee fse26-results.txt
 
-      # The pre-registered measurement of `micro-kinetic-ts-docs/depth-reranking-preregistration.md` §2–§3, taken over the dump the
+      # The pre-registered measurement of the depth-reranking-preregistration benchmark note, taken over the dump the
       # step above just wrote. It runs HERE rather than in a separate dispatch because the two artifacts it joins
       # — the term dump and the ranking it produced — are one run's, and a second dispatch would pair a dump with
       # a population from a different configuration.
@@ -634,7 +634,7 @@ jobs:
 
       # The board's six-metric contract, over the verdict file the run just wrote.
       #
-      # `micro-kinetic-ts-docs/sota-comparison.md` §0c-vii could compare two of the board's six published metrics (`Top@1` and, by
+      # The sota-comparison benchmark note could compare two of the board's six published metrics (`Top@1` and, by
       # hand, nothing else) because two were the ones that had been typed into a document. `MRR`, `Top@3`, `Top@5`,
       # `Avg@3` and `Avg@5` are all functions of one column the verdict file already carries — `truthRank`, the
       # accepted answer's position over the WHOLE order — so the remaining four cells are now a command rather than

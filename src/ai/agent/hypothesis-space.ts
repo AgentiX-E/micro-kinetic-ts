@@ -11,7 +11,7 @@
  *
  * That property is what makes a cheap model sufficient. Comparing two numbers against a band is not a reasoning
  * problem, and it does not matter how the comparison was proposed: if it is wrong, {@link verifyClaim} says so
- * before the ranking moves. See `micro-kinetic-ts-docs/agentic-layer-plan.md` §3–§4.
+ * before the ranking moves. See the agentic-layer-plan benchmark note.
  *
  * Zero IO, no clock, no randomness: everything here is a pure function of its arguments, so the whole layer can be
  * replayed byte for byte from a cache (the property that makes every ablation after the first one free).
@@ -49,7 +49,7 @@ export type ClaimRejection = (typeof CLAIM_REJECTIONS)[number];
 /**
  * One channel of one candidate, summarised so that an agent can compare it without seeing the series.
  *
- * `band` is the fault-free band from the Expected-Outlier-Baseline profile built in iteration 265: the interval a
+ * `band` is the fault-free band from the Expected-Outlier-Baseline profile built in a previous revision: the interval a
  * channel stays inside in a fault-free window. `rate` is the fraction of fault-free windows in which the channel
  * left that band anyway — the number that separates evidence from a channel that always swings.
  */
@@ -172,7 +172,7 @@ export function verifyClaim(
 
   const onRemoved = findChannel(removed, claim.because.channel);
   const onKept = findChannel(kept, claim.because.channel);
-  // Two refusals, not one branch. They were one branch until iteration 284 and the corpus showed what that cost:
+  // Two refusals, not one branch. They were one branch until a previous revision and the corpus showed what that cost:
   // 1 774 of 5 335 claims were refused as `unknown-channel`, and the published census could not say that 774 of
   // them named a channel the ELIMINATED row carried and the kept row did not — a rule the protocol enforced and
   // never stated. `channel-not-observed-on-both` was declared in `CLAIM_REJECTIONS` from the first commit and no

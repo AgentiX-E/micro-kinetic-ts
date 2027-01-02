@@ -1,7 +1,7 @@
 /**
  * Compose an arm's settled answers into a verdict file the board's metric layer can read.
  *
- * `sota-comparison.md` §0c-vii states the LLM arm's `Top@1` and refuses the other five columns, on the ground that
+ * the sota-comparison benchmark note states the LLM arm's `Top@1` and refuses the other five columns, on the ground that
  * the arm's artifact records one name per case and four of the six metrics are functions of a position in an order.
  * The refusal was correct about the artefact it was reading and wrong about the run: the same artifact set carries
  * `depth.ndjson`, the engine's FULL order for every case, and the arm's name plus that order is an order — the name

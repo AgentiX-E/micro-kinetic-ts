@@ -4,7 +4,7 @@
  * ## Why this runner exists rather than a dispatch
  *
  * The rule is a statement about a CHAIN the artifact already carries and a profile the walk already wrote, so the
- * whole reading is a join over files that have been paid for. Iteration 331's pre-registration states the cost as
+ * whole reading is a join over files that have been paid for. A previous revision's pre-registration states the cost as
  * zero, and a runner that dispatched an arm to price a precedence rule would be pricing a different rule.
  *
  * ## The order the questions have to be asked

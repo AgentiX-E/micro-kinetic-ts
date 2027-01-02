@@ -96,7 +96,7 @@ describe('buildContainmentRow', () => {
 
   it('treats an ABSENT failed-interface map as the measured "nothing failed" record', () => {
     // `undefined` is the refused arm's input, so a case with no failed-call channel must still supply an empty
-    // record — otherwise the shipped arm would silently become the arm §12 refuses.
+    // record — otherwise the shipped arm would silently become the arm the earlier record refuses.
     const row = buildContainmentRow(
       input({ failedInterfaces: undefined, publishedOrder: ['frontend', 'cart'] }),
     );
@@ -410,7 +410,7 @@ describe('the scope the flow pass ran at', () => {
 
   // ── The head that lives outside a five-wide window ─────────
   //
-  // The five cases run `45968593004` left (`micro-kinetic-ts-docs/gate-replay.md` §9.6) are one mechanism, and this fixture is it
+  // The five cases run `45968593004` left (the gate-replay benchmark note) are one mechanism, and this fixture is it
   // in eight services: the fusion ranks `edge` last, the flow pass at `global-measured` lifts it to just above the
   // caller it failed against — the head — and a dump that stored only the five-wide window could not contain it at
   // ANY scope. The published head is not a permutation of a truncated list; it is a candidate from position eight.
@@ -489,7 +489,7 @@ describe('the scope the flow pass ran at', () => {
   it('records every pair under the pool rule, and states the rule rather than the count it resolved to', () => {
     const row = buildContainmentRow({ ...liftedFromOutsideTheWindow(false), depth: 'pool' });
     // The word, not `8`: the number follows the graph, and a corpus that wrote it per case would state as many
-    // populations as it has shapes (`micro-kinetic-ts-docs/gate-replay.md` §11).
+    // populations as it has shapes (the gate-replay benchmark note).
     expect(row.depth).toBe('pool');
     // Seven adjacencies over eight candidates, against the four a five-wide window states. The window is the sample
     // ρ is fitted over, so this is a different population and the row is required to say so.

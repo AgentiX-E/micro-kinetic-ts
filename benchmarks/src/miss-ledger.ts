@@ -12,14 +12,14 @@
  * ## Why the promotion sweep belongs here
  *
  * The obvious repair for the precedence residue is "publish the engine's own first choice when the pipeline moved
- * away from it". The register has refuted three variants of that family (§331 on the answer's loudness, §332 on the
- * head, §336 on the margin), and this module prices the remaining three at once, on the shipped surface, so the next
+ * away from it". The register has refuted three variants of that family (the earlier record on the answer's loudness, the earlier record on the
+ * head, the earlier record on the margin), and this module prices the remaining three at once, on the shipped surface, so the next
  * iteration does not have to rediscover that a promotion rule is not free. A rule's price is `repairs − breaks` over
  * the whole corpus, and its honesty is its precision on the population it fires upon.
  *
  * ## Why the concentration statistic is here and does not ship
  *
- * §336 named the next axis as the margin's **stability** — whether a case is decided by one number at the injection
+ * The earlier record named the next axis as the margin's **stability** — whether a case is decided by one number at the injection
  * time or by the whole window. The cheapest reading of "one number" is the score's own term decomposition: the score
  * is a weighted sum, so the share of the margin carried by its largest single term is exactly computable per case.
  * The module reports that share for the cases the guard repairs and for the cases it breaks, and `separates` states

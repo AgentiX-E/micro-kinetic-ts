@@ -2,7 +2,7 @@
  * Tests for the GT-faithful root-SET scores.
  *
  * OpenRCA 2.0 (arXiv:2606.27154) defines Exact Match over a predicted root-cause SET, not a single Top-1
- * answer. Iteration 394's `rootExactMatch` is a single-answer reading (it credits only a one-root case whose
+ * answer. A previous revision's `rootExactMatch` is a single-answer reading (it credits only a one-root case whose
  * Top-1 is that root). This module keeps the readings DISTINCT so a headline number is never mislabelled:
  *   - `rootSetExactMatch(row, k)`  — strict set equality of top-k against the whole root set;
  *   - `rootSetCoverage(row, k)`    — recall-family: is the whole root set contained in top-k?
@@ -55,7 +55,7 @@ function twoRoot(): RootSetCase {
   });
 }
 
-describe('RED: the distinction iteration 394 could not express', () => {
+describe('RED: the distinction a previous revision could not express', () => {
   it('a two-root hybrid with both roots in top-2 is not a single-answer EM', () => {
     // Formalises WHY 394 reports 45.9%: its single-answer reader cannot credit a two-root case.
     expect(rootExactMatch(twoRoot())).toBe(false);

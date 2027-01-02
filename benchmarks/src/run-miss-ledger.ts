@@ -15,7 +15,7 @@
  * 2. The ledger on the shipped surface: hits, the three kinds of miss, and the channel that settled each miss.
  * 3. The promotion sweep: what "publish the engine's own first choice" would repair and break, in four scopings.
  * 4. The concentration reading: whether the share of the margin carried by one term separates the guard's repairs
- *    from its breaks. §336 named this as the next axis; this is its price, and it is ¥0.
+ *    from its breaks. The earlier record named this as the next axis; this is its price, and it is ¥0.
  *
  * @module benchmarks/run-miss-ledger
  */

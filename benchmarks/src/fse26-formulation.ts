@@ -1,7 +1,7 @@
 /**
  * Which SCALE does each term have to be read on, for ONE blend to serve both populations?
  *
- * The discriminator verdict closed the chooser question with a measurement (iteration 109): every
+ * The discriminator verdict closed the chooser question with a measurement (a previous revision): every
  * term-preserving reweighting is net negative out of sample, and the term-preserving menu's ceiling is 802
  * against the four-point menu's 878. **The 122-case headroom is reachable only by removing a term**, so the
  * conflict is not a decision problem — the two populations do not want different configurations of the same

@@ -1,14 +1,14 @@
 /**
- * The identity-gated screen of the relaxed-rank base-anomaly proposal (iteration 570).
+ * The identity-gated screen of the relaxed-rank base-anomaly proposal (a previous revision).
  *
  * ## The question
  *
- * Iteration 569 pre-registered one non-monotone shape of the base anomaly term in
- * `docs-repository:PREREGISTRATION_569.md`:
+ * A previous revision pre-registered one non-monotone shape of the base anomaly term in
+ * `docs-repository:the pre-registration record:
  *
  *     g(s) = log1p(s) − max(0, s − 1/2)^2     (selfAnomalyShape = 'relaxed-rank')
  *
- * Iteration 570 replays it over the 1 422-case FSE'26 panel through the engine's own ordering path. The
+ * A previous revision replays it over the 1 422-case FSE'26 panel through the engine's own ordering path. The
  * pre-registered admissibility gates are:
  *
  * - **H2 (identity replay)** — an identity arm (`selfAnomalyShape = 'log1p'`) through the SAME replay pipeline

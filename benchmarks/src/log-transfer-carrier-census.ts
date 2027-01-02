@@ -6,7 +6,7 @@
  * The log callee-transfer term (`logTransfer`) moves a reporting caller's error-log credit to the callee
  * whose inbound latency explains the report, when the caller itself carries a non-zero latency share. On
  * the 22 FSE'26 misses the term is the largest head-minus-truth contribution on three cases (the 554
- * carrier census, register §510). This module replays the term from each case's raw logs and raw
+ * carrier census, register the earlier record). This module replays the term from each case's raw logs and raw
  * `traceEdgeLatency` so a runner can verify the replay against the recorded credits, and lists the
  * caller→callee origins behind every credit so the three cases can be profiled.
  *
@@ -14,7 +14,7 @@
  *
  * The term's inputs are the log-share map (`computeLogScores`), the latency-share map
  * (`computeEdgeLatencyScores`) and the call graph. The latency share replays from raw `traceEdgeLatency`
- * exactly (verified in iteration 556 through {@link replayLatScores}). The log share additionally reads
+ * exactly (verified in a previous revision through {@link replayLatScores}). The log share additionally reads
  * each service's anomaly score through the endpoint single-witness gate; that anomaly score is the one
  * the ranking formula records as `selfAnomalyLog1p` (the slope is `log1p(anomaly)`), so the census reads
  * `anomaly = expm1(slope)` from the same case's recorded terms and replays the log term from raw logs

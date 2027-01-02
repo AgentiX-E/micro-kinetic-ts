@@ -12,12 +12,12 @@ description: >-
   published cell needs it: on the SAME corpus manifest and with the SAME engine defaults, the surface that cannot
   supply a profile reads **1 141 / 1 422 = 80.24 %** and the surface that can reads **1 156 / 1 422 = 81.29 %**
   -- +15 at Top@1, with Top@3 and Top@5 identical to the digit, because every one of the fifteen is a
-  `rank 2 -> rank 1` swap (register §314). A published cell measured with the shipped pass switched off by an
+  `rank 2 -> rank 1` swap (register the earlier record). A published cell measured with the shipped pass switched off by an
   ABSENT FILE is not a cell for this engine.
 
 
   Copying the key derivation into the second workflow is the defect this repository keeps finding one level up
-  (`micro-kinetic-ts-docs/sota-comparison.md` §0p, `cell-baseline.ts`, and `.github/actions/rcabench-shards`): two copies of a
+  (the sota-comparison benchmark note, `cell-baseline.ts`, and `.github/actions/rcabench-shards`): two copies of a
   guard are a guard enforced in one place and skipped in another. So the four steps become one action, and both
   workflows call it.
 

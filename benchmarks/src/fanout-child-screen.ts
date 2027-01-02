@@ -9,7 +9,7 @@
  * FSE'26 misses are all `NetworkBandwidth` cases whose published head is the entry `ts-ui-dashboard`;
  * in two of them the largest child edge is 3.69× / 4.55× the entry's inbound increment (admitted by the
  * bound), in three it is below 1×. The child-side dominance test named in
- * `micro-kinetic-ts-docs/fanout-latency-excess.md` §4 asks whether a quantity computed on the CHILD — not the edge
+ * The fanout-latency-excess benchmark note asks whether a quantity computed on the CHILD — not the edge
  * ratio, and not the rank-normalised anomaly a 513 probe rejected — can drop the entry's credit on the
  * five misses without dropping it on the 73 retained cases where the term fires and the head is right.
  *

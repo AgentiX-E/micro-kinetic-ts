@@ -3,7 +3,7 @@
  *
  * ## Why this exists
  *
- * `micro-kinetic-ts-docs/transient-guard-test.md` records three refused arms on one axis, and every one of them was read
+ * The transient-guard-test benchmark note records three refused arms on one axis, and every one of them was read
  * by comparing two whole-corpus rates. That is enough to REFUSE an arm and it is not enough to READ one:
  * `levelPermanence` returns `undefined` whenever the injection boundary cannot be placed, and its caller
  * then falls back to the shipped endpoint statistic — so **two configurations that differ only in

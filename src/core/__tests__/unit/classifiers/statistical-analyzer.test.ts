@@ -153,7 +153,7 @@ describe('StatisticalAnalyzer', () => {
       // not because it oscillates. The CPU rule reads autocorrelation as PERIODICITY, so it must
       // use the detrended signal; otherwise CPU@0.799 outranks the correct MEM@0.613 and a leak
       // is reported as a CPU fault. Regression for the third documented defect in
-      // micro-kinetic-ts-docs/fault-type-identification.md.
+      // The fault-type-identification benchmark note.
       const values: number[] = [];
       for (let i = 0; i < 64; i++) {
         values.push(100 + i * 2);

@@ -37,7 +37,7 @@ function row(over: Partial<CostRow> = {}): CostRow {
 
 describe('the rate table', () => {
   it('is the same tariff at two time tiers, and the older table is the PEAK one', () => {
-    // Iteration 349 read the 1.87× as a conversion error. It is not: the published CNY card lists 1 / 4 off-peak and
+    // A previous revision read the 1.87× as a conversion error. It is not: the published CNY card lists 1 / 4 off-peak and
     // 2 / 8 at peak, exactly double, so the table every artifact was priced with is a real tariff and the runs behind
     // those figures were mostly taken under the other one. Stated as a ratio so the two columns cannot drift apart.
     expect(DEEPSEEK_CHAT_RATES.inputPerMillion / DEEPSEEK_FLASH_RATES.inputPerMillion).toBe(2);
@@ -574,7 +574,7 @@ describe('the cache, which is 81 % of the tokens and 7 % of the bill', () => {
   });
 });
 
-describe('nullableNumber (iteration 417)', () => {
+describe('nullableNumber (a previous revision)', () => {
   it('keeps a JSON null as null instead of Number(null) === 0', () => {
     // `run-cost-audit` wrote `engineMargin: Number(parsed['engineMargin'])`; an artifact row carrying
     // `"engineMargin": null` (a case whose margin was unmeasured) was silently read as 0, so
@@ -592,7 +592,7 @@ describe('nullableNumber (iteration 417)', () => {
   });
 });
 
-describe('requireTokenCount — a billed token column must be measured (iteration 429)', () => {
+describe('requireTokenCount — a billed token column must be measured (a previous revision)', () => {
   it('reads a real token count, including numeric strings', () => {
     expect(requireTokenCount(5000, 'promptTokens')).toBe(5000);
     expect(requireTokenCount('5000', 'promptTokens')).toBe(5000);

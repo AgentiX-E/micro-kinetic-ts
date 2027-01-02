@@ -192,7 +192,7 @@ describe('the channel predicate, which is two questions and not one', () => {
 });
 
 describe('the deduction formula, fenced at the source', () => {
-  // The formula lives in its own module since iteration 158, because it turned out to be a function of the
+  // The formula lives in its own module since a previous revision, because it turned out to be a function of the
   // anomaly map and the edges and of nothing else — and because its SPACE had to become an explicit argument
   // once the rank surface was measured to change its verdict.
   const deduction = readFileSync(resolve(HERE, '../../causal/topo-deduction.ts'), 'utf8');
@@ -224,7 +224,7 @@ describe('the deduction formula, fenced at the source', () => {
   });
 
   it('takes its input from the DEVIATION map and returns through the graph’s own transform', () => {
-    // The defect iteration 157 could not see from inside its own tests: the operator is extensive and the
+    // The defect a previous revision could not see from inside its own tests: the operator is extensive and the
     // reported anomaly is a rank above `anomalyNormalizeNodeThreshold`, so the relative deduction was
     // `rho·w·(n−1)/k` — proportional to how many services the fleet has. Pinned at the call site because a
     // one-word edit (`anomalyScores`) puts it back, and only a nine-cell dispatch would notice.
@@ -234,8 +234,8 @@ describe('the deduction formula, fenced at the source', () => {
       /applyAnomalyNormalization\(deducted\.discounted,\s*graph\.anomalyNormalization\)/,
     );
     // The SHARE is not mapped through that transform, and that is the point of the instrument: a share
-    // read back from a rank surface is a fraction of a step count, not of an anomaly (§3 of
-    // `micro-kinetic-ts-docs/topo-share.md`). Pinned here because the one-word edit that would do it —
+    // read back from a rank surface is a fraction of a step count, not of an anomaly (the earlier record of
+    // The topo-share benchmark note). Pinned here because the one-word edit that would do it —
     // `applyAnomalyNormalization(deducted.share, …)` — compiles and returns a plausible number.
     expect(pruner).not.toMatch(/applyAnomalyNormalization\(deducted\.share/);
   });
@@ -251,7 +251,7 @@ describe('the deduction formula, fenced at the source', () => {
     //   `all`      — explainsThrough: always        deductibleOn: always
     //   `external` — explainsThrough: response only  deductibleOn: response only
     //   `caller`   — explainsThrough: always        deductibleOn: response only
-    // The callee side takes the EDGE since iteration 308, because the third admission question is about a
+    // The callee side takes the EDGE since a previous revision, because the third admission question is about a
     // call rather than about a node: an edge predicate that read a per-node maximum would admit a callee on a
     // rise measured on a different call (`topo-edge-admission.test.ts` holds the difference). The caller side
     // still takes a node, because "is this reading partly somebody else's work" is a property of the node.

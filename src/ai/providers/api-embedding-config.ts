@@ -32,7 +32,7 @@ export interface EmbeddingRetryConfig {
    *
    * The central chat wrapper caps the same header (`maxRetryDelayMs`); the embedding provider
    * carries identical metered traffic and must not let a hostile `Retry-After: 86400` park a
-   * batch for a day while holding the API key and the billing ledger. Iteration 433.
+   * batch for a day while holding the API key and the billing ledger. A previous revision.
    */
   readonly maxRetryDelayMs?: number;
   /**
@@ -41,7 +41,7 @@ export interface EmbeddingRetryConfig {
    * Default: [408, 429, 500, 502, 503, 504] — the same transient set as the central chat
    * wrapper (`chat-completions.ts:RETRYABLE`). Kept in sync on purpose: the two wrappers carry
    * the same traffic, and a status one treats as transient but the other treats as permanent is
-   * a void case, not a policy choice. Iteration 420; iteration 419's RE2:TrainTicket -1 was one
+   * a void case, not a policy choice. A previous revision; a previous revision's RE2:TrainTicket -1 was one
    * Zhipu 500 that this provider threw as permanent while the chat wrapper would have retried.
    */
   readonly retryableStatuses: readonly number[];
@@ -119,7 +119,7 @@ export interface ApiEmbeddingConfig {
    * every chunk concurrently, so a single alignment call fires N POSTs at one endpoint and manufactures
    * its own 429 rate-limit even with ample quota — a client-side cause that retry/backoff cannot cure.
    * Default 4 keeps throughput while staying under typical shared-endpoint concurrency limits.
-   * Iteration 442.
+   * A previous revision.
    */
   readonly maxConcurrency: number;
   /**
@@ -172,13 +172,13 @@ export function resolveApiEmbeddingConfig(input: ApiEmbeddingConfigInput): ApiEm
   // config from optional variables (`normalize: maybeNormalize`). Spreading `...input` verbatim would let the
   // latter erase the defaults below — `retry: undefined` then throws in `requestWithRetry`, and
   // `normalize: undefined` silently drops the L2 normalisation `cosineSimilarity` assumes. Strip undefined
-  // keys so only real overrides win. Iteration 421.
+  // keys so only real overrides win. A previous revision.
   const overrides = Object.fromEntries(
     Object.entries(input).filter(([, value]) => value !== undefined),
   ) as ApiEmbeddingConfigInput;
   // `embed` advances its batch loop with `i += maxBatchSize`. A zero or negative size never advances (or walks
   // backwards), pushing empty chunks until the process exhausts memory. Refuse it at the config boundary.
-  // Iteration 424.
+  // A previous revision.
   if (
     overrides.maxBatchSize !== undefined &&
     (!Number.isInteger(overrides.maxBatchSize) || overrides.maxBatchSize < 1)
@@ -189,7 +189,7 @@ export function resolveApiEmbeddingConfig(input: ApiEmbeddingConfigInput): ApiEm
   }
   // The concurrency bound gates how many chunks hit the endpoint at once. A non-positive or
   // fractional value would either dispatch nothing (permanent hang) or make the worker count
-  // nonsensical; refuse it at the boundary like maxBatchSize. Iteration 442.
+  // nonsensical; refuse it at the boundary like maxBatchSize. A previous revision.
   if (
     overrides.maxConcurrency !== undefined &&
     (!Number.isInteger(overrides.maxConcurrency) || overrides.maxConcurrency < 1)

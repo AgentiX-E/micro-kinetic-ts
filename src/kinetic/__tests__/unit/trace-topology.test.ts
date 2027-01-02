@@ -54,7 +54,7 @@ function makeSpan(
 // ────────────────────────────────────────────────────────────
 
 describe('augmentTopologyWithTraces', () => {
-  // ── iteration 430: explicit undefined must not overwrite topology defaults ──
+  // ── a previous revision: explicit undefined must not overwrite topology defaults ──
   it('treats explicit undefined minCallFrequency/discoverNewEdges as defaults', () => {
     const graph = makeGraph(
       ['frontend', 'auth', 'cart'],

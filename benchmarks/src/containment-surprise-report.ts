@@ -9,7 +9,7 @@
  * expected to lose the cases the shipped pass fixed — that number alone would say "worse" and stop. What the
  * census adds is the population the latency family could not see at all: pairs the surprise map inverted that the
  * shipped walk refused, tallied under the reason it refused them. `unmeasured` and `not-larger` are the two
- * silences §289 names, and a union is only worth building if they are not empty.
+ * silences the earlier record names, and a union is only worth building if they are not empty.
  *
  * @module benchmarks/containment-surprise-report
  */

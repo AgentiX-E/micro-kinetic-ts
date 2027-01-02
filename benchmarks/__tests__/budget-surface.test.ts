@@ -1,7 +1,7 @@
 /**
  * The budget is a MEASUREMENT KNOB and it stays on the measurement side.
  *
- * Iteration 344 was authorised to treat the round ceiling as a product switch, on one condition: **evaluation side
+ * A previous revision was authorised to treat the round ceiling as a product switch, on one condition: **evaluation side
  * only**. This file is what "only" means in a form the build can check.
  *
  * The engine — `packages/*` — has no notion of an investigation budget at all. `DEFAULT_QUERY_BUDGET` lives in

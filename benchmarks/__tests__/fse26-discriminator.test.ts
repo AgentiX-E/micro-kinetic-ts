@@ -470,8 +470,8 @@ describe('formatDiscriminatorReport', () => {
 
   it('states the TRADES verdict when the best rule is net-positive and still breaks cases out of sample', () => {
     // The report's most consequential sentence, and the SHIPPED measurement is an instance of it:
-    // `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` §4 records `lat only` at held-out net **+13** with
-    // **25 fixed / 11 broken**, and that document's §5 is this clause's own text ("the second half of the
+    // The fse26-discriminator-verdict benchmark note records `lat only` at held-out net **+13** with
+    // **25 fixed / 11 broken**, and that document's the earlier record is this clause's own text ("the second half of the
     // criterion fails outright"). No fixture had ever reached it, because every fixture's best rule broke
     // nothing out of sample — so the branch that states the verdict the experiment actually produced was the
     // one branch the suite never ran.

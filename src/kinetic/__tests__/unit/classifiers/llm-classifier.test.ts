@@ -255,7 +255,7 @@ describe('LLMFaultClassifier', () => {
       vi.unstubAllGlobals();
     });
 
-    it('clamps a non-numeric confidence from the LLM to a finite value (iteration 428)', async () => {
+    it('clamps a non-numeric confidence from the LLM to a finite value (a previous revision)', async () => {
       // `Number(h['confidence'] ?? 0)` with `??` only rejects null/undefined. A string like "abc"
       // becomes NaN; Math.min/max propagate NaN; the sort comparator `b.confidence - a.confidence`
       // then returns NaN (treated as equal) and a NaN-confidence hypothesis can rank first and be

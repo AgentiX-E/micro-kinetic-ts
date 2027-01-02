@@ -4,7 +4,7 @@
  * ## Why this is not a unit test of a helper
  *
  * Every pure function of the owner has a test beside it, and none of those tests can say what the owner
- * actually ASSEMBLES — because the defect iteration 74 is about lives in the lines that DERIVE the view, not in
+ * actually ASSEMBLES — because the defect a previous revision is about lives in the lines that DERIVE the view, not in
  * the reduction that consumes it. So this file writes a real RCAEval case directory (`metrics.json`,
  * `inject_time.txt`, `traces.csv`), hands it to the real loader, calls the real owner, and reads the three views
  * back. Nothing is stubbed: the fixture is a corpus, and the assertions are about what one corpus produces.
@@ -286,7 +286,7 @@ describe('the corpus owner, on a real case directory', () => {
     expect(assembled.logRowsRead).toBe(5);
     // **And the count is now ON THE CASE, which is where the input census reads it.** `logRowsRead` was returned
     // in the result and the ablation loop destructured four fields and dropped it, so the census printed
-    // `UNREPORTED` over 69 of RE2-OnlineBoutique's 90 cases while this number was in hand. See §8.13.
+    // `UNREPORTED` over 69 of RE2-OnlineBoutique's 90 cases while this number was in hand. See the earlier record.
     expect(assembled.benchCase.logsReadRows).toBe(5);
   });
 

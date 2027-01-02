@@ -9,7 +9,7 @@ description: >-
   Before this action the FSE'26 workflow carried three steps -- `Resolve the cache tag from this
   checkout's converter digest`, `Download shards from rcabench-data`, `Verify cache provenance` -- and
   every second consumer of the same corpus would have carried a second copy of them. That copy is the
-  defect this repository keeps finding one level up: §0p of `sota-comparison.md` records an allow-list
+  defect this repository keeps finding one level up: the earlier record of the sota-comparison benchmark note records an allow-list
   of fenced tables, and `cell-baseline.ts` records a skip condition that also fired on its own
   staleness. Two copies of a provenance gate fail in two directions, and only one of them is watched.
 

@@ -1,7 +1,7 @@
 /**
  * Every artifact has to say WHEN it ran, on WHICH model, with WHICH flags.
  *
- * Iteration 345 read its own artifact and found `err=` in 0 of 532 transcripts. The cause was a positional argument
+ * A previous revision read its own artifact and found `err=` in 0 of 532 transcripts. The cause was a positional argument
  * that was never passed — and the consequence was worse than a wasted dispatch: that run was a plain **free arm**, and
  * it scored **178 / 532** where the free arm scored **414** on the same ids two days earlier (McNemar on the paired
  * cases: 245 discordant one way, 9 the other, p < 0.001). Nothing in the artifact said which day it was from, so the

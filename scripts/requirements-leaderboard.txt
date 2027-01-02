@@ -3,8 +3,8 @@
 # `scripts/leaderboard_adapter.py` subclasses
 # `rcabench_platform.v2.algorithms.spec.Algorithm` and returns its
 # `AlgorithmAnswer` records. The package is pinned to the version the
-# leaderboard's own pythons are built with (`micro-kinetic-ts-docs/rcabench-baseline-replication.md`
-# §1: `rcabench-platform` 0.4.46), because the `AlgorithmArgs`/`AlgorithmAnswer`
+# leaderboard's own pythons are built with (the rcabench-baseline-replication benchmark note
+# The earlier record: `rcabench-platform` 0.4.46), because the `AlgorithmArgs`/`AlgorithmAnswer`
 # dataclass fields are the interface both sides agree on.
 #
 # Installed by the `converter-tests` CI job (through requirements-fse26-dev.txt)

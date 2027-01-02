@@ -3,7 +3,7 @@
  *
  * ## The gap this closes
  *
- * `sota-comparison.md` §0c-vii carries the LLM arm at **`1 327 = 93.32 %`** on the FSE'26 corpus and, beside it, a
+ * the sota-comparison benchmark note carries the LLM arm at **`1 327 = 93.32 %`** on the FSE'26 corpus and, beside it, a
  * refusal: the board publishes six metrics and the arm had one, because the arm's artifact records **one name per
  * case** and four of the six are functions of a position in an ORDER. The refusal was right about the arithmetic —
  * an `MRR` computed from a mean of a published rate is a fabricated column — and it was wrong about the artifact:

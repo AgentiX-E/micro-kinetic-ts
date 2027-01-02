@@ -33,7 +33,7 @@
  * is computed WITH the labels of every other case, so it cannot be an input to a per-case operator: a rule that
  * read it would be reading the test set. The table exists to say which mechanism to go and look for, and the
  * documents that consume it must name a per-case observable instead — for the observer class that is the call
- * graph's fan-out, which `micro-kinetic-ts-docs/topo-closure.md` measured and refused as an aggregate.
+ * graph's fan-out, which the topo-closure benchmark note measured and refused as an aggregate.
  *
  * **The band ceilings are report cut-points, not decision rules.** Nothing in this repository acts on
  * `under-2pct`; the boundaries are round numbers chosen so two runs' tables diff line by line, in the same
@@ -91,7 +91,7 @@ export type MarginBand =
  *
  * Written as a record rather than as an if-chain's literals so a new band is a compile error in every consumer
  * instead of a silent fall-through to the last branch — the shape that made the census's own outcome vocabulary
- * misalign when a fifteenth outcome was added (`micro-kinetic-ts-docs/closed-axes-register.md` §315).
+ * misalign when a fifteenth outcome was added (the closed-axes-register benchmark note).
  */
 export const MARGIN_BAND_CEILINGS: Readonly<
   Record<Exclude<MarginBand, 'unmeasurable' | 'at-least-20pct'>, number>
@@ -176,7 +176,7 @@ export interface NearMissCensus {
    * Rows that contradict themselves: a depth inside the order that carries no candidate at that index.
    *
    * Counted rather than skipped, because a silent skip is an instrument that cannot report its own defect — the
-   * rule `formatPromotionCensus` learned when a missing census key summed to `NaN` (§315).
+   * rule `formatPromotionCensus` learned when a missing census key summed to `NaN`.
    */
   readonly inconsistent: number;
   /** Near misses per rank, in {@link NEAR_MISS_RANKS} order. */

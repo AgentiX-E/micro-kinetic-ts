@@ -11,7 +11,7 @@
  *
  * ## Why a resource channel rather than a response channel
  *
- * `micro-kinetic-ts-docs/closed-axes-register.md` §487 counted the remaining misses: a caller's latency rises when its callee
+ * The closed-axes-register benchmark note counted the remaining misses: a caller's latency rises when its callee
  * loses packets, and the caller's loud response channel is what the ranking reads. The callee's own resource
  * footprint — the retransmission buffers, the memory a lossy interface holds — is a channel a client cannot
  * produce on the callee's behalf: a caller's latency is downstream of its callee, a callee's memory is not

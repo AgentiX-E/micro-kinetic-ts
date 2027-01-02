@@ -4,7 +4,7 @@
  * Designed for S3/COS-compatible object storage via REST endpoints.
  * Retries 5xx responses and network errors: up to `retries` times (default 3, so at most four
  * attempts). The retries are IMMEDIATE — there is no backoff delay, despite what this header used
- * to claim. See micro-kinetic-ts-docs/coverage-gate-audit.md §9.
+ * to claim. See the coverage-gate-audit benchmark note.
  * Auth is injected via headers at construction time — never hardcoded.
  *
  * @packageDocumentation

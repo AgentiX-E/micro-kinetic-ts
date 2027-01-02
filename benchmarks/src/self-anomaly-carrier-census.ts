@@ -6,7 +6,7 @@
  * The base term of the ranking is `selfAnomalyWeight × log1p(anomaly(v))` at the shipped weight `1`,
  * where `anomaly(v)` is the fault graph's post-deduction anomaly for service `v`. On the 22 FSE'26
  * misses the term is the largest head-minus-truth contribution on three cases (the 554 carrier census,
- * register §510). This module replays the term from each case's raw metrics through the production
+ * register the earlier record). This module replays the term from each case's raw metrics through the production
  * engine pipeline under the FSE'26 published option set, so a runner can verify the replay against the
  * recorded slope on every candidate, and it holds the pure profile arithmetic over the replayed and
  * recorded slopes.

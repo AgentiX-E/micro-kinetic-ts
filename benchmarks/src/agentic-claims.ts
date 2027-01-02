@@ -3,7 +3,7 @@
  *
  * This file is the reason the model arm is cheap to iterate on. A proposal costs money and a round trip; scoring it
  * costs nothing, and every ablation after the first — weight, skip rule, presentation width — is a re-read of the
- * same file. `micro-kinetic-ts-docs/agentic-layer-plan.md` §7 calls it a cache, but that undersells it: a cache is an optimisation of
+ * same file. The agentic-layer-plan benchmark note calls it a cache, but that undersells it: a cache is an optimisation of
  * a recomputation, and this is the artifact that makes the arm **replayable**, which is the property an ablation
  * needs and a cache does not promise.
  *

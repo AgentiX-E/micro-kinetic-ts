@@ -586,7 +586,7 @@ describe('the arms on the cases the first pass did not reach', () => {
   });
 });
 
-describe('parseHeadroomArgs — numeric guard (iteration 429)', () => {
+describe('parseHeadroomArgs — numeric guard (a previous revision)', () => {
   const BASE = ['--fingerprints', 'f.jsonl', '--verdicts', 'v.jsonl'];
 
   it('accepts finite non-negative numeric knobs', () => {

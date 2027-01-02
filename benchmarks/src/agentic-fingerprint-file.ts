@@ -201,7 +201,7 @@ function parseChannel(raw: unknown, line: number): ChannelFingerprint {
   const high = finiteAt(band[1], `channel band[1]`, line);
   // An empty or inverted band makes `insideBand` always false, so every claim citing this channel
   // passes the "removed candidate is inside its band" check unconditionally — fabricated
-  // eliminations scored as wins. Reject it at the boundary. Iteration 433.
+  // eliminations scored as wins. Reject it at the boundary. A previous revision.
   if (low > high) throw new Error(`channel band on line ${line} has low > high: [${low}, ${high}]`);
   const parsed: ChannelFingerprint = {
     label: channel.label,
@@ -303,7 +303,7 @@ export function parseFingerprintDump(text: string): FingerprintRecord[] {
     // but parseCandidate only checks the range. A duplicate rank makes applyClaims' tie-break
     // (`a.rank - b.rank`) return 0, leaving the leader to array order — two dumps with the same
     // data but different order yield different arms. Refuse repeats at the record boundary.
-    // Iteration 433.
+    // A previous revision.
     const seenRanks = new Set<number>();
     for (const candidate of candidates) {
       if (seenRanks.has(candidate.rank))

@@ -139,7 +139,7 @@ describe('the ablation artifact states the configuration it ran', () => {
     // is SHARED with the golden half: both runners reach the engine through `TreePruner`, so both are
     // inapplicable to the same six fields for the same reasons, and two copies would be two answers.
     const named = new Set(namedOn(formatAblationConfigLine(ALL_OFF)));
-    // TWO records since iteration 195, and the split is a fact rather than a convenience: the golden half
+    // TWO records since a previous revision, and the split is a fact rather than a convenience: the golden half
     // prints the topological deduction on every line, so those three fields cannot be exempt there, and the
     // battery prints none of them because no row of it sets their weight. One shared record would have to
     // answer both questions with one answer, and it cannot.
@@ -165,7 +165,7 @@ describe('the ablation artifact states the configuration it ran', () => {
       ['latWeight', DEFAULT_LAT_WEIGHT],
       ['latMinRise', DEFAULT_LAT_MIN_RISE],
       ['poolMetricPenaltyWeight', DEFAULT_POOL_METRIC_PENALTY_WEIGHT],
-      // Added in iteration 124, when the field stopped being exempt: the battery's artifact must state it for the
+      // Added in a previous revision, when the field stopped being exempt: the battery's artifact must state it for the
       // same reason the golden artifact must, and both read one exemption record.
       ['failedEdgeWeight', DEFAULT_FAILED_EDGE_WEIGHT],
       ['stabilityWeight', DEFAULT_STABILITY_WEIGHT],
@@ -321,7 +321,7 @@ describe('the second PRISM knob, which is not a weight', () => {
 });
 
 describe('the battery really carries the propagation-channel rows', () => {
-  // Source-shape, and the source is now `ablation-rows.ts`: the row table moved there in iteration 448 so
+  // Source-shape, and the source is now `ablation-rows.ts`: the row table moved there in a previous revision so
   // that a row could be imported and asserted as a value. What stays textual is the property that a row
   // SPREADS A NAMED CONSTANT rather than retyping twelve booleans — that is a fact about the source form,
   // and a resolved object cannot state it.
@@ -348,11 +348,11 @@ describe('the battery really carries the propagation-channel rows', () => {
     // The rows spread a NAMED constant. A row that differed in a flag would attribute that flag's effect to a
     // weight, which is the one thing a numeric ablation must not do.
     //
-    // THIS TEST USED TO COUNT THE SPREAD GLOBALLY and expect three. Iteration 73 added a second numeric group
+    // THIS TEST USED TO COUNT THE SPREAD GLOBALLY and expect three. A previous revision added a second numeric group
     // and made the global count six, which is a correct failure of an assertion whose encoding had stopped
     // describing the group it names. The property is per-GROUP, and the group is identified by its overrides:
     //
-    // **Iteration 88 found the encoding wrong in the other direction.** It was written as an adjacent
+    // **A previous revision found the encoding wrong in the other direction.** It was written as an adjacent
     // `flags: { ... }, overrides: { ... }` pair, and the corpus rows name `latencyView` in the gap between the
     // two — so those three rows were matched by their predecessors' patterns and released from the assertion
     // entirely, and the row added in 88 would have been released the same way. The property is per-ROW, so it is
@@ -421,7 +421,7 @@ describe('the battery really carries the propagation-channel rows', () => {
   });
 
   it('carries the pooling rows as the additive rows’ SIBLINGS, flags and all', () => {
-    // Source-shape, read from `ablation-rows.ts` — the file that owns the rows since iteration 448. The runner
+    // Source-shape, read from `ablation-rows.ts` — the file that owns the rows since a previous revision. The runner
     // calls `main()` at import time, so a row is only ever checkable as text or through the table's own module. The rows exist because the
     // pooling axis was unmeasured, and they must differ from their additive siblings in the POOLING
     // and in nothing else: a row that retyped twelve booleans would attribute a flag's effect to the
@@ -573,7 +573,7 @@ describe('the row that IS the published configuration, and the label that was no
     resolve(dirname(fileURLToPath(import.meta.url)), '../src/run-ablation.ts'),
     'utf8',
   );
-  /** The row table's source — the file that owns the rows since iteration 448. */
+  /** The row table's source — the file that owns the rows since a previous revision. */
   const ROWS_SRC = readFileSync(
     resolve(dirname(fileURLToPath(import.meta.url)), '../src/ablation-rows.ts'),
     'utf8',
@@ -700,7 +700,7 @@ describe('the row that IS the published configuration, and the label that was no
     // `BASELINE (flags OFF)` in every fault-type column of all three systems on both RE1 and RE3: the eight-row
     // legacy cluster is one distinct value-string across all six system blocks, 224 cells.
     //
-    // Iteration 448 removed the second of those rows too, and for a sharper reason: `LEGACY FLAGS ON (3 of 12)`
+    // A previous revision removed the second of those rows too, and for a sharper reason: `LEGACY FLAGS ON (3 of 12)`
     // named three flags of which one (`selfLearning`) reached no constructor argument, so its third flag was a
     // word. With that flag gone the row is `+Collision+Trace` under a second name, and a duplicate row is a
     // measurement reported twice.

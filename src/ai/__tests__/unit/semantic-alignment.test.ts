@@ -320,7 +320,7 @@ describe('SemanticAlignmentProvider', () => {
     });
 
     it('serves a cached LLM match even after the daily cap is spent, without another call', async () => {
-      // Iteration 422 fixed this exact shape in LLMAdvisor: a zero-cost cache hit must not be gated behind a
+      // A previous revision fixed this exact shape in LLMAdvisor: a zero-cost cache hit must not be gated behind a
       // budget that only exists to bound PAID calls. Here the phase-2 entry guard `withinBudget()` excludes
       // the whole alignByLLM loop — including its cache-first branch — so once the cap is reached an already
       // cached, already paid-for match is unrecoverable: a silent accuracy regression with no spend saving.
@@ -356,7 +356,7 @@ describe('SemanticAlignmentProvider', () => {
       // `this.config = {...DEFAULTS, ...config}` lets an explicitly-undefined dailyCostCapUSD erase the
       // default, so `withinBudget()` computes `0 < undefined` — false — and every LLM span is skipped. This
       // is exactly the symptom the file's own comment claims was fixed: existing tests cover an OMITTED
-      // field, not an explicitly-undefined one assembled from optional env vars. Iteration 426.
+      // field, not an explicitly-undefined one assembled from optional env vars. A previous revision.
       const config = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
         dailyCostCapUSD: undefined,
@@ -547,7 +547,7 @@ describe('SemanticAlignmentProvider', () => {
       // entry is replayed. The cache-hit branch used to re-apply the llmThreshold gate that only the
       // FIRST-call path applies through align()'s best-effort clause, so confidence 0.4 was accepted live
       // but silently dropped on the cache hit — the same input yielded different matches (non-idempotent),
-      // and a result the user already paid for was thrown away. Iteration 487.
+      // and a result the user already paid for was thrown away. A previous revision.
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
         embeddingThreshold: 0.99,
@@ -641,7 +641,7 @@ describe('SemanticAlignmentProvider', () => {
       // `usage` is optional in the provider contract. When a provider omits it, trackCost() returned early
       // and dailyCost stayed 0 forever, so `withinBudget()` never tripped and the $0.02/day cap became a
       // no-op — unbounded paid calls. The meter must charge a documented conservative per-call estimate
-      // when the provider fails to report tokens, so the cap still closes. Iteration 487.
+      // when the provider fails to report tokens, so the cap still closes. A previous revision.
       const estimate = 500 * 0.27e-6 + 500 * 1.1e-6; // the documented fallback: 500 in + 500 out tokens
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
@@ -671,7 +671,7 @@ describe('SemanticAlignmentProvider', () => {
     it('does not let two service ids separated by "|" collide into one cache entry', async () => {
       // cacheKey joined sorted topology ids with '|' and used NUL only for the span. Topologies
       // ['a','b|c'] and ['a','b','c'] both serialise to 'a|b|c', so a match computed for one graph was
-      // replayed in the other. A length-prefixed or JSON encoding keeps the key injective. Iteration 487.
+      // replayed in the other. A length-prefixed or JSON encoding keeps the key injective. A previous revision.
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
         embeddingThreshold: 0.99,
@@ -876,14 +876,14 @@ describe('SemanticAlignmentProvider', () => {
     });
   });
 
-  // ── Iteration 428: budget-exhaustion must not discard free cache hits ──
+  // ── A previous revision: budget-exhaustion must not discard free cache hits ──
 
-  describe('iteration 428 - budget and billing guards', () => {
+  describe('a previous revision - budget and billing guards', () => {
     it('serves a cached match later in the same batch after an earlier span spends the cap', async () => {
       // `alignByLLM` iterates remaining spans in order. When a paid call for an earlier span pushes
       // dailyCost past the cap, line 348 `if (!withinBudget()) break;` abandons the WHOLE loop — so a
       // later span whose result is already in the 24h cache (zero cost) is never examined and silently
-      // disappears. The phase-2 entry guard (iteration 422) protects cache hits across align() calls;
+      // disappears. The phase-2 entry guard (a previous revision) protects cache hits across align() calls;
       // this guard must protect them WITHIN one call. The paid span's own non-exposure (test at line 596)
       // is intentional and preserved; only the free cache hit must survive.
       const oneCall = 100 * 0.27e-6 + 20 * 1.1e-6;
@@ -913,7 +913,7 @@ describe('SemanticAlignmentProvider', () => {
       // negative, so dailyCost goes negative and `withinBudget()` stays true forever — the paid-call cap
       // can never trip. A NaN token poisons dailyCost to NaN and disables all LLM fallback for the day.
       // Both are billing-integrity defects. The guard rejects non-finite tokens and clamps negatives to zero,
-      // matching the non-finite-rejection convention already used in agent/budget.ts (iteration 426).
+      // matching the non-finite-rejection convention already used in agent/budget.ts (a previous revision).
       const config: SemanticAlignmentConfig = {
         ...DEFAULT_SEMANTIC_ALIGNMENT_CONFIG,
         embeddingThreshold: 0.99,
@@ -961,7 +961,7 @@ describe('SemanticAlignmentProvider', () => {
       expect(Number.isFinite(provider.totalDailyCost)).toBe(true);
     });
 
-    it('does not bill an LLM call when the topology has no candidate services (iteration 429)', async () => {
+    it('does not bill an LLM call when the topology has no candidate services (a previous revision)', async () => {
       // `alignByEmbedding` returns early on an empty topology, so every span lands in `remaining`. Phase 2
       // then calls `alignEntity(span, [])` for each one: the candidate list is empty so a match is impossible,
       // yet the call is billed and counted toward dailyCost. A no-candidate alignment must be a pure no-op —

@@ -1,6 +1,6 @@
 /**
  * The miss-level forensic audit over the recorded verdict, the fresh replay and the term dump
- * (`docs-repository:PREREGISTRATION_573.md`).
+ * (`docs-repository:the pre-registration record).
  *
  * ## What is checked, and why each check can fail independently
  *

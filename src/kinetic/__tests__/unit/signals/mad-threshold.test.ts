@@ -9,7 +9,7 @@ import {
   detectMADAnomalies,
 } from '../../../signals/mad-threshold.js';
 
-describe('computeMADThreshold — explicit undefined config (iteration 430)', () => {
+describe('computeMADThreshold — explicit undefined config (a previous revision)', () => {
   const values = new Float64Array([1, 2, 3, 4, 5, 2.5, 3.5, 3, 3, 3]);
 
   it('treats explicit undefined multiplier as the default, keeping the threshold finite', () => {

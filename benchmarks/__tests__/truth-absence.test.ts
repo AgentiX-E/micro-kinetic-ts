@@ -3,9 +3,9 @@
  *
  * `truthRank === undefined` records the same thing whether the graph never held the service, the service never
  * deviated, or the topological deduction deleted it. The three have different owners — graph construction, the
- * signal layer, and the operator — and until iteration 166 the census could not tell them apart, which is how
+ * signal layer, and the operator — and until a previous revision the census could not tell them apart, which is how
  * twelve published misses came to be described as "unreachable" when the truth had in fact moved
- * (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4).
+ * (the topo-discount-scope benchmark note).
  *
  * The classifier reads ONE measured number against ONE threshold, and the threshold is zero: a truth that moved
  * and is absent was explained away, a truth that did not move was silent. `unmeasured` exists for the artifact
@@ -69,7 +69,7 @@ describe('classifyTruthAbsence: three absences, three owners', () => {
   });
 
   it('reports an artifact that predates the column as unmeasured rather than either answer', () => {
-    // The one branch that must never be folded into `silent`: a census written before iteration 166 has no
+    // The one branch that must never be folded into `silent`: a census written before a previous revision has no
     // `truthAnomalyBefore`, and reporting that as "nothing moved at the origin" would invent a measurement.
     expect(classifyTruthAbsence(row({}))).toBe<TruthAbsence>('unmeasured');
   });

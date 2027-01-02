@@ -51,7 +51,7 @@ describe('parseUnitInterval', () => {
   });
 
   it('treats an EMPTY value as absent rather than as zero, because Number("") is 0', () => {
-    // The defect iteration 125 found inside `parseWeight` and this function then reintroduced one
+    // The defect a previous revision found inside `parseWeight` and this function then reintroduced one
     // iteration after that fix: `Number('')` is `0`, which is a legitimate fraction, so an empty flag
     // value would be read as the setting `0` rather than as "no value". With a non-zero fallback the two
     // readings differ observably, which is the only way this can be a test rather than a comment.
@@ -87,7 +87,7 @@ describe('parseUnitInterval', () => {
       'external',
     );
     // The third arm — only the CALLER's channel is checked — is routeable on this half too, because an arm a
-    // dispatch cannot name is an arm `micro-kinetic-ts-docs/topo-discount-scope.md` §7.2 cannot measure.
+    // dispatch cannot name is an arm the topo-discount-scope benchmark note cannot measure.
     expect(parseRCAEvalArgs(['--topo-discount-scope', 'caller']).topoDiscountScope).toBe('caller');
     // The scope is bound INDEPENDENTLY of the weight, so naming it alone leaves the enrolled weight alone.
     expect(parseRCAEvalArgs(['--topo-discount-scope', 'all']).topoDiscount).toBe(
@@ -288,7 +288,7 @@ describe('parseNodeCount', () => {
  *
  * `traceWeight` shipped as a bare numeric literal in BOTH parsers — `parseWeight(argv[++i]!, 0)` and
  * `parseWeight(args[++i]!, 0)` — with the RE3 job pinning a bare `1` in the workflow beside them, so the
- * shipped value had THREE owners and none of them was a name. `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6
+ * shipped value had THREE owners and none of them was a name. The dispatch-surface-audit benchmark note's Finding 6
  * recorded it as the residue: the workflow-description guard requires every input claiming a runner default to
  * name a constant it can check, and this one could not, so its description had to state the default in words.
  *

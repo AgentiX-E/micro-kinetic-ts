@@ -1,14 +1,14 @@
 /**
  * The direction term's CREDIT — how much of its weight the evidence is allowed to buy.
  *
- * The gate decides WHETHER the term may speak (§`failed-edge-evidence.test.ts`). This file is about the size of
+ * The gate decides WHETHER the term may speak (`failed-edge-evidence.test.ts`). This file is about the size of
  * what it says, and it exists because the two were conflated:
  *
  *   score(callee) = net(callee) / max(net)   →   the winner is 1.0 BY CONSTRUCTION
  *
  * so the term's contribution on every case it fires is exactly its weight — 3.000 — against a `selfAnomalyLog1p`
  * contribution whose median is 0.617. A callee failing 10% of its calls and a callee failing 100% of them are
- * credited identically, and no other term can outvote either. Measured consequence (iteration 234): 26 breaks, all
+ * credited identically, and no other term can outvote either. Measured consequence (a previous revision): 26 breaks, all
  * of them cases the baseline had already answered, all at full weight.
  *
  * The evidence the gate reads is a RATE — `net / calls` — and it was being consumed as a boolean. Multiplying the

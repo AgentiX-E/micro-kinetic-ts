@@ -4,7 +4,7 @@
  * The fixtures here are labels and cache keys shaped like the published ones; the counts asserted are properties
  * of that shape (a synonym list, a second key convention, an argument-free use), not copies of corpus numbers.
  * The corpus-wide figures this module produced on 2026-11-26 — 472/2 478 reachable, 0/754 cases in full,
- * 2 379/2 478 checkable against the competitor's own cache — are in `micro-kinetic-ts-docs/cloud-opsbench-connection.md`.
+ * 2 379/2 478 checkable against the competitor's own cache — are in the cloud-opsbench-connection benchmark note.
  */
 
 import { describe, expect, it } from 'vitest';

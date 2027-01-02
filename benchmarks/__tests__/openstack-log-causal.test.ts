@@ -1,5 +1,5 @@
 /**
- * Red-line tests for the deterministic OpenStack log causal ranker (iteration 400).
+ * Red-line tests for the deterministic OpenStack log causal ranker (a previous revision).
  *
  * Every fixture line below is a verbatim journald / HAProxy line from the
  * OpenStack-RCA-Bench v2 artifact (Zenodo 20136820, md5 27c01c78...), which is
@@ -85,7 +85,7 @@ describe('causalEvents', () => {
     expect(causalEvents(line)).toEqual([{ service: 'ceph-osd-0', kind: 'ceph-stop' }]);
   });
 
-  // Iteration 401: three operator-action patterns the 400 pattern table missed. Every line below is
+  // A previous revision: three operator-action patterns the 400 pattern table missed. Every line below is
   // a verbatim sudo audit line from the real corpus; the service name is the SYSTEM OBJECT the command
   // acted on, not the metadata answer field.
 
@@ -213,7 +213,7 @@ describe('rankRootCause', () => {
     expect(result.ranked.map((r) => r.service)).toEqual(['keystone', 'nova-api']);
   });
 
-  // Iteration 401: the five cases the 400 pattern table wrote off as "underspecified" but whose
+  // A previous revision: the five cases the 400 pattern table wrote off as "underspecified" but whose
   // journald actually carries a service-naming operator action.
 
   it('recovers rabbitmq from a pcs resource disable (INC-2026-031)', () => {

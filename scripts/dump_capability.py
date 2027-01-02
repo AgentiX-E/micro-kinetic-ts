@@ -461,7 +461,7 @@ DECLARATIONS: tuple[ChannelDeclaration, ...] = (
         'the metric NAME list and its declared size — the inventory the reader now READS, and the only '
         'channel that can witness a line cut mid-write: `metricKept` and `metricDrop` declare their own '
         'counts, so a truncated body leaves them intact and only the declared size disagrees with it. '
-        'Until iteration 41 this was declared with NO field and the reason said why ("RENDERED ON EVERY ROW '
+        'Until a previous revision this was declared with NO field and the reason said why ("RENDERED ON EVERY ROW '
         'AND PARSED BY NO READER ... so a truncation check built on it would be the first thing to read it"); '
         'the check exists, so the field does, and the line has left NO_FIELD_CHANNELS. BODY-placed: the value '
         'here is the names, and the size is the complement the check compares them against',

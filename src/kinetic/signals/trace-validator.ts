@@ -81,7 +81,7 @@ export function validateTopologyWithTraces(
   config: Partial<TraceValidationConfig> = {},
 ): TraceValidationResult {
   // Strip explicit-undefined keys so a Partial assembled from optional fields cannot overwrite the defaults and
-  // disable pruning/discovery downstream (`count >= undefined` is always false). Iteration 430.
+  // disable pruning/discovery downstream (`count >= undefined` is always false). A previous revision.
   const defined = Object.fromEntries(
     Object.entries(config).filter(([, value]) => value !== undefined),
   ) as Partial<TraceValidationConfig>;

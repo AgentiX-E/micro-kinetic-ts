@@ -10,7 +10,7 @@ import {
 /**
  * The arm's guard, tested as a property of a POPULATION rather than of one prompt.
  *
- * `preregistration-306.md` states the requirement: one string per corpus, asserted over the whole population,
+ * the preregistration-306 benchmark note states the requirement: one string per corpus, asserted over the whole population,
  * because a per-case text is a per-case input and a per-case input can carry the answer. This file builds a small
  * corpus whose cases differ in every field that could leak — fault type, candidate set, accepted set — and checks
  * the property that makes the brief a channel: the SECTION is byte-identical for all of them.

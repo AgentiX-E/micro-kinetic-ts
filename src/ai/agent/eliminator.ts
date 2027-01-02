@@ -10,7 +10,7 @@
  * * **The prompt is a pure function of the fingerprint.** No clock, no case id, no corpus statistic, no sampled
  *   context. Two runs of the same artifact produce the same bytes, so the reply cache is a cache and not a corpus
  *   of anecdotes — and an ablation that re-scores a recorded reply is scoring the SAME question, which is what
- *   makes the control arm free (`micro-kinetic-ts-docs/agentic-layer-plan.md` §3).
+ *   makes the control arm free (the agentic-layer-plan benchmark note).
  * * **Every number in the reply is copied, never computed.** The value a claim cites is printed in the table
  *   exactly as the fingerprint holds it (`String(v)` — the shortest representation that round-trips), so
  *   {@link verifyClaim}'s equality check cannot refuse a faithful copy. A derived quantity — `post − pre` — is

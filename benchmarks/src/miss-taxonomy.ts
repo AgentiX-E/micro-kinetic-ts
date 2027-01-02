@@ -1,9 +1,9 @@
 /**
  * The FSE'26 fault-propagation taxonomy (Type I / II / III) over the timeline of one case.
  *
- * ## Why this module exists (`docs-repository:PREREGISTRATION_573.md`)
+ * ## Why this module exists (`docs-repository:the pre-registration record)
  *
- * Iteration 573 audits the 22 remaining FSE'26 misses for an implementation or design defect. Beside
+ * A previous revision audits the 22 remaining FSE'26 misses for an implementation or design defect. Beside
  * the arithmetic audit, the pre-registration fixes a descriptive classification of each miss against
  * the fault-propagation taxonomy of Fang et al. (FSE 2026, arXiv:2510.04711): a service shows a
  * PRONOUNCED symptom when a fault-relevant channel in the fault window exceeds twice its mean in the
@@ -29,7 +29,7 @@ export const SYMPTOM_WINDOW_MS = 240_000;
 export const PRONOUNCED_RATIO = 2;
 
 /**
- * Floor of the bounded classifier, as a fraction of the case's own scale (`docs-repository:PREREGISTRATION_574.md`).
+ * Floor of the bounded classifier, as a fraction of the case's own scale (`docs-repository:the pre-registration record).
  *
  * The 573 ratio returns `+Infinity` for a zero pre-window mean with a positive post-window mean, so
  * a silent service with a tiny blip outscores every measured channel. The bounded ratio adds
@@ -41,7 +41,7 @@ export const BOUNDED_FLOOR_FRACTION = 0.01;
 
 /**
  * Floor of the per-metric classifier, as a fraction of its own metric's case scale
- * (`docs-repository:PREREGISTRATION_575.md`).
+ * (`docs-repository:the pre-registration record).
  *
  * The 574 floor used one case-wide scale drawn from the largest metric in the case, which drowned
  * every channel measured in smaller units. Here each metric name carries its own scale `S_m` (the
@@ -233,7 +233,7 @@ function serviceUniverse(input: SymptomCaseInput): string[] {
 }
 
 /**
- * Classify one case against the FSE'26 fault-propagation taxonomy (unbounded ratios, iteration 573).
+ * Classify one case against the FSE'26 fault-propagation taxonomy (unbounded ratios, a previous revision).
  *
  * @param input - The case's accepted labels, metrics and error-log timestamps.
  * @returns The class and the per-service symptom scores it was derived from.
@@ -264,7 +264,7 @@ export function classifyTaxonomy(input: SymptomCaseInput): TaxonomyResult {
 }
 
 /**
- * Classify one case with the bounded (floored) channel ratio of iteration 574.
+ * Classify one case with the bounded (floored) channel ratio of a previous revision.
  *
  * Both scales are case-wide constants computed before any score: metric scale `S` is the largest
  * non-negative post-window mean over every measured series, log scale `C` is the largest
@@ -352,7 +352,7 @@ export function perMetricScales(input: SymptomCaseInput): Map<string, number> {
 }
 
 /**
- * Classify one case with the per-metric bounded ratio of iteration 575.
+ * Classify one case with the per-metric bounded ratio of a previous revision.
  *
  * Each metric channel `(service, metric name m)` is scored with the 574 bounded ratio using its own
  * metric's floor `floorFraction * S_m`; the error-log channel keeps the 573-scale floor of 574.

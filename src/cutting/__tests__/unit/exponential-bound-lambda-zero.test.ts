@@ -1,5 +1,5 @@
 /**
- * Iteration 439: `computeExponentialErrorBound` divided by lambda^2 with no guard on
+ * A previous revision: `computeExponentialErrorBound` divided by lambda^2 with no guard on
  * lambda === 0, so x=lambda*delta=0 entered the Taylor branch, taylor=0, and returned
  * 0/0 = NaN. The analytic limit of r*(exp(lambda*delta)-lambda*delta-1)/lambda^2 as
  * lambda -> 0 is r*delta^2/2 — exactly the linear bound. NaN poisoned the convergence

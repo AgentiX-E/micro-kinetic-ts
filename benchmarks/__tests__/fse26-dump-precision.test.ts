@@ -3,7 +3,7 @@
  *
  * ## The defect
  *
- * `fse26-cv-screen.md` states that the dump precision "is now an input to all seven dump steps
+ * the fse26-cv-screen benchmark note states that the dump precision "is now an input to all seven dump steps
  * (`--diagnose-decimals`), so the same dispatch that renders FSE'26 at four decimals also settles
  * whether the window is admitted", and the register repeats it while recording the ONE remaining
  * `needs 1` window — FSE'26's stability `flip` on `35107871516` — as **a prediction one dispatch

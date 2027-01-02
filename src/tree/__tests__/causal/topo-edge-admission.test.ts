@@ -341,7 +341,7 @@ describe('on a corpus the channel predicate can already answer', () => {
 describe('the inbound divisor — the queueing split, which the absolute form cannot make', () => {
   // A caller's response time is its own work PLUS the waiting. If the fault is at the caller, both rise; if it
   // is at a callee, only the waiting does. `against: 'absolute'` cannot tell those apart and was measured and
-  // refused for it (`micro-kinetic-ts-docs/closed-axes-register.md` §317): on the 37 cases it moved, the charged node's out-rise
+  // refused for it (the closed-axes-register benchmark note): on the 37 cases it moved, the charged node's out-rise
   // was ~200x where the charge was right and ~4x where it was wrong, because the corpus's ambient rise varies
   // by two orders of magnitude between cases. The ratio is the same fact in the units the case provides.
 
@@ -425,7 +425,7 @@ describe('the two scopes that were already free', () => {
   it('cannot change the `all` scope, which admits both sides for every channel', () => {
     // `all` asks the channel question nowhere, so the threshold has nothing to add. Asserting equality
     // rather than "both are 1" is what says the arm is a RELAXATION of `external` and not a third reading of
-    // `all` — the distinction `micro-kinetic-ts-docs/topo-discount-scope.md` §7 draws between a scope and a weight.
+    // `all` — the distinction the topo-discount-scope benchmark note draws between a scope and a weight.
     const off = deductExplainedAnomalies(
       inputOf(anomalies, edges, [1]),
       1,

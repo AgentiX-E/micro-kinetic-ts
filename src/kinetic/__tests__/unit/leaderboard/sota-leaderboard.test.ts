@@ -93,10 +93,10 @@ describe('createSotaLeaderboard', () => {
   });
 
   it('contains the canonical 33 cells', () => {
-    // Grown from 18 in iteration 300 — four cells, and each one is a competitor this table had not recorded: a
+    // Grown from 18 in a previous revision — four cells, and each one is a competitor this table had not recorded: a
     // general agent at 66.7 % on the SAME 90 cases the agent arm is read on, the harness that beat it on the
     // 270-case slice, and two graph methods (TD-RCA, eIRWR) whose cohorts are not RCAEval's at all. The count is
-    // pinned so that a cell cannot be added without a reader noticing. Iteration 582 adds the eleven cells of the
+    // pinned so that a cell cannot be added without a reader noticing. A previous revision adds the eleven cells of the
     // public LLM-agent panel (`rcabench-agent-panel`: ten published arXiv:2608.21310 arms plus our own row on the
     // same 500 case ids): 22 + 11 = 33.
     expect(table.entries).toHaveLength(33);
@@ -113,14 +113,14 @@ describe('createSotaLeaderboard', () => {
   });
 
   it('records our two measured cells with the reproducing commit', () => {
-    // Moved from `80709c2` in iteration 300, to `9a766a66` in iteration 534's strict re-anchor (§0p-xiii),
-    // to `a19e97da` in iteration 535's corroborated head-pin re-anchor (§0p-xiv), to `48bcc781` in
-    // iteration 536's protective-margin re-anchor (§0p-xv), to `dca0fa8f` in iteration 538's
-    // pool-admission re-anchor (§0p-xvi), to `54f423c7` in iteration 539's restart-evidence
-    // re-anchor (§0p-xvii), to `b933c13f` in iteration 540's restart-distance re-anchor (§0p-xviii), and to
-    // `1755e844` with readings 711/735 and 89/90 in iteration 542's channel-precedence re-anchor (§0p-xix), and to
-    // `1d267694` with readings 719/735 and 89/90 in iteration 545's latency-magnitude enrolment (§0p-xx), then to
-    // `35859548` with readings 719/735 and 89/90 in the latency-magnitude battery re-anchor (§0p-xx).
+    // Moved from `80709c2` in a previous revision, to `9a766a66` in a previous revision's strict re-anchor,
+    // to `a19e97da` in a previous revision's corroborated head-pin re-anchor, to `48bcc781` in
+    // a previous revision's protective-margin re-anchor, to `dca0fa8f` in a previous revision's
+    // pool-admission re-anchor, to `54f423c7` in a previous revision's restart-evidence
+    // re-anchor, to `b933c13f` in a previous revision's restart-distance re-anchor, and to
+    // `1755e844` with readings 711/735 and 89/90 in a previous revision's channel-precedence re-anchor, and to
+    // `1d267694` with readings 719/735 and 89/90 in a previous revision's latency-magnitude enrolment, then to
+    // `35859548` with readings 719/735 and 89/90 in the latency-magnitude battery re-anchor.
     // A provenance commit is a claim that THIS commit reproduces the cell, so it has to move when the reading is
     // re-anchored — and the fact that it had not moved is how the two cells above stayed twelve points low without
     // a single test refusing them.
@@ -300,9 +300,9 @@ describe('requireComparable', () => {
 describe('marginTo', () => {
   it('computes the margin over PRISM from the fractions, not from a rounded decimal', () => {
     // The two cells are written as `711 / 735` and `89 / 90` so that the arithmetic is checkable here rather than
-    // at a rendering. The values below were `0.774` and `0.824` until iteration 300, and both had been stale for
+    // at a rendering. The values below were `0.774` and `0.824` until a previous revision, and both had been stale for
     // far longer than the readings they describe — the standing document has recorded `96.73 %` and `98.9 %`
-    // since iteration 542. A margin computed against a stale own-cell is the one error this table cannot catch in itself.
+    // since a previous revision. A margin computed against a stale own-cell is the one error this table cannot catch in itself.
     const table = createSotaLeaderboard('2026-09-08T00:00:00.000Z');
     const ours = table.entries.find(
       (e) => e.method === 'Micro-Kinetic' && e.cohort === 'rcaeval-full',

@@ -220,7 +220,7 @@ describe('createChatClient', () => {
     expect(slept).toEqual([2000, 20]);
   });
 
-  // Iteration 432: retryAfterMs honoured the full finite value, so a 429 with
+  // A previous revision: retryAfterMs honoured the full finite value, so a 429 with
   // `Retry-After: 3600` slept 3,600,000 ms — parking a metered dispatch for an hour
   // while holding the key and the billing ledger. A named, validated cap bounds the
   // wait without changing ordinary advice (0 s and 2 s) that existing tests assert.
@@ -451,7 +451,7 @@ describe('retryAfterMs', () => {
 /**
  * The two usage fields the runner never read, and why they are the difference between a claim and a measurement.
  *
- * `micro-kinetic-ts-docs/cost-structure-348.md` reports that run `45531140696` paid for **10 221 261 prompt tokens with no cache hit**
+ * The cost-structure-348 benchmark note reports that run `45531140696` paid for **10 221 261 prompt tokens with no cache hit**
  * — and it says so on the strength of 20.81 CNY against a published price, which is an INFERENCE. A probe of the
  * endpoint on 2026-11-25 sent the same body twice and read `prompt_cache_hit_tokens: 0` both times, so the inference
  * was right and unprovable-in-advance. These cases make it provable in the artifact: a hit and a miss are recorded

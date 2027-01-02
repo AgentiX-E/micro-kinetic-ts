@@ -54,7 +54,7 @@ export default defineConfig({
         // Added with the module: the battery's row table and its duplicate guard. It sat inside `run-ablation.ts`
         // — which calls `main()` at import time and is therefore measured by the workflow, not here — so the
         // rows were a claim nothing could check, and five of them named a mechanism no constructor argument read
-        // (iteration 448). What is measured now is the property that made them readable: a row's identity as
+        // (a previous revision). What is measured now is the property that made them readable: a row's identity as
         // (engine arguments, trace pass, corpus), and the guard the battery calls before its first run.
         'src/ablation-rows.ts',
         'src/semantic-config.ts',
@@ -103,14 +103,14 @@ export default defineConfig({
         // switch with accuracy is a branch of this module; a report that conflated the two would manufacture a
         // SOTA number from a knob the scored corpus never exercises.
         'src/tau-ablation-report.ts',
-        // Added with the module (iteration 492): the latency-scale census over the REAL topology configs.
+        // Added with the module (a previous revision): the latency-scale census over the REAL topology configs.
         // Registered because the claim is a falsifiable measurement — 491 asserted the scored corpora were
         // normalised to p99Latency=1, but every topology-matched edge is 10–100 ms (>= the real-scale
         // threshold) and only ring-connect fallbacks are 1. Both classifiers and both sum branches are
         // asserted, including the non-finite case and the empty population, so this module can tell a real
         // propagation scale from a synthetic proxy instead of inheriting the old premise.
         'src/tau-topology-latency.ts',
-        // Added with the module (iteration 493): the structural wiring audit. Registered because the claim is
+        // Added with the module (a previous revision): the structural wiring audit. Registered because the claim is
         // falsifiable — the τ switch lives on TreeRCAEngine/ROOT_CAUSE_RANKER, while every scoring path binds
         // RCA_ENGINE to TreePruner and never resolves the τ-owner token. Both routes to "reaches scoring" and
         // both verdicts are asserted against facts pinned to the real source, so an isolated-engine ablation
@@ -291,7 +291,7 @@ export default defineConfig({
         // label counts against retrieval instead of being excluded from its denominator.
         'src/reach-decomposition.ts',
         // Added with the module: the sibling record that makes two artifacts comparable at all. It exists because
-        // iteration 345 compared a run with one from two days earlier and read a 236-case drift as an arm effect, so
+        // a previous revision compared a run with one from two days earlier and read a 236-case drift as an arm effect, so
         // the refusals are the test: a clock that ends before it starts throws rather than writing a negative
         // duration, and the four flags collapse to `free` or to a `+`-joined list a diff can show.
         'src/run-metadata.ts',
@@ -484,7 +484,7 @@ export default defineConfig({
         'src/signal-evidence.ts',
         // Added with the module: the gate that holds the nine published cells to a committed baseline. It is the
         // only fence in this repository that compares a READING against a run rather than the document against
-        // itself — `micro-kinetic-ts-docs/sota-comparison.md`'s block was one case low for four days because nothing did — so its
+        // itself — the sota-comparison benchmark note's block was one case low for four days because nothing did — so its
         // own branches are the fence: an empty baseline, an arm that must be skipped, a census that is not one,
         // and the one verdict that matters. 98.66% here, and the two uncovered lines are the `process.exit` of
         // the entry-point guard, which is the same pair every CLI in this package leaves to the workflow.
@@ -496,8 +496,8 @@ export default defineConfig({
         // leaving it out of this list would be the allow-list's own hole a seventh time;
         // `__tests__/coverage-scope.test.ts` diffs the list against what the tests import, in both directions.
         'src/case-corpus-walk.ts',
-        // Added with the module: the WINDOW's own census, i.e. the instrument `micro-kinetic-ts-docs/baseline-anchor.md` §7b
-        // recorded as owed and §8.5 proved could not be built against the corpus rows. It is the first module in
+        // Added with the module: the WINDOW's own census, i.e. the instrument the baseline-anchor benchmark note
+        // recorded as owed and the earlier record proved could not be built against the corpus rows. It is the first module in
         // this list whose whole subject is a REFUSAL — so its uncovered branches would be the refusals nobody
         // exercised, which is precisely the state the module exists to make impossible.
         'src/anchor-census.ts',
@@ -577,13 +577,13 @@ export default defineConfig({
         // failure mode `ranking-depth.ts` is listed for one line up.
         'src/near-miss-census.ts',
         // Added with the module: the decomposition of a miss into the terms that separate its truth from its
-        // winner, which is `micro-kinetic-ts-docs/depth-reranking-preregistration.md` as arithmetic. Its whole value is that every
+        // winner, which is the depth-reranking-preregistration benchmark note as arithmetic. Its whole value is that every
         // constant in it is quoted from a document written BEFORE the data — so the population statement, the
         // bar, the split and the exact-binomial correction are all asserted rather than trusted, and the
         // denominator itself is checked against the file that produces the term names.
         'src/term-decomposition.ts',
         // Added with the module: the weight screen, promoted from the 60-line script that published
-        // `micro-kinetic-ts-docs/term-weight-landscape.md` into the repository. It is measured because the promotion is where its
+        // The term-weight-landscape benchmark note into the repository. It is measured because the promotion is where its
         // three corrections came from — the admissible set that was not empty, the understated loss column, and
         // the gross-against-net column that makes "no direction of improvement" a number rather than a sentence.
         // A screen whose arithmetic is taken on trust is a script again, with a test file in front of it.
@@ -680,7 +680,7 @@ export default defineConfig({
         'src/containment-surprise-study.ts',
         'src/containment-surprise-report.ts',
         // Added with the corrected CIE probe: the disjoint internal/external channel split that replaces the
-        // contaminated all-channel "internal" axis of §1.28.4. The family classification, the absent-vs-zero
+        // contaminated all-channel "internal" axis of the earlier record. The family classification, the absent-vs-zero
         // distinction, and the side-by-side count of the two axes are the three claims under test; leaving the
         // module out of the denominator would let a probe whose two axes share a channel report a signal.
         'src/cie-split-study.ts',
@@ -746,7 +746,7 @@ export default defineConfig({
         // truth stays out of every Top@k numerator instead of being credited as rank 0, and a case id the cell map
         // does not know THROWS rather than being skipped into a smaller denominator.
         'src/cloudopsbench-score.ts',
-        // Added with the neighbour rerank probe: the module that turns §362's "50 % of misses lead with a neighbour"
+        // Added with the neighbour rerank probe: the module that turns the earlier record's "50 % of misses lead with a neighbour"
         // into a priced arm and then refuses it in both signs. Included because every one of its claims is arithmetic
         // a reader cannot check by eye — a within-case normalisation that must not change the engine's order at
         // `α = 0`, a mean over partners that must not pay for degree, a Poisson-binomial null in place of the
@@ -820,7 +820,7 @@ export default defineConfig({
         // the rank columns, a difference across two populations) that keep a comparison from being made anyway.
         'src/board-metrics.ts',
         // Added with the module, and it is the one that turns a one-name arm into a row the metric layer can read:
-        // `sota-comparison.md` refused five of the board's six columns for the LLM arm because the arm publishes a
+        // the sota-comparison benchmark note refused five of the board's six columns for the LLM arm because the arm publishes a
         // NAME and four of the six are functions of a position in an ORDER. What is measured here is the promotion
         // rule (the settled name first, the order behind it), the depth consequence of it (everything above the
         // promoted name is demoted by one, so an arm can repair the head and cost a rank in the same case), the pool
@@ -844,7 +844,7 @@ export default defineConfig({
         // both directions, and the one column the replay must reproduce — the artifact's own `answer` — is asserted
         // to be reproduced exactly, because a replay that disagreed with the loop would be a second definition.
         'src/arm-gate-replay.ts',
-        // Added with the module: the score-gap census makes `micro-kinetic-ts-docs/rank-depth.md` §5's calibration curve
+        // Added with the module: the score-gap census makes the rank-depth benchmark note calibration curve
         // re-scorable against whatever artifact a caller supplies, instead of a table with no owner. What is
         // measured here is the signed relative gap (so a relational-pass permutation is a NEGATIVE gap, not a
         // close call), the band edges with their boundary convention, the sub-0.02 stratum whose truth-rank
@@ -885,37 +885,37 @@ export default defineConfig({
         // defect counters are all asserted, because the number is a reading of a contract and must not
         // depend on an undeclared per-case choice.
         'src/ops-lite-graph-score.ts',
-        // Iteration 400: the deterministic OpenStack log causal ranker and its corpus evaluator.
+        // A previous revision: the deterministic OpenStack log causal ranker and its corpus evaluator.
         // Both are imported by their tests directly, so leaving them out would be a coverage hole,
         // not a scope choice. The ranker turns journald audit events into a service ranking without
         // an LLM; the evaluator mirrors the benchmark's own `_check_correct` so the reported number
         // is the published one.
         'src/openstack-log-causal.ts',
         'src/run-openstack-log-causal.ts',
-        // Iteration 418: the dependency-free CLI flag parser, imported directly by query-agent-args.test.ts.
+        // A previous revision: the dependency-free CLI flag parser, imported directly by query-agent-args.test.ts.
         // It lives outside the runner so the unknown-flag refusal is testable without a built engine package —
         // the child-process form passed locally and failed in CI's unbuilt unit job. Both refusals (unknown key,
         // non-flag argument), the pass-through of every dispatched flag and the value-less flag are asserted.
         'src/cli-flag-map.ts',
-        // Iteration 429: the dependency-free agentic-headroom argument parser, imported directly by
+        // A previous revision: the dependency-free agentic-headroom argument parser, imported directly by
         // agentic-headroom.test.ts. It lives outside the runner (which calls main() at import time) so the
         // finite/non-negative guard on --weight/--floor/--margin is testable without executing the CLI.
         'src/headroom-args.ts',
-        // Iteration 450: what the repository publishes — which packages exist, in what order they can be
+        // A previous revision: what the repository publishes — which packages exist, in what order they can be
         // published, and the two commands that read a tarball the way a resolver does. It is a census of the
         // published surface rather than of a corpus, and it is here for the same reason as everything above:
         // `scripts/package-shape.ts` runs at import time, so the questions it asks had to live somewhere a
         // test can import them.
         'src/publish-order.ts',
-        // Iteration 450: code-scanning alert 16 (`actions/missing-workflow-permissions`) was one workflow in
+        // A previous revision: code-scanning alert 16 (`actions/missing-workflow-permissions`) was one workflow in
         // twenty-three that omitted its token scope. The parse that finds such a workflow is testable on
         // hand-written YAML, which is why it is a module and not a line of grep in the workflow.
         'src/workflow-permissions.ts',
-        // Iteration 451: the docblocks that state a shipped default in a machine-readable form, checked against
+        // A previous revision: the docblocks that state a shipped default in a machine-readable form, checked against
         // the constants they name. One stale sentence cost this project two iterations, so the claim is now read
         // rather than trusted.
         'src/default-claims.ts',
-        // Iteration 471: OpenRCA ICLR'25 prediction producer. The converter emits normalised
+        // A previous revision: OpenRCA ICLR'25 prediction producer. The converter emits normalised
         // case JSON; these four modules own case validation, task-field projection, onset
         // detection, reason mapping and failure assembly. Each has a direct unit test, so
         // leaving them out would be a coverage hole rather than a runner-only boundary.
@@ -924,127 +924,127 @@ export default defineConfig({
         'src/openrca-case.ts',
         'src/openrca-rank.ts',
         'src/openrca-reason.ts',
-        // Iteration 477: the opt-in LLM head. It is imported by its test directly and decides
+        // A previous revision: the opt-in LLM head. It is imported by its test directly and decides
         // what bounded evidence reaches the model, which reply fields are verified, and how
         // token usage is accounted — so it joins the measured population rather than sitting
         // behind the runner like the CLI entry points.
         'src/openrca-llm.ts',
-        // Iteration 547: the channel-name screen. It re-scores a recorded fusion candidate list with the
+        // A previous revision: the channel-name screen. It re-scores a recorded fusion candidate list with the
         // shipped amplitude statistic read from a corpus's own duration family; its tests import it directly.
         'src/channel-name-screen.ts',
-        // Iteration 548: the entry-attribution screen. It re-scores a recorded candidate list with attribution
+        // A previous revision: the entry-attribution screen. It re-scores a recorded candidate list with attribution
         // credits gated or scaled by the candidate's own anomaly share; its tests import it directly.
         'src/entry-attribution-screen.ts',
-        // Iteration 549: the absolute-cap attribution screen. It trims each candidate's positive attribution
+        // A previous revision: the absolute-cap attribution screen. It trims each candidate's positive attribution
         // credit to k times its own anomaly contribution; its tests import it directly.
         'src/attribution-cap-screen.ts',
-        // Iteration 550: the entrance-credit feature screen. It gates the entrance credit on an inference-time
+        // A previous revision: the entrance-credit feature screen. It gates the entrance credit on an inference-time
         // telemetry feature and re-scores the recorded candidates; its tests import it directly.
         'src/entrance-credit-screen.ts',
-        // Iteration 553: the near-tie per-term statistic screen. It re-scores the recorded candidates by one
+        // A previous revision: the near-tie per-term statistic screen. It re-scores the recorded candidates by one
         // carrier term's own contribution (tie-break inside an epsilon neighbourhood, or a margin-gated debit);
         // its tests import it directly.
         'src/term-near-tie-screen.ts',
-        // Iteration 554: the Follow-the-Trace 500-case list and its subset reading. It verifies the vendored
+        // A previous revision: the Follow-the-Trace 500-case list and its subset reading. It verifies the vendored
         // list against its pinned SHA-256 and counts the three cuts over a recorded per-case file; its tests
         // import it directly.
         'src/follow-trace-subset.ts',
-        // Iteration 555: the fanout child-side dominance gate screen. It replays the fanout term's census
+        // A previous revision: the fanout child-side dominance gate screen. It replays the fanout term's census
         // from the case's raw edges and re-scores the recorded candidates under 17 child-quantity gates;
         // its tests import it directly.
         'src/fanout-child-screen.ts',
-        // Iteration 556: the lat carrier census. It replays the per-edge latency term from a case's raw
+        // A previous revision: the lat carrier census. It replays the per-edge latency term from a case's raw
         // edges through the engine functions and verifies the replay against the recorded credit; its
         // tests import it directly.
         'src/lat-carrier-census.ts',
-        // Iteration 557: the lat credit gate screen. It replays the gate statistics from each credited
+        // A previous revision: the lat credit gate screen. It replays the gate statistics from each credited
         // case's raw edges and re-scores the recorded candidates under 12 pre-registered gates; its
         // tests import it directly.
         'src/lat-credit-screen.ts',
-        // Iteration 558: the logTransfer carrier census. It replays the log, lat and logTransfer maps from
+        // A previous revision: the logTransfer carrier census. It replays the log, lat and logTransfer maps from
         // each case's raw logs and raw edges through the engine functions and verifies the replay against
         // the recorded credits; its tests import it directly.
         'src/log-transfer-carrier-census.ts',
-        // Iteration 559: the logTransfer reallocation screen. It re-scores the recorded candidates under
+        // A previous revision: the logTransfer reallocation screen. It re-scores the recorded candidates under
         // eight pre-registered reallocation rules over the transfer origins; its tests import it directly.
         'src/log-transfer-reallocation-screen.ts',
-        // Iteration 560: the selfAnomalyLog1p carrier census. It replays the base term from each case's raw
+        // A previous revision: the selfAnomalyLog1p carrier census. It replays the base term from each case's raw
         // metrics through the production engine pipeline and profiles the carrier rows; its tests import it
         // directly.
         'src/self-anomaly-carrier-census.ts',
-        // Iteration 561: the dualFamily carrier census. It replays the family membership and contribution
+        // A previous revision: the dualFamily carrier census. It replays the family membership and contribution
         // from each case's raw metrics through the production engine pipeline, verifies the membership
         // against an independent recomputation, and profiles the carrier rows; its tests import it directly.
         'src/dual-family-carrier-census.ts',
-        // Iteration 562: the residual carrier census. It replays the log, failedEdge and labelPrior terms
+        // A previous revision: the residual carrier census. It replays the log, failedEdge and labelPrior terms
         // from each case's raw metrics and logs (with the leave-one-out label-prior profile), verifies the
         // contributions and the independent prior values, and profiles the carrier rows; its tests import
         // it directly.
         'src/residual-carrier-census.ts',
-        // Iteration 563: the base-order screen. It verifies the recorded score identity, builds the Pareto
+        // A previous revision: the base-order screen. It verifies the recorded score identity, builds the Pareto
         // ledger of the 22 misses over the 25 recorded terms, finds the pairwise conflict certificate and
         // runs the 24 quiet-truth reorder arms; its tests import it directly.
         'src/base-order-screen.ts',
-        // Iteration 564: the switch-arm admission envelope. Sixteen pre-registered gates read the
+        // A previous revision: the switch-arm admission envelope. Sixteen pre-registered gates read the
         // recorded panel for each gate's repair ceiling, exposure and break-even precision, plus
         // the expected-net precision frontier and the proposal replay surface for a hosted arm.
         'src/switch-arm-envelope.ts',
-        // Iteration 565: the claim-verifier readback on the recorded fingerprints. It parses the
+        // A previous revision: the claim-verifier readback on the recorded fingerprints. It parses the
         // fingerprint dump, runs the truthful claim lattice through the product `verifyClaim`, and
         // scores the 20 pre-registered content claim families against the 564 break-even bar.
         'src/claim-verifier-readback.ts',
-        // Iteration 566: the two-literal conjunction discriminator screen. It scores the fixed
+        // A previous revision: the two-literal conjunction discriminator screen. It scores the fixed
         // 57-literal grid and all 1 596 conjunctions over the recorded fingerprints against the
         // pre-registered decision rule (bar 0.902439, support 10 / repairs 3, reachability 0.90).
         'src/conjunction-discriminator.ts',
-        // Iteration 567: the causal-ordering screen over raw trace topology, edge latency and raw
+        // A previous revision: the causal-ordering screen over raw trace topology, edge latency and raw
         // telemetry onset. It reads each case's logs-free raw prefix, computes the 33-literal
         // grid and all 528 conjunctions, and hands the rows to the shared 566 verdict.
         'src/causal-order-screen.ts',
-        // Iteration 568: the candidate-generation audit. It attributes every miss to its decisive
+        // A previous revision: the candidate-generation audit. It attributes every miss to its decisive
         // term, splits coverage (recorded five vs outside), reads the width ladder and selector
         // integrity, and classifies the raw-series measurement state of coverage-out services.
         'src/candidate-generation-audit.ts',
-        // Iteration 569: the relaxed-rank base-anomaly proposal. One pre-registered non-monotone base
+        // A previous revision: the relaxed-rank base-anomaly proposal. One pre-registered non-monotone base
         // function with its fixed constants, seam, peak and the recorded-self-term mapping; no engine
-        // change until iteration 570's identity-gated replay.
+        // change until a previous revision's identity-gated replay.
         'src/base-anomaly-proposal.ts',
-        // Iteration 570: the identity-gated screen of the relaxed-rank base-anomaly proposal. Tallies,
+        // A previous revision: the identity-gated screen of the relaxed-rank base-anomaly proposal. Tallies,
         // fault-type cells, per-case identity against the closing artifact, flips and the H2/H3 gates.
         'src/base-anomaly-screen.ts',
-        // Iteration 571: the FSE'26 raw-log evidence screen. Parses each case's `logs` array, builds
+        // A previous revision: the FSE'26 raw-log evidence screen. Parses each case's `logs` array, builds
         // the 60-second pre/post per-service summaries, the 19 fixed literals and their 171
         // two-literal conjunctions; its tests import it directly.
         'src/log-evidence-screen.ts',
-        // Iteration 572: the FSE'26 pairwise cross-series dynamics screen. Builds each service's
+        // A previous revision: the FSE'26 pairwise cross-series dynamics screen. Builds each service's
         // 48-bin post-injection signal, the pair features (onsets, peaks, lag correlations, lead
         // excess), the 18 fixed literals and their 153 two-literal conjunctions; its tests import it
         // directly.
         'src/pairwise-dynamics-screen.ts',
-        // Iteration 573: the miss-level forensic audit. Re-sums every candidate's recorded terms in
+        // A previous revision: the miss-level forensic audit. Re-sums every candidate's recorded terms in
         // three orders against its recorded score, re-derives the eight dump-derivable verdict fields,
         // compares the fresh replay with the recorded run on all nine fields, and flags D1-D5 / F1;
         // its tests import it directly.
         'src/miss-forensic-audit.ts',
-        // Iteration 573: the FSE'26 fault-propagation taxonomy (Type I/II/III) classification of a
+        // A previous revision: the FSE'26 fault-propagation taxonomy (Type I/II/III) classification of a
         // case from its metric series and ERROR-log timestamps; its tests import it directly.
         'src/miss-taxonomy.ts',
-        // Iteration 574: the result-config provenance guard that refuses an audit whose fresh
+        // A previous revision: the result-config provenance guard that refuses an audit whose fresh
         // replay config differs from the recorded reference; its tests import it directly.
         'src/result-config-guard.ts',
-        // Iteration 576: the external held-out reading protocol. Four pure gates — completeness,
+        // A previous revision: the external held-out reading protocol. Four pure gates — completeness,
         // scoring through the repository's cutoff definitions, comparability (config via the 574
         // guard, corpus, protocol, case set) and canonical reading digest; its tests import it
         // directly.
         'src/external-reading.ts',
-        // Iteration 577: the FSE-072 corpus reconciliation — id-level difference lists and shared
+        // A previous revision: the FSE-072 corpus reconciliation — id-level difference lists and shared
         // case label comparison with a deterministic digest; its tests import it directly.
         'src/corpus-reconciliation.ts',
-        // Iteration 579: the official leaderboard result-file writer — one `result.json` per datapack
+        // A previous revision: the official leaderboard result-file writer — one `result.json` per datapack
         // over the FULL ranking in the schema OperationsPAI/rcabench-leaderboard's evaluator reads,
         // with its validator and batch writer; its tests import it directly.
         'src/leaderboard-result.ts',
-        // Iteration 580: the FSE-072 full-order external reading — assembles the 576 `ExternalReading`
+        // A previous revision: the FSE-072 full-order external reading — assembles the 576 `ExternalReading`
         // from the 579 artifacts (five-wide verdicts + official-schema full rankings + results head),
         // parses its CLI and renders the G1/G2/G4 report; its tests import it directly.
         'src/external-reading-fse.ts',

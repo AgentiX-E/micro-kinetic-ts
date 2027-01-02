@@ -6,7 +6,7 @@
  * as "shipped". **That is a claim about the ENGINE only if the reconstruction reproduces the engine's own ranking**,
  * and nothing said so.
  *
- * Iteration 112 measured it on `artifacts/r34928980425/fse26-results.txt`:
+ * A previous revision measured it on `artifacts/r34928980425/fse26-results.txt`:
  *
  * | configuration | rank-1 agreement with the recorded order | cases right |
  * | --- | ---: | ---: |

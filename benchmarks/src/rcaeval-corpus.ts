@@ -33,7 +33,7 @@
  * **a repair that unified them would move a published number**. So the owner reproduces the composition rather
  * than improving it, and this paragraph is the record of that choice.
  *
- * ## The latency channel: three views of one quantity, and two suppressors (iteration 74)
+ * ## The latency channel: three views of one quantity, and two suppressors (a previous revision)
  *
  * `edgeLatency` is the input the shipped **`latWeight = 0.561495`** multiplies — one of the three terms that
  * dominate the ranking — and on **every** RCAEval cell it has been an **empty array**. Two independent
@@ -168,7 +168,7 @@ export const SHIPPED_TRACE_AUGMENTATION = { minCallFrequency: 1 } as const;
 export type LatencySource = 'shipped' | 'capped' | 'whole-file';
 
 /**
- * The view a run ranks on when no input says otherwise — **`whole-file` since iteration 129**, the view that
+ * The view a run ranks on when no input says otherwise — **`whole-file` since a previous revision**, the view that
  * carries no unit defect.
  *
  * ## What it replaced, and why the replacement is a bug fix rather than a knob
@@ -178,7 +178,7 @@ export type LatencySource = 'shipped' | 'capped' | 'whole-file';
  * shipped 0` for all nine. Two mechanisms were therefore inert on the whole golden half: the `lat` term, whose
  * `latWeight=0.561495` is the largest weight in the ranking, and the failed-edge direction gate, whose second
  * observable is the same array. Keeping a unit bug because it scored better on one cell was the wrong trade,
- * and §7.4's note that `whole-file` moves RE2-OB −2.3 is the price of not making it.
+ * and the earlier record's note that `whole-file` moves RE2-OB −2.3 is the price of not making it.
  *
  * ## The measurement that enrolled it (run `40128592846`, the whole-file view on the current default)
  *
@@ -197,7 +197,7 @@ export type LatencySource = 'shipped' | 'capped' | 'whole-file';
  *
  * The direction gate went from CANNOT FIRE to CAN at once, and **`loss` on RE2-TrainTicket did not move at all**
  * (33.3 before and after). The columns that moved are latency-shaped, so the live mechanism is the `lat` term,
- * not the direction one; `micro-kinetic-ts-docs/latency-channel-views.md` §7.14 records the falsification and names the run that
+ * not the direction one; The latency-channel-views benchmark note records the falsification and names the run that
  * separates the two. The gain is real, its attribution is not yet measured, and one dispatch apart is the
  * difference between the two sentences.
  */
@@ -631,7 +631,7 @@ export async function assembleRCAEvalCase(
   //
   // The LOADER is untouched: parsing every row, deriving severity and normalising the timestamp units is its
   // contract, asserted by its own suite, and it is what this filter READS. What changes is what a run holds
-  // for the life of a group. See `micro-kinetic-ts-docs/benchmark-corpus-completeness.md`.
+  // for the life of a group. See the benchmark-corpus-completeness benchmark note.
   const logRowsRead = benchCase.logs?.length ?? 0;
 
   return {

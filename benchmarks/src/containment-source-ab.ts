@@ -8,7 +8,7 @@
  * include **seven that survive both units** — `checkoutservice_mem_4`, `ts-order-service_cpu_3/5`,
  * `ts-train-service_disk_2` and `ts-travel-service_disk_2/4/5` — where the callee's departure is larger in
  * milliseconds as well. No comparison of those two numbers can refuse them, so the question is not how far the
- * callee moved but whether it moved **on its own account** (`micro-kinetic-ts-docs/cell-band.md` §12's closing paragraph).
+ * callee moved but whether it moved **on its own account** (the cell-band benchmark note closing paragraph).
  *
  * `--containment-source-screen callee` asks exactly that: a pair that has qualified on latency is additionally
  * required to have left a reading on one of the CALLEE's own channels — a channel that measures what it spent or
@@ -24,7 +24,7 @@
  * | arm        | band | comparator | screen | what it prices                                   |
  * | ---------- | ---- | ---------- | ------ | ------------------------------------------------ |
  * | `noband`   | —    | shipped    | off    | the published configuration (drift check, 345)   |
- * | `band`     | yes  | shipped    | off    | the pass's shipped reading (§9/§12, 338)         |
+ * | `band`     | yes  | shipped    | off    | the pass's shipped reading (the earlier record/The earlier record, 338)         |
  * | `screen`   | yes  | shipped    | callee | the screen alone, on the comparator that ships   |
  * | `absolute` | yes  | absolute   | callee | the two corrections composed — the arm to ship   |
  *
@@ -182,7 +182,7 @@ export interface SourceAbInput {
 /**
  * Run all four arms and pair them.
  *
- * The first comparison is a DRIFT CHECK as much as a reading: `band` is the configuration iteration 458 measured
+ * The first comparison is a DRIFT CHECK as much as a reading: `band` is the configuration a previous revision measured
  * at 345 → 338, so a run whose band column is not that number has moved for a reason outside this experiment, and
  * the three columns after it would be read against a baseline nobody declared.
  *
@@ -204,7 +204,7 @@ export function runSourceAb(input: SourceAbInput): SourceAbReport {
     screen: configurationLine(transcripts[2]!),
     absolute: configurationLine(transcripts[3]!),
   };
-  // The band pair keeps the ORIGINAL guard rather than a re-spelling of it: the experiment that produced §9's
+  // The band pair keeps the ORIGINAL guard rather than a re-spelling of it: the experiment that produced the earlier record's
   // numbers used it, and a second expression of "these two are one band apart" could accept a pair that one would
   // not.
   assertBandOnlyDifference(lines.noband, lines.band);

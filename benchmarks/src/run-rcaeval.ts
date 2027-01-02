@@ -474,7 +474,7 @@ async function loadSingleCase(
    *
    * Returned rather than dropped, and that is a defect being repaired rather than a field being added: the
    * assembler computes it on every case, the BATTERY reports it, and this path — the one whose cells are
-   * published and whose corpus axis iteration 89 made dispatchable — threw it away. The consequence was not
+   * published and whose corpus axis a previous revision made dispatchable — threw it away. The consequence was not
    * cosmetic: a run with `--latency-view whole-file` printed `corpus: latencyView=whole-file` beside an
    * unchanged ranking, which is EXACTLY what a view that was supplied and INERT looks like, so the
    * floor/corpus decision could not be taken on an artifact that could not show its corpus carried anything.
@@ -520,7 +520,7 @@ async function loadSingleCase(
   // than the nine cells the kill criterion judges. A candidate measurable on one instrument and judged on
   // another has an undecidable other half. The parser's default is the shipped view, so the published cells
   // are reproduced by a bare dispatch; what changed is that they can now be MOVED. See
-  // `micro-kinetic-ts-docs/latency-channel-views.md`.
+  // The latency-channel-views benchmark note.
   const assembled = await assembleRCAEvalCase(loader, rawCase, meta, callGraph, suiteName, {
     augmentFromTraces: true,
     traceActivity: computeTraceActivity,
@@ -568,7 +568,7 @@ async function loadCases(
    *
    * The log census asks the same Level-1 gate the scorer does, and that gate is a function of the mode — so a
    * census computed after the run would have to re-derive which mode it ran under, which is the defect
-   * `cli-argument-rejection-audit.md` records in the value direction. It sits beside `latencyFrom` because the two
+   * the cli-argument-rejection-audit benchmark note records in the value direction. It sits beside `latencyFrom` because the two
    * are both the run's INPUT configuration: one names which view of `edgeLatency` the corpus carries, the other
    * which rows the log term admits.
    */
@@ -704,7 +704,7 @@ async function loadCases(
             // connectivity exceptions (resource cascade) — the next gate's axis.
             //
             // Collected WITHOUT a cap, and capped when it is RENDERED. The cap used to be here, and a cap during
-            // collection is a cap on a population that is no longer one population: since iteration 250 the loader
+            // collection is a cap on a population that is no longer one population: since a previous revision the loader
             // runs once per memory slice, so twelve names per slice is up to seventy-two per cell — a diagnostic
             // that silently grew with the chunking. The rendered line keeps its twelve, and now it is the FIRST
             // twelve of the cell's names in corpus order, which is what it claimed to be all along.
@@ -1101,7 +1101,7 @@ const MAX_LOG_DIAG_CASES = 6;
  *
  * A cap on the RENDERING, not on the collection. The census keeps every name it saw, and the line shows the first
  * twelve in corpus order. Twelve is how many the line showed when the cap sat during COLLECTION — which capped the
- * population rather than the line, and since iteration 250 that population is one memory slice: twelve per slice is
+ * population rather than the line, and since a previous revision that population is one memory slice: twelve per slice is
  * up to seventy-two per cell, so the diagnostic silently grew with the chunking.
  */
 const MAX_EXCEPTION_NAMES_SHOWN = 12;
@@ -1284,7 +1284,7 @@ async function main(): Promise<void> {
       ? undefined
       : readFaultFreeProfileFile(opts.faultFreeProfilePath).profile;
   // ── The semantic provider, resolved and PROBED before the configuration line is composed ──
-  // Moved above `configuration` in iteration 294 because the backend belongs ON that line. The aligner adds
+  // Moved above `configuration` in a previous revision because the backend belongs ON that line. The aligner adds
   // edges for every service the YAML registry does not name, those edges are ranking input, and a run that
   // built them from TF-IDF and one that built them from `embedding-3` are different experiments — while their
   // artifacts were identical in every field a reader could see.
@@ -1794,7 +1794,7 @@ async function main(): Promise<void> {
           // The two LEVEL rises, measured once each and carried with the channel that produced them. A rise is a
           // maximum over the service's metrics, so the number alone does not say which quantity moved: `latency-90`
           // and `error` are both ratios and neither is the other. Naming the argmax is what lets the ledger say
-          // whether a pair of rises is a like-for-like comparison, which §8 of `micro-kinetic-ts-docs/pool-absence-ledger.md`
+          // whether a pair of rises is a like-for-like comparison, which the earlier record of the pool-absence-ledger benchmark note
           // needs before it can decide what the first pair's numbers meant.
           const truthReading = measureLevelRise(
             c.metrics.get(c.groundTruth.serviceId),
@@ -1829,12 +1829,12 @@ async function main(): Promise<void> {
             truth: c.groundTruth.serviceId,
             predicted: ep?.top1,
             correct: ep?.correct ?? false,
-            // The pool is NOT the graph's node set, and it said so here until iteration 166. It is the set of
+            // The pool is NOT the graph's node set, and it said so here until a previous revision. It is the set of
             // nodes with a POSITIVE post-deduction anomaly (`performTreeRCA` admits only `selfScore > 0`), which
             // on a 14-node graph reads 8 or 9 — so a silent node, and a node the topological deduction has fully
             // explained, are both absent rather than ranked low. The distinction matters because `pool` is read
             // against `truthRank`: an absent truth and a twenty-sixth-placed truth are different failures, and
-            // `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4 is the reading that depends on telling them apart.
+            // The topo-discount-scope benchmark note is the reading that depends on telling them apart.
             pool: ep?.pool ?? 0,
             truthInGraph: c.callGraph.nodes.has(c.groundTruth.serviceId),
             truthRank: ep?.truthRank,
@@ -1846,7 +1846,7 @@ async function main(): Promise<void> {
             // …and the same quantity AFTER the deduction, with the share that produced it and the callee it was
             // charged to. Three fields rather than one because `after` alone cannot tell the operator from the
             // transform's floor on a normalised graph, and because the identity of the explainer is what says
-            // whether the charge is about a symptom or about a source (`micro-kinetic-ts-docs/pool-absence-ledger.md`).
+            // whether the charge is about a symptom or about a source (the pool-absence-ledger benchmark note).
             truthAnomalyAfter: ep?.truthAnomalyAfter,
             truthShare: ep?.truthShare,
             // The explainer's rise is measured HERE rather than in the engine because this is the only layer that
@@ -1947,7 +1947,7 @@ async function main(): Promise<void> {
     // the NUMBERS, never in the log. Until this line existed the golden half had no way to say that the channel it
     // reported as 0.000 had never been fed at all.
     //
-    // Cell-level rather than slice-level since iteration 250: it was printed inside `loadCases`, which now runs
+    // Cell-level rather than slice-level since a previous revision: it was printed inside `loadCases`, which now runs
     // once per memory slice, so it appeared six times for a cell that loads in six slices.
     const failedEdgeCoverage = summariseFailedEdgeCoverage(stats.failedEdgeCases);
     console.log(`  ${formatFailedEdgeCoverageLine(failedEdgeCoverage)}`);
@@ -2028,7 +2028,7 @@ async function main(): Promise<void> {
 
     // And the term's INPUT supply, which the gate line cannot see: the gate decides on `edgeLatencyByCallee`, while
     // the term can only add a number from `failedEdgeScores`, built from spans whose status is ERROR. On the golden
-    // half those are two different maps, and the failure arm of §10 admitted 85 cases into a map with no entry for
+    // half those are two different maps, and the failure arm of the earlier record admitted 85 cases into a map with no entry for
     // any of them — so the supply is printed as its own line rather than inferred from `acted 0`.
     const failedEdgeInputLine = formatFailedEdgeInputLine(failedEdgeGate);
     if (failedEdgeInputLine !== undefined) console.log(failedEdgeInputLine);
@@ -2227,13 +2227,13 @@ async function main(): Promise<void> {
     // WAY the answer pointed, which is the axis the next population-level claim is about.
     for (const line of formatWinnerDirection(summarizeWinnerDirection(lossRecords)))
       console.log(line);
-    // The separation §6.5 refuses to make from a contributions table: a zero is the same number whether the
+    // The separation the earlier record refuses to make from a contributions table: a zero is the same number whether the
     // weight is zero, the graph field is missing, or the evidence is absent, and only the producer knows
     // which. Printed for the truth's side, because the loss is about the truth.
     for (const line of formatTermZeroes(summarizeTermZeroes(lossRecords))) console.log(line);
     // The fourth: an absent truth's owner. The three census above can say a case is a `RETRIEVAL` miss and none of
     // them can say whether the operator, the transform or the corpus deleted the node — nor which callee the charge
-    // was attributed to. `micro-kinetic-ts-docs/pool-absence-ledger.md` is the pre-registration this print serves.
+    // was attributed to. The pool-absence-ledger benchmark note is the pre-registration this print serves.
     for (const line of formatAbsenceLedger(
       summarizeAbsenceLedger(lossRecords),
       absenceCases(lossRecords),
@@ -2244,7 +2244,7 @@ async function main(): Promise<void> {
     // are answered at 99.2 % — a difference no aggregate shows and no mechanism explains. The second axis, how far
     // the truth's own level moved, is what separates a corpus limit from an engine defect: a family whose cases
     // sit in the `flat` band had almost no signal to rank, while a family whose cases sit in `strong` and still
-    // lose is the engine's. `micro-kinetic-ts-docs/fault-family-census.md` is the reading.
+    // lose is the engine's. The fault-family-census benchmark note is the reading.
     for (const line of formatFaultFamilies(summarizeFaultFamilies(lossRecords))) console.log(line);
   }
 
@@ -2365,7 +2365,7 @@ async function main(): Promise<void> {
   // ── The run's own verdict ─────────────────────────────
   // A cell that produced no rate is not a cell at 0 %. The blocks were printed where the cells were, so a
   // reader of the log has already seen them; this summary and the exit code are for the WORKFLOW, which until
-  // iteration 294 could not tell a run that measured nine cells from one that measured six and printed three
+  // a previous revision could not tell a run that measured nine cells from one that measured six and printed three
   // zeroes. Exit 3 rather than 1: 1 is what an exception returns, and "the measurement could not be taken" is
   // not the same event as "the runner threw".
   if (unmeasuredCells.length > 0) {

@@ -1,7 +1,7 @@
 /**
- * The topological deduction's SPACE, which is the whole reason iteration 158 exists.
+ * The topological deduction's SPACE, which is the whole reason a previous revision exists.
  *
- * Iteration 157 shipped the deduction as a subtraction and measured it on nine cells: +1.6 pp on
+ * A previous revision shipped the deduction as a subtraction and measured it on nine cells: +1.6 pp on
  * RE1:OnlineBoutique, −5.6 pp on RE1:TrainTicket, −2.2 on RE2:TrainTicket. The direction was right and
  * the algebra was right; what was wrong is that the operator ran on whatever the graph happened to
  * report, and the graph reports a RANK above `anomalyNormalizeNodeThreshold`.

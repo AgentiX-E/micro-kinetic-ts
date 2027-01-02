@@ -162,7 +162,7 @@ export class MetaLearner {
     // Normalize weights. When no neighbor carries usable signal (all accuracies 0 or NaN), totalWeight is
     // 0/NaN and every weighted sum below would collapse to 0/NaN — a config that poisons every score. That
     // is the same "no usable historical data" case the method's contract already answers with DEFAULT_CONFIG.
-    // Iteration 428.
+    // A previous revision.
     if (!Number.isFinite(totalWeight) || totalWeight <= 0) return DEFAULT_CONFIG;
     for (let i = 0; i < k; i++) weights[i]! /= totalWeight;
 

@@ -13,7 +13,7 @@
  *   widest one.
  * - **the artifact is allowed to be wrong about itself.** A row whose depth points past its own order is counted
  *   as `inconsistent` and reported, because an instrument that drops the evidence of its own defect is the failure
- *   §315 recorded for the promotion census.
+ *   The earlier record recorded for the promotion census.
  *
  * The winner table's ordering is pinned with a TIE in it: two services winning the same number of cases must print
  * in name order, or two runs over one artifact print two different tables and a document quoting the second looks

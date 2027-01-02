@@ -239,7 +239,7 @@ export function readTerm(
     replayable += 1;
 
     // The population census: one case measured two ways. Not a diagnostic for its own sake — the term's φ is
-    // fitted on the first and §15.9's on the second, so the two arms' readings are comparable only to the extent
+    // fitted on the first and the earlier record's on the second, so the two arms' readings are comparable only to the extent
     // these agree, and that extent is a number rather than a belief.
     if (chain.order.length > 1) {
       const fusion = fusionPairs(row).length;

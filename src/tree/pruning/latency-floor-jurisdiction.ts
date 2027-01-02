@@ -3,7 +3,7 @@
  *
  * `latMinRise` (`10.3`) is a calibrated mask: it deletes rises between 1 and the
  * floor so a weak rival cannot outvote a source, and it was solved as a pair with
- * `latWeight` (`micro-kinetic-ts-docs/fse26-latency-shape-verdict.md`). That calibration assumes the
+ * `latWeight` (the fse26-latency-shape-verdict benchmark note). That calibration assumes the
  * case carries the other direction channel — the failed-edge ledger — or at least a
  * rise that clears the floor.
  *

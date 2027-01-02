@@ -37,13 +37,13 @@ import { gradeByTerm, type TermTransfer } from './containment-term.js';
  * Six arms, because this repository asks six different things of the pass and only one of them is "do nothing":
  *
  * - `off` — no sweep at all. The order goes straight to the flow pass, which is the 1 141-case baseline every ±
- *   in `micro-kinetic-ts-docs/containment-order.md` is read against, and the arm the gate is compared TO.
- * - `ungated` — the excursion rule and nothing else. The arm iteration 293 refused (`+33 / −5`), kept because it
+ *   in the containment-order benchmark note is read against, and the arm the gate is compared TO.
+ * - `ungated` — the excursion rule and nothing else. The arm a previous revision refused (`+33 / −5`), kept because it
  *   is the control the interface record is priced against.
  * - `shipped` — the excursion rule AND the failed-interface record, at the run's OWN `licenseByExcursion`. A
  *   replay of an artifact has to walk the configuration the run had, or its top-1 would not reproduce.
  * - `record-only` — the same rule with the switch forced OFF: the failed-interface record is the only licence.
- *   This is the arm `excursion-license` is a change to, and the one the engine stopped shipping (iteration 451);
+ *   This is the arm `excursion-license` is a change to, and the one the engine stopped shipping (a previous revision);
  *   without it, a dump produced under the licence prices the licence against a copy of itself.
  * - `excursion-license` — the shipped rule with the interface veto replaced by a resolvable callee excursion: a
  *   call that completed is not evidence a LATENCY fault failed to travel over it (Hystrix 200-OK, RESTberus).

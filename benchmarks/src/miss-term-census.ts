@@ -3,8 +3,8 @@
  *
  * ## Why this is the successor to the neighbour axis
  *
- * §362 found `ranked` = 1.0000 in every cell: the labelled service is inside every ranking, so the whole headroom on
- * the Hard bucket is ORDER. §363 then priced the two structural explanations that ordering could have had — the
+ * The earlier record found `ranked` = 1.0000 in every cell: the labelled service is inside every ranking, so the whole headroom on
+ * the Hard bucket is ORDER. The earlier record then priced the two structural explanations that ordering could have had — the
  * call graph (an ablation worth **0 of 156** cases) and neighbour propagation (refused at both signs) — and both came
  * back empty. What is left is the score itself, and the score is a weighted sum of named terms whose rows the engine
  * already publishes. So the next question is not "which channel" but "**which term**", and every result in

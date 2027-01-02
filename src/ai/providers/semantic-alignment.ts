@@ -63,7 +63,7 @@ interface LlmCacheEntry {
  *
  * A long-running service sees unbounded distinct span/topology combinations;
  * an unbounded `Map` keyed on their text is a memory leak. Beyond this cap the
- * oldest batch (Map insertion order) is evicted. Iteration 444.
+ * oldest batch (Map insertion order) is evicted. A previous revision.
  */
 const EMBEDDING_BATCH_CACHE_MAX = 256;
 
@@ -73,7 +73,7 @@ const EMBEDDING_BATCH_CACHE_MAX = 256;
  * `usage` is optional in the ILLMProvider contract. A provider that declines to report tokens must not
  * turn the daily cap into a no-op: charging 0 leaves `dailyCost` at 0 forever, so `withinBudget()` never
  * closes and paid calls run unbounded. We charge a deliberately pessimistic 500 input + 500 output tokens
- * so a missing meter fails CLOSED on spend. Iteration 487.
+ * so a missing meter fails CLOSED on spend. A previous revision.
  */
 const MISSING_USAGE_ESTIMATE = { promptTokens: 500, completionTokens: 500 } as const;
 
@@ -126,7 +126,7 @@ export class SemanticAlignmentProvider {
    * batch is content-addressed: a hit returns precisely the vectors a fresh
    * embed would produce, so this is scoring-neutral. Unlike the LLM cache it
    * carries no TTL — identical text yields identical vectors for a fixed
-   * provider, and the LRU-style cap below bounds memory. Iteration 444.
+   * provider, and the LRU-style cap below bounds memory. A previous revision.
    */
   private readonly embeddingBatchCache = new Map<string, readonly Float32Array[]>();
 
@@ -152,7 +152,7 @@ export class SemanticAlignmentProvider {
     // `alignByLLM`'s loop, so at most one span was resolved per invocation.
     // Strip explicitly-undefined fields before merging: a caller assembling config from optional env vars can
     // pass `dailyCostCapUSD: undefined`, which otherwise erases the default and makes `withinBudget()` compute
-    // `0 < undefined` — false — disabling the entire LLM fallback. Only real overrides win. Iteration 426.
+    // `0 < undefined` — false — disabling the entire LLM fallback. Only real overrides win. A previous revision.
     const overrides = Object.fromEntries(
       Object.entries(config ?? {}).filter(([, value]) => value !== undefined),
     ) as Partial<SemanticAlignmentConfig>;
@@ -200,12 +200,12 @@ export class SemanticAlignmentProvider {
 
     // Phase 2: LLM fallback (secondary, cost-controlled). The budget gate lives INSIDE alignByLLM, after the
     // cache check: a cached match is free and must remain reachable even when today's paid-call cap is spent
-    // (same shape as the LLMAdvisor fix in iteration 422). Gating the whole phase here would make a paid-for,
+    // (same shape as the LLMAdvisor fix in a previous revision). Gating the whole phase here would make a paid-for,
     // cached match unrecoverable — a silent accuracy regression that saves no spend.
     // A span can only be aligned to a candidate service. With an empty topology, `alignByEmbedding` already
     // returned early and every span landed in `remaining`; calling alignEntity(span, []) is a guaranteed-null
     // result that is still billed and counted toward dailyCost — an empty-graph input silently burns the budget.
-    // Skip phase 2 entirely when there is no candidate to align against. Iteration 429.
+    // Skip phase 2 entirely when there is no candidate to align against. A previous revision.
     if (this.llmProvider && remaining.length > 0 && topologyServices.length > 0) {
       const llmResults = await this.alignByLLM(remaining, topologyServices);
 
@@ -322,12 +322,12 @@ export class SemanticAlignmentProvider {
    * The same span name can resolve to different real services in different graphs (or across a graph
    * change between runs). Keying only on the span name let a cached topologyId from graph A be replayed in
    * graph B — a match that names a service which does not exist there. The topology is identified by its
-   * sorted service ids so the key is stable regardless of descriptor order. Iteration 424.
+   * sorted service ids so the key is stable regardless of descriptor order. A previous revision.
    */
   private cacheKey(spanService: string, topologyServices: readonly ServiceDescriptor[]): string {
     // Join with NUL, not '|': a service id may itself contain '|' (e.g. 'b|c'), so joining ids with
     // '|' made ['a','b|c'] and ['a','b','c'] collide into one key and replay a match across graphs.
-    // JSON.stringify is injective over string arrays and keeps the sorted order stable. Iteration 487.
+    // JSON.stringify is injective over string arrays and keeps the sorted order stable. A previous revision.
     const topology = JSON.stringify(topologyServices.map((t) => t.id).sort());
     return `${topology}\u0000${spanService.toLowerCase()}`;
   }
@@ -359,7 +359,7 @@ export class SemanticAlignmentProvider {
         // puts every non-null topologyId into `result`, and align() alone decides whether a low score is
         // accepted (best-effort) or dropped (none). Re-judging on cache hit made the identical input
         // resolve on the first call but vanish from the cache — a paid result silently lost and a
-        // non-idempotent provider. Iteration 487.
+        // non-idempotent provider. A previous revision.
         if (cached.result !== null) {
           result.set(spanSvc, {
             topologyId: cached.result,
@@ -388,7 +388,7 @@ export class SemanticAlignmentProvider {
         // A null topologyId is still a REAL, billed LLM call. Counting it only on a match left `dailyCost` at
         // zero for every unmatchable span — the daily-cap guard below never tripped — and skipping the cache
         // write re-billed the same span on every align(). Bill first, cache the outcome (including a null),
-        // then decide whether to expose a match. Iteration 421.
+        // then decide whether to expose a match. A previous revision.
         this.trackCost(llmResult.usage);
         this.llmCache.set(cacheKey, {
           result: llmResult.topologyId,
@@ -405,7 +405,7 @@ export class SemanticAlignmentProvider {
         // EXPOSE this span's paid result, preserving the "over-budget result is not recorded" contract (see the
         // cost-tracking test). It must `continue`, not `break`: a LATER span in this same batch may be a free
         // 24h cache hit (checked at the top of the loop), and abandoning the whole loop silently drops that
-        // already-paid-for match. Iteration 428.
+        // already-paid-for match. A previous revision.
         if (!this.withinBudget()) continue;
 
         result.set(spanSvc, {
@@ -453,15 +453,15 @@ export class SemanticAlignmentProvider {
     // A provider that omits `usage` must still be billed conservatively. Returning early here left
     // `dailyCost` at 0 for every such call, so the cap never tripped — an unbounded-spend hole for any
     // provider (or proxy) that does not report tokens. Charge the documented estimate instead. The
-    // FINITE/NON-NEGATIVE guards below apply equally to the estimate and to reported usage. Iteration 487.
+    // FINITE/NON-NEGATIVE guards below apply equally to the estimate and to reported usage. A previous revision.
     const metered = usage ?? MISSING_USAGE_ESTIMATE;
 
     // A provider-reported token count is an input we do not control. Two failure modes both break the daily
     // cap: a negative count makes dailyCost negative so `withinBudget()` stays true forever (unbounded paid
     // calls), and a NaN/Infinity count makes dailyCost NaN so every subsequent LLM call is refused. Clamp
     // negatives to zero (a negative token report is a defective meter, not a refund) and refuse non-finite
-    // reports outright — the same finite/non-negative convention used by agent/budget.ts (iteration 426).
-    // Iteration 428.
+    // reports outright — the same finite/non-negative convention used by agent/budget.ts (a previous revision).
+    // A previous revision.
     if (!Number.isFinite(metered.promptTokens) || !Number.isFinite(metered.completionTokens))
       return;
     const promptTokens = Math.max(0, metered.promptTokens);

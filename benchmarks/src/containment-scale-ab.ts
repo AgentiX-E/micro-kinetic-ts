@@ -6,8 +6,8 @@
  * The pass inverts an adjacent caller/callee pair when the callee's latency excursion is the larger one. The
  * excursion is measured in BAND WIDTHS, i.e. each service's departure divided by its own fault-free dispersion,
  * and that division is not neutral: a 5 ms service that added 3 ms reads 2.8 band widths out while a 500 ms
- * service that added 30 ms reads 0.25. Iteration 458 priced the reading on RE1 — **4 gained, 11 lost** — and all
- * eleven losses were callers that yielded the head to their own callee (`micro-kinetic-ts-docs/cell-band.md` §9).
+ * service that added 30 ms reads 0.25. A previous revision priced the reading on RE1 — **4 gained, 11 lost** — and all
+ * eleven losses were callers that yielded the head to their own callee (the cell-band benchmark note).
  *
  * `--containment-scale absolute` compares the two DEPARTURES in the channel's own units instead, which is the
  * quantity a call chain propagates: a caller waiting on a slow callee adds nothing of its own, so the callee's
@@ -131,7 +131,7 @@ export interface ScaleAbInput {
 /**
  * Run all three arms and pair them.
  *
- * The first comparison is a DRIFT CHECK as much as a reading: `band` is the configuration iteration 458 measured
+ * The first comparison is a DRIFT CHECK as much as a reading: `band` is the configuration a previous revision measured
  * at 345 → 338, so a run whose band column is not that number has moved for a reason outside this experiment, and
  * the other two columns would be read against a baseline nobody declared.
  *
@@ -152,7 +152,7 @@ export function runScaleAb(input: ScaleAbInput): ScaleAbReport {
     band: configurationLine(transcripts[1]!),
     absolute: configurationLine(transcripts[2]!),
   };
-  // The band pair keeps the ORIGINAL guard rather than a re-spelling of it: the experiment that produced §9's
+  // The band pair keeps the ORIGINAL guard rather than a re-spelling of it: the experiment that produced the earlier record's
   // numbers used it, and a second expression of "these two are one band apart" could accept a pair that one would
   // not.
   assertBandOnlyDifference(lines.noband, lines.band);

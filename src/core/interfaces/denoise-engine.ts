@@ -4,7 +4,6 @@
  * The engine builds an N×N mutual-information coupling matrix over the alert streams, assigns
  * each service pair an independence verdict from its decomposition error, coupling entry and
  * statistical test, and classifies alerts into true / coincidental / grouped.
- * The Stosszahlansatz naming is design inspiration; no K/N bound is computed.
  *
  * @module interfaces/denoise-engine
  */

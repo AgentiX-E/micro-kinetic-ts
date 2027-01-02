@@ -1,7 +1,7 @@
 /**
  * The WINDOW's own census — every series, the drift it read, and the reason its anchor was not placed.
  *
- * §187.7 recorded a defect and §188.5 made it worse by ruling out the cheap fix: the anchored arm can refuse
+ * The earlier record recorded a defect and the earlier record made it worse by ruling out the cheap fix: the anchored arm can refuse
  * a series silently (no injection time, no boundary, a narrow side, a non-positive baseline, a pre-segment it
  * cannot certify), and no artifact said how often, so "this cell did not move" could not be told apart from
  * "every series in this cell was refused". The re-derivation from `metrics.json` answered a different
@@ -11,7 +11,7 @@
  * placed here, and if not why", the engine asks it to place the window, and the benchmark's census asks it
  * per series — so the count and the decision cannot disagree, because they are the same call.
  *
- * The second property this suite fences is the one §188's FSE'26 arm exposed: the statistic is SIGNED, and
+ * The second property this suite fences is the one the earlier record's FSE'26 arm exposed: the statistic is SIGNED, and
  * `|drift| ≤ tolerance` cannot tell a pre-segment that is still climbing (a baseline the service never held)
  * from one that opened high and settled (this axis' founding shape). Both are "non-stationary"; only the
  * first manufactures a rise, because a median of a rising segment UNDER-estimates the level at `t₀` and a

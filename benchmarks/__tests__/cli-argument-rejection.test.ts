@@ -24,7 +24,7 @@
  *
  * BOTH halves of that are now closed, and the sentence above is kept because the number it carries
  * is the kind that outlives its own correction: the flag is refused BY NAME (that is what this file
- * asserts), and iteration 42 moved the vocabulary to ONE owner, so both runners accept the same six
+ * asserts), and a previous revision moved the vocabulary to ONE owner, so both runners accept the same six
  * modes from `LOG_SIGNAL_MODES` in the tree package. Two runners spelling one vocabulary twice is
  * how the `two` in the sentence above came to be wrong in the first place.
  *
@@ -157,57 +157,57 @@ const MODE_VALUES: Readonly<Record<string, string>> = {
   // The containment pass's UNIT. Same shape of word union, and the probe names the arm that is not the default —
   // `band` is the shipped reading and is spelled by omitting the flag.
   '--containment-scale': 'absolute',
-  // Iteration 461: whether the containment pass asks its callee to be a source. A word union of two, and the probe
+  // A previous revision: whether the containment pass asks its callee to be a source. A word union of two, and the probe
   // names `callee` — the arm — because `off` is the shipped state and is spelled by omitting the flag.
   '--containment-source-screen': 'callee',
   // A mode flag whose vocabulary is a word: `1` is not a member of it, and the probe's job is to prove the
   // option MOVES, so the value has to be one the parser can accept.
   '--dual-family-gate-mode': 'channel',
-  // Iteration 187: the deviation window's ANCHOR. A word, for the same reason, and the value here is the one
+  // A previous revision: the deviation window's ANCHOR. A word, for the same reason, and the value here is the one
   // the parser would otherwise default to — the probe asserts the option MOVES, not that it changes the
   // score, and `whole-file` is the only value that keeps this fence a fence on every other flag.
   '--baseline-anchor': 'whole-file',
-  // Iteration 164: the deduction's CLOSURE. A word for the same reason as the three above — `1` is not a
+  // A previous revision: the deduction's CLOSURE. A word for the same reason as the three above — `1` is not a
   // member of `TopoClosure` — and the probe's job is to prove the option MOVES, so the value has to be one
   // the parser accepts. `sum` is the ablation, which is the arm this flag exists to be able to name.
   '--topo-closure': 'sum',
-  // Iteration 213: the deduction's PRECEDENCE. A word union of two, so `1` is refused and the probe would be
+  // A previous revision: the deduction's PRECEDENCE. A word union of two, so `1` is refused and the probe would be
   // testing the fallback rather than the arity — and `onset` is the arm, i.e. the value the flag exists to name.
   '--topo-precedence': 'onset',
-  // Iteration 214: the transient guard's STATISTIC. A word union of two like the two above, and the probe's
+  // A previous revision: the transient guard's STATISTIC. A word union of two like the two above, and the probe's
   // job is to prove the option MOVES — `level-window` is the arm, i.e. the value the flag exists to name.
   '--transient-guard-test': 'level-window',
-  // Iteration 301: which SCALE the self-time weight reads. A word union of two, so `1` is refused and the probe
+  // A previous revision: which SCALE the self-time weight reads. A word union of two, so `1` is refused and the probe
   // would be testing the refusal rather than the arity — and `fleet` is the arm this flag exists to name, since
-  // `absolute` is both the shipped default and the arm `micro-kinetic-ts-docs/self-time-share.md` §6 already refused.
+  // `absolute` is both the shipped default and the arm the self-time-share benchmark note already refused.
   '--self-time-scope': 'fleet',
-  // Iteration 302: which STATISTIC the stability weight reads. A word union of three, so `1` is refused; the
+  // A previous revision: which STATISTIC the stability weight reads. A word union of three, so `1` is refused; the
   // probe names `fleet` rather than `fleet_unbinned` because the binned residual is the arm the flag exists to
   // reach and the unbinned one is its control.
   '--stability-scope': 'fleet',
-  // Iteration 369: WHERE the label prior may act. A word union of two, and the FSE'26 parser REFUSES a word it
+  // A previous revision: WHERE the label prior may act. A word union of two, and the FSE'26 parser REFUSES a word it
   // cannot name, so `1` would test the refusal rather than the arity. The probe names `everywhere` — the word the
   // shipped configuration does NOT use since the enrolment, and the arm two corpora refused at the head. Naming the
   // NON-shipped word is the point: a parser that hard-coded its default would still accept `tail`, and the
   // acceptance loop would go on passing while the flag stopped moving anything.
   '--label-prior-jurisdiction': 'everywhere',
-  // Iteration 520: whether the tail pin is released. A word union of two, so `1` is refused; the probe names
+  // A previous revision: whether the tail pin is released. A word union of two, so `1` is refused; the probe names
   // `always`, the pre-520 pin, i.e. the arm the shipped configuration does NOT use — a parser hard-coding its
   // default would accept `corroborated` and the loop would pass while the flag stopped moving anything.
   '--label-prior-head-pin': 'always',
-  // Iteration 551: the corroborated-callee arm on the FSE'26 half. A word union of two and that parser REFUSES
+  // A previous revision: the corroborated-callee arm on the FSE'26 half. A word union of two and that parser REFUSES
   // a word it cannot name, so `1` would test the refusal rather than the arity; `on` is the arm this flag
   // exists to name, since `off` is the shipped reading.
   '--callee-resource-promotion': 'on',
-  // Iteration 265: which of a candidate's channels the fault-free prior reads. A word union of two, so `1` is
+  // A previous revision: which of a candidate's channels the fault-free prior reads. A word union of two, so `1` is
   // refused; `dominant` is the arm this flag exists to be able to name, since `rarest` is the shipped default.
   '--fault-free-selection': 'dominant',
-  // Iteration 218: the SYSTEM filter. It took any token and ignored it until this iteration — the comparison
+  // A previous revision: the SYSTEM filter. It took any token and ignored it until this iteration — the comparison
   // that consumed the value named the three systems instead of the filter — so the probe passed on `1` and
   // proved only that the branch existed. It is now a vocabulary (`RCAEVAL_SYSTEM_CODES`), and `ss` is a
   // member: the filter's refusal is covered in `system-filter.test.ts`, which asserts it BY NAME.
   '--system': 'ss',
-  // Iteration 295: the containment dump's DEPTH. It is a COUNT rather than a mode, and the probe's default of
+  // A previous revision: the containment dump's DEPTH. It is a COUNT rather than a mode, and the probe's default of
   // `1` is the one value the parser refuses by name — a depth of one carries no adjacent pair, so the dump would
   // publish an empty population that reads as "the sweep examined nothing". `5` is the shipped depth.
   '--containment-depth': '5',
@@ -425,7 +425,7 @@ describe('a knob stated twice, with two different values, is refused', () => {
   //       "${STABILITY_ARG[@]}" "${RANKING_ARG[@]}" "${DIAGNOSE_ARG[@]}"
   //
   // and `RANKING_ARG` carries `--log-signal-mode "${{ inputs.log_signal_mode }}"` when that input
-  // is non-empty — added in iteration 42, when the mode became dispatchable on this half at all.
+  // is non-empty — added in a previous revision, when the mode became dispatchable on this half at all.
   // So ONE command line can carry two spellings of one knob, and this parser takes the LAST.
   // Measured before the fix: `[… '--log-signal-mode', 'novelty', '--log-signal-mode', 'all']`
   // returned `'all'`, while the step's artifact is still uploaded as
@@ -536,68 +536,68 @@ describe('every option the golden runner forwards can be set from the command li
       // The gate's comparison is a third word-vocabulary, and the probe set is built from the unions rather
       // than maintained by hand — a member added to it extends this list by existing.
       ...Object.keys(DUAL_FAMILY_GATE_MODES),
-      // Iteration 187: the deviation window's anchor, the fourth word-vocabulary on this chain. Both members
+      // A previous revision: the deviation window's anchor, the fourth word-vocabulary on this chain. Both members
       // are probed, and both must MOVE the option — the arm and the shipped value are one word apart.
       ...Object.keys(BASELINE_ANCHORS),
-      // Iteration 164: the deduction's CLOSURE, the fifth word-vocabulary on this chain, and the first whose
+      // A previous revision: the deduction's CLOSURE, the fifth word-vocabulary on this chain, and the first whose
       // members are not a mode of the ENGINE but an aggregation of it. Probed from the union for the reason
       // every other entry is: a third closure extends this list by existing.
       ...Object.keys(TOPO_CLOSURES),
-      // Iteration 167: the SET the ranking covers, the sixth word-vocabulary and the first that is not a
+      // A previous revision: the SET the ranking covers, the sixth word-vocabulary and the first that is not a
       // property of the deduction at all. Probed from the union for the reason every other entry is.
       ...Object.keys(POOL_ADMISSIONS),
-      // Iteration 168: the direction term's BAR, the seventh word-vocabulary and the only one whose two members
+      // A previous revision: the direction term's BAR, the seventh word-vocabulary and the only one whose two members
       // are a corpus-independent constant and a per-case statistic. Probed from the union for the reason every
       // other entry is — and this one is why the probe set cannot be numeric: at `absolute` the shipped run and
       // every arm are the same configuration, so only the other member can move the field.
       ...Object.keys(FAILED_EDGE_GATE_MODES),
-      // Iteration 235: the credit the bar scales, the tenth word-vocabulary and the first that is not a
+      // A previous revision: the credit the bar scales, the tenth word-vocabulary and the first that is not a
       // question about WHETHER a term speaks but about HOW MUCH. Probed from the union for the reason every
       // other entry is, and it needs both members: `constant` is what the field already holds, so only
       // `proportional` can move it — which is exactly the arm that has to be reachable from a dispatch.
-      // Iteration 265: the fault-free prior's AGGREGATION, the eleventh word-vocabulary and the only one whose
+      // A previous revision: the fault-free prior's AGGREGATION, the eleventh word-vocabulary and the only one whose
       // members are two readings of the same profile rather than two mechanisms. Probed from the union for the
       // reason every other entry is, and it needs both: `rarest` is what the field already holds, so only
       // `dominant` can move it.
       ...FAULT_FREE_SELECTIONS,
       ...FAILED_EDGE_CREDITS,
-      // Iteration 236: the MUTUAL-PAIR rule, and it is the same kind of question as the credit — the field
+      // A previous revision: the MUTUAL-PAIR rule, and it is the same kind of question as the credit — the field
       // already holds `credit`, so only `drop` can move it, and a set that probed only the shipped member would
       // pass over a flag that never reaches the ledger.
       ...FAILED_EDGE_MUTUAL_RULES,
-      // Iteration 237: the OVERRIDE rule. Same shape again — the field holds `override`, so only `return-path`
+      // A previous revision: the OVERRIDE rule. Same shape again — the field holds `override`, so only `return-path`
       // can move it — and the same reason for probing the union: a set with only the shipped member would pass
       // over a flag that never reaches the ledger.
       ...FAILED_EDGE_OVERRIDE_RULES,
-      // Iteration 213: the deduction's PRECEDENCE, the eighth word-vocabulary and the first that is a relation
+      // A previous revision: the deduction's PRECEDENCE, the eighth word-vocabulary and the first that is a relation
       // between two nodes rather than a property of one. Probed from the union for the reason every other entry
       // is, and it needs both members: `off` is what the field already holds, so only `onset` can move it.
       ...Object.keys(TOPO_PRECEDENCES),
-      // Iteration 249: the SCALE the log signal is measured on — the eleventh word-vocabulary and the first
+      // A previous revision: the SCALE the log signal is measured on — the eleventh word-vocabulary and the first
       // whose two members do not change which service the term prefers, only how much the preference is worth.
       // Probed from the union for the reason every other entry is, and it needs `saturating`: the field already
       // holds `max`, so a set with only the shipped member would pass over a flag that never reaches scorer.
       ...Object.keys(LOG_NORMALISATIONS),
-      // Iteration 214: the transient guard's QUESTION, the ninth word-vocabulary and the only one whose members
+      // A previous revision: the transient guard's QUESTION, the ninth word-vocabulary and the only one whose members
       // are the same guard asking about the same series — the difference is which samples it reads, not whether
       // it runs. Probed from the union for the reason every other entry is, and it needs `level-window`: the
       // field already holds `endpoint`, so only the other member can move it.
       ...Object.keys(TRANSIENT_GUARD_TESTS),
-      // Iteration 369: WHERE the label prior may act — the twelfth word-vocabulary, and the first whose members
+      // A previous revision: WHERE the label prior may act — the twelfth word-vocabulary, and the first whose members
       // differ by POSITION rather than by value: the same term, the same weight, and two different candidates at
       // the head. Probed from the union for the reason every other entry is, and it needs `tail`: the field already
       // holds `everywhere`, so a set with only the shipped member would pass over a flag that never reaches the
       // order.
       ...Object.keys(LABEL_PRIOR_JURISDICTIONS),
-      // Iteration 535: the tail pin's RELEASE policy, the thirteenth word-vocabulary and the one whose shipped
+      // A previous revision: the tail pin's RELEASE policy, the thirteenth word-vocabulary and the one whose shipped
       // word moved from `always` to `corroborated`. Probed from the union like the rest; both members reach the
       // option, so a parser hard-coding either policy cannot pass by accepting only the other.
       ...Object.keys(LABEL_PRIOR_HEAD_PINS),
-      // Iteration 461: the containment pass's SOURCE SCREEN. Probed from the union for the reason every other entry
+      // A previous revision: the containment pass's SOURCE SCREEN. Probed from the union for the reason every other entry
       // is, and this one needs naming for a second reason: no other union in this list contains `callee` or `off`,
       // so a set built only from the vocabularies above would have passed over the flag without ever setting it.
       ...SOURCE_SCREENS,
-      // Iteration 543: the corroborated-callee arm's two-valued vocabulary. Probed from the union for the
+      // A previous revision: the corroborated-callee arm's two-valued vocabulary. Probed from the union for the
       // reason every other entry is: the field already holds `off`, so only `on` can move it.
       ...Object.keys(CALLEE_RESOURCE_PROMOTIONS),
     ];

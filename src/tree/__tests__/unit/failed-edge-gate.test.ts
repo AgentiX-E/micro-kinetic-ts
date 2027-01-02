@@ -384,7 +384,7 @@ describe('TreePruner — the gate decides the CASE, and the case is the engine�
     // half measured nothing, not that it measured no rise.
     const built = rank(0, DURATION).graph;
     const stripped = { ...built, edgeLatencyByCallee: undefined };
-    // The FLOW is off for the answer clause below, and only for it: since iteration 291 the flow ships on, and
+    // The FLOW is off for the answer clause below, and only for it: since a previous revision the flow ships on, and
     // it promotes this same callee on its own, so with it on the two rankings would agree whether or not the
     // term is live — and "the consequence is visible in the answer" would be a sentence the fixture cannot
     // fail. Off, the two runs differ for exactly one reason.
@@ -456,7 +456,7 @@ describe('TreePruner — the gate decides the CASE, and the case is the engine�
 /**
  * The gate's BAR — an absolute number measured on one corpus, and the form that survives a second one.
  *
- * Iteration 168. `FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR = 300` is a rise measured on FSE'26, whose injections
+ * A previous revision. `FAILED_EDGE_RANK_ONE_LAT_RISE_FLOOR = 300` is a rise measured on FSE'26, whose injections
  * are hundreds of milliseconds against sub-millisecond baselines. The golden corpus's latencies are SECONDS
  * (0.04 → 0.05), so its rank-1 rises live between 1.2 and 8 — three orders of magnitude below the bar — and
  * the term with the largest weight in the formula reads `WEIGHT_ZERO` on 734 of 735 cases. The published

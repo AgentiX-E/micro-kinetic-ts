@@ -172,7 +172,7 @@ describe('TreeRCAEngine', () => {
       expect(() => engine.analyze(tree, anomalyScores, new Float64Array(0), [], -1)).toThrow();
     });
 
-    // Iteration 432: the docblock promises "anomalyScores must cover all nodes in the tree",
+    // A previous revision: the docblock promises "anomalyScores must cover all nodes in the tree",
     // and the two sibling preconditions are enforced at the boundary. A node present in the
     // tree but absent from anomalyScores used to reach confidence estimation as `undefined`
     // and fail with a misleading "got NaN" deep in the score layer. The refusal must name

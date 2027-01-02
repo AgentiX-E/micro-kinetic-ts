@@ -233,7 +233,7 @@ export function extractSpringBootLevel(message: string): BenchmarkLogEntry['leve
  * Normalise a raw log line into a `BenchmarkLogEntry` severity level.
  *
  * RCAEval's logs.csv has NO level/severity column — each row is just
- * `timestamp, service, message` (paper §3.4), and the root cause of a
+ * `timestamp, service, message` (paper the earlier record), and the root cause of a
  * code-level fault (RE3) is diagnosed from the STACK TRACES / error text in
  * the message. When an explicit level column IS present it takes precedence;
  * otherwise the severity is derived from message keywords (case-insensitive).
@@ -350,7 +350,7 @@ function columnIndex(header: readonly string[], aliases: ReadonlySet<string>): n
  * two typed columns.
  *
  * `ts` is the one that mattered: a converted corpus (RCABench, see
- * `micro-kinetic-ts-docs/rcabench-first-reading.md`) exports `ts`, and before this list existed the
+ * The rcabench-first-reading benchmark note) exports `ts`, and before this list existed the
  * column was read by NONE of the branches, so every span normalised to start time
  * `0` — no error, no warning, and every span counted as pre-injection. The trace
  * channels then reported `post=0` on 60 of 60 cases while the spans sat in the file.
@@ -516,7 +516,7 @@ export function isStackTraceMessage(message: string): boolean {
  * that merely printed it: measured on RE3:SockShop, `front-end` collected 290 self-caused logic
  * exceptions in `carts_f1_3` and took the log score of the whole cell, and the cell fell 11.1 points
  * once the messages stopped being truncated at their first comma (see
- * `micro-kinetic-ts-docs/rcaeval-log-fidelity.md`).
+ * The rcaeval-log-fidelity benchmark note).
  *
  * ## The discriminator
  *
@@ -1285,7 +1285,7 @@ export class RCAEvalLoader {
       const headerRecord = records.next();
       if (headerRecord.done) return undefined;
 
-      // RCAEval's logs.csv carries `timestamp, service, message` (paper §3.4)
+      // RCAEval's logs.csv carries `timestamp, service, message` (paper the earlier record)
       // with NO level/severity column — severity must be derived from the log
       // MESSAGE text (stack traces / error keywords). Detect columns flexibly
       // so both the original CSV layout and any Parquet-derived variant work.

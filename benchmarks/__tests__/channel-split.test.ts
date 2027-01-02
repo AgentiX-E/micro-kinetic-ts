@@ -122,7 +122,7 @@ describe('what the rule does to one case', () => {
 
   it('is the shipped rule plus nothing when the bar is absent', () => {
     // `null` is the disabled state the resolver ships with until the cross-validation passes, and it must be
-    // byte-for-byte the behaviour of iterations 324–327: a disabled axis that still renamed one case would be
+    // byte-for-byte the behaviour of previous revisions: a disabled axis that still renamed one case would be
     // the defect this whole pre-registration exists to avoid.
     expect(resolvedUnder(splitCase(), profilesOf('case-a', 'deep', TRAFFIC_SHAPED), null)).toBe(
       'deep',
@@ -600,7 +600,7 @@ describe('the artifact’s own reading, which every delta is a delta from', () =
 });
 
 describe('re-reading an artifact the shipped resolvers produced', () => {
-  // The reconciliation this asserts is the one iteration 329 had to perform by hand: a log that prices a rule on an
+  // The reconciliation this asserts is the one a previous revision had to perform by hand: a log that prices a rule on an
   // artifact has TWO columns — what the file says, and what the rule makes of it — and if the second is not the
   // first on an artifact the rule already ran on, then the delta between two iterations is partly the difference
   // between two READERS. Measured on run R1's 1 422 rows, no answer moved; these four shapes are why.

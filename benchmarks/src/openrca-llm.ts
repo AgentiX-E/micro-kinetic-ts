@@ -543,7 +543,7 @@ export async function applyOpenRcaLlmHead(
     if (fields.time) {
       // Validate against the QUERY window, the same one the prompt tells the model to stay within.
       // Using the wider telemetry window admitted times the prompt explicitly forbade (e.g. 14:55 when
-      // the query ends 14:53), letting a hallucinated onset overwrite the deterministic one. Iteration 487.
+      // the query ends 14:53), letting a hallucinated onset overwrite the deterministic one. A previous revision.
       const parsedTime = parseDatetimeInWindow(
         item['datetime'],
         data.queryStartMs,

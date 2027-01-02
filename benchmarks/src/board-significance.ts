@@ -3,7 +3,7 @@
  *
  * ## Why a delta is not a lead
  *
- * `board-metrics.md` §7 measured this engine against RCABench's official leaderboard on all six of its metrics and
+ * the board-metrics benchmark note measured this engine against RCABench's official leaderboard on all six of its metrics and
  * read strict dominance on every one. One of those six margins is **ten cases out of 1 422** (`Top@5`, this engine
  * `1 282` against `SimpleRCA`'s `1 272`). Ten cases is `0.70 pp`, and on a sample of 1 422 a difference that small
  * is not a finding — it is the shape sampling error takes. The documents said "dominance" because `ours − board`

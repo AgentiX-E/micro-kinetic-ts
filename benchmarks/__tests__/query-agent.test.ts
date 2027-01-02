@@ -581,7 +581,7 @@ describe('formatNumber', () => {
   });
 });
 
-describe('the transcript cap the dispatch set, which until iteration 354 reached nothing', () => {
+describe('the transcript cap the dispatch set, which until a previous revision reached nothing', () => {
   it('elides the prompt transcript under a tight cap, so the flag is a wall rather than a word', async () => {
     // The defect this pins: `buildUserPrompt` called `renderTranscript(exchanges)` with NO budget argument, so every
     // prompt was rendered at `DEFAULT_QUERY_BUDGET.transcriptChars` and the runner's `--transcript-chars` reached only
@@ -717,7 +717,7 @@ describe('the cut that enters the transcript, which is the column the bill charg
   });
 
   it('is applied through the prompt, not only in the renderer', () => {
-    // The defect iteration 354 paid for: a knob the renderer honours and the prompt never passes. Asserted at the
+    // The defect a previous revision paid for: a knob the renderer honours and the prompt never passes. Asserted at the
     // prompt, because that is the string the model is charged for.
     const prompt = buildUserPrompt(
       buildTelemetry(makeCase()),
@@ -968,7 +968,7 @@ describe('the collapse axis reads the trough, not the peak', () => {
    * A service that rose and then collapsed: 50 → 100 → 1.
    *
    * This is the shape a victim actually has — retries inflate the arrival count for a moment and then the traffic
-   * stops — and the selection this suite exercised until iteration 323 could not see it, because it tested
+   * stops — and the selection this suite exercised until a previous revision could not see it, because it tested
    * `delta < 0`, which is `peak < baseline`, which is false here (the peak is twice the baseline). The axis was
    * therefore listing the series that never rose, and omitting the ones that collapsed hardest.
    */
@@ -1132,7 +1132,7 @@ describe('the per-turn prompt, which is a growth curve and not a number', () => 
   }
 
   it('records one count per model call, in call order', async () => {
-    // Iteration 354 asks whether eliding the transcript pays for itself, and the artifact in hand cannot answer it:
+    // A previous revision asks whether eliding the transcript pays for itself, and the artifact in hand cannot answer it:
     // it carries a TOTAL prompt count and a trace truncated to its last 2 000 characters, so the opening's cost and
     // the transcript's growth are summed into one number and there is no way to tell which one a cap would remove.
     // One array per row is the difference between a lever that can be priced and a lever that can only be hoped for.
@@ -1461,7 +1461,7 @@ describe('summariseQueryArm', () => {
   });
 
   it('sums the cache column, because the line the runner prints is priced from it', () => {
-    // `billLine` reads this field. Until iteration 353 the summary did not carry it, so the runner priced 6 204 649
+    // `billLine` reads this field. Until a previous revision the summary did not carry it, so the runner priced 6 204 649
     // cached tokens at the miss price and printed 15.55 for a run that cost 1.69.
     const summary = summariseQueryArm([
       row({ promptTokens: 7_000, cacheHitTokens: 5_800 }),
@@ -1472,7 +1472,7 @@ describe('summariseQueryArm', () => {
   });
 
   it('reports the cache as unmeasured when no row carries the column, not as zero hits', () => {
-    // Absent is not zero. A zero claims the cache served nothing — the reading iteration 349 published on the strength
+    // Absent is not zero. A zero claims the cache served nothing — the reading a previous revision published on the strength
     // of a 191-token probe — while an absent column claims only that this artifact cannot say.
     const bare = (over: Partial<QueryArmRow>): QueryArmRow => {
       const without = row(over);
@@ -3591,7 +3591,7 @@ describe('the entry prior in the loop', () => {
   });
 
   it('resolves an answer given on the FORCED last round, which is the round a six-round budget answers on', async () => {
-    // The forcing round has its own settlement, and iteration 322 wired the resolver into the ordinary one only.
+    // The forcing round has its own settlement, and a previous revision wired the resolver into the ordinary one only.
     // The dispatch then measured the rule as inert on 76 of the 87 answers it was registered to rename, because
     // the corpus answers on round six of six. The settlement is now a single function for exactly this reason.
     const telemetry = buildTelemetry(entryCase({ leafError: 0 }));
@@ -3769,7 +3769,7 @@ describe('the resolution priced from one artifact', () => {
 
   it('prices the certainty guard on a decided engine, so the table cannot ship a rename the loop refuses', () => {
     // The loop passes the engine opinion to applyResolver (the `attribute()` closure). The gate table must price
-    // the SAME rule, or it measures a resolver nobody runs — the defect iteration 322 paid a dispatch to learn.
+    // the SAME rule, or it measures a resolver nobody runs — the defect a previous revision paid a dispatch to learn.
     // Here the engine led by four and its pick IS the truth, while the entry prior would rename that pick away.
     // The shipped guard holds the engine's name, so `correctResolved` must read the engine's pick, not the rename.
     const reading = summariseGatePolicies([
@@ -3787,7 +3787,7 @@ describe('the resolution priced from one artifact', () => {
   });
 
   it('refuses the guard on an unmeasured margin, matching the shipped refusal', () => {
-    // A null margin is an unmeasured boundary, not a decided engine (iteration 329's clause). The rename stands.
+    // A null margin is an unmeasured boundary, not a decided engine (a previous revision's clause). The rename stands.
     const reading = summariseGatePolicies([
       row({
         engineWinner: 'leaf',
@@ -4247,7 +4247,7 @@ describe('the engine-certainty guard as the resolver applies it', () => {
 
   it('overrides the boundary rule when the two disagree, because it is applied last', () => {
     // The door names the entry from the case's own failure boundary; this guard names the engine's first choice.
-    // When both speak and the engine was decided, the engine wins — which is the surface §7 of iteration 336 prices,
+    // When both speak and the engine was decided, the engine wins — which is the surface the earlier record of a previous revision prices,
     // and pricing it in any other order would be pricing a pipeline nobody runs.
     const both = evidence({ entry: 'front', entryChildErrors: 0, belowFails: false });
     expect(applyResolver('leaf', both, 'entry-prior', { top1: 'other', margin: 3 })).toEqual({
@@ -4371,7 +4371,7 @@ describe('the engine-certainty guard in the loop', () => {
     const blind = await arm(null);
     const unmeasured = await arm({ top1: 'elsewhere', margin: null });
     // Byte for byte, not merely "also wrong": an artifact written before the column existed has to run the pipeline
-    // it always ran, which is the clause iteration 336's reading depends on.
+    // it always ran, which is the clause a previous revision's reading depends on.
     expect(unmeasured.answer).toBe(blind.answer);
     expect(unmeasured.answeredBy).toBe(blind.answeredBy);
     expect(unmeasured.answeredBy).not.toBe('certainty');

@@ -3,8 +3,8 @@
  *
  * ## Why this is a module and not a number in a progress document
  *
- * `agentic-fusion.md` records "3 321 of 5 335 claims survive `verifyClaim`", and `PROGRESS_2026-11-14a.md` records
- * the refusal decomposition — 2 014 of 5 335 (37.8 %), of which 1 774 were `unknown-channel` before iteration 284
+ * the agentic-fusion benchmark note records "3 321 of 5 335 claims survive `verifyClaim`", and the progress log records
+ * the refusal decomposition — 2 014 of 5 335 (37.8 %), of which 1 774 were `unknown-channel` before a previous revision
  * split 774 of them into `channel-not-observed-on-both`. Those numbers are true, and they are re-scorable: every
  * claim in `claims.ndjson` names a case, every case in `fingerprints.ndjson` carries the posterior the claim was
  * checked against, and `verifyClaim` is a pure function of the two. What was missing was an owner — a tested entry

@@ -107,7 +107,7 @@ export function stratifiedSplit<T>(
 ): SplitResult<T> {
   // A non-finite ratio slips past every sign check below (`NaN <= 0` is false) and reaches allocateCounts,
   // where it yields NaN counts and silently empties all three buckets. Require each input to be finite before
-  // any arithmetic; the sibling modules carry the same guard. Iteration 426.
+  // any arithmetic; the sibling modules carry the same guard. A previous revision.
   for (const [name, value] of [
     ['train', ratios.train],
     ['val', ratios.val],

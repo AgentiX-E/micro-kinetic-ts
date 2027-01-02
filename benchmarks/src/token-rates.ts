@@ -11,9 +11,9 @@
  * `deepseek-flash` the first is **1/50th** of the second — so a table with two numbers cannot price a run. This module
  * learned that twice, in opposite directions:
  *
- *   * iteration 349 concluded from a four-request probe that **the cache serves nothing** — two byte-identical 191-token
+ *   * a previous revision concluded from a four-request probe that **the cache serves nothing** — two byte-identical 191-token
  *     bodies both read `prompt_cache_hit_tokens: 0` — and withdrew 348's 75 % saving on that evidence.
- *   * iteration 351's acceptance run read **6 204 649 of 7 636 769 prompt tokens as cache hits: 81.25 %**, because a
+ *   * a previous revision's acceptance run read **6 204 649 of 7 636 769 prompt tokens as cache hits: 81.25 %**, because a
  *     real investigation repeats a ~5 800-token system prompt across 1 062 calls and a 191-token probe does not.
  *
  * Both readings are correct and the second is the one that prices a workload. What the probe establishes is narrower
@@ -94,7 +94,7 @@ const PEAK_WINDOWS_UTC: readonly (readonly [number, number])[] = [
  * Whether the peak column applies at `when`.
  *
  * The card charges peak on **weekdays** between **01:00 and 04:00** and between **06:00 and 10:00 UTC** — the schedule
- * `cache-hit-352.md` records. Read from the instant the run STARTED, which every artifact records as `startedAt`, so
+ * the cache-hit-352 benchmark note records. Read from the instant the run STARTED, which every artifact records as `startedAt`, so
  * repricing an artifact months later lands on the column it was billed under rather than on the current clock.
  */
 export function isPeakTariff(when: Date): boolean {
@@ -102,7 +102,7 @@ export function isPeakTariff(when: Date): boolean {
   // below are false and this silently returns off-peak — repricing a corrupt
   // `startedAt` artifact at HALF its real cost. Fail loud on a corrupt clock
   // rather than underbill; every legitimate artifact carries a valid instant
-  // (iteration 434).
+  // (a previous revision).
   if (Number.isNaN(when.getTime())) {
     throw new Error(`isPeakTariff: invalid instant ${String(when)}`);
   }

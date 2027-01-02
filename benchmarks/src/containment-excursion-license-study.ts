@@ -11,7 +11,7 @@
  * non-propagation.
  *
  * At floor 0 this arm is exactly the ruled-out `ungated` arm: it inverts boundary noise over a correct root and
- * costs the five losses iteration 293 removed. Iteration 382's {@link DEFAULT_MIN_CALLEE_EXCURSION} floor refuses
+ * costs the five losses a previous revision removed. A previous revision's {@link DEFAULT_MIN_CALLEE_EXCURSION} floor refuses
  * those noise pairs as `callee-in-band` BEFORE the licence is consulted, so on the fixed engine the only pairs
  * this arm newly licenses are callees that genuinely left their band. This module prices that difference on the
  * artifact the gate already trusts: three arms over one chain, the same excursions, and one rule moved.
@@ -25,7 +25,7 @@
  * folded into an arm. The verdict uses the SAME bar as the gate, so a gain is read against fusion and a loss
  * against fusion, on the population every arm was scored on.
  *
- * ## Why there are four arms and not three (iteration 451)
+ * ## Why there are four arms and not three (a previous revision)
  *
  * The engine ships `licenseByExcursion = true`, so on a healthy artifact `shipped` ALREADY licenses the silent
  * pair and the `excursion-license` walk is the same function evaluated twice. Measured on the 2026-11-29 dump the

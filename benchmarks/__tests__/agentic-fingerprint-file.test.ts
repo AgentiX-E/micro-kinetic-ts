@@ -266,7 +266,7 @@ describe('parseFingerprintDump', () => {
     }
   });
 
-  it('refuses a reversed fault-free band [hi, lo] (iteration 433)', () => {
+  it('refuses a reversed fault-free band [hi, lo] (a previous revision)', () => {
     // `insideBand` treats an empty interval as "never inside", so a reversed band makes every
     // claim citing that channel pass the removed-candidate check unconditionally — fabricated
     // eliminations that score as wins. The reader must reject the malformed band at the boundary.
@@ -279,7 +279,7 @@ describe('parseFingerprintDump', () => {
     );
   });
 
-  it('refuses two candidates claiming the same rank (iteration 433)', () => {
+  it('refuses two candidates claiming the same rank (a previous revision)', () => {
     // The parser's own doc promises to refuse a rank that would make two candidates share a
     // position, but parseCandidate only validated the rank's range, not its uniqueness. A
     // duplicate rank makes applyClaims' `a.rank - b.rank` tie-break return 0, leaving the leader

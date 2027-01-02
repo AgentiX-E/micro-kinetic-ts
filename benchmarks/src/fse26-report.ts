@@ -293,7 +293,7 @@ export interface FSE26RunConfig {
   readonly selfTimeWeight: number;
   /**
    * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a magnitude.
-   * Ships at 0.2 (enrolled in iteration 545, `micro-kinetic-ts-docs/latency-magnitude.md`); the line prints it unconditionally.
+   * Ships at 0.2 (enrolled in a previous revision, the latency-magnitude benchmark note); the line prints it unconditionally.
    */
   readonly latencyMagnitudeWeight: number;
   /**
@@ -324,11 +324,11 @@ export interface FSE26RunConfig {
   /** Which shape the prior reads the onsets in; inert while the weight is 0. */
   readonly onsetShape: OnsetShape;
   /**
-   * The eight knobs the mirror of iteration 96 made dispatchable on this half.
+   * The eight knobs the mirror of a previous revision made dispatchable on this half.
    *
    * They are on this interface because the kill criterion's two halves live on two benchmarks, and an
    * option the engine carries while the artifact cannot name it is a run whose configuration nobody can
-   * state — the defect `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Findings 3 and 5 record, arriving from the other
+   * state — the defect the dispatch-surface-audit benchmark note's Findings 3 and 5 record, arriving from the other
    * direction. The line prints each on its own `omit when it holds its default` rule, and that rule is
    * SAFE for all eight because every default here is zero or false: an omission is then readable as the
    * default both before and after any change to it.
@@ -681,8 +681,8 @@ export const REPORTED_CONFIG_FIELDS = [
   // the switch could not be read back into either. It ships `off`, the absence of the rule, so the line prints
   // it only when a run turns it on — the record still carries it at the shipped reading.
   'calleeResourcePromotion',
-  // The latency-magnitude term, appended on the same rule: enrolled at 0.2 in iteration 545
-  // (`micro-kinetic-ts-docs/latency-magnitude.md`), and a record that omitted it could not separate the 0 ablation from the
+  // The latency-magnitude term, appended on the same rule: enrolled at 0.2 in a previous revision
+  // (the latency-magnitude benchmark note), and a record that omitted it could not separate the 0 ablation from the
   // shipped run.
   'latencyMagnitudeWeight',
 ] as const;
@@ -817,7 +817,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // Unconditional on the same rule: the term ships OFF, so the only thing that can distinguish a
   // measured arm from the shipped run on an artifact is this field.
   line += ` selfTimeWeight=${config.selfTimeWeight}`;
-  // UNCONDITIONAL since iteration 545 enrolled the term at 0.2 (719/735 = 97.82 %): the shipped run carries a
+  // UNCONDITIONAL since a previous revision enrolled the term at 0.2 (719/735 = 97.82 %): the shipped run carries a
   // value, so an omitted-when-default rule would render the 0 ablation and the shipped run identically.
   line += ` latencyMagnitudeWeight=${config.latencyMagnitudeWeight}`;
   // Unconditional on the same rule: the term ships OFF, so this field is the only thing that can tell a
@@ -859,7 +859,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   }
   // Unconditional, and for the reason stated on the field: a pass is a configuration on EVERY artifact, so an
   // omission would have to be read as the ablation, and a run that switched it ON would render byte-identically
-  // to the shipped run that left it off. Both passes ship off — this comment said "ships ON" until iteration 289,
+  // to the shipped run that left it off. Both passes ship off — this comment said "ships ON" until a previous revision,
   // when the constant was read and the comment was not.
   line += ` containmentOrder=${config.containmentOrder ?? DEFAULT_CONTAINMENT_ORDER}`;
   line += ` errorContainment=${config.errorContainment ?? DEFAULT_FSE26_ERROR_CONTAINMENT}`;
@@ -978,7 +978,7 @@ export function formatFSE26ConfigLine(config: FSE26RunConfig): string {
   // `selfTimeWeight` and the weight's own field is unconditional. `absolute` is the arm every published line already
   // carries, so printing it unconditionally would make every artifact on record disagree with the code that
   // produced it — a cost with no reader's benefit, since the field is still reachable on the artifact the moment a
-  // dispatch states `fleet`. `micro-kinetic-ts-docs/self-time-share.md` §6 refused the absolute arm; a `fleet` line is the only
+  // dispatch states `fleet`. The self-time-share benchmark note refused the absolute arm; a `fleet` line is the only
   // thing that can distinguish that arm from the repair built on top of it.
   // Appended only off the shipped pole, on the same rule as `selfTimeScope`: the published artifacts must stay
   // byte-identical, and a token that repeated the default on every line would be a value no run varies.

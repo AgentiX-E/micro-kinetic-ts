@@ -7,7 +7,7 @@
  * ship as a switch: it inverts a caller whose own interface failures are explained by its calls, and it reads a
  * measurement the graph carries rather than one the builder decided to take.
  *
- * Iteration 290 adds the third direction. A CALLER that corrupts its request makes the callee reject a shape the
+ * A previous revision adds the third direction. A CALLER that corrupts its request makes the callee reject a shape the
  * callee has never been asked for, and every count of that failure still lands on the callee — the mechanism
  * behind the two losses the full-corpus readback recorded. The fixtures below therefore carry both kinds of rise:
  * `novel` (a shape the edge never carried, charged to the caller) and the rest (a shape it always carried,
@@ -174,7 +174,7 @@ describe('failureFlows', () => {
   });
 
   it('charges a NOVEL rise to the caller’s own corruption, not to the callee it was reported against', () => {
-    // The whole of iteration 290 in one assertion: the count is the same on both rows, and the direction it
+    // The whole of a previous revision in one assertion: the count is the same on both rows, and the direction it
     // supports is opposite. `b`'s interface did not fail — it rejected a request it had never been asked for —
     // so the novel half is recorded OUT of `a` and INTO `b` under its own name, and the pass decides which end
     // it charges. `b`'s known column stays at the 300 its other caller sent.
@@ -374,7 +374,7 @@ describe('applyFailureContainment', () => {
 
   it('is the pre-290 rule whenever no shape is novel, so the change is confined to the families it names', () => {
     // The equivalence that makes the axis safe: `novel = 0` on every row reduces the residual to `incoming −
-    // outgoing`, which is exactly what iteration 289 measured. Anything else would be a second change hidden
+    // outgoing`, which is exactly what a previous revision measured. Anything else would be a second change hidden
     // inside this one.
     const channels: Array<[ReadonlyMap<string, { incoming: number; outgoing: number }>, string[]]> =
       [
@@ -526,7 +526,7 @@ describe('the mirror ordering — a caller ranked below its callee', () => {
   // The request-corruption shape seen from the other side of the ranking: the caller emits a novel shape on its
   // outbound edge (`novelOut`), which is its OWN residual, while the callee's interface only rejected it. The
   // pair rule is symmetric in which endpoint the fusion placed first, so the caller must be lifted above the
-  // callee when the caller's residual is the larger one. Before iteration 501 both traversals skipped any pair
+  // callee when the caller's residual is the larger one. Before a previous revision both traversals skipped any pair
   // whose caller ranked below its callee, leaving every `HTTPRequestReplaceMethod` failure in place.
   const novelEdge = new Map([['a\u0000b', { rise: 300, novel: 300 }]]);
   const callerLarger = new Map([
@@ -608,7 +608,7 @@ describe('the failure-flow order in the engine', () => {
   it('ships ON, because a runner reproduced the arm and no family regressed', () => {
     // The constant is the engine's promise to every caller that omits the option, so its value is asserted
     // rather than described. It shipped `false` for two reasons — no dispatch could state it, and the measured
-    // arm carried one regression — and both were closed in iteration 291: the shard cache was rebuilt from the
+    // arm carried one regression — and both were closed in a previous revision: the shard cache was rebuilt from the
     // converter, the readback reproduced 1 141 of 1 422 cases (80.239 %) with thirteen families gaining and
     // none losing, and the one degenerate case is refused by the shape rule. `false` stays dispatchable, which
     // is what the +68 was measured against.

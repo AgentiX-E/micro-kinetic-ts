@@ -218,7 +218,7 @@ export interface PromotionTally {
    * Cases the gate could not examine because no full scored order was supplied for them.
    *
    * Not folded into `band` and not silently scored against a narrower spread: a spread read from a five-wide cut is
-   * that cut's property, which is the defect `micro-kinetic-ts-docs/agentic-promotion-gate.md` §3 records.
+   * that cut's property, which is the defect the agentic-promotion-gate benchmark note records.
    */
   readonly orderMissing: number;
   /**
@@ -237,7 +237,7 @@ export interface NominationArmOptions {
   readonly weight: number;
   readonly rrfK?: number;
   /**
-   * The gate. Absent means the arm is a fusion, which is what every arm before iteration 304 was.
+   * The gate. Absent means the arm is a fusion, which is what every arm before a previous revision was.
    *
    * Present with `threshold: null` is the gate's own control: the same code path, the same verification, the same
    * counting, and no promotion. That is what makes the gate's delta a delta against the engine rather than against
@@ -349,7 +349,7 @@ export function scoreNomination(
     throw new TypeError(
       'scoreNomination: a promotion threshold needs `spreadOrder`. Without the full scored order the spread ' +
         'would be read from the width of whatever population the caller held, which is the defect ' +
-        'micro-kinetic-ts-docs/agentic-promotion-gate.md §3 records.',
+        'The agentic-promotion-gate benchmark note records.',
     );
   }
 

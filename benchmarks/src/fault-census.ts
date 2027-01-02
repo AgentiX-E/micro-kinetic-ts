@@ -9,7 +9,7 @@
  * signature is a large, stable deviation at the injected service, while a `loss` fault is a fractional degradation
  * that shows up as a modest tail-latency rise at the injected service and a bigger one at its callers. Averaging
  * them means the number is moved by whichever type happens to be large, and it cannot say whether a change addressed
- * a defect or traded one population for another — the mistake `micro-kinetic-ts-docs/closed-axes-register.md` records four times.
+ * a defect or traded one population for another — the mistake the closed-axes-register benchmark note records four times.
  *
  * ## The two failures, and why the split names an owner
  *

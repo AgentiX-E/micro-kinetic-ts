@@ -2,7 +2,7 @@
  * `computeEmissionScores` — the collision-source instrument that compares a node's own emission INTENSITY.
  *
  * Every number in the fixtures below is a reading of the corpus this term was proposed against
- * (`micro-kinetic-ts-docs/rcaeval-error-scale.md` §1), restated in the corpus' own units: `error` is a per-second count and
+ * (the rcaeval-error-scale benchmark note), restated in the corpus' own units: `error` is a per-second count and
  * `workload` is that node's per-second request count, so their ratio is errors per REQUEST and the term is the
  * ABSOLUTE change in it. The point of the fixtures is the discrimination the engine's relative deviation cannot
  * make: a source whose rate rises 8× at 2 req/s against a victim whose rate rises 6× at 25 req/s.

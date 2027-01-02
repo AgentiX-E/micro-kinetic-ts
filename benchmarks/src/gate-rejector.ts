@@ -1,7 +1,7 @@
 /**
  * The gate's decision as a calibrated rejector: what the baseline's own lead says about overriding it.
  *
- * ## What iteration 277 left open
+ * ## What a previous revision left open
  *
  * The shipped gate admits a case when the rank-1 service's dominant metric is a duration series AND its raw inbound
  * rise clears an absolute bar. Read off the dump, that predicate admits 108 cases, fixes 44 and breaks 2, and

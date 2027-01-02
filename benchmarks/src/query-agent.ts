@@ -72,7 +72,7 @@ export interface TelemetryMetric {
    * Smallest sample AT or AFTER the injection.
    *
    * Every other post-injection quantity here is built from {@link peak}, so a series that DROPPED was invisible to
-   * the arm until iteration 323: its `delta` was negative and nothing read it, and `surprise` was negative and
+   * the arm until a previous revision: its `delta` was negative and nothing read it, and `surprise` was negative and
    * nothing read that either. A victim of an upstream failure is exactly that shape — the work it was being sent
    * stopped arriving — so the field is the difference between reading *where a failure was observed* and reading
    * *who kept working*, which is what the 322 census said was missing.
@@ -156,7 +156,7 @@ export const FLEET_LINES = 8;
  *
  * Five because that is the number of calls the loop can execute at the default budget — six rounds minus the forced
  * one, which accepts an answer and nothing else — and the shortlist exists to make those five reachable: 29 of the 74
- * unqueried misses sit inside the engine's first five positions (`micro-kinetic-ts-docs/schedule-not-seed-342.md` §3). A wider section
+ * unqueried misses sit inside the engine's first five positions (the schedule-not-seed-342 benchmark note). A wider section
  * would be the fleet read the arm already has, with an opinion attached.
  */
 export const PIPELINE_LINES = 5;
@@ -434,7 +434,7 @@ export interface ToolResult {
  * The order a `next` directive walks, and how far it has walked.
  *
  * The order is the ENGINE's, filtered to the services this case can describe, and it is held HERE rather than in the
- * prompt. That is the whole distinction this parameter exists for: iteration 318 measured a **seeded** prompt as
+ * prompt. That is the whole distinction this parameter exists for: a previous revision measured a **seeded** prompt as
  * worse than a free arm — a printed list invites the model to re-rank it, which this repository has priced at chance
  * (`z = −9.26` over 5 335 claims) — while a **schedule** hands the model one service per call and discloses no
  * sequence at all. Same information the harness already owns, a different reader.
@@ -599,7 +599,7 @@ export function scheduleNames(telemetry: Telemetry, order: readonly string[]): s
  * Every surface through which the engine's order can reach a model, named so a guard can count them.
  *
  * The list exists because the order has now been presented three ways and lost all three: printed into the instruction
- * (§318, 81.08 % against the free arm's 93.39 %), served one service per call (342b, 52.26 % retention) and shown as a
+ * (the earlier record, 81.08 % against the free arm's 93.39 %), served one service per call (342b, 52.26 % retention) and shown as a
  * five-name section inside `TOOL fleet` (343, 60.15 % retention, −38.53 pp). The register closes the axis; this constant
  * is what makes a FOURTH presentation fail in the test suite on the day it is written, instead of after its dispatch.
  *
@@ -609,7 +609,7 @@ export function scheduleNames(telemetry: Telemetry, order: readonly string[]): s
  * - `schedule` — one name per call, through `TOOL next`, held by the harness and never printed as a sequence.
  * - `shortlist` — the first {@link PIPELINE_LINES} candidates appended to a `fleet` read, names only.
  *
- * @see micro-kinetic-ts-docs/early-convergence-344.md — the decomposition that closed the third form.
+ * @see the early-convergence-344 benchmark note — the decomposition that closed the third form.
  */
 export const ENGINE_ORDER_SURFACES = [
   { name: 'schedule', fence: 'ENGINE-ORDER SURFACE: schedule' },
@@ -623,7 +623,7 @@ export const ENGINE_ORDER_SURFACES = [
  * @param call - The parsed directive.
  * @param schedule - The order `next` walks, or `undefined` for an arm that carries none.
  * @param shortlist - The pipeline's own order, printed inside `TOOL fleet`, or `null`/`undefined` for an arm whose
- *   fleet read shows only the case's surprises. It rides in a TOOL RESULT and never in the instruction: iteration 342b
+ *   fleet read shows only the case's surprises. It rides in a TOOL RESULT and never in the instruction: a previous revision
  *   appended four lines to the prompt and cost 43 points while the tool those lines advertised was never called, so an
  *   intervention that changes what an investigation can see must not also change what it is told.
  * @param onset - Whether a per-service `metric` read carries the service's first `ERROR`/`FATAL` offset and count. It
@@ -848,16 +848,16 @@ export const QUERY_SYSTEM_PROMPT = [
  * move two arms at once, and the resulting difference could not be attributed to either.
  *
  * What the line deliberately does NOT say: which services the schedule will serve, in which order, or that the order
- * is the engine's. The seeded prompt disclosed all three and lost to the free arm (§318); the schedule discloses the
+ * is the engine's. The seeded prompt disclosed all three and lost to the free arm; the schedule discloses the
  * existence of a route and one step of it at a time, which is the difference between a suggestion and a budget.
  *
  * ## Two versions, and only one of them has been measured
  *
- * **v1** (iteration 342's dispatch) read *"…spends one call, so ten calls reach ten distinct services instead of
+ * **v1** (a previous revision's dispatch) read *"…spends one call, so ten calls reach ten distinct services instead of
  * whatever the fleet read happened to surface"*. It was wrong twice: the loop executes five calls and not ten, and the
  * second clause sells the schedule as a REPLACEMENT for `TOOL fleet` — which is the one tool the free arm leans on, at
  * eight services per call. Measured on 532 cases, that arm repaired **45 of 266** engine misses and retained **139 of
- * 266** engine hits, against the free arm's 153 and 1 134 (`micro-kinetic-ts-docs/schedule-dispatch-342.md`). The numbers belong to v1.
+ * 266** engine hits, against the free arm's 153 and 1 134 (the schedule-dispatch-342 benchmark note). The numbers belong to v1.
  *
  * **v2** is the text below: no call count, and the sentence that says what the route costs in width. It is a REPAIR of
  * a misleading instruction and it has NOT been dispatched — a reading taken under it is a new arm, not a re-read of
@@ -935,7 +935,7 @@ export interface QueryBudget {
   /**
    * Characters of each RESULT that reach the prompt, or absent for the whole result.
    *
-   * A different lever from {@link transcriptChars}, and iteration 354 measured why it is the one that can pay. Cutting
+   * A different lever from {@link transcriptChars}, and a previous revision measured why it is the one that can pay. Cutting
    * the transcript drops old blocks from the FRONT, so every later prompt begins somewhere else — the prefix moves, the
    * endpoint's cache stops matching, and a run that spent 38.5 % fewer tokens was billed 1 % more (hits per call
    * 974.7 → 501.0). Cutting a result as it ENTERS decides that block's final form once: the prompt of call N+1 extends
@@ -989,7 +989,7 @@ export interface QueryOutcome {
    *
    * The artifact's `trace` keeps the last 2 000 characters, so a per-tool count taken from it measures the tail of an
    * investigation and elides the FIRST call whenever the rest is longer — which is how `TOOL fleet` came to be reported
-   * at 0.5 % in iteration 342b when the fleet read is the first thing most investigations do. This census is counted as
+   * at 0.5 % in a previous revision when the fleet read is the first thing most investigations do. This census is counted as
    * the directives run, so elision cannot reach it, and a refusal is counted because a refused tool is still a tool the
    * arm reached for.
    */
@@ -1009,7 +1009,7 @@ export interface QueryOutcome {
    * A total cannot price a transcript cap, and this is why: the prompt is an OPENING (the incident line, the gate, the
    * seed list) repeated on every call plus a TRANSCRIPT that grows, so the same total is produced by a large constant
    * and a large constant by a small one. Run `45595943761` spent 1 432 120 uncached prompt tokens over 6 366 calls and
-   * the artifact records neither the opening's share nor the growth rate — which is the whole of what iteration 354
+   * the artifact records neither the opening's share nor the growth rate — which is the whole of what a previous revision
    * needs to decide whether eliding the transcript is worth its accuracy. One array per row makes the split readable
    * from the artifact rather than from a second dispatch.
    */
@@ -1028,7 +1028,7 @@ export interface QueryOutcome {
    *
    * `turnTokens` splits the total by call; this splits each call by PRICE, and the two answer different questions.
    * The endpoint serves a prefix at a fraction of the miss rate, so a cap that removes tokens from the cache-served
-   * region lowers the prompt total and RAISES the bill — iteration 354 measured exactly that (7.64 M → 4.70 M tokens,
+   * region lowers the prompt total and RAISES the bill — a previous revision measured exactly that (7.64 M → 4.70 M tokens,
    * 1.69 → 1.70 CNY) and could only infer the mechanism from two totals, because no artifact in this programme
    * carried the per-call split. A lever whose whole question is "which tokens did the cap remove" needs the answer
    * recorded where the cap acted, not reconstructed afterwards.
@@ -1110,7 +1110,7 @@ function renderBlock(exchange: QueryExchange, budget: QueryBudget): string {
  *
  * ## Why this exists, and why it is a parameter rather than a decision
  *
- * `micro-kinetic-ts-docs/free-investigation.md` §5 pins the arm's design to a measured floor: whatever ranking the harness shows
+ * The free-investigation benchmark note pins the arm's design to a measured floor: whatever ranking the harness shows
  * first is what the arm scores, because the model copies it. The first two readings priced that exactly. With no
  * order at all, the first thing the arm sees is `TOOL fleet`, so it reranks a max-ratio list and scores **33.75 %**
  * against the engine's **50.0 %**; asked to rerank a 30-wide engine list it moves 61 of 1 422 cases at precision
@@ -1191,7 +1191,7 @@ export function renderSeed(seed: QuerySeed, telemetry: Telemetry): string {
  *
  * ## Why this is a policy rather than a sentence in a prompt
  *
- * Iteration 318 measured the arm's failure and it was not a capability: seeded with the engine's top-5, the model
+ * A previous revision measured the arm's failure and it was not a capability: seeded with the engine's top-5, the model
  * agreed with the engine's rank-1 on **45.0 %** of cases and substituted its own answer on the other 55 %, at
  * precision **0.263** against a 0.500 break-even. The width-30 table arm, asked only to RANK, moved **4.3 %** of
  * cases at precision 0.475. Two surfaces, **13× apart in how often they intervene**, and precision falls as
@@ -1439,7 +1439,7 @@ export function onPriorCone(
 /**
  * The gate as a line the model reads BEFORE it answers.
  *
- * A rule the model discovers by refusal is an ambush, and iteration 316 priced exactly that: 155 of 160
+ * A rule the model discovers by refusal is an ambush, and a previous revision priced exactly that: 155 of 160
  * investigations ended without an answer because nothing in the prompt said the answer was compulsory. The same
  * argument applies to a rule that discards answers, so the policy, the name it protects and the tool shapes that
  * satisfy it are printed on every turn the gate is on.
@@ -1508,7 +1508,7 @@ export function buildUserPrompt(
   const gate = renderGate(policy, priorTop);
   if (gate !== '') head.push('', gate);
   const opening = head.join('\n');
-  // The budget, not the default. Until iteration 354 this line read `renderTranscript(exchanges)`, so every prompt was
+  // The budget, not the default. Until a previous revision this line read `renderTranscript(exchanges)`, so every prompt was
   // rendered at `DEFAULT_QUERY_BUDGET.transcriptChars` and the runner's `--transcript-chars` reached only the trace,
   // which overrides the same field with `TRACE_CHARS`. The wall was 9 000 characters on every run ever dispatched and
   // the flag was decoration — the defect a cost reading cannot survive, because the lever it prices is the lever it
@@ -1576,7 +1576,7 @@ const LAST_TURN_ONLY = 'refused: this was the last turn, and only `ANSWER <servi
  *   {@link engineCertainty} answers `engine.top1` when `margin > bar`, so a case above the floor is a case whose
  *   model answer the run would have discarded anyway. That equivalence is the whole argument — a skipped case is the
  *   same arm at a lower price, not a different one — and it is why this branch ships `engine.top1` and not the
- *   fallback's first name. Iteration 348 shipped `priorTop ?? engine.top1` here, which is the no-model arm's rule:
+ *   fallback's first name. A previous revision shipped `priorTop ?? engine.top1` here, which is the no-model arm's rule:
  *   a different rule priced by `cost-model.skipAt`, which credits a skipped case with `engineRight`. Two rules that
  *   read one column and answer differently are two rules, and the artifact would have measured the one nobody runs.
  *
@@ -1625,7 +1625,7 @@ export async function runQueryAgent(
    * The cached share of each call, and the one number that says whether a cap removed cheap tokens.
    *
    * Read off the same `completion` the totals are read from, at the same instant, so the per-call split and the
-   * total cannot drift: a harness that summed hits in one place and curve in another is the defect iterations 351 and
+   * total cannot drift: a harness that summed hits in one place and curve in another is the defect previous revisions and
    * 353 both paid for — one implementation pricing, another shipping.
    */
   const turnHitTokens: number[] = [];
@@ -1678,7 +1678,7 @@ export async function runQueryAgent(
    *
    * Every route out of the loop — an answer inside the budget, an answer on the FORCED last round, the fallback to
    * the prior, and the control's refusal to have a fallback at all — comes through here, because the resolver is
-   * wired into this function rather than into its callers. Iteration 322 shipped it at two of the three answering
+   * wired into this function rather than into its callers. A previous revision shipped it at two of the three answering
    * sites and the dispatch found it inert on 76 of the 87 answers it was registered to rename: the corpus answers
    * on round six, which is the forcing round, and that settlement was written before the resolver existed. A rule
    * that must read EVERY settled answer cannot depend on a future author remembering to call it — so there is one
@@ -1802,7 +1802,7 @@ export async function runQueryAgent(
   // call: at a floor of 0.90 it silences 566 cases and moves the corpus accuracy by nothing.
   //
   // The answer is `engine.top1`, which is what the certainty guard ships for the same margin. The two rules read one
-  // column, so they must answer the same name or the floor is a different arm: iteration 348 shipped
+  // column, so they must answer the same name or the floor is a different arm: a previous revision shipped
   // `priorTop ?? engine.top1` here, and `cost-model.skipAt` — which prices a skipped case with `engineWinner` against
   // `truth` — would have been measuring a rule the arm never ran. The comparison is STRICT for the same reason:
   // `engineCertainty` fires on `margin > bar`, so an inclusive floor would disagree with it on the one margin both
@@ -1946,12 +1946,12 @@ export async function runQueryAgent(
 
   // The fallback, and the reason the arm is MONOTONE: a case the engine had right can only be lost by an override
   // that was ADMITTED and wrong, never by a refusal. `none` has no fallback by construction — a control that
-  // answered for the model would not be the surface iteration 318 measured.
+  // answered for the model would not be the surface a previous revision measured.
   if (policy !== 'none' && priorTop !== null) {
     return settle(stop, priorTop, 'prior');
   }
   // The control still has NO fallback: resolving the prior here would hand `none` a name the model never produced,
-  // and `none` is the surface iteration 318 measured. The resolver is a second reader of a settled answer, not a
+  // and `none` is the surface a previous revision measured. The resolver is a second reader of a settled answer, not a
   // second way into one.
   return settle(stop, null, null);
 }
@@ -2019,7 +2019,7 @@ export interface QueryArmRow {
   /**
    * Every directive the investigation executed, by tool name, refusals included.
    *
-   * Absent on artifacts written before iteration 343, which is itself a reading: those artifacts have to be read
+   * Absent on artifacts written before a previous revision, which is itself a reading: those artifacts have to be read
    * through their 2 000-character `trace`, and the tail is not the investigation.
    */
   readonly tools?: Readonly<Record<string, number>>;
@@ -2131,7 +2131,7 @@ export interface QueryArmRow {
 /**
  * Which post-answer reader, if any, may rename the answer.
  *
- * `none` is the arm as iterations 318–321 shipped it. `entry-prior` is {@link entryAttribution}, which runs AFTER
+ * `none` is the arm as previous revisions shipped it. `entry-prior` is {@link entryAttribution}, which runs AFTER
  * the gate settles the answer, needs no model call and no second dispatch, and is priced at zero from the artifact's
  * own rows (`summariseGatePolicies`). `edge-novel` is {@link interfaceAttribution} FIRST and then that same front
  * door rule for everything the witness does not claim — one mode rather than a flag per rule, because the two are
@@ -2146,7 +2146,7 @@ export type Resolution = 'none' | 'entry-prior' | 'edge-novel';
  * Chosen by five-fold cross-validation over the 1 422-case artifact: the parameter is re-picked on four folds and
  * applied to the fifth, and the plateau is flat from 300 to 750 (1 219 and 1 217 correct against `lag`'s 1 174).
  * 300 is the in-sample maximum and the value four of the five folds chose; the flatness is the reason a single
- * number is defensible here where iteration 321's four-cut margin sweep was not.
+ * number is defensible here where a previous revision's four-cut margin sweep was not.
  */
 export const ENTRY_PRIOR_SURPRISE = 300;
 
@@ -2164,7 +2164,7 @@ export const ENTRY_PRIOR_TRAFFIC_KAPPA: number | null = null;
 /**
  * The error-rate rise a conduit must show before the front door may speak in its place, or `null` to read no floor.
  *
- * Iteration 329's clause, and it is a CONDITIONING of the bar above rather than a second rule: 328 measured the
+ * A previous revision's clause, and it is a CONDITIONING of the bar above rather than a second rule: 328 measured the
  * traffic-only bar repairing `HTTPResponseReplaceCode` **20 for 20** and breaking `NetworkDelay` **15 for 15**, so
  * the axis was refused for non-identifiability rather than for its bar. The separating column is the answer's own
  * error rate — a channel that cannot say WHERE a failure is, because it rises on every hop of the path, but that can
@@ -2182,13 +2182,13 @@ export const ENTRY_PRIOR_SYMPTOM_FLOOR: number | null = null;
  * The failures on the edge into the entry above which the door answers, whatever settled the case, or `null` to
  * read no boundary at all.
  *
- * Iteration 332's rule, and it is **shipped**: a rule may ship on a held-out reading that clears the standing bar,
+ * A previous revision's rule, and it is **shipped**: a rule may ship on a held-out reading that clears the standing bar,
  * and this one cleared it on both artifacts (deltas +10 / +11 and +9 / +11, precision 0.80 and 0.76, chosen cell 50 on
  * both folds, nothing fired outside its population). 50 is the cell the two folds chose independently, not a peak
  * picked here: the sweep is flat from 50 to 100 and the neighbours read 0.81 and 0.82 precision, so the value is a
  * plateau rather than a spike.
  *
- * What it is NOT. It is not a coefficient on the entry's score — §320 of the register refused every form of that, and
+ * What it is NOT. It is not a coefficient on the entry's score — the earlier record of the register refused every form of that, and
  * for a measured reason (the entry sits 18–45 ranks below the winner, and a term bounded by one step cannot close a
  * thirty-rank gap). It does not touch the ranking at all: it reads the case's failure BOUNDARY — no child of the door
  * reports an error, no measured edge below the door failed, and requests failed on the way in — and when the failure
@@ -2202,7 +2202,7 @@ export const ENTRY_FIRST_HOP_BETA: number | null = 50;
 /**
  * The wall a resolver uses to separate an error-rate rise from a service's own departure.
  *
- * The split is the axis this resolver reads, and since iteration 328 it lives in `channel-kind.ts` as a four-way
+ * The split is the axis this resolver reads, and since a previous revision it lives in `channel-kind.ts` as a four-way
  * classification rather than a boolean here: `http.response.error_rate` rising means *calls are failing here*,
  * which is true of every hop on a failure's path, while `container.cpu.usage` rising means *this service is working
  * harder* — and the third and fourth kinds (traffic, and a family neither rule claims) are different statements
@@ -2330,7 +2330,7 @@ export interface EntryPriorEvidence {
    * The one column in this record that is about the boundary of the SYSTEM rather than about a service. A fault at
    * the door sabotages requests as they arrive, so that edge's failure count rises by hundreds; a fault on a leaf the
    * request path never exercised leaves it at zero, and a fault below the door raises it incidentally by a dozen.
-   * Iteration 332 measured the three populations apart and priced the rule that reads this column: repairs 28 against
+   * A previous revision measured the three populations apart and priced the rule that reads this column: repairs 28 against
    * breaks 7 at a bar of 50, held out at +10 and +11 on the two folds, precision 0.80.
    */
   readonly entryInboundFails: number | null;
@@ -2525,7 +2525,7 @@ export function interfaceAttribution(
  *
  * ## What it is for
  *
- * Iteration 321's census left one number standing over everything else: of the arm's 248 misses, **180 answer a
+ * A previous revision's census left one number standing over everything else: of the arm's 248 misses, **180 answer a
  * service that is a TRANSITIVE CALLER of the truth**, 122 of them one hop below it, and **105 of those 122 answer a
  * callee of `ts-ui-dashboard`**. The arm does not fail to look; it looks one hop too far DOWN, every time, on a
  * corpus whose ground truth is the front door in 186 of 1 422 cases — where the engine itself is right 13 times
@@ -2575,9 +2575,9 @@ export function entryAttribution(
 /**
  * The front door's PREMISE: everything the rule must be true about before a bar is consulted.
  *
- * Split out of {@link entryAttribution} in iteration 329 for one reason: the pricing has to know which cases the rule
+ * Split out of {@link entryAttribution} in a previous revision for one reason: the pricing has to know which cases the rule
  * ADDRESSES before it can ask whether a bar helps them, and a pricing that restated these six clauses would be a
- * second implementation of one rule — the failure iteration 322 paid a dispatch to learn. So the population is read
+ * second implementation of one rule — the failure a previous revision paid a dispatch to learn. So the population is read
  * through the same function the resolver reads.
  *
  * @param answer - The service the gate settled on, or `null`.
@@ -2689,7 +2689,7 @@ export interface EngineOpinion {
    * The margin between the engine's first and second PUBLISHED candidate, or `null` when the artifact carried none.
    *
    * `null` is an unmeasured boundary and not a zero: an artifact written before the column existed must leave the
-   * pipeline alone, which is the clause iteration 329 paid for.
+   * pipeline alone, which is the clause a previous revision paid for.
    */
   readonly margin: number | null;
 }
@@ -2698,12 +2698,12 @@ export interface EngineOpinion {
  * The bar at which a resolver may not rename the engine's own first choice.
  *
  * One constant for the product switch and the ablation switch, as every rule in this file has: `null` restores the
- * surface of iterations 324–335 byte for byte, so a reading with the rule and a reading without it are the same
+ * surface of previous revisions byte for byte, so a reading with the rule and a reading without it are the same
  * program on the same input.
  *
  * The value is the middle of the measured plateau rather than its edge: on the shipped surface the guard repairs
  * 20 of 1 422 cases at every bar in **[1.0, 2.0]** with **zero** breaks, so 1.5 is a choice inside a plateau and not
- * a point on its slope (`micro-kinetic-ts-docs/engine-certainty-336.md`).
+ * a point on its slope (the engine-certainty-336 benchmark note).
  */
 export const ENGINE_CERTAINTY_MARGIN: number | null = 1.5;
 
@@ -2713,7 +2713,7 @@ export const ENGINE_CERTAINTY_MARGIN: number | null = 1.5;
  * A floored case is settled by the engine, so it is never a repair and never a break — by construction, not by
  * measurement. With a floor on, `repairs / (repairs + breaks)` is therefore computed over the cases that still called
  * the model: the population SHRANK, and the ratio is not comparable with an unfloored run's. That is the class of error
- * iteration 347 published as a 236-case "model drift" — two files that were never the same arm — and the cheapest place
+ * a previous revision published as a 236-case "model drift" — two files that were never the same arm — and the cheapest place
  * to stop it is where the number is printed.
  *
  * @param floor - The dispatched certainty floor.
@@ -2757,9 +2757,9 @@ export function engineOpinionOf(row: {
 /**
  * The engine-certainty guard: a case whose engine was decided keeps the engine's answer.
  *
- * Iteration 331 refuted the guard that read the ANSWER's loudness — that quantity is the resolver's own premise read
+ * A previous revision refuted the guard that read the ANSWER's loudness — that quantity is the resolver's own premise read
  * backwards, so the two rules cannot both hold on a case. This one reads the engine's own separation, which is
- * independent of the answer, and iteration 334 measured where the resolver's harm lives: **12 of 81** overrides wrong
+ * independent of the answer, and a previous revision measured where the resolver's harm lives: **12 of 81** overrides wrong
  * with a median margin of 3.34, against 0.03 on the 69 it got right.
  *
  * @param answer - What the pipeline would ship, after every rule that precedes this one.
@@ -2784,9 +2784,9 @@ export function engineCertainty(
 /**
  * Apply the resolver to one settled answer.
  *
- * One function for the loop and for the pricing, for the reason iteration 322 learned at the cost of a dispatch:
+ * One function for the loop and for the pricing, for the reason a previous revision learned at the cost of a dispatch:
  * a rule that is priced by one implementation and shipped by another is two rules, and the artifact measures the
- * one nobody runs. Iteration 323 added a second rule here and refuted it — a service that lost traffic lost it in
+ * one nobody runs. A previous revision added a second rule here and refuted it — a service that lost traffic lost it in
  * every case, so the rule localised nothing — and the refutation is in the register rather than in this function.
  *
  * @param answer - The answer the gate settled on.
@@ -2804,7 +2804,7 @@ export function applyResolver(
   if (answer === null || mode === 'none') return { answer, by: null };
   // The order is part of the rule, not of the caller: the witness names one interface and the prior names the whole
   // front door, so a case that carries both is decided by the narrower reading. Written here because a pricing that
-  // ordered them differently from the loop would report a rule nobody runs — the failure iteration 322 paid for.
+  // ordered them differently from the loop would report a rule nobody runs — the failure a previous revision paid for.
   const witnessed = mode === 'edge-novel' ? interfaceAttribution(answer, evidence) : null;
   const to = witnessed ?? entryAttribution(answer, evidence);
   const settled = to === null ? answer : to;
@@ -2816,7 +2816,7 @@ export function applyResolver(
   // The engine guard is applied LAST, over what the pipeline would actually ship, because its statement is about the
   // ENGINE and not about which rule spoke: it asks whether the engine was decided, so it has to see the name that
   // would have been published. Placed before the door it would be priced on a pipeline nobody runs — the ordering
-  // defect iteration 322 paid for once already.
+  // defect a previous revision paid for once already.
   const guarded = engineCertainty(door ?? settled, engine, bar);
   if (guarded !== null) return { answer: guarded, by: 'certainty' };
   if (door !== null) return { answer: door, by: 'door' };
@@ -2855,7 +2855,7 @@ export interface QueryArmSummary {
   /**
    * Prompt tokens the endpoint served from cache, clamped per row to that row's own prompt column.
    *
-   * `null` when NO row declared the column — which is not zero: an artifact written before iteration 352 cannot state
+   * `null` when NO row declared the column — which is not zero: an artifact written before a previous revision cannot state
    * its cache behaviour, while one that carries the column and a zero says the cache served nothing. The distinction is
    * the one `auditCost` already keeps, and it is kept here identically so the line the runner prints and the table the
    * audit prints cannot price two different runs.
@@ -2956,7 +2956,7 @@ export interface GateReading {
  * and `top1@resolved` column describes a policy the run could not have executed — computed from the artifact, but
  * not measurable by it.
  *
- * Iteration 325 dispatched that arm by accident (the `query_seed` input was omitted) and its table was read as if
+ * A previous revision dispatched that arm by accident (the `query_seed` input was omitted) and its table was read as if
  * the columns were comparable. Printing the caveat beside the table is cheaper than remembering not to believe it.
  *
  * @param rows - The artifact's rows.
@@ -2982,7 +2982,7 @@ export function gateTableCaveat(
  *
  * The five policies differ in exactly one place — whether an override stands — so they are a re-score of the same
  * rows and not five purchases. The control is scored at the model's own answer with **no** fallback, because that
- * is the surface iteration 318 measured; the gated policies fall back to the prior, because that is what the runner
+ * is the surface a previous revision measured; the gated policies fall back to the prior, because that is what the runner
  * does. A case the arm could not measure is out of the population for every policy, as in {@link summariseQueryArm}.
  *
  * @param rows - The artifact's rows.
@@ -3026,7 +3026,7 @@ export function summariseGatePolicies(
       // An ADMITTED override answers with the model's own name. A refused one — and, under a gated policy, a case
       // the model never answered at all — falls back to the prior, which is what makes the arm monotone rather than
       // merely selective. The control has no fallback by construction: a control that answered for the model would
-      // not be the surface iteration 318 measured.
+      // not be the surface a previous revision measured.
       const standing = override && !stands ? null : row.rawAnswer;
       const effective = standing ?? (policy === 'none' ? null : row.engineWinner);
       const hit = effective !== null && row.truth.includes(effective);
@@ -3060,7 +3060,7 @@ export function summariseGatePolicies(
         resolution,
         // The engine opinion is rebuilt from the row's OWN columns, not assumed absent. The loop passes this same
         // opinion to `applyResolver` (the `attribute()` closure above); a pricing that omitted it ran a resolver the
-        // product never ships — the defect iteration 322 paid a dispatch to learn. The row already carries the guard's
+        // product never ships — the defect a previous revision paid a dispatch to learn. The row already carries the guard's
         // measured margin (`engineMargin`), so rebuilding is lossless and keeps the unmeasured-boundary semantics
         // (a null or NaN margin refuses) identical to the loop's verdict.
         { top1: row.engineWinner, margin: row.engineMargin },
@@ -3096,7 +3096,7 @@ export function summariseGatePolicies(
  * already had right, so an edit that breaks one costs exactly what a repair gains, and there are 4.3 times as many
  * opportunities to break.
  *
- * Iteration 320 read **+7** on its sample and reported it as a gain. Projected here, the same exchange rates read
+ * A previous revision read **+7** on its sample and reported it as a gain. Projected here, the same exchange rates read
  * **−21 cases**, because 4 breaks per 80 hits is 57.8 breaks against 1 156, while 11 repairs per 80 misses is only
  * 36.6 against 266. Neither number is wrong; the sample's is the exchange rate and the corpus's is the effect. A
  * table that printed the first without the second invited the reading that had to be withdrawn.

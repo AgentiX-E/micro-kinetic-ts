@@ -3,7 +3,7 @@
  *
  * Two questions this module answers, and the second arrived from outside this repository.
  *
- * **1. Is the routing lead real?** Iteration 77 re-took the routing probe on the full corpus and found a
+ * **1. Is the routing lead real?** A previous revision re-took the routing probe on the full corpus and found a
  * *deployable* zero-regression router on RE3 — `engine-margin < 0.5671 -> prism`, worth +13.33 pp with zero
  * regressing cells. That threshold was chosen by the probe to maximise the gain **on all 90 cases at once**, so
  * the number is an IN-SAMPLE optimum and the verdict document's own caution applies to it: *one fitted threshold

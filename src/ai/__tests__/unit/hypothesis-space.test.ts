@@ -89,7 +89,7 @@ describe('verifyClaim', () => {
   it('refuses a claim citing a channel absent from either candidate, and says which one', () => {
     // Two different mistakes, two different numbers. A label no eliminated row carries is a fabrication; a label the
     // eliminated row carries but the kept row does not is an answer to a narrower question than the one asked. Both
-    // were reported as `unknown-channel` until iteration 284, which is why the published census could not say that
+    // were reported as `unknown-channel` until a previous revision, which is why the published census could not say that
     // 774 of 1 774 refusals were the second kind.
     expect(
       verifyClaim(

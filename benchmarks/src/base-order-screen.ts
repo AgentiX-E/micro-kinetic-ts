@@ -16,7 +16,7 @@
  * **value** is `value` under the same condition. This module is offline arithmetic over those two
  * files: no engine call, no model call, no network.
  *
- * ## The three parts of the pre-registered screen (`docs-repository:PREREGISTRATION_563.md`)
+ * ## The three parts of the pre-registered screen (`docs-repository:the pre-registration record)
  *
  * - **Part A — additive identity and Pareto ledger.** Every candidate's recorded score must equal
  *   the sum of its 25 recorded contributions within `ADDITIVITY_TOLERANCE`; any mismatch is a

@@ -4,7 +4,7 @@
  * ## The question this module answers, stated as the thing that was wrong with every earlier arm
  *
  * Every fusion arm in this project took the model's ranking and mixed it into the engine's order under a weight,
- * and every one of them lost. `agentic-fusion.md` §3-4 read that as "the operator was never the problem" and
+ * and every one of them lost. The agentic-fusion benchmark note read that as "the operator was never the problem" and
  * concluded the proposal set carries information below chance. The conclusion is true of the proposal set as a
  * whole: applied verbatim to all 1 422 cases the model scores 1 103 against the engine's 1 156.
  *
@@ -28,7 +28,7 @@
  * ## The gap, and the two mistakes it took to get it right
  *
  * The obvious statistic is `(s₁ − s₂) / s₁`. It is wrong twice on this corpus, and both failures are documented in
- * `micro-kinetic-ts-docs/agentic-promotion-gate.md` §2 because both were made here first:
+ * The agentic-promotion-gate benchmark note because both were made here first:
  *
  * 1. **The published order is not score-sorted.** The containment pass reorders adjacent caller/callee pairs after
  *    scoring, so on 83 of 1 422 cases the published leader scores below the second row. A relative gap read on such
@@ -104,7 +104,7 @@ export type PromotionOutcome = (typeof PROMOTION_OUTCOMES)[number];
  *
  * `threshold` is the band's half-width as a fraction of the case's spread, and `null` switches the gate off. There
  * is no "default weight" and no second dial on purpose: the arm this module exists for is one rule with one number,
- * and `micro-kinetic-ts-docs/agentic-promotion-gate.md` §4.1 states why the number is a plateau rather than a tuned maximum.
+ * and the agentic-promotion-gate benchmark note states why the number is a plateau rather than a tuned maximum.
  */
 export interface PromotionOptions {
   readonly threshold: number | null;
@@ -154,8 +154,8 @@ export interface EvidenceReading {
 /**
  * The threshold the pre-registration fixed.
  *
- * `preregistration-304.md` names this value before the confirmatory replay is dispatched, and
- * `micro-kinetic-ts-docs/agentic-promotion-gate.md` §4.1 records the curve it sits on — `+1 / +3 / +6 / +9 / +7 / +2 / +4 / −3`
+ * the preregistration-304 benchmark note names this value before the confirmatory replay is dispatched, and
+ * The agentic-promotion-gate benchmark note records the curve it sits on — `+1 / +3 / +6 / +9 / +7 / +2 / +4 / −3`
  * across `0.005 … 0.20`, with both id-hash halves positive across `0.01–0.05`. It is the middle of a plateau and
  * not the argmax of a sweep, which is the difference between a pre-registered rule and a fitted one.
  */
@@ -251,7 +251,7 @@ export function gatePromotion(
   // A non-finite input (a NaN score from a degraded signal, or a NaN threshold from a bad config) makes both
   // comparisons vacuous: `NaN <= 0` and `NaN >= threshold` are both false, so the gate would fall through to
   // `promoted` and override an engine decision on a value that is not a measurement. The safe verdict is
-  // `degenerate`: no gap could be formed, so nothing is promoted. Iteration 421.
+  // `degenerate`: no gap could be formed, so nothing is promoted. A previous revision.
   if (!Number.isFinite(options.threshold) || published.some((row) => !Number.isFinite(row.score))) {
     return { order, outcome: 'degenerate', ...nothing, ...blind };
   }

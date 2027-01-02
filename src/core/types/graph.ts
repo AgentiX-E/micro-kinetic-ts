@@ -1,9 +1,9 @@
 /**
  * Graph types for microservice topology and fault propagation modeling.
  *
- * A fault propagation graph is derived from a `ServiceCallGraph`; the collision-tree naming is
- * design inspiration (nodes ↔ particles, call edges ↔ interaction channels, edge weights ↔
- * coupling strength, cycles ↔ feedback loops that the pruner breaks).
+ * A fault propagation graph is derived from a `ServiceCallGraph`: nodes are services, call
+ * edges are interaction channels, edge weights are coupling strengths, and cycles are feedback
+ * loops that the pruner breaks.
  *
  * @module types/graph
  */
@@ -367,7 +367,7 @@ export interface FaultPropagationGraph {
    *
    * `ratioContrib` used to feed the (opt-in) `collisionWeight` ranking signal and no longer does: that term is
    * keyed on {@link collisionShapes}, because on the published populations a propagated rise is what the
-   * topology and direction terms already read (see `micro-kinetic-ts-docs/transient-guard-evidence.md` §13). The field is still
+   * topology and direction terms already read (see the transient-guard-evidence benchmark note). The field is still
    * computed and reported — it is a property of the aggregation, and an entry a reader can check is not the
    * same thing as an entry the ranking spends.
    *
@@ -397,7 +397,7 @@ export interface FaultPropagationGraph {
    * restart signature in its log stream at or after the injection time and none before it, `0` otherwise.
    * Optional: absent when the case carries no logs, no anchor, or nothing flagged — feeds the
    * `restartWeight` ranking term and the `log-evidence` pool admission. See
-   * {@link computeRestartScores} and `micro-kinetic-ts-docs/restart-evidence.md`.
+   * {@link computeRestartScores} and the restart-evidence benchmark note.
    */
   readonly restartScores?: ReadonlyMap<ServiceId, number>;
   /**
@@ -439,25 +439,25 @@ export interface FaultPropagationGraph {
    * Per-entry fan-out-excess share (0-1): the part of an entry service's inbound latency
    * increment that its outbound edges do not account for, normalised by the case maximum.
    * Optional and absent unless `fanoutLatencyWeight` is non-zero. See
-   * {@link computeFanoutExcessScores} and `micro-kinetic-ts-docs/fanout-latency-excess.md`.
+   * {@link computeFanoutExcessScores} and the fanout-latency-excess benchmark note.
    */
   readonly fanoutLatencyScores?: ReadonlyMap<ServiceId, number>;
   /**
    * Per-entry ingress-abort claim (0 or 1): the source's own error rate rose while no server reported errors
    * and the entry's server duration stayed flat or fell. Optional and absent unless `ingressAbortWeight` is
-   * non-zero. See {@link computeIngressAbortScores} and `micro-kinetic-ts-docs/ingress-abort-evidence.md`.
+   * non-zero. See {@link computeIngressAbortScores} and the ingress-abort-evidence benchmark note.
    */
   readonly ingressAbortScores?: ReadonlyMap<ServiceId, number>;
   /**
    * Per-node signed log-share reallocation: negative at a reporting caller whose error log is explained by a
    * callee, positive at the callee whose inbound latency carries the case maximum. Optional and absent unless
-   * `logTransferWeight` is non-zero. See {@link computeLogCalleeTransferScores} and `micro-kinetic-ts-docs/log-callee-transfer.md`.
+   * `logTransferWeight` is non-zero. See {@link computeLogCalleeTransferScores} and the log-callee-transfer benchmark note.
    */
   readonly logTransferScores?: ReadonlyMap<ServiceId, number>;
   /**
    * Per-node container filesystem-rise share in `[0, 1]`: the `container.filesystem.usage` post/pre mean
    * ratio across the injection instant, normalised by log1p and saturated at 5x. Optional and absent unless
-   * `filesystemRiseWeight` is non-zero. See {@link computeFilesystemRiseScores} and `micro-kinetic-ts-docs/filesystem-rise.md`.
+   * `filesystemRiseWeight` is non-zero. See {@link computeFilesystemRiseScores} and the filesystem-rise benchmark note.
    */
   readonly filesystemRiseScores?: ReadonlyMap<ServiceId, number>;
   /**
@@ -592,7 +592,7 @@ export interface FaultPropagationGraph {
    *
    * SPARSE by construction, and the sparseness is the semantics: a service is ABSENT when it carries
    * no measurable latency channel, or when any callee it has carries none. The second case is the one
-   * that matters — `micro-kinetic-ts-docs/transient-guard-window.md` records fourteen RE1 failure blocks whose truth
+   * that matters — the transient-guard-window benchmark note records fourteen RE1 failure blocks whose truth
    * lost its own latency channel to the transient guard, and reading that absence as a level of 0
    * would report the CALLER's whole rise as self-created on precisely the cases the term exists for.
    */
@@ -603,7 +603,7 @@ export interface FaultPropagationGraph {
    *
    * The only map here whose unit is a rate rather than a ratio, and the reason it exists: a relative rise
    * cannot separate a source from a victim that carries more traffic, because the node with the smaller
-   * baseline wins the ratio. `micro-kinetic-ts-docs/rcaeval-error-scale.md` §1 states the corpus case (`0.84` against `0.07`
+   * baseline wins the ratio. The rcaeval-error-scale benchmark note states the corpus case (`0.84` against `0.07`
    * errors per request under relative rises of 8.8× and 6.1×).
    *
    * ABSENT (not empty) when the weight is 0, when the injection instant is unknown, or when the case's best
@@ -628,7 +628,7 @@ export interface FaultPropagationGraph {
    * Members whose anomaly is present in BOTH families — internal AND external — i.e. PRISM's shape test as a
    * membership set. Feeds the (opt-in) `dualFamilyWeight` term.
    *
-   * A SET rather than a score, and that is the design: iteration 140 measured PRISM's score as an additive
+   * A SET rather than a score, and that is the design: a previous revision measured PRISM's score as an additive
    * term in three forms and refused all three for re-weighting a tuned ranking by an imported z-scale. A
    * membership cannot claim more than the weight it is given.
    *
@@ -733,7 +733,7 @@ export interface FaultPropagationGraph {
    *
    * A flow carries TWO kinds of evidence as well as two directions, because a count alone cannot say which end
    * of an edge produced it. A callee that broke fails the requests it has always served; a CALLER that corrupted
-   * its request emits a shape the callee has never been asked for and is rejected for it (iteration 290). The
+   * its request emits a shape the callee has never been asked for and is rejected for it (a previous revision). The
    * counts are identical in the two cases — which is why the 289 full-corpus readback lost two
    * `HTTPRequestReplaceMethod` cases — so the flow keeps the novel-shape rises apart from the known-shape ones
    * and the pass decides which end each kind charges.

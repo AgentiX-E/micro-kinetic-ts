@@ -208,7 +208,7 @@ describe('the label-prior term in the ranking', () => {
     // The gate is a value, not a toggle: 0 is a legal arm and it is the one the enrolled configuration uses. Under
     // `everywhere` that combination is the ungated arm the register refused at the head, so this test states both
     // halves of the pairing — the arm speaks with no threshold, AND the `tail` pin keeps a zero gate safe at the
-    // head. The pin is stated as `always` because the release policy is a separate axis (iteration 535): an unseen
+    // head. The pin is stated as `always` because the release policy is a separate axis (a previous revision): an unseen
     // silent head inside the fused window releases the pin under the shipped `corroborated` policy, which its own
     // describe below covers; the structural claim here is about the clamp itself.
     expect(

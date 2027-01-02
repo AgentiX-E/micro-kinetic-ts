@@ -11,7 +11,7 @@
  * ## The two questions it prints, in the order they have to be asked
  *
  * 1. **Does the column exist?** The label census counts the families the corpus writes and reports the status-shaped
- *    ones. Iteration 329's axis needs a status column, and a corpus that publishes none makes the axis unavailable
+ *    ones. A previous revision's axis needs a status column, and a corpus that publishes none makes the axis unavailable
  *    rather than refuted — a distinction the census states in words rather than as a zero.
  * 2. **Is it separable?** Before a bar is swept, `separationOf` asks whether the conditioning holds on the population
  *    the rule repairs at a rate it does not hold on the population it breaks. 328's axis died of a shared evidence

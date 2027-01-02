@@ -315,7 +315,7 @@ describe('AdaptiveConfigOptimizer reports WHICH observation won, on both sides',
     expect(config.continuous.decayAlpha).toBeGreaterThan(0.5);
     // Naming the property rather than only the inequality: the returned configuration is the one the oracle
     // scored, so `decayAlpha` above the threshold is the evidence that the right observation won.
-    // The exact value is re-derived from the CORRECT GP posterior (alpha = K^-1 y, iteration 411);
+    // The exact value is re-derived from the CORRECT GP posterior (alpha = K^-1 y, a previous revision);
     // the old 0.8914 was the winner under the missing-backward-substitution bug. Seed 1's winning
     // experiment has decayAlpha 0.9463.
     expect(config.continuous.decayAlpha).toBeCloseTo(0.9463, 4);

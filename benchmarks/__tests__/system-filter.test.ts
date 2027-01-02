@@ -10,8 +10,8 @@
  *
  * — a condition that is false for every case a corpus contains, since every case's system IS one of those
  * three. So the population was always all nine cells, `--system xyz` included, and the banner printed the
- * filter it was asked for rather than the one it applied. `micro-kinetic-ts-docs/dispatch-forwarding.md` and
- * `micro-kinetic-ts-docs/duplicate-flag-audit.md` both name this shape: a knob that reaches nothing reports "no change",
+ * filter it was asked for rather than the one it applied. The dispatch-forwarding benchmark note and
+ * The duplicate-flag-audit benchmark note both name this shape: a knob that reaches nothing reports "no change",
  * which a reader takes as a measurement.
  *
  * The repair is not a corrected comparison in place, because a comparison in place is what rotted: the

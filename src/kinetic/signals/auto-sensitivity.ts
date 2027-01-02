@@ -21,7 +21,7 @@
  *   - Laptev, N., et al. (2015). "Generic and Scalable Framework
  *     for Automated Time-series Anomaly Detection." KDD 2015.
  *     (Yahoo EGADS AutoSensitivity)
- *   - COLLISION_TREE_INTEGRATION.md §4: AutoSensitivity as
+ *   - the collision tree integration record AutoSensitivity as
  *     Bifurcation Parameter
  *
  * @module kinetic/signals/auto-sensitivity

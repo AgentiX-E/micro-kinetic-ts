@@ -274,7 +274,7 @@ describe('ApiEmbeddingProvider', () => {
       await expect(p.embed(['service-a'])).rejects.toThrow('Embedding API error 401');
     });
 
-    it('does not retry a non-retryable HTTP status even when attempts remain (iteration 412)', async () => {
+    it('does not retry a non-retryable HTTP status even when attempts remain (a previous revision)', async () => {
       // A 401 is not in retryableStatuses, so the source comment promises it "throws
       // immediately". The throw used to sit inside the try block and was swallowed by the
       // generic catch, which retried every error that was not an AbortError. A permanent
@@ -308,7 +308,7 @@ describe('ApiEmbeddingProvider', () => {
       await expect(p.embed(['service-a'])).rejects.toThrow('Invalid embedding API response');
     });
 
-    it('does not retry a 200 whose body fails JSON parsing (iteration 427)', async () => {
+    it('does not retry a 200 whose body fails JSON parsing (a previous revision)', async () => {
       // A 200 with an unparseable body is permanent: the same request returns the same bad body, so
       // retrying only bills maxAttempts embedding calls. The generic catch used to treat the SyntaxError
       // thrown by response.json() as a transport error and retried it. Injection is a pure fetch function
@@ -346,7 +346,7 @@ describe('ApiEmbeddingProvider', () => {
       await expect(p.embed(['service-a'])).rejects.toThrow('Embedding dimension mismatch');
     });
 
-    // iteration 430: a provider that returns duplicate or out-of-range `index` fields passes the count and
+    // a previous revision: a provider that returns duplicate or out-of-range `index` fields passes the count and
     // dimension checks but yields vectors in the wrong input slots — semantic-alignment then maps a span to
     // the wrong service. The response is rejected unless `index` is exactly the permutation 0..n-1.
     it('should reject a duplicate embedding index instead of returning misordered vectors', async () => {
@@ -482,7 +482,7 @@ describe('ApiEmbeddingProvider', () => {
       expect(result.vectors).toHaveLength(1);
     });
 
-    it('should honour Retry-After on a 429 instead of using only exponential backoff (iteration 417)', async () => {
+    it('should honour Retry-After on a 429 instead of using only exponential backoff (a previous revision)', async () => {
       // A 429 with `Retry-After: 2` advises a 2 s wait. The old code slept only the exponential
       // backoff (initialDelayMs 10 -> 10 ms), so it retried three times in ~20 ms and hammered a
       // quota-limited endpoint — three billed attempts inside the window the server asked us to
@@ -759,19 +759,19 @@ describe('DEFAULT_EMBEDDING_RETRY_CONFIG', () => {
     expect(DEFAULT_EMBEDDING_RETRY_CONFIG.retryableStatuses).toContain(503);
   });
 
-  // Iteration 420. The two central wrappers must treat the same transient statuses as retryable.
+  // A previous revision. The two central wrappers must treat the same transient statuses as retryable.
   // The chat wrapper (chat-completions.ts) retries [408, 429, 500, 502, 503, 504]; the embedding
   // wrapper previously retried only [429, 502, 503], so a single Zhipu 500 was thrown as permanent.
-  // In iteration 419 that voided a whole case, moved RE2:TrainTicket 76 -> 75, and forced a full
+  // In a previous revision that voided a whole case, moved RE2:TrainTicket 76 -> 75, and forced a full
   // 80-minute benchmark re-dispatch to prove the move was an external transient. Unify the sets.
-  it('retries the same transient 4xx/5xx statuses as the central chat wrapper (iteration 420)', () => {
+  it('retries the same transient 4xx/5xx statuses as the central chat wrapper (a previous revision)', () => {
     const chatRetryable = [408, 429, 500, 502, 503, 504];
     for (const status of chatRetryable) {
       expect(DEFAULT_EMBEDDING_RETRY_CONFIG.retryableStatuses).toContain(status);
     }
   });
 
-  it('retries a 500 and succeeds on the next attempt (iteration 420)', async () => {
+  it('retries a 500 and succeeds on the next attempt (a previous revision)', async () => {
     let callCount = 0;
     const mockFetch = vi.fn().mockImplementation(() => {
       callCount++;
@@ -795,10 +795,10 @@ describe('DEFAULT_EMBEDDING_RETRY_CONFIG', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
-  it('caps a hostile Retry-After instead of sleeping for a day (iteration 433)', async () => {
+  it('caps a hostile Retry-After instead of sleeping for a day (a previous revision)', async () => {
     // A 429 carrying `Retry-After: 86400` used to sleep 86,400,000 ms while holding a
     // metered embedding batch and its billing ledger. The chat wrapper was capped in
-    // iteration 432; the embedding provider carries the same traffic and must match it.
+    // a previous revision; the embedding provider carries the same traffic and must match it.
     const sleeps: number[] = [];
     let callCount = 0;
     const mockFetch = vi.fn().mockImplementation(() => {

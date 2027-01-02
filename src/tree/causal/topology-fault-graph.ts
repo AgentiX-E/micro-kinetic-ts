@@ -196,7 +196,7 @@ export interface TopologyFaultGraphConfig {
    *
    * Admitting a label here is NOT the same decision as shipping it. The full-corpus arm at the second spelling
    * reads `Top@1 1073 → 1082` with four fault types down, which this project refuses; the mechanism that would
-   * make it admissible is pre-registered in `micro-kinetic-ts-docs/duty-cycle-window.md` §5 and its acceptance test is
+   * make it admissible is pre-registered in the duty-cycle-window benchmark note and its acceptance test is
    * `Top@1 >= 1082` with no fault type down.
    */
   readonly eventExtraLabels?: readonly string[];
@@ -247,7 +247,7 @@ export interface TopologyFaultGraphConfig {
    * say `false` was "shipped behaviour", and the default agreed with it, while every published number was
    * measured with the flag ON, carried as an independent literal default in two runner parsers. A caller who
    * built the engine with no topology argument therefore got a configuration the README's numbers were not
-   * measured under — see `micro-kinetic-ts-docs/rank-normalization-default-audit.md`.
+   * measured under — see the rank-normalization-default-audit benchmark note.
    */
   readonly rankNormalization: boolean;
   /**
@@ -290,7 +290,7 @@ export interface TopologyFaultGraphConfig {
    * return to the one it started at".
    *
    * `endpoint` is the shipped statistic and it reads two samples out of 721: `|values[0] − values[n−1]| / range`.
-   * `micro-kinetic-ts-docs/transient-guard-window.md` measured what that costs — `re1ob_adservice_delay_3` injects an INTERMITTENT
+   * The transient-guard-window benchmark note measured what that costs — `re1ob_adservice_delay_3` injects an INTERMITTENT
    * delay (`latency-50` alternates between its 5 ms baseline and a 106 ms plateau over 361 of 721 samples) and
    * loses the channel that carries it, because the last sample happens to be an off-beat.
    *
@@ -309,7 +309,7 @@ export interface TopologyFaultGraphConfig {
    * Default: {@link DEFAULT_TRANSIENT_GUARD_TEST} — the POLICY that reads this case's observation and asks the
    * per-case statistic, not one statistic for the corpus. It is the first shipped value on this axis that is not
    * `'endpoint'`, and the two corpora are why: a corpus-wide statistic is a statement about the population, and
-   * the same statistic wins and loses on cells of ONE corpus (`micro-kinetic-ts-docs/transient-guard-evidence.md` §10.3).
+   * the same statistic wins and loses on cells of ONE corpus (the transient-guard-evidence benchmark note).
    */
   readonly transientGuardTest: TransientGuardTest;
   /**
@@ -334,7 +334,7 @@ export interface TopologyFaultGraphConfig {
    * `rabbitmq-exporter::cpu` baseline of 0.0001 rising to 0.003 reads as a
    * 32× "rise" (dev ≈ 1.5) and outranks a genuine crash drop, whose dev is
    * hard-capped at `log10(2) ≈ 0.301` (the drop/rise asymmetry in
-   * `micro-kinetic-ts-docs/re3-fault-ceiling.md`). The offending baseline is near-zero but NOT
+   * The re3-fault-ceiling benchmark note). The offending baseline is near-zero but NOT
    * exactly zero, so it escapes both the change-point path's exact-zero reset
    * and the idle guard's `> 40% near-zero` fraction (the leak sits at 30–39%).
    *
@@ -373,7 +373,7 @@ export interface TopologyFaultGraphConfig {
    * The defect, read off run `40285881991` on RE3-TrainTicket `re3tt_ts-route-service_f1_3`: the winner
    * scored `latency-90` 2.35 → 0.021 — a COLLAPSE — at `deviation = 0.301` with a **trend bonus of 0.661**.
    * A relative drift is unbounded in the denominator, while a collapse's deviation is capped at `log₁₀(2)`
-   * by construction (`micro-kinetic-ts-docs/re3-fault-ceiling.md`), so the bonus can exceed the evidence **only** on the
+   * by construction (the re3-fault-ceiling benchmark note), so the bonus can exceed the evidence **only** on the
    * collapse side — which is exactly the side a service that stopped serving occupies.
    *
    * This is the minimal form of the asymmetry rule: it treats both directions alike (a rise whose bonus
@@ -389,7 +389,7 @@ export interface TopologyFaultGraphConfig {
    * produced by whatever upstream failed — which is why the family is over-represented as the decisive
    * metric of bystanders and barely present as the decisive metric of truths.
    *
-   * **Measured, on the one cell this repository can rank offline** (`micro-kinetic-ts-docs/rcaeval-local-harness.md`, run
+   * **Measured, on the one cell this repository can rank offline** (the rcaeval-local-harness benchmark note, run
    * through `benchmarks/src/ablate-rcaeval-dump.ts`, whose fidelity on that dump is 125/125): the family is
    * decisive for **5 of 124 ground-truth services (4.0%) against 132 of 1057 bystanders (12.5%)**, and
    * removing it takes RE1-OnlineBoutique from **100/125 to 103/125 with zero regressed fault types**
@@ -405,7 +405,7 @@ export interface TopologyFaultGraphConfig {
    *
    * It is a boolean and not a weight on purpose. A discounted form was measured too — flat at +5 across
    * `α ∈ [0.20, 0.50]` — and a plateau is still a range to choose a number out of, which is the defect
-   * `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` §20–§22 spent three iterations correcting.
+   * The fse26-discriminator-verdict benchmark note spent three iterations correcting.
    */
   readonly suppressDemandMetrics: boolean;
   /**
@@ -419,7 +419,7 @@ export interface TopologyFaultGraphConfig {
    * to move furthest in relative terms. Measured on the FSE'26 silent block
    * (run 34694846718, 369 cases): the metric that dethroned the fault source
    * rises a median of 29.2× against the source's own 8.5×, so the *symptom*
-   * wins on dynamic range alone — `micro-kinetic-ts-docs/fse26-metric-competition-verdict.md`.
+   * wins on dynamic range alone — the fse26-metric-competition-verdict benchmark note.
    *
    * A ceiling states that past some point "moved a lot" is all a metric is
    * allowed to say, so no single metric can be worth an unbounded amount more
@@ -510,7 +510,7 @@ export interface TopologyFaultGraphConfig {
    * property that matters after three iterations of scale defects — a pure RATIO, so it means the same
    * thing on OnlineBoutique's raw scores (order 1–3) and on TrainTicket's rank-normalised ones (steps of
    * 1/63). It is added rather than multiplied because a node-dependent multiplier was measured to destroy
-   * the ranking it was meant to refine (`micro-kinetic-ts-docs/dispatch-forwarding.md` §7–§8).
+   * the ranking it was meant to refine (the dispatch-forwarding benchmark note).
    *
    * Default: 0 — OFF, i.e. bit-identical to the shipped ranking. A non-zero value is a candidate, not a
    * decision: the 26 one-step misses on RE1 are what it is aimed at, and the nine cells decide.
@@ -521,7 +521,7 @@ export interface TopologyFaultGraphConfig {
    * this FRACTION of the fleet's largest.
    *
    * `0` — the shipped value — means no gate, i.e. every node with a breadth earns the bonus. A gate exists
-   * because the ungated term was measured on both halves (`micro-kinetic-ts-docs/anomaly-composition.md` §4a–§4b): RCAEval
+   * because the ungated term was measured on both halves (the anomaly-composition benchmark note): RCAEval
    * gained **11 cases with no cell down**, while FSE'26 gained **7 Top@1 but lost 6 Top@5**. The reading is
    * that the bonus promotes nodes that are nowhere near contention into the top five, which a Top-1 metric
    * cannot see and a Top-5 metric pays for. The gate is a RATIO of the node's own score to the fleet's
@@ -568,7 +568,7 @@ export const ANOMALY_NORMALIZE_NODE_THRESHOLD = 20;
  * the field's own doc as
  * "shipped behaviour" — while the golden and FSE'26 runners each declared `true` as an independent literal
  * default of their own, and the register keeps the axis ON ("rankNormalizeScores ON — never revert"). Two
- * consequences followed, and both are recorded in `micro-kinetic-ts-docs/rank-normalization-default-audit.md`:
+ * consequences followed, and both are recorded in the rank-normalization-default-audit benchmark note:
  *
  * - a caller who built the engine with no topology argument — the DI container, the tree factory, two
  *   runners, and the L2 weight SEARCH — ran a configuration the published numbers were not measured under;
@@ -583,7 +583,7 @@ export const DEFAULT_RANK_NORMALIZATION = true;
 
 /**
  * The shipped defaults of the three topology knobs that had **no name** — the other half of the census
- * `micro-kinetic-ts-docs/ranking-default-owners.md` records, and the same class as `DEFAULT_LOG_WEIGHT`.
+ * The ranking-default-owners benchmark note records, and the same class as `DEFAULT_LOG_WEIGHT`.
  *
  * Each of the three declared its shipped value as a bare literal in {@link DEFAULT_TOPOLOGY_FAULT_GRAPH_CONFIG}
  * AND in both parsers' option objects, while the workflows' input descriptions quoted the number — so
@@ -608,8 +608,8 @@ export type TransientGuardTest =
  * The shipped value of {@link TopologyFaultGraphConfig.transientGuardTest} — `'hump'`, the policy
  * `sideChannelObserved ? (trimmed settled && level moved ? level : trimmed) : 'level-window'`.
  *
- * `'hump'` was ENROLLED in iteration 240, on three populations measured under one revision and a criterion
- * written before the last of them was read (`micro-kinetic-ts-docs/transient-guard-evidence.md` §13):
+ * `'hump'` was ENROLLED in a previous revision, on three populations measured under one revision and a criterion
+ * written before the last of them was read (the transient-guard-evidence benchmark note):
  *
  * | population | `'evidence-trimmed'` | this value | movement |
  * | --- | ---: | ---: | --- |
@@ -626,7 +626,7 @@ export type TransientGuardTest =
  * The three statistics below answer the guard's question three ways, and the axis was closed twice on
  * the assumption that one of them is the right one for a corpus. It is not: **the same statistic wins and loses on
  * cells of ONE corpus**, which is the reading that retired the question rather than the arms
- * (`micro-kinetic-ts-docs/transient-guard-evidence.md` §10.3):
+ * (the transient-guard-evidence benchmark note):
  *
  * - `'level-window'` is worth **+37 cases** on FSE'26 (63.1 % against 60.5 %) and **−22** on the golden half,
  *   because the RE3 cells are won by a channel whose FIRST sample sits on a warm-up and the two-sided median
@@ -646,15 +646,15 @@ export type TransientGuardTest =
  * | RCAEval, nine cells, 735 cases | 641 = 87.21 % | **657 = 89.39 %** | **+16, no cell down** |
  * | FSE'26, 1422 cases, `Top@1` | 60.5 % (860) | **61.1 % (869)** | **+9** |
  *
- * Both readings are reused dispatches of ONE revision (`micro-kinetic-ts-docs/sota-comparison.md` §0p carries the battery and the
+ * Both readings are reused dispatches of ONE revision (the sota-comparison benchmark note carries the battery and the
  * fifteen per-cell counts), and the second run of the golden half reproduced every cell to the case. The
- * `'evidence-trimmed'` column is the value this constant held until iteration 240 and is what the enrolled arm
+ * `'evidence-trimmed'` column is the value this constant held until a previous revision and is what the enrolled arm
  * above was measured against.
  *
  * `'either'` — the max of the two statistics per channel — is measured and NOT shipped: it reads 60.6 % on FSE'26
  * against `'evidence-trimmed'`'s 61.1 % and 547/633 locally against 556, because admitting every channel either
  * statistic keeps also admits the channels the level test was right to drop. That is the reading
- * `micro-kinetic-ts-docs/transient-guard-evidence.md` §11 records as the arm that fails on both halves for the reason it looked
+ * The transient-guard-evidence benchmark note records as the arm that fails on both halves for the reason it looked
  * like the safe union.
  *
  * Because the guard's only use of `permanence` is a comparison against {@link TRANSIENT_RETURN_THRESHOLD}, the
@@ -696,7 +696,7 @@ export const TRANSIENT_GUARD_TESTS: Readonly<Record<TransientGuardTest, true>> =
  *
  * The width is deliberately FIXED rather than proportional. The arm that replaced the two ends with the means
  * of the first and last TENTH — 72 samples on a 721-sample window — was measured and reverted (15 gained, 17
- * lost, `micro-kinetic-ts-docs/transient-guard-window.md`): a window that reaches into the interior restores the CALLER's
+ * lost, the transient-guard-window benchmark note): a window that reaches into the interior restores the CALLER's
  * propagated `latency-90` along with the source's resource metric, and the caller's rise is larger. A
  * three-sample window cannot reach the interior, so the guard's second job — damping the magnitude advantage
  * of a propagated symptom — is untouched by this arm.
@@ -751,7 +751,7 @@ export function isTransientGuardTest(value: string): value is TransientGuardTest
  * the same revision at `38329642349`) and REJECTED — OnlineBoutique RE1 80.0 → 80.8 and TrainTicket RE2
  * 71.1 → 73.3, but the three cases it lost are ALL TrainTicket `disk`, and enabling it takes that cell
  * from 73.3 to 53.3. The failure is systematic and the missing discriminator is a metric's OWNER rather
- * than its shape; `micro-kinetic-ts-docs/near-zero-rise-suppression-falsified.md` owns the record.
+ * than its shape; The near-zero-rise-suppression-falsified benchmark note owns the record.
  */
 export const DEFAULT_SUPPRESS_IDLE_TRANSIENTS = false;
 
@@ -793,7 +793,7 @@ export function isDemandMetric(label: string): boolean {
  * denominator is the whole recording, and the whole recording's first half is the PRE-INJECTION period — a
  * period in which a fault's error channel is quiet BY CONSTRUCTION. So the guard's 40% threshold sits below the
  * structural floor of any channel a fault moves, and on RE3:SockShop it refused the TRUTH's own `error` channel
- * on 18 of 30 cases while never refusing the winner's (`micro-kinetic-ts-docs/duty-cycle-window.md` §1). The family is named
+ * on 18 of 30 cases while never refusing the winner's (the duty-cycle-window benchmark note). The family is named
  * here, on the same rule as {@link DEMAND_METRIC_LABELS}: a channel is not in it until somebody says it is.
  *
  * ## Two producers, one quantity, and both spellings are now in the family
@@ -814,8 +814,8 @@ export function isDemandMetric(label: string): boolean {
  * the acceptance test that version pre-registered (`Top@1 >= 1082` with no fault type down). The remaining
  * side effect of admission was not the window guard at all: the four lost cases are truths whose dominant
  * channel is the admitted spelling that the deduction charged in full because its error rate saturates at
- * `1.0` on both sides of an injected call, so the tie clears the gate. `micro-kinetic-ts-docs/duty-cycle-window.md` §5 and
- * `micro-kinetic-ts-docs/topo-discount-scope.md` §9.6 carry both arms.
+ * `1.0` on both sides of an injected call, so the tie clears the gate. The duty-cycle-window benchmark note and
+ * The topo-discount-scope benchmark note carry both arms.
  *
  * The two consumers read two different questions and therefore two different sets:
  * {@link RESPONSE_CHANNEL_EVENT_LABELS}.
@@ -830,7 +830,7 @@ export const EVENT_METRIC_LABELS: readonly string[] = ['error', 'http.response.e
  * The deduction's gate charges a caller in full when its callee explains it (`topoDiscountGate = 1`), and an
  * event spelling whose values saturate at `1.0` on both sides of an injected call makes that gate read a tie
  * as a full explanation — deleting the truth. Admitting `http.response.error_rate` to the window family
- * therefore does NOT enrol it here; the arm that did is measured in `micro-kinetic-ts-docs/topo-discount-scope.md` §9.6
+ * therefore does NOT enrol it here; the arm that did is measured in the topo-discount-scope benchmark note
  * (Top@1 1207 → 1202, four truths lost, three fault types down).
  */
 export const RESPONSE_CHANNEL_EVENT_LABELS: readonly string[] = ['error'];
@@ -1196,7 +1196,7 @@ export const PRE_WINDOW_GUARDS: Readonly<Record<BaselineAnchor, PreWindowGuard |
 /**
  * Why an anchored window was NOT placed — one value per mechanism that can refuse it.
  *
- * The reasons are the instrument §187.7 owed. The arm can refuse a series silently in five different ways,
+ * The reasons are the instrument the earlier record owed. The arm can refuse a series silently in five different ways,
  * and without a reason code "this cell did not move" cannot be told apart from "every series in this cell was
  * refused" — a distinction that is the whole question on RE2:SockShop.
  */
@@ -1237,7 +1237,7 @@ export type PreWindowProbe =
  * The predicate lives here, beside the statistic and the constant it is compared against, because there are
  * now TWO callers that must agree: the engine, which places the window, and the benchmark's census, which
  * counts what the engine would do. A second copy of `drift <= tolerance` in a benchmark file is a boundary
- * that moves without the engine's moving — the same defect `micro-kinetic-ts-docs/term-gap.md` was written about.
+ * that moves without the engine's moving — the same defect the term-gap benchmark note was written about.
  *
  * `undefined` drift means the segment cannot be halved, and it is refused under every guard: a two-sample half
  * is not evidence of anything. No guard at all admits everything, which is what `pre-injection` means.
@@ -1283,7 +1283,7 @@ export function isBaselineAnchor(value: string): value is BaselineAnchor {
  * −30 residue that is a genuine loss rather than an explosion, so the pair is a smaller version of the same
  * error rather than a repair. The ceiling ALONE is the only arm in three iterations to move the blocking
  * suite up by BOUNDING a metric (RE3 52 → 56, all four in SockShop), and it costs RE1 seven cases against a
- * four-case lead — the exchange rate `micro-kinetic-ts-docs/drop-deviation-symmetry.md` §5 now states.
+ * four-case lead — the exchange rate the drop-deviation-symmetry benchmark note now states.
  */
 export const DEFAULT_DROP_DEVIATION_MODE: DropDeviationMode = 'bounded';
 
@@ -1292,7 +1292,7 @@ export const DEFAULT_DROP_DEVIATION_MODE: DropDeviationMode = 'bounded';
  *
  * `pre-injection` is a WINDOW correction and not a re-pricing of the formula, so it can be read without a
  * weight: with the boundary placed, the deviation is the post-injection excursion over the pre-injection
- * level, and `micro-kinetic-ts-docs/baseline-anchor.md` records the arm that reads it on the nine cells.
+ * level, and the baseline-anchor benchmark note records the arm that reads it on the nine cells.
  */
 export const DEFAULT_BASELINE_ANCHOR: BaselineAnchor = 'whole-file';
 
@@ -1325,7 +1325,7 @@ export const DEFAULT_ANOMALY_TREND_WEIGHT = 0.15;
 /**
  * The shipped burst-bonus coefficient — **`0`, i.e. REMOVED**, on any sample above `mean + 3σ`.
  *
- * It shipped at `0.1` until iteration 137, when the composition was swept JOINTLY for the first time
+ * It shipped at `0.1` until a previous revision, when the composition was swept JOINTLY for the first time
  * since the breadth term was enrolled. Four settings on the golden nine cells, one variable each, every
  * other coefficient at its shipped value:
  *
@@ -1348,7 +1348,7 @@ export const DEFAULT_ANOMALY_TREND_WEIGHT = 0.15;
  * than in a footnote: `ContainerKill` loses **one** case of 89 (6 → 5) while `JVMMemoryStress` gains two
  * (13 → 15) and `HTTPResponseReplaceBody` one (45 → 46). The trade is +7 cases on the population where this
  * engine is second and +2 on the one where it leads by 19pp, which is the OPPOSITE direction of the trade
- * iteration 129 refused — and the difference is the whole criterion: that one bought margin on a cell we
+ * a previous revision refused — and the difference is the whole criterion: that one bought margin on a cell we
  * already led with distance on the cell that blocks the goal.
  */
 export const DEFAULT_ANOMALY_BURST_WEIGHT = 0;
@@ -1437,7 +1437,7 @@ export const DEFAULT_TOPOLOGY_FAULT_GRAPH_CONFIG: TopologyFaultGraphConfig = {
   // The breadth pair, ENROLLED at (0.05, 0.8) — and these two comments said the opposite for five
   // iterations after the enrolment: `(OFF)` and `no contender gate (shipped)`. A reader of the DEFAULT
   // object therefore learned that the term was disabled, which is the same class of defect as the five
-  // declarations `micro-kinetic-ts-docs/shipped-declaration-audit.md` refuted, one field over. Both values are named
+  // declarations the shipped-declaration-audit benchmark note refuted, one field over. Both values are named
   // constants, so the pair cannot drift from the numbers the runs measured — but a comment is not a
   // constant, and only a reader can catch one that lies.
   anomalyBreadthWeight: DEFAULT_ANOMALY_BREADTH_WEIGHT, // channels-moved bonus (enrolled)
@@ -1840,7 +1840,7 @@ export function buildTopologyFaultGraph(
   // fault source is the extreme deviator on its OWN signature series, while the
   // service that takes rank 1 is extreme on a series the whole fleet shares
   // (`jvm.system.cpu.load_1m`, `queueSize`), so the shared component is what
-  // decides the rank. See `micro-kinetic-ts-docs/fse26-metric-competition-verdict.md`.
+  // decides the rank. See the fse26-metric-competition-verdict benchmark note.
   //
   // The DIAGNOSTIC keeps reporting the RAW per-metric scores: this is a scoring
   // decision, and an instrument that echoed the adjusted value could no longer
@@ -2087,7 +2087,7 @@ export function isLatencyMetric(label: string): boolean {
  * ({@link computeTopoSourceScores}) computed one anomaly per node across every channel, so discounting a
  * caller by what its callees explain also discounted a callee-origin's own resource anomaly — which is why
  * the discount measured on RCAEval RE3/SockShop moved the wrong way while the same weight helped
- * RE1/OnlineBoutique. `micro-kinetic-ts-docs/topo-discount-scope.md` records both readings.
+ * RE1/OnlineBoutique. The topo-discount-scope benchmark note records both readings.
  *
  * ## The response-channel event set is CALIBRATED, not the whole event family
  *
@@ -2132,7 +2132,7 @@ export function isResponseChannel(
  *   cells were measured on, and the one that leaves RE3/SockShop unmoved.
  * - `caller`: only the caller side is restricted. A response caller may be charged for an internal callee
  *   (`error` at `front-end` explained by `cpu` at `carts`), and an internal caller is never charged. This is
- *   what the one-predicate form was approximating, and `micro-kinetic-ts-docs/topo-discount-scope.md` §7 carries the two arms
+ *   what the one-predicate form was approximating, and the topo-discount-scope benchmark note carries the two arms
  *   it was measured between.
  * - `all`: no restriction on either side. The ablation arm — the form the discount had when its only
  *   definition was "anomaly minus explained anomaly" — kept reachable so the scope's contribution can be
@@ -2173,17 +2173,17 @@ export function isTopoDiscountScope(value: string): value is TopoDiscountScope {
  * candidate pool is `{v : selfScore(v) > 0}` and not the graph's node set. On a 14-node graph the two differ
  * by five or six nodes, and the difference is invisible until the deduction deletes something: a node whose
  * anomaly a callee accounts for in full reads 0 and is then **absent**, which is a different failure from
- * being ranked last (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4). Twelve of the 94 misses in the published arm are a
+ * being ranked last (the topo-discount-scope benchmark note). Twelve of the 94 misses in the published arm are a
  * truth of exactly that shape.
  *
- * - `positive`: the original filter, the set every published number up to iteration 536 was measured on.
+ * - `positive`: the original filter, the set every published number up to a previous revision was measured on.
  * - `graph`: every node of the fault graph, each ranked by its own score. Admission is not promotion — a
  *   node with no deviation of its own enters at the bottom unless a prior carries it, and whether a prior
  *   does is the measurement.
  * - `log-evidence` (default): `positive` plus every node that carries POSITIVE LOG EVIDENCE (the `log` term's
  *   own slope, the highest-weighted ranking prior). The pool test reads only the metric self-anomaly, so a
  *   node whose metric anomaly a callee explains in full reads 0 and is dropped even when the log channel names
- *   it — the one candidate the largest prior can still rank. Enrolled in iteration 538 after reading 698/735
+ *   it — the one candidate the largest prior can still rank. Enrolled in a previous revision after reading 698/735
  *   on the nine cells, byte-identical on FSE'26 and on all six Cloud-OpsBench arms.
  */
 export type PoolAdmission = 'positive' | 'graph' | 'log-evidence';
@@ -2198,7 +2198,7 @@ export const POOL_ADMISSIONS: Readonly<Record<PoolAdmission, true>> = {
 /**
  * The shipped {@link PoolAdmission}.
  *
- * `log-evidence`, enrolled in iteration 538: the nine cells read 698/735 under it (697 under `positive`, no
+ * `log-evidence`, enrolled in a previous revision: the nine cells read 698/735 under it (697 under `positive`, no
  * cell down), FSE'26 is the identity on all 1 422 cases, and the six Cloud-OpsBench arms are byte-identical.
  * Every arm that differs from this value must name itself on the artifact, on the rule every coefficient
  * here follows.
@@ -2250,7 +2250,7 @@ interface AnomalyFeatures {
    *
    * Read by the (opt-in) `collisionWeight` term, which at weight 0 does not read it at all. It is a magnitude in
    * the unit the hump admission test thresholds, so a channel can only carry one where the conjunction admitted
-   * it — see `computeAnomalyFeatures` for the two operands and `micro-kinetic-ts-docs/transient-guard-evidence.md` §13 for the
+   * it — see `computeAnomalyFeatures` for the two operands and the transient-guard-evidence benchmark note for the
    * arms it is judged by.
    */
   collisionShape: number;
@@ -2291,7 +2291,7 @@ interface AnomalyFeatures {
      * i.e. a band 0.05 wide at the shipped `anomalyCvWeight`, hard-zeroed below 0.5 and saturated above 1.5.
      * Anything that reads the bonus inherits all three of those transformations, and a statistic built on a
      * clamped, thresholded, saturating quantity cannot recover the separation it lost — which is exactly what
-     * `micro-kinetic-ts-docs/PROGRESS_2026-11-17g.md` §4.4 measured when it found 163 misses riding on this term.
+     * The progress log.4 measured when it found 163 misses riding on this term.
      *
      * Carried separately so the dispersion residual can read the untransformed statistic while
      * `computeStabilityScores` keeps reading the bonus it was solved on. Absent means the case did not
@@ -2552,7 +2552,7 @@ function computeAnomalyFeatures(
     // Zero-baseline transport guard: a latency percentile whose head window has NO level is a channel that
     // measured an absence, and the relative rise of an absence is undefined rather than large. The window is
     // a tenth of the series with a floor of three samples — never one sample, for the reason
-    // `micro-kinetic-ts-docs/transient-guard-window.md` records — so a channel that opens on a single zero keeps its level.
+    // The transient-guard-window benchmark note records — so a channel that opens on a single zero keeps its level.
     if (cfg.suppressZeroBaselineLatency && isLatencyMetric(ts.label)) {
       const headWidth = Math.max(3, Math.ceil(n * 0.1));
       if (medianOfRange(ts.values, 0, headWidth) <= 0) {
@@ -2598,7 +2598,7 @@ function computeAnomalyFeatures(
     // metric, so restoring both ends correctly restores the SYMPTOM's evidence.
     // The guard is therefore doing a second job nobody named — damping the
     // magnitude advantage of propagated symptoms — and the fix is a suppression
-    // mechanism, not a better estimator. `micro-kinetic-ts-docs/transient-guard-window.md` holds
+    // mechanism, not a better estimator. The transient-guard-window benchmark note holds
     // the measurement, the seventeen cases, and the mechanism.
     const headLevel = ts.values[0]!;
     const tailLevel = ts.values[n - 1]!;
@@ -2674,7 +2674,7 @@ function computeAnomalyFeatures(
     //
     // It is `0` under every other guard test, because none of them admits a hump: a shape keyed on the trimmed
     // reading under `level-window` would be evidence the policy had declined to use. See
-    // `micro-kinetic-ts-docs/transient-guard-evidence.md` §13 for the arm this is enrolled against.
+    // The transient-guard-evidence benchmark note for the arm this is enrolled against.
     const humpShape =
       guardTest === 'hump' && humpAdmitted
         ? permanenceLevel * (1 - Math.min(1, permanenceTrimmed / TRANSIENT_RETURN_THRESHOLD))
@@ -2843,7 +2843,7 @@ function computeAnomalyFeatures(
     variance /= n;
     const cv = Math.sqrt(variance) / mean;
 
-    // Burst detection. GUARDED on the coefficient, which ships at 0 since iteration 137: at 0 the
+    // Burst detection. GUARDED on the coefficient, which ships at 0 since a previous revision: at 0 the
     // detector's answer cannot change the score, so the pass is skipped rather than run and multiplied by
     // zero — the same rule the breadth block follows, and it keeps the shipped path bit-identical because
     // `hasBurst` is only ever read by the bonus below.
@@ -3075,7 +3075,7 @@ function computePostInjectOnsetDelay(
  * `|median(post) − median(pre)| / range` — a two-sample level test in the units the guard already thresholds
  * (`0.3` of the channel's own range). It exists because the shipped statistic is `|values[0] − values[n−1]|`,
  * which is two samples out of 721 standing in for "did this channel settle", and
- * `micro-kinetic-ts-docs/transient-guard-window.md` measured the case that exposes it: `re1ob_adservice_delay_3` alternates
+ * The transient-guard-window benchmark note measured the case that exposes it: `re1ob_adservice_delay_3` alternates
  * between its 5 ms baseline and a 106 ms plateau over 361 of 721 samples and is discarded as a transient,
  * because the sample at index `n − 1` happens to be an off-beat.
  *
@@ -3111,7 +3111,7 @@ function levelPermanence(
  *
  * The shipped statistic compares `values[0]` with `values[n−1]`, so on a 721-sample window ONE sample decides
  * whether a channel is evidence. `re1ob_adservice_delay_3` is the measurement: a 106 ms plateau occupying 361
- * of 721 samples is dropped because the last sample happens to return, and `micro-kinetic-ts-docs/transient-guard-test.md` §4
+ * of 721 samples is dropped because the last sample happens to return, and the transient-guard-test benchmark note
  * lists five more cases of the same event.
  *
  * This estimator keeps the question ("did the channel move between its start and its end") and the window

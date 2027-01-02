@@ -6,7 +6,7 @@
  * The shipped arm's five gate policies are meant to be a strictness ladder: a stricter policy refuses a superset
  * of the overrides a looser one refuses, and every refusal falls back to the engine's prior. That nesting makes
  * admitted overrides non-increasing, refusals non-decreasing, and resolved Top@1 non-decreasing. The claim lives in
- * `query-agent.ts` (`summariseGatePolicies` and `gateAdmits`) and in `gate-replay.md`; this runner makes it
+ * `query-agent.ts` (`summariseGatePolicies` and `gateAdmits`) and in the gate-replay benchmark note; this runner makes it
  * re-scorable against any arm artifact at zero model cost.
  *
  * It is also the exact place to compare with "Free to Look, Free to Reason" (arXiv:2610.35767, 2026-10), which

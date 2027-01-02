@@ -5,7 +5,7 @@
  * cell through two workflows. On the golden half the route was a passthrough — `transguard=*` forwards whatever
  * it was given and the CLI refuses an unknown word against the engine's own table, so a member added to the
  * union is dispatchable the day it lands. On the FSE'26 half the route carried a SECOND copy of the vocabulary,
- * a hand-written `case` list, and the copy was one member behind: iteration 239 added `hump` to the union and
+ * a hand-written `case` list, and the copy was one member behind: a previous revision added `hump` to the union and
  * the FSE'26 parser rejected it with `takes endpoint, level-window, …`, which is a refusal written by the copy
  * rather than by the engine.
  *

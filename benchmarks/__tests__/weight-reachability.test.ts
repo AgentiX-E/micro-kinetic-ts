@@ -735,7 +735,7 @@ describe('the solver, pinned on its own contract', () => {
   });
 
   it('throws rather than answering when the pivot budget runs out, which is how a partial tableau was published as an optimum', () => {
-    // Iteration 276's probe handed a 592-row program to a solver that stopped after its budget and returned a point
+    // A previous revision's probe handed a 592-row program to a solver that stopped after its budget and returned a point
     // whose `‖w‖₁` was 10.9 against a box that said 1. The number was read as "the gate cannot be cleared". A
     // solver cannot distinguish "finished" from "ran out" for its caller, so it must not pretend to.
     expect(() =>

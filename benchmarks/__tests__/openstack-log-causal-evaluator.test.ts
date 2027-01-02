@@ -35,7 +35,7 @@ const incident = (
  * accuracy, not a friendlier variant of it.
  *
  * TWO faithfulness points, both found by executing the official Python source against our mirror
- * (iteration 403) rather than by translating it twice:
+ * (a previous revision) rather than by translating it twice:
  *
  * 1. Python `len()` counts Unicode CODE POINTS, while JavaScript `s.length` counts UTF-16 CODE
  *    UNITS. For a non-BMP character (e.g. an emoji) those differ (len 😀 = 1 in Python, 2 in JS),
@@ -119,7 +119,7 @@ describe('isCorrect', () => {
     expect(isCorrect('heat-api', 'heat-api-cfn')).toBe(true);
   });
 
-  // RED (iteration 402): the published evaluator does NOT fold two different ceph-osd ids —
+  // RED (a previous revision): the published evaluator does NOT fold two different ceph-osd ids —
   // its "ceph-osd" clause is dead after `-`→`_`. Our live clause made this wrongly true.
   it('mirrors the published dead ceph-osd clause: two distinct osd ids are NOT a match', () => {
     expect(isCorrect('ceph-osd-0', 'ceph-osd-2')).toBe(
@@ -158,7 +158,7 @@ describe('isCorrect', () => {
     expect(isCorrect('keystone', 'nova-api')).toBe(false);
   });
 
-  // RED (iteration 403): the oracle must be checked against the official source's own verdicts,
+  // RED (a previous revision): the oracle must be checked against the official source's own verdicts,
   // otherwise a shared mistranslation (as the UTF-16 length bug was) hides behind agreeing copies.
   it('reproduces every golden label captured by executing the official evaluate.py', () => {
     for (const g of officialSourceGoldenLabels) {
@@ -167,7 +167,7 @@ describe('isCorrect', () => {
     }
   });
 
-  // RED (iteration 403): Python len() counts code points, JS .length counts UTF-16 code units.
+  // RED (a previous revision): Python len() counts code points, JS .length counts UTF-16 code units.
   // These labels were captured by executing the official source; a `.length`-based mirror scored
   // them false where the benchmark scores true. The mirror must count code points to stay faithful.
   it('counts Unicode code points in the partial-match length test, like Python len()', () => {

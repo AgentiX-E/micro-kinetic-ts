@@ -144,7 +144,7 @@ describe('writePerCaseVerdicts', () => {
 });
 
 /**
- * The two sort values the verdict file gained in iteration 336.
+ * The two sort values the verdict file gained in a previous revision.
  *
  * The guard they exist for — *a resolver may not rename a case whose engine led its second candidate by more than a
  * margin* — needs the engine's own separation between the pair the row PUBLISHES, and a margin derived from a dump's

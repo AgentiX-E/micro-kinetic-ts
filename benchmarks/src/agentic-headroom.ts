@@ -22,8 +22,8 @@
  * - `evidence` is the deterministic hypothesis the expected-outlier baseline was built for, stated as a claim
  *   rather than as a weight: *the leader's evidence is ordinary — its channels leave their fault-free bands in
  *   most clean windows — while a lower-ranked candidate's evidence is rare*. It reads no label, so it is a
- *   candidate method; `micro-kinetic-ts-docs/agentic-layer-plan.md` §2 records why the same quantity as a slope moved nothing in
- *   iteration 265, and why removing a candidate is a different presentation of it rather than the same one
+ *   candidate method; The agentic-layer-plan benchmark note records why the same quantity as a slope moved nothing in
+ *   a previous revision, and why removing a candidate is a different presentation of it rather than the same one
  *   weighted differently.
  *
  * ## Split, and why a sweep is reported twice
@@ -518,7 +518,7 @@ export interface GatePoint {
  *
  * The rule's whole purpose is to resolve a case the engine has already got right, cheaply. A rule that also
  * skips a case the engine got WRONG and an agent could have fixed is not saving money — it is lowering the
- * ceiling, and the number that says so is `skippedFixable`. Iteration 267 measured the shipped thresholds
+ * ceiling, and the number that says so is `skippedFixable`. A previous revision measured the shipped thresholds
  * (`margin 0.05`, `decisive 3`) on RCABench and they skipped 710 of 711 cases while the oracle ceiling was
  * 16.6 pp, i.e. the rule was discarding most of what the layer exists to win.
  *

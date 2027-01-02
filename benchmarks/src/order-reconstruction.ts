@@ -123,7 +123,7 @@ interface CandidateArithmetic {
 /**
  * Read one candidate's terms.
  *
- * A triple that carried neither factor is an ABSENCE (`terms-dump.ts` §Why `null` rather than `0`), so it joins
+ * A triple that carried neither factor is an ABSENCE (see `terms-dump.ts` for why `null` rather than `0`), so it joins
  * no sum. A name may appear more than once — some families build one term per contributing edge — and the sums
  * add rather than overwrite, which is what the score itself does.
  *

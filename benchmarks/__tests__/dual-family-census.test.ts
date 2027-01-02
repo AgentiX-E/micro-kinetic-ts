@@ -1,7 +1,7 @@
 /**
  * Unit tests for the dual-family census: the instrument that reads the term's POPULATION off the ranking.
  *
- * The term's enrolment (iteration 144) moved one cell and left two alone, and the reason could not be read
+ * The term's enrolment (a previous revision) moved one cell and left two alone, and the reason could not be read
  * from any artifact: a constant membership cannot re-order a cell whose family covers most of the fleet, and
  * no printed number said how much of a fleet the family covered. This module is that number, computed from
  * the ranking the correctness checks already count from — one array, two readings, the rule the `GT rank=`

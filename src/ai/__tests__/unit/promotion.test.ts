@@ -90,7 +90,7 @@ describe('gatePromotion', () => {
   it('refuses when the published order is not score-sorted, however small the gap', () => {
     // The containment pass moves adjacent caller/callee pairs AFTER scoring, so the published leader can score
     // below the second candidate. A margin rule read on such a pair measures the rule that already acted, not the
-    // engine's uncertainty — `micro-kinetic-ts-docs/agentic-promotion-gate.md` §2.
+    // engine's uncertainty — the agentic-promotion-gate benchmark note.
     const reversed = published([
       ['cache', 2.95],
       ['mysql', 3.0],
@@ -340,7 +340,7 @@ describe('formatPromotionCensus', () => {
 /**
  * The evidence admission rule, tested on fixtures whose counts are computable by hand.
  *
- * The rule is `preregistration-307.md`'s arm A: admit the model's first choice when it owns **strictly more**
+ * The rule is the preregistration-307 benchmark note's arm A: admit the model's first choice when it owns **strictly more**
  * out-of-band channels than the leader, counting only channels whose fault-free rate is below the case's median.
  * The main fixtures carry the SAME sixteen rates in every case and move only the in-band/out-of-band flags, so the
  * median is one number for the whole block (the lower median of `0.05 … 0.80` over sixteen channels is `0.40`) and a

@@ -1,11 +1,11 @@
 /**
  * The topological deduction's GATE: a share of the anomaly, not a weight on the operator.
  *
- * Iteration 158 put the operator in deviation space and the nine cells read `631 → 635` at `rho = 1`
- * with three cells down a case or two each (`micro-kinetic-ts-docs/anomaly-space.md` §6.2). The remaining cost is not
+ * A previous revision put the operator in deviation space and the nine cells read `631 → 635` at `rho = 1`
+ * with three cells down a case or two each (the anomaly-space benchmark note). The remaining cost is not
  * the operator and not its space: it is that `rho` charges a node whose callee explains a *little* of
  * its anomaly exactly as it charges one whose callee explains *everything*, and only the second kind is
- * the symptom §2 of `micro-kinetic-ts-docs/topo-discount-scope.md` describes. That document names the untested fix in
+ * the symptom the earlier record of the topo-discount-scope benchmark note describes. That document names the untested fix in
  * its own words —
  *
  * > …or to gate the deduction on `explained / anomaly >= θ`, so a node that a callee explains only
@@ -59,7 +59,7 @@ describe('the gate, which decides WHICH nodes the deduction may move', () => {
   it('ships at the boundary, so the published nine cells are the FILTER reading', () => {
     // The value is a named constant rather than a literal at the one call site, on the rule
     // `DEFAULT_SELF_ANOMALY_WEIGHT` follows: a shipped number that no name owns is a number no census
-    // can require a claimant to declare. It read 0 until iteration 163, when the two populations were
+    // can require a claimant to declare. It read 0 until a previous revision, when the two populations were
     // measured at the boundary and the partial-charge probes were read against them: 641/735 against 631
     // with no cell and no fault type down, and 60.5 % FSE'26 against the same 60.5 % it shipped at.
     expect(DEFAULT_TOPO_DISCOUNT_GATE).toBe(1);

@@ -40,7 +40,7 @@
 
 import type { EdgeCounts } from './containment-residual.js';
 
-/** The false-discovery level the gate uses. Fixed by `micro-kinetic-ts-docs/preregistration-297.md` before any reading. */
+/** The false-discovery level the gate uses. Fixed by the preregistration-297 benchmark note before any reading. */
 export const DEFAULT_LEVEL = 0.05;
 
 /**

@@ -193,7 +193,7 @@ describe('GaussianProcess', () => {
     expect(gp.logMarginalLikelihood()).toBe(0);
   });
 
-  // Iteration 411 — regression test for the missing backward substitution in the GP posterior.
+  // A previous revision — regression test for the missing backward substitution in the GP posterior.
   // The module header defines alpha = L^-T L^-1 y = K^-1 y and mu* = k*^T alpha. The shipped
   // recomputeCholesky assigned alpha = solveL(y) = L^-1 y only, so the mean used the wrong
   // vector. The expected value below is derived from the DEFINITION mu = k*^T K^-1 y, solved

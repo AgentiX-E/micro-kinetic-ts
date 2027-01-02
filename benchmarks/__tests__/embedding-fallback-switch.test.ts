@@ -2,7 +2,7 @@
  * Guards the switch that decides whether a run measures the PUBLISHED configuration.
  *
  * Run 43901259774 reached the RE3 cells with an exhausted embedding balance and published four
- * `AC@1 0.0 %` rows over an empty denominator. The repair (iteration 294) asks the provider one
+ * `AC@1 0.0 %` rows over an empty denominator. The repair (a previous revision) asks the provider one
  * question before the corpus walk and refuses when it answers no. Refusing is the right DEFAULT: a
  * supplier's billing state is not a measurement, and a workflow that stays green through it is
  * telling a reader something untrue.

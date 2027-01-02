@@ -1,10 +1,10 @@
 /**
  * The tariff is a clock, not a constant.
  *
- * Every cost figure this programme published before iteration 352 was priced with **2 / 8** CNY per million, and the
+ * Every cost figure this programme published before a previous revision was priced with **2 / 8** CNY per million, and the
  * correction that followed read that table as a mistake. It is not: the published card has two time tiers, exactly
  * double each other, and 2 / 8 is the **peak** one. A runner that always printed the peak column therefore overstated
- * every off-peak run by 2× — the acceptance run of iteration 351 cost **1.69 CNY** and the line beside its own artifact
+ * every off-peak run by 2× — the acceptance run of a previous revision cost **1.69 CNY** and the line beside its own artifact
  * said **15.55**.
  *
  * So the tier cannot be a default chosen once in a constant. It is a function of the instant the run started, which the
@@ -81,7 +81,7 @@ describe('the tariff in force at an instant', () => {
     expect(servedRatesAt(new Date('2026-11-25T10:32:00Z'))).toBe(DEEPSEEK_FLASH_RATES);
   });
 
-  // Iteration 434: an invalid Date makes getUTCDay() and getUTCHours() NaN, so
+  // A previous revision: an invalid Date makes getUTCDay() and getUTCHours() NaN, so
   // every window comparison is false and isPeakTariff silently returns off-peak —
   // repricing a corrupt startedAt artifact at HALF its real cost. A corrupted
   // clock must fail loud, not quietly underbill; the whole point of reading the

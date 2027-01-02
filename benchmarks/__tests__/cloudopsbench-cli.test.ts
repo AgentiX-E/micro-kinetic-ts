@@ -215,7 +215,7 @@ describe('the Cloud-OpsBench runner’s command line', () => {
 
   it('leaves the label prior ABSENT unless a weight is given, so the shipped configuration stands', () => {
     // Absent rather than "armed at zero": `createContainer` then hands the engine the shipped configuration object,
-    // and the shipped weight is `DEFAULT_LABEL_PRIOR_WEIGHT` — 0.1 since iteration 369, which is ARMED. The
+    // and the shipped weight is `DEFAULT_LABEL_PRIOR_WEIGHT` — 0.1 since a previous revision, which is ARMED. The
     // distinction this test defends is therefore "the flag was not passed" versus "the flag was passed as 0", and
     // not "the term is off"; the runner reads its arming decision off the RESOLVED weight for exactly this reason.
     const base = parseCloudOpsArgs(['--data-dir', '/tmp/cob']);
@@ -225,9 +225,9 @@ describe('the Cloud-OpsBench runner’s command line', () => {
   });
 
   it('reads the POSITION the prior may act in, because the shipped one is not the one the registered arms used', () => {
-    // Every Cloud-OpsBench arm in micro-kinetic-ts-docs/label-prior.md §6 (`0.5577` at 0.05 / 0.02, `0.5769` at 0.1 / 0.02, both
+    // Every Cloud-OpsBench arm in the label-prior benchmark note (`0.5577` at 0.05 / 0.02, `0.5769` at 0.1 / 0.02, both
     // measured under the pre-531 `channel` default) was run before the pin existed, i.e. at `everywhere`. The
-    // shipped jurisdiction moved to `tail` in iteration 369, so
+    // shipped jurisdiction moved to `tail` in a previous revision, so
     // those command lines no longer reproduce those numbers unless the word can be named — which is why this flag
     // exists rather than being implied by the default.
     expect(DEFAULT_LABEL_PRIOR_JURISDICTION).toBe('tail');

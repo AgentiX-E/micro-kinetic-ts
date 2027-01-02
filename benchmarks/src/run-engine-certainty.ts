@@ -1,9 +1,9 @@
 /**
  * Price the engine-certainty guard over the shipped surface.
  *
- * ## What changed in iteration 336, and why
+ * ## What changed in a previous revision, and why
  *
- * Iteration 334 read this guard's margin off the **score-sorted** pair in `terms.ndjson`, and could therefore only
+ * A previous revision read this guard's margin off the **score-sorted** pair in `terms.ndjson`, and could therefore only
  * call its reading a reading about the TERM order: the dump's own order and the shipped order disagree on 83 of
  * 1 422 cases, so on those cases the margin was taken between two candidates the product never showed first and
  * second. It withheld a **+20** for that reason rather than for doubt.
@@ -109,7 +109,7 @@ function parseArgs(argv: readonly string[]): Args {
   const answers = map.get('answers') ?? '';
   const edges = map.get('edges') ?? '';
   // The published order is no longer optional: a guard priced without it is a guard priced on an order the product
-  // did not publish, which is the reading iteration 334 had to withhold.
+  // did not publish, which is the reading a previous revision had to withhold.
   const cases = map.get('cases') ?? '';
   if (terms === '' || answers === '' || edges === '' || cases === '') {
     throw new Error('--terms, --answers, --edges and --cases are all required');

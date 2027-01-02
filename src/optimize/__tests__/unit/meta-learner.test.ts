@@ -62,7 +62,7 @@ describe('MetaLearner', () => {
     expect(pred.discrete.baselineStrategy).toBe('auto');
   });
 
-  it('falls back to DEFAULT_CONFIG when all neighbor accuracies are zero (iteration 428)', () => {
+  it('falls back to DEFAULT_CONFIG when all neighbor accuracies are zero (a previous revision)', () => {
     // Weights are `accuracy / (d + eps)`. When every record's accuracy is 0, totalWeight stays 0,
     // the normalization is skipped, and every weighted sum is 0: decayAlpha/pruneEpsilon/logWeight
     // all come back as 0 and the discrete votes all lose — a configuration that silently poisons
@@ -81,7 +81,7 @@ describe('MetaLearner', () => {
     expect(pred.discrete.baselineStrategy).toBe('auto');
   });
 
-  it('falls back to DEFAULT_CONFIG when all neighbor accuracies are NaN (iteration 428)', () => {
+  it('falls back to DEFAULT_CONFIG when all neighbor accuracies are NaN (a previous revision)', () => {
     const records = [
       makeRecord({ accuracy: Number.NaN, context: makeCtx({ serviceCount: 8 }) }),
       makeRecord({ accuracy: Number.NaN, context: makeCtx({ serviceCount: 14 }) }),

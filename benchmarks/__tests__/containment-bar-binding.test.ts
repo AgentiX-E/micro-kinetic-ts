@@ -4,7 +4,7 @@
  * ## The defect this file was written for
  *
  * `STANDING_CRITERION` pins `shippedTop1: 1_156`, which is the shipped arm's Top@1 **on the archive the
- * pre-registration was written against**. Iteration 449 read the 2026-11-29 artifact: on that corpus the shipped
+ * pre-registration was written against**. A previous revision read the 2026-11-29 artifact: on that corpus the shipped
  * arm answers **1 192** of 1 422, the veto arm answers **1 192**, and the veto's `gains` column reads 21 because
  * that column counts cases the arm answers and the FUSION baseline does not — the same 21 the shipped walk earns.
  * `judgeArm` then read `gains 21 ≥ 15`, `losses 0 ≤ 0`, `top1 1 192 > 1 156` and printed
@@ -15,7 +15,7 @@
  *
  * for an arm that changed nothing. Three separate reasons it is not a pass: the bar is 36 cases below the arm's
  * own control, the arm's delta against that control is zero, and the printed `+21 / −0` belongs to the shipped
- * walk. The gate arm had already been repaired (`gateBar`, iteration 402) and the other four had not, so the same
+ * walk. The gate arm had already been repaired (`gateBar`, a previous revision) and the other four had not, so the same
  * corpus was judged against two different bars depending on which arm asked.
  *
  * ## What the fence asserts
@@ -124,7 +124,7 @@ describe('an arm that reproduces the shipped walk cannot pass', () => {
   });
 
   it('fails the excursion-licence arm when it reproduces its OWN baseline', () => {
-    // Iteration 451: this arm's baseline is the record-only rule, not the shipped walk — the engine ships the
+    // A previous revision: this arm's baseline is the record-only rule, not the shipped walk — the engine ships the
     // licence ON, so on a healthy artifact the arm and the run are the same walk and a bar pinned at the run is
     // unsatisfiable by construction. The fence survives the change and gets stronger: the arm must exceed the
     // rule it is a change to, and a walk that reproduces it still fails.

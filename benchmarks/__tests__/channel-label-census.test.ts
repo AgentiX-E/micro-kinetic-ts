@@ -2,7 +2,7 @@
  * The label census's own tests.
  *
  * The census answers one question and it answers it about the CORPUS rather than about a run: **which measurands
- * does this benchmark publish at all?** Iteration 328 named the duration/status split as the only untested candidate
+ * does this benchmark publish at all?** A previous revision named the duration/status split as the only untested candidate
  * left for the family the witness cannot see, and a split needs a status column to exist. A census that quietly
  * bucketed an unknown family, or that counted a family once per SERVICE rather than once per series, would answer
  * "yes, there is one" — so the properties asserted here are the ones that make a zero mean zero.

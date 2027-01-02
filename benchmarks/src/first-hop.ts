@@ -3,7 +3,7 @@
  *
  * ## The statement, and why it is a boundary rather than a coefficient
  *
- * §320 of the register refused every form of "make the entry point's own numbers louder", and it gave the reason as
+ * The earlier record of the register refused every form of "make the entry point's own numbers louder", and it gave the reason as
  * arithmetic: the entry sits 18–45 metric ranks below the winner in the cases that matter, a log-space gap of about
  * 0.18–0.45 against a term whose admissible contribution is at most 0.005. That refusal is about the SCORE. This rule
  * does not touch the score, does not promote the entry in any ranking, and does not read the entry's numbers to do its

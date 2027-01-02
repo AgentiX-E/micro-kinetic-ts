@@ -6,7 +6,7 @@ Compare two FSE'26 per-case verdict files: which cases FLIPPED.
 type, which is the right first question and not a sufficient one: a type's count can
 be identical on two runs whose case sets are not, because one case was gained while
 another was lost. This repository has already been bitten by the same shape one level
-up — iteration 257's joint arm moved two fault types in opposite directions and the
+up — a previous revision's joint arm moved two fault types in opposite directions and the
 aggregate read `+2 − 2 = 0` — and the fix there was to stop quoting aggregates for a
 decision. The fix here is the tool that makes the case level visible.
 

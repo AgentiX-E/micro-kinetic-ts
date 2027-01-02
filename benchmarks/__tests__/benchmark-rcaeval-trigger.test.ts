@@ -319,9 +319,9 @@ describe('the dump’s render precision is a dispatch input', () => {
  *
  * RE2 ships **90 cases per system** (270 overall: six fault types x five services x three repetitions).
  * Three invocations in this workflow ranked the first **50**, leaving **120 cases — 44% of RE2 — unmeasured**,
- * and the damage was not the missing cases but the claim they fed: `micro-kinetic-ts-docs/sota-comparison.md` folds the suite
+ * and the damage was not the missing cases but the claim they fed: the sota-comparison benchmark note folds the suite
  * means with the PUBLISHED sizes (`(375x0.803 + 270x0.798 + 90x0.587) / 735`), so a **150-case** RE2 mean was
- * weighted as if all 270 had been ranked, and `micro-kinetic-ts-docs/prism-head-to-head.md` printed that mean in a column beside
+ * weighted as if all 270 had been ranked, and the prism-head-to-head benchmark note printed that mean in a column beside
  * a competitor evaluated on all **735**. RE1 (125/system) and RE3 (30/system) were never capped.
  *
  * ## What this holds
@@ -378,10 +378,10 @@ describe('the golden benchmark ranks the whole corpus it is scored on', () => {
       .sort();
 
     // THE RULE, and it replaced an enumeration of four filenames. That enumeration is why this defect survived
-    // iteration 75: the list said `benchmark-fusion-ceiling.yml` and `benchmark-routing-probe.yml` MAY sample,
-    // and their artifacts are exactly what three verdict documents consume — `fusion-routing-verdict.md` states
+    // a previous revision: the list said `benchmark-fusion-ceiling.yml` and `benchmark-routing-probe.yml` MAY sample,
+    // and their artifacts are exactly what three verdict documents consume — the fusion-routing-verdict benchmark note states
     // the union ceiling "87.5% (538/615)" as the reason deterministic routing was closed, and
-    // `delay-exhausted-verdict.md` and `rank-collapse-falsified.md` cite the same number as an information
+    // the delay-exhausted-verdict benchmark note and the rank-collapse-falsified benchmark note cite the same number as an information
     // ceiling. **A probe may sample; a CONCLUSION may not rest on one.** A named list cannot express that,
     // because the list is maintained by the same person who is about to cite the number.
     //

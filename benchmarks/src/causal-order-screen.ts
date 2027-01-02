@@ -1,9 +1,9 @@
 /**
  * The causal-ordering screen over FSE'26 raw trace topology, edge latency and raw telemetry onset.
  *
- * ## The question (`docs-repository:PREREGISTRATION_567.md`)
+ * ## The question (`docs-repository:the pre-registration record)
  *
- * Iterations 564–566 closed every decision axis expressible over the recorded fingerprints: the
+ * previous revisions closed every decision axis expressible over the recorded fingerprints: the
  * uncertainty gates (0/16 reachable at 0.90), the truthful-claim gate and its 20 content families
  * (0/20; best ceiling precision 0.038251), and the two-literal conjunction grid over 57 recorded
  * literals (0/1 596 authorising; best 5.0 at two admitted cases). The 566 kill clause left exactly

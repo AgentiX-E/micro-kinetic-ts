@@ -1,7 +1,7 @@
 /**
  * What a metric/log/edge arm can and cannot reach of Cloud-OpsBench's evidence labels — as a table, measured.
  *
- * Iteration 360 priced the closure axis at "one recorded field: the per-call argument, ¥0, 678 of 754 cases". That
+ * A previous revision priced the closure axis at "one recorded field: the per-call argument, ¥0, 678 of 754 cases". That
  * price was wrong, and it was wrong in the only way a price can be: it counted the RECORDING and not the REACH. A
  * milestone is closed when the arm emitted a call the label admits, and the label's twelve tools read Kubernetes
  * objects, while this engine reads metric series, log lines and call edges. Recording the argument would make the

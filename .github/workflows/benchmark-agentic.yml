@@ -78,7 +78,7 @@ on:
         required: false
         default: ''
       containment_order:
-        description: 'The containment pass: a caller may not outrank a callee whose own latency excursion is larger. This is the only workflow that can state it, because the pass needs the fault-free profile and this is the only workflow that BUILDS one -- the benchmark surface refuses `--fault-free-profile` by name so a dispatch cannot name a stale band. Empty = the engine default, which has been ON since iteration 293 once the failed-interface requirement was in place; 1 = on, 0 = off (the arm §12 refused: 33 gains against 5 losses, where the gated arm reads 15 against 0). Measured on the FSE 26 corpus by two dispatches at 1 and 0 before that requirement: 47 gains, 5 losses, 75.457 to 78.411 percent Top@1 -- see micro-kinetic-ts-docs/containment-order.md §4 and §12.2'
+        description: 'The containment pass: a caller may not outrank a callee whose own latency excursion is larger. This is the only workflow that can state it, because the pass needs the fault-free profile and this is the only workflow that BUILDS one -- the benchmark surface refuses `--fault-free-profile` by name so a dispatch cannot name a stale band. Empty = the engine default, which has been ON since a previous revision once the failed-interface requirement was in place; 1 = on, 0 = off (the arm the earlier record refused: 33 gains against 5 losses, where the gated arm reads 15 against 0). Measured on the FSE 26 corpus by two dispatches at 1 and 0 before that requirement: 47 gains, 5 losses, 75.457 to 78.411 percent Top@1 -- see the containment-order benchmark note'
         required: false
         default: ''
       weight:
@@ -92,7 +92,7 @@ on:
       # ── The presentation-width arm ────────────────────────────────────────────────────────────────────────────
       #
       #   Widens the ELIMINATION FINGERPRINT and nothing else: the run''s published ranking stays at the five the
-      #   engine publishes, so `Top@1`, `Top@3`, `Top@5` and every number in `micro-kinetic-ts-docs/sota-comparison.md` are computed
+      #   engine publishes, so `Top@1`, `Top@3`, `Top@5` and every number in the sota-comparison benchmark note are computed
       #   from the same five-wide answer whichever value is dispatched. That is the property that makes the arm
       #   interpretable — it varies the window the model is shown, and the engine is held fixed.
       #
@@ -109,7 +109,7 @@ on:
       #   spellings have to be told apart explicitly or a control would be refused as a malformed threshold.
       #   A number sets the gate''s band as a fraction of the case''s own spread over the FULL scored order; the
       #   spread comes from the terms dump this workflow now writes, which is why the threshold and the dump are
-      #   dispatched together. See `micro-kinetic-ts-docs/agentic-promotion-gate.md` for the registered reading at 0.03.
+      #   dispatched together. See the agentic-promotion-gate benchmark note for the registered reading at 0.03.
       promotion:
         description: "Promotion gate threshold as a fraction of the case's own spread (empty = the gate is not consulted, `off` = the explicit control, a number in (0,1) = the arm)"
         required: false
@@ -123,7 +123,7 @@ on:
       #   printing it. The digest changes, so a run with the brief on cannot reuse a claim recorded with it off.
       #
       #   `auto` is the only value implemented. A hand-written document is the paper''s own shape and a DIFFERENT
-      #   arm with its own provenance argument (`preregistration-306.md`), so the study step REFUSES any other
+      #   arm with its own provenance argument (the preregistration-306 benchmark note), so the study step REFUSES any other
       #   non-empty value rather than deriving one under a name that promised another.
       # ── The free-investigation arm ────────────────────────────────────────────────────────────────────────────
       #
@@ -149,11 +149,11 @@ on:
         required: false
         default: ''
       query_transcript_chars:
-        description: "Characters of investigation transcript the free-investigation arm carries into its next prompt, oldest results elided first (empty = the runner default, 9 000). This is the one lever measured on the BILL rather than on the ranking: of run `45595943761` 1.69 CNY, cache-miss input is 84.6 % and output 8.1 %, and the uncached prompt is the opening repeated six times plus a transcript that grows — 1 432 120 uncached tokens over 6 366 calls. The opening cannot be elided without changing what the arm is TOLD; the transcript can, and every published number was taken at 9 000 characters, which never binds (the corpus's own final traces are ~1 700 characters). So this input prices a wall the arm has never hit: the accuracy it costs, and the tokens it saves. A capped run and an uncapped one are different arms, so the value is forwarded to the control too. micro-kinetic-ts-docs/transcript-lever-354.md"
+        description: "Characters of investigation transcript the free-investigation arm carries into its next prompt, oldest results elided first (empty = the runner default, 9 000). This is the one lever measured on the BILL rather than on the ranking: of run `45595943761` 1.69 CNY, cache-miss input is 84.6 % and output 8.1 %, and the uncached prompt is the opening repeated six times plus a transcript that grows — 1 432 120 uncached tokens over 6 366 calls. The opening cannot be elided without changing what the arm is TOLD; the transcript can, and every published number was taken at 9 000 characters, which never binds (the corpus's own final traces are ~1 700 characters). So this input prices a wall the arm has never hit: the accuracy it costs, and the tokens it saves. A capped run and an uncapped one are different arms, so the value is forwarded to the control too. The transcript-lever-354 benchmark note"
         required: false
         default: ''
       query_result_chars:
-        description: "Characters of EACH tool result the free-investigation arm carries into the prompt, or empty = the result whole (the way every artifact before iteration 355 was rendered). This is the lever the bill actually charges for: `query_transcript_chars` elides OLD blocks from the front, which moves the prompt's prefix and forfeits the endpoint's cache — measured at 600 characters it removed 38.5 % of the prompt tokens and raised the bill 1.69 -> 1.70, with cache hits per call halving 974.7 -> 501.0. A cut applied ON ENTRY renders each block once and leaves every later prompt a byte-for-byte extension of the one before it, and it attacks the column that is 84.6 % of the bill: 225 full-price input tokens a call against 0.124 CNY for all 6.2 M tokens of accumulated history. At 100 characters a result instead of ~200 the same arithmetic reads 1.06 CNY, -37 %, and the acceptance test is the trajectory (trajectories preserved per case), which costs no model call. A cut run and a whole-result run are different arms, and the value is forwarded to the control too. micro-kinetic-ts-docs/transcript-lever-354.md"
+        description: "Characters of EACH tool result the free-investigation arm carries into the prompt, or empty = the result whole (the way every artifact before a previous revision was rendered). This is the lever the bill actually charges for: `query_transcript_chars` elides OLD blocks from the front, which moves the prompt's prefix and forfeits the endpoint's cache — measured at 600 characters it removed 38.5 % of the prompt tokens and raised the bill 1.69 -> 1.70, with cache hits per call halving 974.7 -> 501.0. A cut applied ON ENTRY renders each block once and leaves every later prompt a byte-for-byte extension of the one before it, and it attacks the column that is 84.6 % of the bill: 225 full-price input tokens a call against 0.124 CNY for all 6.2 M tokens of accumulated history. At 100 characters a result instead of ~200 the same arithmetic reads 1.06 CNY, -37 %, and the acceptance test is the trajectory (trajectories preserved per case), which costs no model call. A cut run and a whole-result run are different arms, and the value is forwarded to the control too. The transcript-lever-354 benchmark note"
         required: false
         default: ''
       query_seed:
@@ -165,25 +165,25 @@ on:
         required: false
         default: ''
       query_gate:
-        description: "What an OVERRIDE of the prior must show before it is accepted: `cited` = the investigation executed a query about the service it names, `cone` = that plus the service sitting on the prior's callee side, `contrast` = that plus the candidate's OWN telemetry showing it LEADS the prior (the interface prior->X failed, or X logged its first error earlier — the lag axis of arXiv 10.1145/3803437.3805219), `lag` = that plus ONLY the order axis (X's first error strictly earlier), because the 160-case pricing found the interface axis admits the prior's own victims and bought 1 repair with 4 breaks, empty/`none` = ungated (the surface iteration 318 measured, where the model overrode 55% of cases at precision 0.263). A refused override falls back to the prior, so the gated arm cannot score below the engine by refusing — only by admitting a wrong edit. `arXiv:2611.05390` prices the mechanism: an evidence gate cuts corruption of correct proposals while keeping most repairs, and a gate whose rule lives only in the prompt does not hold"
+        description: "What an OVERRIDE of the prior must show before it is accepted: `cited` = the investigation executed a query about the service it names, `cone` = that plus the service sitting on the prior's callee side, `contrast` = that plus the candidate's OWN telemetry showing it LEADS the prior (the interface prior->X failed, or X logged its first error earlier — the lag axis of arXiv 10.1145/3803437.3805219), `lag` = that plus ONLY the order axis (X's first error strictly earlier), because the 160-case pricing found the interface axis admits the prior's own victims and bought 1 repair with 4 breaks, empty/`none` = ungated (the surface a previous revision measured, where the model overrode 55% of cases at precision 0.263). A refused override falls back to the prior, so the gated arm cannot score below the engine by refusing — only by admitting a wrong edit. `arXiv:2611.05390` prices the mechanism: an evidence gate cuts corruption of correct proposals while keeping most repairs, and a gate whose rule lives only in the prompt does not hold"
         required: false
         default: ''
       query_resolve:
-        description: "Whether a SETTLED answer is re-read after the gate: `entry-prior` = attribute the failure to the service requests enter through when nothing below it raised an error rate and the answer's own non-symptom channels stayed under 300 units of its pre-window spread; `edge-novel` = that rule PLUS the interface witness first: answer with the caller of the interface that carried a request SHAPE its callee had never seen, skipping the traffic generator, which is a root of the call graph and never a label. empty/`none` = the arm as iterations 318-321 shipped it. Needs no model call and no second dispatch, because both are second readers of evidence the case already carries. Iteration 323's second rule (a service that LOST traffic is a victim) is refuted and is not shipped: every case in this corpus has one, so it localises nothing"
+        description: "Whether a SETTLED answer is re-read after the gate: `entry-prior` = attribute the failure to the service requests enter through when nothing below it raised an error rate and the answer's own non-symptom channels stayed under 300 units of its pre-window spread; `edge-novel` = that rule PLUS the interface witness first: answer with the caller of the interface that carried a request SHAPE its callee had never seen, skipping the traffic generator, which is a root of the call graph and never a label. empty/`none` = the arm as previous revisions shipped it. Needs no model call and no second dispatch, because both are second readers of evidence the case already carries. A previous revision's second rule (a service that LOST traffic is a victim) is refuted and is not shipped: every case in this corpus has one, so it localises nothing"
         required: false
         default: ''
       query_schedule:
-        description: "Whether the HARNESS holds an order the model can walk with `TOOL next`, or nothing: `engine` = the arm may spend a call on the next service in the engine's own order, one per call, so five calls reach five distinct services instead of the 1.9 the free arm averages; empty = the free arm, whose prompt is byte-identical to the one every published number was taken under. This is NOT `query_seed`: a seed prints the order into the prompt and was measured WORSE than no order (§318), while a schedule serves one name per call and discloses no sequence. Read the ceiling before dispatching: 29 of the 74 unqueried misses sit inside the engine's top five, which is the five calls the loop can execute (`--schedule engine` at the default budget), and 40 inside the top ten, which needs `query_max_rounds=11` and doubles the model calls per case — micro-kinetic-ts-docs/schedule-not-seed-342.md §3"
+        description: "Whether the HARNESS holds an order the model can walk with `TOOL next`, or nothing: `engine` = the arm may spend a call on the next service in the engine's own order, one per call, so five calls reach five distinct services instead of the 1.9 the free arm averages; empty = the free arm, whose prompt is byte-identical to the one every published number was taken under. This is NOT `query_seed`: a seed prints the order into the prompt and was measured WORSE than no order, while a schedule serves one name per call and discloses no sequence. Read the ceiling before dispatching: 29 of the 74 unqueried misses sit inside the engine's top five, which is the five calls the loop can execute (`--schedule engine` at the default budget), and 40 inside the top ten, which needs `query_max_rounds=11` and doubles the model calls per case — the schedule-not-seed-342 benchmark note
       query_fleet_order:
-        description: "Whether `TOOL fleet` prints the pipeline's own first five candidates beside the case's surprises: `engine` = a section appended to the fleet read, names only, in the engine's order, capped at the five calls the loop can execute; empty = the fleet read every published number was taken under. This is NOT a seed and NOT a schedule: the instruction stays byte-identical to the free arm's, so the only difference between the two arms is a section of a tool's OUTPUT. That property is the whole point — iteration 342b measured four appended prompt lines costing −43 pp while the tool those lines advertised was never called, so the next intervention changes what an investigation can SEE without changing what it is TOLD. It costs nothing: no extra call, no extra round, no extra prompt token. micro-kinetic-ts-docs/schedule-dispatch-342.md §8"
+        description: "Whether `TOOL fleet` prints the pipeline's own first five candidates beside the case's surprises: `engine` = a section appended to the fleet read, names only, in the engine's order, capped at the five calls the loop can execute; empty = the fleet read every published number was taken under. This is NOT a seed and NOT a schedule: the instruction stays byte-identical to the free arm's, so the only difference between the two arms is a section of a tool's OUTPUT. That property is the whole point — a previous revision measured four appended prompt lines costing −43 pp while the tool those lines advertised was never called, so the next intervention changes what an investigation can SEE without changing what it is TOLD. It costs nothing: no extra call, no extra round, no extra prompt token. The schedule-dispatch-342 benchmark note
       query_evidence_order:
-        description: "Whether a per-service `metric` read carries the service's first `ERROR`/`FATAL` offset and count: `onset` = one field appended to each `TOOL metric` line (`err=+2s/7`, `err=-` when the service logged nothing); empty = the metric read every published number was taken under. This is the fourth arm of the `fleet`/`schedule` family and the only one that carries NO ranking: iteration 344 found the largest block of the shortlist arm's loss (49 %) on cases where the arm's behaviour was unchanged — the engine's misses, where neither arm queried the culprit and the free arm still answered 52.8 % against the shortlist arm's 6.3 % — and `TOOL logs`, the tool that carries the lines themselves, is opened in 0.44 of the five calls per case. A timestamp can be weighed against the model's own order; a list of names replaces it. No call, no round, no prompt token. micro-kinetic-ts-docs/onset-channel-345.md"
+        description: "Whether a per-service `metric` read carries the service's first `ERROR`/`FATAL` offset and count: `onset` = one field appended to each `TOOL metric` line (`err=+2s/7`, `err=-` when the service logged nothing); empty = the metric read every published number was taken under. This is the fourth arm of the `fleet`/`schedule` family and the only one that carries NO ranking: a previous revision found the largest block of the shortlist arm's loss (49 %) on cases where the arm's behaviour was unchanged — the engine's misses, where neither arm queried the culprit and the free arm still answered 52.8 % against the shortlist arm's 6.3 % — and `TOOL logs`, the tool that carries the lines themselves, is opened in 0.44 of the five calls per case. A timestamp can be weighed against the model's own order; a list of names replaces it. No call, no round, no prompt token. The onset-channel-345 benchmark note"
       query_certainty_floor:
-        description: "Skip the model entirely on a case whose ENGINE margin already clears this value; empty or `0` = off. This is the certainty guard read BEFORE the call instead of after it, and it settles on the same name: a case above the floor is a case whose model answer the run would have discarded anyway, so the floor is a price cut and not a configuration change. Run `45531140696` cost 10.41 CNY on the CNY card's off-peak column (98.23 % of it prompt tokens, 10 221 261 in against 46 085 out), and 786 of its 1 422 cases were settled by something other than the model after each had paid for six turns: 5.71 CNY, 54.82 %, for answers that were then discarded. Measured on that artifact: above margin **0.8630 the engine answer and the shipped answer agree on EVERY case** — 0 repaired against 0 broken, not a net zero — so any floor above it changes no answer, and the highest margin at which the engine would have DESTROYED a correct case is 0.8630 (it stops repairing at 0.5707). At the guard's own bar of **1.5 the floor silences 360 cases (25.3 %) for 2.65 CNY (25.4 %)**; at the corpus-fitted frontier of 0.8630 it silences **582 (40.9 %) for 4.27 CNY (41.1 %)**, and the acceptance run `45595943761` cost **1.69 CNY with the cache as measured**. The default below is 1.5 because that bar is INHERITED from the guard rather than fitted to one corpus; 0.8630 IS one of the corpus's own margins, which is what makes it a fit, and it stays available for an ablation. A skipped case reports `rounds: 0`, zero tokens and answers `engine.top1` under the `certainty` stratum. Price any artifact offline first with `tsx benchmarks/src/run-cost-audit.ts --artifact <path>`. micro-kinetic-ts-docs/certainty-floor-351.md"
+        description: "Skip the model entirely on a case whose ENGINE margin already clears this value; empty or `0` = off. This is the certainty guard read BEFORE the call instead of after it, and it settles on the same name: a case above the floor is a case whose model answer the run would have discarded anyway, so the floor is a price cut and not a configuration change. Run `45531140696` cost 10.41 CNY on the CNY card's off-peak column (98.23 % of it prompt tokens, 10 221 261 in against 46 085 out), and 786 of its 1 422 cases were settled by something other than the model after each had paid for six turns: 5.71 CNY, 54.82 %, for answers that were then discarded. Measured on that artifact: above margin **0.8630 the engine answer and the shipped answer agree on EVERY case** — 0 repaired against 0 broken, not a net zero — so any floor above it changes no answer, and the highest margin at which the engine would have DESTROYED a correct case is 0.8630 (it stops repairing at 0.5707). At the guard's own bar of **1.5 the floor silences 360 cases (25.3 %) for 2.65 CNY (25.4 %)**; at the corpus-fitted frontier of 0.8630 it silences **582 (40.9 %) for 4.27 CNY (41.1 %)**, and the acceptance run `45595943761` cost **1.69 CNY with the cache as measured**. The default below is 1.5 because that bar is INHERITED from the guard rather than fitted to one corpus; 0.8630 IS one of the corpus's own margins, which is what makes it a fit, and it stays available for an ablation. A skipped case reports `rounds: 0`, zero tokens and answers `engine.top1` under the `certainty` stratum. Price any artifact offline first with `tsx benchmarks/src/run-cost-audit.ts --artifact <path>`. The certainty-floor-351 benchmark note"
         required: false
         default: '1.5'
       query_control:
-        description: "Run this dispatch's CONTROL in the same job and print the paired comparison: `free` = the same runner, the same sample, minutes apart, with the three PRESENTATION flags (`query_schedule`, `query_fleet_order`, `query_evidence_order`) at their default and every HARNESS flag (`query_seed`, `query_gate`, `query_fallback`, `query_resolve`) exactly as dispatched, writing `query-agent.control.ndjson` beside the arm. It doubles the dispatch's token cost, and it is the only form in which a delta is an arm effect. Iteration 346 published a 236-case \"model drift\" from exactly this comparison done wrong: the 2026-11-22 artifact ran `gate contrast, fallback engine` with the resolvers on and settled 287 of its 532 sampled cases WITHOUT the model, the 2026-11-25 artifact ran all three off and answered every case from the model, and 186 of the 244-case gap was never a model answer in either run. The comparison step refuses to print a delta when the two records differ outside the presentation axis, which is the check that would have caught it. micro-kinetic-ts-docs/arm-configuration-347.md"
+        description: "Run this dispatch's CONTROL in the same job and print the paired comparison: `free` = the same runner, the same sample, minutes apart, with the three PRESENTATION flags (`query_schedule`, `query_fleet_order`, `query_evidence_order`) at their default and every HARNESS flag (`query_seed`, `query_gate`, `query_fallback`, `query_resolve`) exactly as dispatched, writing `query-agent.control.ndjson` beside the arm. It doubles the dispatch's token cost, and it is the only form in which a delta is an arm effect. A previous revision published a 236-case \"model drift\" from exactly this comparison done wrong: the 2026-11-22 artifact ran `gate contrast, fallback engine` with the resolvers on and settled 287 of its 532 sampled cases WITHOUT the model, the 2026-11-25 artifact ran all three off and answered every case from the model, and 186 of the 244-case gap was never a model answer in either run. The comparison step refuses to print a delta when the two records differ outside the presentation axis, which is the check that would have caught it. The arm-configuration-347 benchmark note"
         required: false
         default: ''
       topology_brief:
@@ -262,7 +262,7 @@ jobs:
       #   It is an ACTION rather than four steps here, because the FSE'26 benchmark surface is now the
       #   second consumer and the two must not be able to drift: that surface's published cell was measured
       #   at 80.24 % with the pass inert (no profile) against 81.29 % with it speaking on the same corpus
-      #   (register §314), so both workflows ask the same owner for the same artifact.
+      #   (register the earlier record), so both workflows ask the same owner for the same artifact.
       - name: Build the fault-free profile
         uses: ./.github/actions/rcabench-profile
         with:
@@ -319,7 +319,7 @@ jobs:
           if [ -n "${{ inputs.topology_brief }}" ]; then
             if [ "${{ inputs.topology_brief }}" != "auto" ]; then
               echo "REFUSING: topology_brief=${{ inputs.topology_brief }} -- only 'auto' is implemented; a hand-written"
-              echo "document is a different arm (preregistration-306.md) and would need its own provenance argument."
+              echo "document is a different arm (the preregistration-306 benchmark note) and would need its own provenance argument."
               exit 1
             fi
             TOPOLOGY_ARG=(--topology-brief-out artifacts/agentic/topology.ndjson)
@@ -328,7 +328,7 @@ jobs:
           #   engine's answer at the width it was asked for, and the gate reads `full[0]`, `full[1]` and
           #   `min(score)` -- the answer, the margin and the denominator -- none of which the width of the
           #   PRESENTED list can move. A gate dispatched without this file is refused by the parser rather than
-          #   scored against the fingerprint's own width, which is the defect `agentic-promotion-gate.md` §3
+          #   scored against the fingerprint's own width, which is the defect the agentic-promotion-gate benchmark note
           #   records having made three times.
           #
           #   THE SCOPE IS STATED ONCE, TO THE PUBLISHED STATE, and the three dispatches behind this line are:
@@ -380,7 +380,7 @@ jobs:
           #   The containment dump is the only artifact that can carry H2's population: ρ is a property of an EDGE
           #   over many cases, and a pair that was never inverted leaves no trace in the published answer. It is
           #   written at the SHIPPED depth (5), because that is the population every containment measurement in
-          #   `micro-kinetic-ts-docs/containment-order.md` was taken on — a dump at another depth would explain an arm nobody ran.
+          #   The containment-order benchmark note was taken on — a dump at another depth would explain an arm nobody ran.
           echo "containment lines: $(wc -l < artifacts/agentic/containment.ndjson)"
           #   One line, because the brief is one record: the union of a corpus has one topology. A count of two
           #   would mean the flag ran twice into one path, and the reader refuses that rather than picking one.
@@ -472,7 +472,7 @@ jobs:
           fi
           # The price knob. It travels as an argument rather than as a default on the runner, because a floor that
           # is parsed and then dropped at a hop spends the whole budget and reads exactly like a run that never asked
-          # for it — iteration 345's `onset` was present in 0 of 532 transcripts after logging `onset onset`.
+          # for it — a previous revision's `onset` was present in 0 of 532 transcripts after logging `onset onset`.
           FLOOR_ARG=()
           if [ -n "${{ inputs.query_certainty_floor }}" ]; then
             FLOOR_ARG+=(--certainty-floor "${{ inputs.query_certainty_floor }}")
@@ -621,7 +621,7 @@ jobs:
 
       # ── The board's six metrics, for the ENGINE on this run ─────────────────────────────────────────────────
       #
-      #   `micro-kinetic-ts-docs/sota-comparison.md` §0c-vii compares this engine against RCABench's official leaderboard and had two
+      #   The sota-comparison benchmark note compares this engine against RCABench's official leaderboard and had two
       #   of the board's six published metrics to do it with, because two were the ones that had been typed. The
       #   other four are functions of one column this verdict file already carries — `truthRank`, the accepted
       #   answer's position over the whole order — so they cost nothing to read.
@@ -631,7 +631,7 @@ jobs:
       #   `query-agent.ndjson` in the study job below, because an arm artifact records one settled NAME per case and
       #   four of the six metrics are functions of a position in an ORDER. An earlier version of this step was named
       #   `The board's six metrics` and the documents beside it said it printed the arm's row; it printed the
-      #   engine's, which is the defect class `closed-axes-register.md` §370 records — a claim about an artifact
+      #   engine's, which is the defect class the closed-axes-register benchmark note records — a claim about an artifact
       #   inferred from a neighbouring one.
       #
       #   The step reads and prints: it cannot move a score, and it fails the job only on a verdict file the module
@@ -734,7 +734,7 @@ jobs:
       #   The question the interface requirement only answers crudely: "did anything pass between these two" is a
       #   count of failed calls, while ρ asks whether the two services' movements CO-MOVE more than independence
       #   predicts. The pre-registration fixed the bar before the data (`AUC > 0.8`), and the arm it is asked
-      #   about is the one §12 refused — the excursions alone, without the failed-interface requirement.
+      #   about is the one the earlier record refused — the excursions alone, without the failed-interface requirement.
       #
       #   Exit 3 is reserved for an EMPTY row file, which is an instrument failure. A population that cannot
       #   separate the two classes is a MEASUREMENT — it is what the kill criterion names — so it prints as FAIL
@@ -833,8 +833,8 @@ jobs:
 
       # ── H7: the containment pass reading every channel instead of one family ───────────────────────────────
       #
-      #   Every containment arm before this one priced the RULE: the interface record (§12), the residual as a
-      #   requirement (§299) and as a term (§300). §289 named the other ceiling — the pass reads
+      #   Every containment arm before this one priced the RULE: the interface record, the residual as a
+      #   requirement and as a term. The earlier record named the other ceiling — the pass reads
       #   `latencyExcursions`, one channel family — and nothing had swapped the MEASUREMENT while holding the rule
       #   fixed, because the pass takes a plain map and the swap therefore needed a second map in the artifact
       #   before it could be walked at all.
@@ -875,9 +875,9 @@ jobs:
       #   own edge carried no failed call, and that single refusal merges two statements:
       #
       #     - the case recorded failed calls SOMEWHERE, so a call passed between these two and completed — the
-      #       record vetoes the promotion, correctly (`+15 / −0`, and §299's three losses are what it buys);
+      #       record vetoes the promotion, correctly (`+15 / −0`, and the earlier record's three losses are what it buys);
       #     - the case recorded none AT ALL, so the record is silent about the case and says nothing about this
-      #       pair — and refusing here discards the eighteen gains §299 measured and could not keep.
+      #       pair — and refusing here discards the eighteen gains the earlier record measured and could not keep.
       #
       #   `ContainmentOrderInput.recordScope: 'case'` is that distinction. Nothing is fitted: the residual is
       #   the same cross-fitted prior the `prior` arm carries, the threshold is the shipped `0`, and the margin,
@@ -1107,7 +1107,7 @@ jobs:
 
       # ── The ARM's row on the same six metrics ───────────────────────────────────────────────────────────────
       #
-      #   `micro-kinetic-ts-docs/sota-comparison.md` §0c-vii carries this arm at `1 327 = 93.32 %` and refuses the other five columns,
+      #   The sota-comparison benchmark note carries this arm at `1 327 = 93.32 %` and refuses the other five columns,
       #   on the ground that the arm's artifact records one NAME per case while four of the six are functions of a
       #   position in an ORDER. The refusal was right about the artifact and wrong about the run: `depth.ndjson`,
       #   which the measure job already wrote, carries the engine's FULL order for every case, and the arm's name

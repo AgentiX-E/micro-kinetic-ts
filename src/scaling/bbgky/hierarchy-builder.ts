@@ -14,7 +14,7 @@
  * - `E_k = ‖f_k‖²` — squared norm recorded as the order's correlation energy
  *
  * Building stops once an order's energy ratio falls below `truncationEta` (for k > 2).
- * The BBGKY naming is the design inspiration; the construction is the explicit tensor product.
+ * Each order is built as the explicit tensor product weighted by pairwise coupling.
  *
  * @module scaling/bbgky/hierarchy-builder
  */

@@ -138,7 +138,7 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
     // endpoint, which triggers the provider's QPS limiter (a 429) even with ample resource packages.
     // Retry/backoff cannot fix a self-inflicted fan-out; the cap can. Each worker pulls the next
     // chunk index from a shared cursor, so at most `maxConcurrency` chunks are in flight, and results
-    // land in a pre-sized slot so the output order still matches the input order. Iteration 442.
+    // land in a pre-sized slot so the output order still matches the input order. A previous revision.
     const results = Array.from<Float32Array[]>({ length: chunks.length });
     const workerCount = Math.min(this.config.maxConcurrency, chunks.length);
     let next = 0;
@@ -198,7 +198,7 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
       // The abort timer must stay alive until the body has been fully read, not merely until
       // fetch() resolves with headers. A stalled body used to wait forever after the timer was
       // cleared on header arrival, holding an already-billed batch open. chat-completions.ts keeps
-      // the same timer through a finally block; this metered transport matches it. Iteration 443.
+      // the same timer through a finally block; this metered transport matches it. A previous revision.
       const timeoutId = setTimeout(() => controller.abort(), this.config.timeoutMs);
       try {
         const response = await this._fetch(this.config.endpoint, {
@@ -223,7 +223,7 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
           const maxRetryDelayMs = retry.maxRetryDelayMs ?? DEFAULT_MAX_RETRY_DELAY_MS;
           // A hostile or misconfigured `Retry-After: 86400` used to sleep 86,400,000 ms while
           // holding the metered batch. Cap the advice to a validated ceiling; the endpoint's own
-          // exponential backoff is still honoured below it. Iteration 433.
+          // exponential backoff is still honoured below it. A previous revision.
           const advisedMs = Math.min(
             retryAfterMs(response.headers.get('retry-after'), Date.now()),
             maxRetryDelayMs,
@@ -249,7 +249,7 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
           // An abort while reading the body is a timeout, not a malformed body. The abort timer now
           // stays alive through body reads, so `response.json()` can reject with AbortError; wrapping
           // it as "invalid JSON" would mislabel a timeout as a permanent provider fault. Rethrow so
-          // the outer catch maps it to the timeout error (and never bills a retry). Iteration 443.
+          // the outer catch maps it to the timeout error (and never bills a retry). A previous revision.
           if (
             parseError instanceof Error &&
             (parseError as { readonly name?: string }).name === 'AbortError'
@@ -327,7 +327,7 @@ export class ApiEmbeddingProvider implements IEmbeddingProvider {
     // `embedChunk` checks the vector COUNT, but a provider can still return a duplicate or out-of-range `index`.
     // Sorting alone then places a vector in the wrong input slot: semantic-alignment indexes by input position and
     // would map a span to the wrong service. When the provider DOES supply indices they must be exactly the
-    // permutation 0..n-1 (iteration 430). A single-input response commonly omits `index` altogether — that is a
+    // permutation 0..n-1 (a previous revision). A single-input response commonly omits `index` altogether — that is a
     // valid OpenAI-compatible shape and is read in the order returned; only a PRESENT index is validated.
     const indices = typed.data.map((item) => item.index);
     const anyProvided = indices.some((index) => index !== undefined && index !== null);

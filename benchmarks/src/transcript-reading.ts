@@ -13,7 +13,7 @@
  * **preserving the next action preserves everything after it**. So the object to compare is not the text but the
  * trajectory: the directives in order, plus the answer.
  *
- * This harness already records both — `calls` has been on every row since iteration 341 and `answer` since 318 — so
+ * This harness already records both — `calls` has been on every row since a previous revision and `answer` since 318 — so
  * the strongest available test for a cap costs no model call, no judge, and no second dispatch.
  *
  * ## What it deliberately does not claim
@@ -201,7 +201,7 @@ export function capReadingOf(anchor: readonly CapRow[], capped: readonly CapRow[
  *
  * The column is a PARAMETER because there are two curves and they do not answer the same question: `turnTokens` says
  * how big each call was, `turnHitTokens` says how much of it the endpoint served from cache. A cap that removes
- * tokens from the cached region shrinks the first curve while leaving the second untouched — the pattern iteration 354
+ * tokens from the cached region shrinks the first curve while leaving the second untouched — the pattern a previous revision
  * had to infer from two totals, and the one a curve can state.
  *
  * @param rows - The artifact's rows.

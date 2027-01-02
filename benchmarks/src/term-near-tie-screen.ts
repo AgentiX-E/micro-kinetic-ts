@@ -5,8 +5,8 @@
  *
  * ## Why a per-term statistic
  *
- * Global re-weighting of these four terms is closed at full resolution (`micro-kinetic-ts-docs/weight-resolution-floor.md`
- * §4.2): a weight of order `1e-2` can only reach the near-tie census, not the twelve carriers. The
+ * Global re-weighting of these four terms is closed at full resolution (the weight-resolution-floor benchmark note
+ * The earlier record): a weight of order `1e-2` can only reach the near-tie census, not the twelve carriers. The
  * carrier of a miss is the term whose head-minus-truth contribution is largest; a per-term statistic is
  * the same term's contribution read on the candidates alone, with no label in the input:
  *

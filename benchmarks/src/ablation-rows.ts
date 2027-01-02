@@ -4,7 +4,7 @@
  * ## Why this table is its own module
  *
  * It lived in `run-ablation.ts`, which calls `main()` at import time and is therefore importable by nothing.
- * The flag MAPPING was moved out for exactly that reason (`ablation-engine-options.ts`, iteration 73): an
+ * The flag MAPPING was moved out for exactly that reason (`ablation-engine-options.ts`, a previous revision): an
  * artifact has to be able to state the configuration it ran, and a mapping only the runner can see cannot be
  * asserted. The rows are the other half of that statement — a row's label is a CLAIM about a mechanism, and a
  * claim only a runner can read is a claim no test can falsify.
@@ -26,9 +26,9 @@
  * evaluation loop optimises the benchmark's own cases, which is leakage. Both the flag and the loop are now
  * gone, and `benchmarks/__tests__/ablation-row-claims.test.ts` refuses the next one.
  *
- * `selfLearning` was the last of the three flags `ABLATION_FINDINGS.md` listed as unwired. The other two were
+ * `selfLearning` was the last of the three flags the ablation findings listed as unwired. The other two were
  * already reading something: `collisionAggregation` sets `enableCollisionAggregation`, and
- * `extraTraceValidation` (named `traceAugmentation` before iteration 72) selects a second trace-validation
+ * `extraTraceValidation` (named `traceAugmentation` before a previous revision) selects a second trace-validation
  * pass in the runner. Their rows stay, and their numbers stand.
  *
  * @module benchmarks/ablation-rows
@@ -79,7 +79,7 @@ export interface AblationRow {
 // ── Configurations to Test ────────────────────────────────
 //
 // Full factorial over the 3 remaining features (2^3 = 8 configs).
-// PC Causal Discovery was removed — see ABLATION_FINDINGS.md in the
+// PC Causal Discovery was removed — see the ablation findings in the
 // docs repo: it reduced Top-1 accuracy by up to 4.0% on RE2.
 
 /**
@@ -322,7 +322,7 @@ export const CONFIGS: readonly AblationRow[] = [
     label: '+Trace Activity Signal',
   },
   // ── Two cube rows became the production-less arms ──
-  // `+Log +Trace Activity` and `+Trace Activity +Rank` were deleted in iteration 448, because each is bit-for-bit
+  // `+Log +Trace Activity` and `+Trace Activity +Rank` were deleted in a previous revision, because each is bit-for-bit
   // the configuration of a `PRODUCTION LESS …` row added later: the cube spread eleven booleans by hand and
   // `productionFlags` states the same vector one override at a time. Two labels over one configuration is two
   // numbers for one point, and the duplicate guard (`duplicateRows`) refuses it. The arms they priced survive
@@ -348,7 +348,7 @@ export const CONFIGS: readonly AblationRow[] = [
     // eleven-way point is worse than production, no subset search over this battery's arms can be the whole
     // story.
     //
-    // It read `twelve` until iteration 448, when `selfLearning` — the twelfth flag, which no engine argument
+    // It read `twelve` until a previous revision, when `selfLearning` — the twelfth flag, which no engine argument
     // read — was removed. The row's numbers are unchanged by that removal for the same reason its label was
     // wrong: the flag never reached a constructor argument, so this corner was always the eleven-way point.
     flags: {
@@ -476,9 +476,9 @@ export const CONFIGS: readonly AblationRow[] = [
   // second, and it is the one the ENGINE could not pose at all. `combinePrismScore` takes both poolings and
   // the standalone evaluator dispatches them (`scripts/run-prism.ts --pooling conjunctive`), but the
   // engine's single call site omitted the argument — so the alternative was implemented, measured, and
-  // unreachable from every ablation row and every dispatch. See `micro-kinetic-ts-docs/prism-pooling-axis.md`.
+  // unreachable from every ablation row and every dispatch. See the prism-pooling-axis benchmark note.
   //
-  // Why it is worth a row rather than an assumption: the controlled head-to-head (`micro-kinetic-ts-docs/prism-head-to-head.md`,
+  // Why it is worth a row rather than an assumption: the controlled head-to-head (the prism-head-to-head benchmark note,
   // the identical 735 cases) reads the two poolings side by side per cell, and the difference is not a
   // rounding on a corpus average — it is 78.9% against 69.8% overall in `additive`'s favour, and
   // **RE3 TrainTicket 76.7% against 33.3%** in `conjunctive`'s, on the weakest cell of the published nine.
@@ -503,7 +503,7 @@ export const CONFIGS: readonly AblationRow[] = [
   // Every row above is a point in a binary cube, and the term this group varies is not: the SHIPPED
   // `latWeight = 0.561495` is neither 0 nor 1, and `latMinRise = 10.3` is a floor that MASKS out any rise
   // between 1 and 10.3 rather than compressing it. So the row that answers "what does the kinetic
-  // propagation model contribute" cannot be built out of flags, which is why `ABLATION_FINDINGS.md` v2
+  // propagation model contribute" cannot be built out of flags, which is why the ablation findings v2
   // listed the channel as UNMEASURED and why the loader had to be taught to carry its input first.
   //
   // The four cells of the 2x2 are: the shipped configuration (already the BASELINE row above), the channel
@@ -557,7 +557,7 @@ export const CONFIGS: readonly AblationRow[] = [
     label: 'LAT WHOLE FILE (corpus edgeLatency=whole-file)',
   },
   {
-    // THE FOURTH CELL OF THE 2x2, and the one `latency-channel-views.md` §7.4 named as owed: the supplied
+    // THE FOURTH CELL OF THE 2x2, and the one the latency-channel-views benchmark note named as owed: the supplied
     // corpus read WITHOUT the floor.
     //
     // The two groups above never met. The weight/floor group varies its two knobs on the PUBLISHED corpus
@@ -594,7 +594,7 @@ export const CONFIGS: readonly AblationRow[] = [
   },
   // ── The two priors the battery had never varied ──
   //
-  // `ABLATION_FINDINGS.md` v2 recorded its own residue as a candidate rather than a number: the ledger's
+  // the ablation findings v2 recorded its own residue as a candidate rather than a number: the ledger's
   // rows did not sum to the golden's cells, and **the never-ablated numeric terms were what was left** —
   // `poolMetricPenaltyWeight` (0.0679) and `stabilityWeight` (0.007352). Both ran at full shipped strength
   // in every configuration of every battery, so their contribution was not a zero, it was UNMEASURED.
@@ -635,7 +635,7 @@ export const CONFIGS: readonly AblationRow[] = [
  * The battery is read as *"these rows differ in one thing, and the difference between their numbers is what
  * that thing is worth"*. A row whose configuration is identical to another's can only report that difference
  * against itself, which is zero — and a zero in a results table is read as a measurement. Five rows of this
- * table were in that state until iteration 448 (`+SelfLearn` and the three joint rows that carried it, all
+ * table were in that state until a previous revision (`+SelfLearn` and the three joint rows that carried it, all
  * setting a flag that no constructor argument read), and the artifact reported them beside rows that do move.
  *
  * A test would catch the next one **after** a run; this runs **before** it, so a battery that cannot answer a

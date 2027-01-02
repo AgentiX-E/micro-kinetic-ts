@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AgentBudget, DEEPSEEK_PRICE, roundCost, tokenCost } from '../../agent/budget.js';
 
 // A provider-reported token count is untrusted input. The sibling defences in
-// providers/semantic-alignment.ts (iteration 428) and chat-completions.ts clamp negative meters to
+// providers/semantic-alignment.ts (a previous revision) and chat-completions.ts clamp negative meters to
 // zero and reject non-finite ones, and their comments state the same convention is used here in
 // agent/budget.ts. The ledger arithmetic, however, never validated its token inputs: a negative
 // report credited money back into the budget (unbounded paid calls) and a NaN report poisoned the

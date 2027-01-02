@@ -3,7 +3,7 @@
  *
  * ## The gap this closes
  *
- * `micro-kinetic-ts-docs/production-leave-one-out.md` prices three members of the configuration that produced `666/735`
+ * The production-leave-one-out benchmark note prices three members of the configuration that produced `666/735`
  * (`traceWeight`, `logWeight`, `rankNormalization`) and reports the reason it can price no more: the
  * ablation battery's production rows were four FLAGS, and the weights `RE1`'s `92.0` is made of are not
  * flags at all. The accounting therefore had two columns — one measured, one prose.
@@ -14,7 +14,7 @@
  * ## Why the arms are derived rather than written out
  *
  * Eight literal rows is eight chances for a label to name a weight the row does not carry — the defect
- * `micro-kinetic-ts-docs/ablation-config-audit.md` records, where `BASELINE (all OFF)` ran with four dominant terms on. So the
+ * The ablation-config-audit benchmark note records, where `BASELINE (all OFF)` ran with four dominant terms on. So the
  * arms come from ONE table of `(field, shipped, label)` and the rows are built from it, which makes the two
  * readable against each other by construction.
  *
@@ -75,7 +75,7 @@ const RUNNER = readFileSync(
 );
 
 /**
- * The row table's text, which is the source that owns the arms themselves since iteration 448.
+ * The row table's text, which is the source that owns the arms themselves since a previous revision.
  *
  * The runner states which table it reads when `--only production-weights` is passed; the table states that the
  * full battery still carries those arms by spreading them. Two files, two facts, each fenced where it lives.

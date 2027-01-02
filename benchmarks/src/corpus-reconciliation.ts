@@ -1,7 +1,7 @@
 /**
  * FSE-072 corpus reconciliation.
  *
- * ## Why this module exists (`docs-repository:PREREGISTRATION_577.md`)
+ * ## Why this module exists (`docs-repository:the pre-registration record)
  *
  * The programme has scored 1 422 RCABench FSE'26 cases since 546. The FSE-072 record declares
  * 1 430 validated cases from the same archive. Two corpora that claim the same datapack identity

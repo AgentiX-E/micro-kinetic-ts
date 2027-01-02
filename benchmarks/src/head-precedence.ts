@@ -3,8 +3,8 @@
  *
  * ## The claim, and why it is a precedence rule rather than a new signal
  *
- * Iteration 331 pre-registered this rule before any number was read
- * (`docs-repository:preregistration-331.md`). The resolver's premise is "the service you named is a conduit, not a
+ * A previous revision pre-registered this rule before any number was read
+ * (`docs-repository:the preregistration-331 benchmark note). The resolver's premise is "the service you named is a conduit, not a
  * source". A head whose own standardised departure is loud did work of its own, so it is not a conduit, so the
  * premise the resolver needs is false — and refusing is what the resolver already does when its premise fails. The
  * rule therefore adds no evidence channel; it applies an existing premise to a candidate the resolver never

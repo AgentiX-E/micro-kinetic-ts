@@ -445,7 +445,7 @@ export interface CliOptions {
    * Read from {@link DEFAULT_SELF_TIME_WEIGHT}, which is 0 — the term is OFF until a measurement
    * enrols it. This runner is the golden 9-cell, so the weight a dispatch states here is the only
    * way the term can be measured on the half that decides the goal: on RCAEval RE1 the mechanism it
-   * targets is the one `micro-kinetic-ts-docs/transient-guard-window.md` §4 named, a CALLER's `latency-90` (25.89×)
+   * targets is the one the transient-guard-window benchmark note named, a CALLER's `latency-90` (25.89×)
    * outranking the truth's `cpu` (14.35×) because a caller's response time contains its callees'.
    */
   selfTimeWeight: number;
@@ -453,7 +453,7 @@ export interface CliOptions {
    * The scale that weight reads: `absolute` (the share itself) or `fleet` (the share minus the median of the
    * node's own out-degree class).
    *
-   * A pair with the weight, and the golden half is where the pair was DECIDED: `micro-kinetic-ts-docs/self-time-share.md` §6
+   * A pair with the weight, and the golden half is where the pair was DECIDED: the self-time-share benchmark note
    * refused the absolute arm at 0.1 and 0.3 because TrainTicket collapsed 98 → 47 / 42 — the share pays a leaf
    * its whole rise and therefore penalises hubs. A dispatch that stated only the weight would be stating an arm
    * whose meaning this runner had already refused.
@@ -472,7 +472,7 @@ export interface CliOptions {
    * Weight on the LATENCY-MAGNITUDE term — the candidate's own `latency-90` level rise read as a
    * magnitude rather than a share (see `TreePrunerOptions.latencyMagnitudeWeight`).
    *
-   * Read from {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT}, which is 0.2 since iteration 545 (`micro-kinetic-ts-docs/latency-magnitude.md`).
+   * Read from {@link DEFAULT_LATENCY_MAGNITUDE_WEIGHT}, which is 0.2 since a previous revision (the latency-magnitude benchmark note).
    * A direct flag rather than a packed-block member: the packed blocks exist because the golden half's 25-input
    * budget is full, and a flag that only this runner accepts costs no input at all.
    */
@@ -524,7 +524,7 @@ export interface CliOptions {
    * fleet whose extremes live in different components it falls far below it, so the `min` bar is loose exactly
    * where the fleet is heterogeneous. `channel` gives each family its own champion — PRISM's own per-family
    * normalisation. `channel-rise` adds the member's own rise floor (`internalRise ≥ gate · internal`: the
-   * internal family must be predominantly a RISE), the default since iteration 531. Travels in the packed
+   * internal family must be predominantly a RISE), the default since a previous revision. Travels in the packed
    * `anomaly_knobs` block as `dualfamgatemode=<min|channel|channel-rise>`; ships at `channel-rise`.
    */
   dualFamilyGateMode: DualFamilyGateMode;
@@ -564,9 +564,9 @@ export interface CliOptions {
    * The `tail` head pin's RELEASE policy (`TreePrunerOptions.labelPriorHeadPin`).
    *
    * `always` keeps the 519 pin (the silent order's head clamped to position 1 for every case); `corroborated`
-   * (the shipped policy since iteration 535) releases it on either case-level witness: the fused head's ledger
-   * carries a saturated entrance term (`ingressAbort` / `fanout`, iteration 520), or the pinned silent head is
-   * unseen by the history and still sits inside the fused top-10 head window (iteration 535). Travels as
+   * (the shipped policy since a previous revision) releases it on either case-level witness: the fused head's ledger
+   * carries a saturated entrance term (`ingressAbort` / `fanout`, a previous revision), or the pinned silent head is
+   * unseen by the history and still sits inside the fused top-10 head window (a previous revision). Travels as
    * `labelpriorheadpin=<word>` in the packed `anomaly_knobs` block, so the golden half can ablate the policy
    * without a new workflow input (25/25 used).
    */
@@ -598,7 +598,7 @@ export interface CliOptions {
    *
    * Read from {@link DEFAULT_FAILED_EDGE_WEIGHT} (0), which is why the field looks inert, and it is here for
    * the opposite reason: the term has a MEASURED gate in the engine (`admitsFailedEdgeTerm` — +42 on FSE'26
-   * with zero regressed fault types, ported in iteration 123), and until this field existed **no dispatch could
+   * with zero regressed fault types, ported in a previous revision), and until this field existed **no dispatch could
    * state a weight for the golden half of the kill criterion**. The criterion is an AND over two benchmarks, so
    * a knob one half can vary and the other cannot leaves the other half undecidable — the same seam
    * `latWeight`, `latMinRise` and `poolMetricPenaltyWeight` were repaired for, found the same way.
@@ -708,7 +708,7 @@ export interface CliOptions {
   /**
    * How the deduction's explanation is aggregated over a caller's callees (see `TopoClosure`).
    *
-   * The axis `micro-kinetic-ts-docs/topo-share.md` §11 asked for: the rank-2 band's largest single group is a node that CALLS
+   * The axis the topo-share benchmark note asked for: the rank-2 band's largest single group is a node that CALLS
    * everything and is called by nothing, whose anomaly is an aggregate of its fan-out — a maximum over the
    * callees cannot reach it, a sum can. `max` is the shipped reading and every published number was measured
    * under it.
@@ -721,7 +721,7 @@ export interface CliOptions {
    * edge from a caller's explanation when the callee's onset is strictly later than the caller's, and the
    * population it is for is counted rather than argued — six of the corpus's ninety-four misses on battery
    * `41188083576` are truths that had moved (0.73 to 1.87 in deviation space) and were deleted by a deduction
-   * that found a louder callee one hop away (`micro-kinetic-ts-docs/topo-precedence.md`).
+   * that found a louder callee one hop away (the topo-precedence benchmark note).
    */
   topoPrecedence: TopoPrecedence;
   /**
@@ -749,7 +749,7 @@ export interface CliOptions {
    * A field of its own rather than a hard-wired filter, because the filter is a decision: the ranking admits
    * only nodes whose post-deduction anomaly is positive, so a node the deduction explains in full is ABSENT
    * rather than last, and twelve published misses are a truth of that shape. `positive` is what every published
-   * number ran under; `graph` admits the whole graph and is the arm `micro-kinetic-ts-docs/topo-discount-scope.md` §7.4 names.
+   * number ran under; `graph` admits the whole graph and is the arm the topo-discount-scope benchmark note names.
    */
   poolAdmission: PoolAdmission;
   /** Strength of the log signal (reward post-injection ERROR/FATAL volume). */
@@ -797,7 +797,7 @@ export interface CliOptions {
    * Which of PRISM's two combination functions the PRISM signal is built with.
    *
    * `additive` (the paper's default, and the shipped one) and `conjunctive` are not close variants:
-   * the controlled head-to-head (`micro-kinetic-ts-docs/prism-head-to-head.md`) reads `additive` at 78.9% overall while
+   * the controlled head-to-head (the prism-head-to-head benchmark note) reads `additive` at 78.9% overall while
    * `conjunctive` resolves the code-level block — **RE3 TrainTicket 76.7% against `additive`'s 33.3%**,
    * on the weakest cell of the published nine (51.1%). The engine accepted no pooling at all until this
    * iteration, so the second column of that table was reproducible only by the standalone evaluator.
@@ -835,7 +835,7 @@ export interface CliOptions {
    * post-injection excursion over the pre-injection level).
    *
    * Not a lever and not a weight: the formula is untouched, and what moves is the pair of segments the same
-   * `log10(1 + ratio)` reads. `micro-kinetic-ts-docs/baseline-anchor.md` records the defect it addresses — a series that opens
+   * `log10(1 + ratio)` reads. The baseline-anchor benchmark note records the defect it addresses — a series that opens
    * with a container warm-up has its baseline AND its maximum taken from that warm-up — and the arm that
    * measured it on the nine cells.
    */
@@ -899,7 +899,7 @@ export interface CliOptions {
   /**
    * Cap the TREND bonus at the deviation it augments.
    *
-   * The RE3-TrainTicket lever of iteration 138's diff: the winner after the zero-baseline guard scored
+   * The RE3-TrainTicket lever of a previous revision's diff: the winner after the zero-baseline guard scored
    * `latency-90` 2.35 → 0.021 (a collapse, `dev=0.301`) with a **trend bonus of 0.661** — an amplifier
    * larger than the signal it amplifies, which can only happen on the collapse side because a drop's
    * deviation is capped at `log₁₀(2)`. `false` until a dispatch measures it.
@@ -917,7 +917,7 @@ export interface CliOptions {
   traceSkipsLeader: boolean;
   /**
    * Whether a DEMAND metric (`workload` — how much work a service was HANDED) may be a node's decisive
-   * evidence. Shipped `true` since iteration 127, on the measurement `micro-kinetic-ts-docs/rcaeval-local-harness.md` carries:
+   * evidence. Shipped `true` since a previous revision, on the measurement the rcaeval-local-harness benchmark note carries:
    * the family is decisive for 4.0% of ground truths against 12.5% of bystanders, and removing it takes
    * RE1-OnlineBoutique 100/125 → 103/125 with zero regressed fault types.
    *
@@ -1117,7 +1117,7 @@ export function parseRCAEvalArgs(args: readonly string[]): CliOptions {
     // Named rather than a literal, and this site is WHY the census exists: `traceWeight` had a constant and
     // a guarded description while the field default the no-flag path resolves to still wrote `0`. The
     // fallback below and this default are two answers to one question, and a guard that reads only the
-    // fallback cannot see them disagree. See `micro-kinetic-ts-docs/ranking-default-owners.md`.
+    // fallback cannot see them disagree. See the ranking-default-owners benchmark note.
     traceWeight: DEFAULT_TRACE_WEIGHT,
     prismWeight: DEFAULT_PRISM_WEIGHT,
     // From the owner, not a literal: the engine's own constructor default is the same constant, so this

@@ -24,7 +24,7 @@
  * ## What order can and cannot move — measured, so the fix is bounded
  *
  * `BenchmarkRunner.runSuite` computes `avgTop1`/`avgTop3`/`avgTop5` **after** its last stateful step and reads no
- * state that a previous case could have left behind: until iteration 448 the only such step was
+ * state that a previous case could have left behind: until a previous revision the only such step was
  * `this.calibrator.train(...)`, which trained a calibrator whose weights nothing consumed — and that loop is now
  * deleted rather than paused, so the argument no longer rests on a docblock. So an UNCAPPED run's metric is
  * order-independent, which is why the published nine cells may not move — and a capped run's **SET** is not,

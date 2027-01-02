@@ -243,7 +243,7 @@ describe('the shipped weights read off a dump', () => {
   });
 
   it('reads a name the dump recorded at two coefficients as its LARGEST, because a refusal records 0', () => {
-    // The regression this pins is iteration 277's: `failedEdge` ships at 3 and the engine records 0 on every case its
+    // The regression this pins is a previous revision's: `failedEdge` ships at 3 and the engine records 0 on every case its
     // gate refuses, so "first appearance" read a refusal as the configuration and every screen in the repository
     // measured a vector that never ran — 1031 of 1422 against a run that answered 1073.
     const weights = shippedWeightsOf([

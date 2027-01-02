@@ -1,7 +1,7 @@
 /**
  * The candidate-generation audit over the FSE'26 panel.
  *
- * Four decision-layer screens over the recorded five candidates are closed (§521–§524) and the
+ * Four decision-layer screens over the recorded five candidates are closed (the earlier record–the earlier record) and the
  * remaining misses split by whether the accepted service is among those five: 16 are, 6 are not
  * (the accepted service ranks 6, 8, 9, 11, 13, 16 or 23 in the 49-service pool). This module is
  * the instrument for the second half: it reads the artifacts the engine and the screens already

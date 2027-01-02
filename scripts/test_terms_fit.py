@@ -677,7 +677,7 @@ class TheRepair(unittest.TestCase):
         # The control DEFINED the floor, so it always clears it; the failure mode is that nothing
         # better does. Then the answer must be the control, and the gain it turned down has to be
         # reported rather than returned, or the fit ships a vector that breaks the rule it was
-        # given. Iteration 263's joint fit returned exactly such a vector three times.
+        # given. A previous revision's joint fit returned exactly such a vector three times.
         corpus = corpus_of(UNREPAIRABLE)
         repaired = fit.repair(corpus, np.arange(corpus.n_cases), 9, 3, 3, 4)
         control = corpus.metrics(corpus.scores({}))['at1']

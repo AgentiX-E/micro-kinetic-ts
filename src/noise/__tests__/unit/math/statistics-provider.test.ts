@@ -92,7 +92,7 @@ describe('StatisticsProvider', () => {
       expect(allValid).toBe(true);
     });
 
-    // Iteration 434: a zero Silverman bandwidth (constant sample) made every
+    // A previous revision: a zero Silverman bandwidth (constant sample) made every
     // kernel argument 0/0 = NaN, so the entire density vector was NaN — a value
     // no downstream threshold can interpret. Refuse a non-positive bandwidth
     // at the boundary rather than emit a plausible-looking NaN density.
@@ -227,7 +227,7 @@ describe('StatisticsProvider', () => {
       expect(mi).toBeGreaterThanOrEqual(0);
     });
 
-    // Iteration 434: discretize used Math.min(...data)/Math.max(...data), and
+    // A previous revision: discretize used Math.min(...data)/Math.max(...data), and
     // spreading a typed array past the engine's argument limit (~125k) throws
     // RangeError instead of returning a finite MI. Production metric series
     // exceed that size, so the min/max scan must be iteration, not spread.

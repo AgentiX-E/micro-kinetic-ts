@@ -1,7 +1,7 @@
 /**
  * The FSE'26 pairwise cross-series dynamics screen.
  *
- * ## The question (`docs-repository:PREREGISTRATION_572.md`)
+ * ## The question (`docs-repository:the pre-registration record)
  *
  * Every per-service scalar the recorded corpus holds has been measured: metrics, trace edges,
  * failed edges, latency, the logs-free prefix, the folded fingerprints and the raw log stream

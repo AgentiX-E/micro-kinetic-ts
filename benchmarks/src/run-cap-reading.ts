@@ -5,7 +5,7 @@
  * runs at import time and a test cannot load it.
  *
  * Three inputs, two of them required. The anchor is required because a cap's effect is a DIFFERENCE and a capped
- * artifact alone cannot state one — the failure mode iteration 346 published as a 236-case drift.
+ * artifact alone cannot state one — the failure mode a previous revision published as a 236-case drift.
  *
  * @module benchmarks/run-cap-reading
  */
@@ -128,7 +128,7 @@ function report(anchor: readonly CapRow[], capped: readonly CapRow[], args: Args
   //
   // FOUR curves and not two: the paired reading says how many tokens each side spent and how much of them the endpoint
   // served from cache, and the curves say WHERE. A cap that shrinks the prompt curve while the hit curve holds is a cap
-  // that removed full-price tokens and would show up as a saving; the opposite pattern is iteration 354's negative
+  // that removed full-price tokens and would show up as a saving; the opposite pattern is a previous revision's negative
   // result, and a reader who sees only the totals cannot tell the two apart.
   return [
     ...capVerdictOf(reading),

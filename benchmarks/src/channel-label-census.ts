@@ -3,7 +3,7 @@
  *
  * ## Why this is a module and not three lines in a runner
  *
- * Iteration 328 closed the channel split on non-identifiability and named one candidate as untested: *the answer's
+ * A previous revision closed the channel split on non-identifiability and named one candidate as untested: *the answer's
  * departure split by what the traffic says, duration against status*. A split needs two columns, and whether a status
  * column EXISTS is a property of the benchmark rather than of any run — so it is settled once, by counting the
  * families the corpus writes, and the count is a fact a later iteration can quote instead of re-deriving.

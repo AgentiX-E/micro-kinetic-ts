@@ -60,7 +60,7 @@ export interface Fse26SignalOptions {
    * Required for the reason every field here is, and the reason is sharper for this one: `max` and
    * `saturating` and `share` produce the same ORDER within a case and different magnitudes, so a runner that
    * inherited the engine's default by omission would report the shipped number as an arm's reading — the arm
-   * and the control would be the same run. See `micro-kinetic-ts-docs/log-volume-scale.md`.
+   * and the control would be the same run. See the log-volume-scale benchmark note.
    */
   readonly logNormalisation: LogNormalisation;
   /**
@@ -206,7 +206,7 @@ export interface Fse26SignalOptions {
    */
   readonly onsetShape: OnsetShape;
   /**
-   * The five knobs the mirror of iteration 96 added, all required for the reason every field above is:
+   * The five knobs the mirror of a previous revision added, all required for the reason every field above is:
    * a PARTIAL passed through here would be a silent no-op if a key were ever misspelled, which is the
    * defect this file exists for.
    *
@@ -394,7 +394,7 @@ export function buildFse26EngineOptions(
       dualFamilyGateMode: opts.dualFamilyGateMode,
       temporalWeight: opts.temporalWeight,
       onsetShape: opts.onsetShape,
-      // The five the golden half could state alone until `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6
+      // The five the golden half could state alone until the dispatch-surface-audit benchmark note's Finding 6
       // registered the mirror. They belong in THIS object and not in `topology` below for the reason that
       // document's own split records: these are consumed by the pruner's first constructor argument, and a
       // value placed in the wrong object is a silent no-op rather than an error.

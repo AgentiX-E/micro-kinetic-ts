@@ -1,9 +1,9 @@
 /**
- * Run the `logTransfer` reallocation screen over a recorded terms dump (iteration 559).
+ * Run the `logTransfer` reallocation screen over a recorded terms dump (a previous revision).
  *
  * For every case that records a non-zero `logTransfer` slope, the runner replays the case's log,
  * latency and transfer maps from its raw logs and raw edges through the engine functions
- * (`replayLogTransfer`, the §515 replay), verifies the replayed slope against the recorded slope on
+ * (`replayLogTransfer`, the earlier record replay), verifies the replayed slope against the recorded slope on
  * every candidate, and verifies that the replayed origins reproduce the recorded slopes. The screen
  * then re-scores the recorded candidates offline. Nothing here calls a model or the engine.
  *

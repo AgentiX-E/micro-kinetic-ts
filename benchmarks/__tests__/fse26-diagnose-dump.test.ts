@@ -139,7 +139,7 @@ describe('DiagnoseDump — one file per invocation, however many groups it cover
     // CORPUS the run ranked on, which is not an engine option and therefore cannot live on the signals line:
     // an artifact whose signals line matched the shipped one while its corpus did not would be two
     // measurements filed under one configuration. The THIRD is the topological backend that built the semantic
-    // edges, added in iteration 294 for the same reason: it moves the graph and therefore the cells, and the
+    // edges, added in a previous revision for the same reason: it moves the graph and therefore the cells, and the
     // aligner's provider was absent from every field a reader could see.
     expect(source.match(/formatSignalLine\(opts\)/g) ?? []).toHaveLength(1);
     expect(source.match(/formatTopologyLine\(/g) ?? []).toHaveLength(1);

@@ -620,7 +620,7 @@ describe('LogTimingProvider', () => {
       expect(results[0]!.confidence).toBeGreaterThan(0.5);
     });
 
-    it('ignores a first list entry with no valid timestamp when finding the global earliest (iteration 411)', async () => {
+    it('ignores a first list entry with no valid timestamp when finding the global earliest (a previous revision)', async () => {
       // A leading point with firstAnomalyMs = 0 means "no anomaly detected" — the same
       // file's estimateConfidence filters t > 0 as valid. The cascade reducer used to seed
       // with points[0] (A, timestamp 0); since no positive candidate is < 0, A could never be
@@ -644,7 +644,7 @@ describe('LogTimingProvider', () => {
       expect(results[0]!.confidence).toBeCloseTo(0.55, 10);
     });
 
-    it('ignores an endpoint with no valid timestamp when inferring onset direction (iteration 412)', async () => {
+    it('ignores an endpoint with no valid timestamp when inferring onset direction (a previous revision)', async () => {
       // firstAnomalyMs = 0 means "no anomaly detected" (see estimateConfidence, which filters
       // t > 0, and the cascade reducer, which skips non-positive timestamps). A service with no
       // anomaly must not be inferred as the source just because 0 is "earlier" than a real onset.
@@ -1252,7 +1252,7 @@ describe('GrangerCausalityProvider — edge cases', () => {
 //   - unrelated sine/cosine → negative z in the normal-CDF approximation
 // =============================================================================
 
-describe('GrangerCausalityProvider — explicit undefined config (iteration 430)', () => {
+describe('GrangerCausalityProvider — explicit undefined config (a previous revision)', () => {
   // A caller that assembles a Partial<GrangerConfig> from optional fields can hand the constructor keys whose
   // value is explicitly `undefined`. The spread `{ ...DEFAULT, ...config }` keeps such a key and writes undefined
   // over the default, so `bestPValue < undefined` is always false: every test reads as not significant and no
@@ -1647,7 +1647,7 @@ describe('CausalDirectionFusion', () => {
       expect(result.edgesResolved).toBe(0);
     });
 
-    it('keeps the default minConfidence when the field is explicitly undefined (iteration 427)', async () => {
+    it('keeps the default minConfidence when the field is explicitly undefined (a previous revision)', async () => {
       // The same spread defect fixed in 421-426 on other paths: `{...DEFAULT, ...config}` lets an
       // explicit `minConfidence: undefined` erase the default 0.5, so `confidence >= undefined` is
       // always false, every tier is refused, and the fusion silently degrades to `none`. A caller
@@ -1760,7 +1760,7 @@ describe('CausalDirectionFusion', () => {
       expect(result.directions[0]!.tier).toBe('trace');
     });
 
-    it('breaks same-tier ties on confidence, not registration order (iteration 434)', async () => {
+    it('breaks same-tier ties on confidence, not registration order (a previous revision)', async () => {
       // The mergeTierResults doc promises "ties are broken by confidence within
       // the same tier". Two log-tier providers infer opposite directions for the
       // same undirected edge with different direction confidence. The low-confidence
@@ -1801,7 +1801,7 @@ describe('CausalDirectionFusion', () => {
       expect(result.directions[0]!.confidence).toBeCloseTo(0.9, 5);
     });
 
-    it('keeps higher-tier priority when confidence tie-break applies (iteration 434)', async () => {
+    it('keeps higher-tier priority when confidence tie-break applies (a previous revision)', async () => {
       // Confidence tie-break must not erode tier priority: a high-confidence log
       // direction still loses to a trace direction on the same edge.
       fusion = new CausalDirectionFusion({ minConfidence: 0.99, minCoverage: 0.99 });

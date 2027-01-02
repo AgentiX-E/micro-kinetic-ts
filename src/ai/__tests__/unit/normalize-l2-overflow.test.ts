@@ -1,5 +1,5 @@
 /**
- * Iteration 439: `normalizeL2` guards each component with Number.isFinite, but the squared
+ * A previous revision: `normalizeL2` guards each component with Number.isFinite, but the squared
  * accumulator `sumSquares += val*val` can still overflow to Infinity for large-but-finite
  * components (e.g. 1e200). Then norm=Infinity and every val/norm is 0, emitting a zero
  * vector that silently zeroes downstream cosine similarity. The correct unit vector is
@@ -27,7 +27,7 @@ describe('normalizeL2 - large finite components', () => {
     for (const v of out) expect(Number.isFinite(v)).toBe(true);
   });
 
-  it('rejects non-finite components (iteration 432 contract intact)', () => {
+  it('rejects non-finite components (a previous revision contract intact)', () => {
     expect(() => normalizeL2([Number.POSITIVE_INFINITY, 1])).toThrow(/finite/i);
     expect(() => normalizeL2([1, Number.NaN])).toThrow(/finite/i);
   });

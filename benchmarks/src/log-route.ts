@@ -5,7 +5,7 @@
  *
  * `logWeight` is **1.0** — the largest weight in the ranking — and on RCAEval its input is an empty map: the loss
  * census reads `INPUT_MAP_EMPTY(logScores)` on **719 of 735 cases**, while the same artifact reports that the
- * corpus **supplied logs on every one of RE2's 270 and RE3's 90 cases**. `micro-kinetic-ts-docs/loss-decomposition.md` §8.5 names
+ * corpus **supplied logs on every one of RE2's 270 and RE3's 90 cases**. The loss-decomposition benchmark note names
  * the question and leaves it open — *"why is the tier empty, which is a question for the loader"* — and the reason
  * a single number cannot answer it is that an empty map has **four** mechanisms:
  *
@@ -82,7 +82,7 @@ export interface LogRouteEntry {
    * The exception SEMANTICS of the retained rows, from the loader's own `classifyExceptionKind`.
    *
    * The distinction a bare `admitted 0` cannot make: a gate that refuses TRANSPORT noise is doing exactly what its
-   * docblock says, and one that refuses a whitelist-missed LOGIC exception is a bug. `re3-log-ceiling.md` measured
+   * docblock says, and one that refuses a whitelist-missed LOGIC exception is a bug. The re3-log-ceiling benchmark note measured
    * this taxonomy on RE3's 90 cases; RE2's 270 — where 180 of the 210 gate-blind cases live — had never been
    * classified, and this is the field that classifies them by the LOADER's rule rather than by a second one
    * written here.

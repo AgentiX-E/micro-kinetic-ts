@@ -7,8 +7,7 @@
  * 3. the Hoeffding-D test does not report a significant dependence.
  *
  * The decomposition error is the binned estimate
- * `sup |P(a_i, a_j) − P(a_i)P(a_j)|`, which is the quantity the Stosszahlansatz describes;
- * the naming is design inspiration, not a proved bound — no `K/N` error estimate is computed.
+ * `sup |P(a_i, a_j) − P(a_i)P(a_j)|` over the pair's discretised alert series.
  *
  * @module noise/stoss/independence-checker
  */

@@ -1,7 +1,7 @@
 /**
  * Tests for the topology-latency scale census.
  *
- * Iteration 491 reported that the τ switch was "live in mechanism, zero on the benchmark" on the premise
+ * A previous revision reported that the τ switch was "live in mechanism, zero on the benchmark" on the premise
  * that "the benchmark topology builders emit p99Latency=1". That premise is falsifiable against the real
  * topology configs: topology-matched edges carry 10–100 ms latencies, and only ring-connect FALLBACK edges
  * are normalised to 1. This census reads the real configs and classifies every edge at the engine's own

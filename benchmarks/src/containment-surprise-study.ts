@@ -4,7 +4,7 @@
  * ## The question, and why it is the next one
  *
  * The shipped pass reads `latencyExcursions` — one channel family, in band widths — and it earns `+15 / −0`
- * (`micro-kinetic-ts-docs/containment-order.md` §12). `micro-kinetic-ts-docs/closed-axes-register.md` §289 records the ceiling it then hits: a case
+ * (the containment-order benchmark note). The closed-axes-register benchmark note records the ceiling it then hits: a case
  * whose fault never reached a latency channel is a case the pass cannot speak about, however far the candidate
  * moved on everything else. The register's containment entries all priced the RULE (the interface record, the
  * residual, the margin); none of them swapped the MEASUREMENT while holding the rule fixed.
@@ -146,7 +146,7 @@ export function readSurprise(
     if (headOf(surprise.published) !== headOf(shipped.published)) moved += 1;
     // Which pairs the surprise map opened: a pair this walk inverted and the shipped walk did not, tallied under
     // the reason the SHIPPED walk gave for leaving it alone. That is the census which says WHICH silence the
-    // second measurement breaks, and whether it breaks the one §289 named.
+    // second measurement breaks, and whether it breaks the one the earlier record named.
     const shippedKey = new Map(
       shipped.verdicts.map((verdict) => [
         `${verdict.upper}\u0000${verdict.lower}`,

@@ -33,7 +33,7 @@ import {
 
 describe('the enrolled arm', () => {
   it('ships the weight at the value the criterion was satisfied at, not at the ablation', () => {
-    // Iteration 369 read the fourth conjunct — the nine golden cells at this triple — and it held: `AC@1` 666 of 666
+    // A previous revision read the fourth conjunct — the nine golden cells at this triple — and it held: `AC@1` 666 of 666
     // cell for cell, no fault type down, and the nine-cell `Avg@5` mean 92.47 % -> 94.48 % (run 45859433294). The
     // panel half had already passed at the head (1 186, 1/1, p = 1.000) and at depth (+24 / +27, p < 0.001).
     expect(DEFAULT_LABEL_PRIOR_WEIGHT).toBe(0.1);
@@ -191,7 +191,7 @@ describe('the label prior jurisdiction', () => {
 
 describe('the head-pin release vocabulary', () => {
   it('ships `corroborated` in the engine since 535; `always` stays the byte-identical pre-535 arm', () => {
-    // Iteration 535: the pin is released on entrance credit (520) OR when the pinned silent head is unseen and
+    // A previous revision: the pin is released on entrance credit (520) OR when the pinned silent head is unseen and
     // still inside the fused top-10 window. The default moved from `always`; naming `always` reproduces the 519
     // order to the digit, which is the ablation arm.
     expect(DEFAULT_LABEL_PRIOR_HEAD_PIN).toBe('corroborated');

@@ -544,7 +544,7 @@ describe('toFSE26FailedEdges', () => {
   });
 
   it('carries the optional fifth element as the edge’s novel-shape rise', () => {
-    // Iteration 290 writes `[caller, callee, failed, baseline, novel]`: the part of `failed` whose request shape
+    // A previous revision writes `[caller, callee, failed, baseline, novel]`: the part of `failed` whose request shape
     // the edge had never carried. It has to survive the loader as a NUMBER, because the flow pass charges it to
     // the caller rather than to the callee the counts land on.
     const edges = toFSE26FailedEdges([['ts-basic-service', 'ts-price-service', 2963, 0, 2963]]);

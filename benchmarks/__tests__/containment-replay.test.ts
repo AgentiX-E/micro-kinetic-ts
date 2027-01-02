@@ -120,7 +120,7 @@ describe('replayCase', () => {
   });
 
   it('reproduces the refused arm when asked for no requirement at all', () => {
-    // The `ungated` arm is the excursion rule and nothing else. It is the arm iteration 293 refused, and the
+    // The `ungated` arm is the excursion rule and nothing else. It is the arm a previous revision refused, and the
     // control the interface record is priced against — a replay that could not produce it could not price either.
     const built = row();
     const replayed = replayCase(built, { kind: 'ungated' });
@@ -389,7 +389,7 @@ describe('replayCase — the veto arm', () => {
   });
 
   it('keeps the record as a veto on a case that recorded a failed call somewhere else', () => {
-    // This is the arm's whole risk, and the three losses §299 records: a call passed between these two and
+    // This is the arm's whole risk, and the three losses the earlier record records: a call passed between these two and
     // completed, so the record vetoes the promotion even though the residual would admit it.
     const built = row({ failedInterfaces: new Map([[failureEdgeKey('b', 'a'), 4]]) });
     expect(headOf(replayCase(built, { kind: 'prior', prior: ADMITS })!.published)).toBe('b');

@@ -3,7 +3,7 @@
  *
  * ## The defect this fence exists for
  *
- * Iteration 452 shipped the rule behind `BENCHMARK_TOPOLOGY_ALIASES`, read by all eleven jobs from one
+ * A previous revision shipped the rule behind `BENCHMARK_TOPOLOGY_ALIASES`, read by all eleven jobs from one
  * **repository variable**. That is the right mechanism for a *supplier's billing state*
  * (`BENCHMARK_EMBEDDING_FALLBACK`), because an exhausted balance is a property of the ACCOUNT and applies to every
  * run until it is fixed. It is the wrong mechanism for an A/B, and the 452 closeout recorded the consequence

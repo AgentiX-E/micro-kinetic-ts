@@ -4,7 +4,7 @@
  * The 579 artifacts carry the engine's full order per datapack in the official `result.json`
  * schema; this module turns those files plus the five-wide verdict file into the 576 protocol's
  * `ExternalReading` and reads it through G1, G2 and G4. Fixed in
- * `docs-repository:PREREGISTRATION_580.md` before the module existed.
+ * `docs-repository:the pre-registration record before the module existed.
  *
  * @module benchmarks/__tests__/external-reading-fse
  */

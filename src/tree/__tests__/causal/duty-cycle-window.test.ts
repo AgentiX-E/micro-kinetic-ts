@@ -102,7 +102,7 @@ describe('the idle guard measures an event channel where its evidence is claimed
  *
  * Both spellings are now members of `EVENT_METRIC_LABELS`: the full-corpus admission reads Top@1
  * 1192 → 1207 with no fault type down once the spelling is kept out of the topological deduction's channel
- * scope (`micro-kinetic-ts-docs/duty-cycle-window.md` §5, `micro-kinetic-ts-docs/topo-discount-scope.md` §9.6). The per-run `eventExtraLabels`
+ * scope (the duty-cycle-window benchmark note, the topo-discount-scope benchmark note). The per-run `eventExtraLabels`
  * configuration still exists for other spellings, and an admitted label reaches this guard through the SAME
  * predicate the shipped ones do — there is no second list.
  */

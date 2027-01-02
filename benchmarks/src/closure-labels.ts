@@ -3,7 +3,7 @@
  *
  * ## Why this file exists at all
  *
- * `micro-kinetic-ts-docs/sota-comparison.md` names one metric axis it does not score: whether an answer was supported by the
+ * The sota-comparison benchmark note names one metric axis it does not score: whether an answer was supported by the
  * evidence the agent actually collected. `arXiv:2603.00468` publishes exactly that, jointly with the root cause,
  * over 754 runtime-verified cases on two of our own systems — so the axis can be **adopted from a competitor's
  * labels instead of invented here**, which is cheaper than every other route this programme has.
@@ -29,7 +29,7 @@
  * `tools: Record<string, number>` — names and counts, no arguments — so the closure axis is adoptable for 76 of
  * 754 cases today.
  *
- * ## Why recording the argument is NOT the price of the rest, which iteration 361 measured
+ * ## Why recording the argument is NOT the price of the rest, which a previous revision measured
  *
  * The obvious reading of the paragraph above is "add one field and 678 cases become scorable". That reading is
  * wrong, and it is wrong for a reason outside this format: the argument only matters to a scorer that can emit a
@@ -44,7 +44,7 @@
  *
  * `benchmark/<case>/tool_cache.json` is the pre-rendered view the competitor's own agent reads, so it doubles as
  * an oracle: a milestone whose every admissible use is absent from it is a label the published artifact cannot
- * check. Measured over all 754 (iteration 361): **2 379 of 2 478 milestones (96.0 %), 655 of 754 cases in full**,
+ * check. Measured over all 754 (a previous revision): **2 379 of 2 478 milestones (96.0 %), 655 of 754 cases in full**,
  * and the 4.0 % residual is not noise — `GetSourceCode` (98 uses) and `GetRecentLogs` (72) appear in NO case's
  * cache, and 47 further `GetResources` calls are absent where a label demands them. Two of twelve tools never
  * cached, 170 admissible uses that no replay can satisfy.

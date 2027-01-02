@@ -133,7 +133,7 @@ export interface FailedCase {
      * printed top five? `gtAnomaly` and `maxAnomaly` bound the answer but cannot give it — a truth at rank 6
      * of 64 and a truth at rank 64 of 64 print identical blocks today, and they call for opposite fixes.
      *
-     * Measured on RE3-TrainTicket (`micro-kinetic-ts-docs/re3-quiet-truth.md`): 11 of 14 sampled misses have the truth below
+     * Measured on RE3-TrainTicket (the re3-quiet-truth benchmark note): 11 of 14 sampled misses have the truth below
      * EVERY candidate in the top five, and this pair is what says whether it is also below the rest.
      */
     readonly gtRank: number;
@@ -340,7 +340,7 @@ export interface CasePrediction {
    *
    * The identity is what separates the two populations a share of 1 cannot: a caller charged by the injected
    * service is a symptom being demoted, and a source charged by a louder callee is the operator comparing two
-   * deviations measured in two different series' dispersions. `micro-kinetic-ts-docs/pool-absence-ledger.md` is the reading, and it
+   * deviations measured in two different series' dispersions. The pool-absence-ledger benchmark note is the reading, and it
    * pre-registers what the pair of level rises has to look like for the second story to be the true one.
    *
    * Absent when nothing explained the truth, which is a different fact from a contribution of zero.
@@ -396,7 +396,7 @@ export interface CasePrediction {
    * (`minPreCount` 500, `riseThreshold` 1.15, and `minFleetShare` 2 — the candidate must out-rise the fleet's
    * median move, which is what removes the five route-fault votes on a flat fleet). It is the only ranking term
    * whose value is a decision rather than a magnitude, and it is pinned ON for RE3 alone — where the term-gap
-   * census of iteration 148 reads it as the single largest cost on the blocking cell (+1.000 on 5 of
+   * census of a previous revision reads it as the single largest cost on the blocking cell (+1.000 on 5 of
    * TrainTicket's 11 misses) while a removal arm reads the pin as worth **+10 cases** over the whole suite. Both
    * are true, and the resolution is not a weight: it is WHICH votes are wrong, which no artifact could say
    * because the diagnostics printed the highest-ratio service rather than the one the rule actually chose.
@@ -512,7 +512,7 @@ export interface TruthEvidence {
    * ## Why the truth needs this and its post-deduction score cannot supply it
    *
    * The deduction's gate asks "was this node mostly explained by what it calls", and the artifact records
-   * only the ANOMALY that decision produced. Iteration 195 could not choose the next gate from its own
+   * only the ANOMALY that decision produced. A previous revision could not choose the next gate from its own
    * artifacts for exactly that reason: the one case that blocked the arm sat at the same post-deduction
    * anomaly at every gate, so the reading said "no gate reaches it" without saying whether that was because
    * its share was above the grid's top or because something else had moved. The share is that missing
@@ -1095,7 +1095,7 @@ export class BenchmarkRunner {
           truthEvidence: placement.evidence,
           // …and the truth's anomaly BEFORE the deduction, which is what makes an absent truth readable: `0`
           // means nothing moved at the origin, `> 0` means the operator deleted a node that HAD moved, and the
-          // two were the same record until this field existed (`micro-kinetic-ts-docs/topo-discount-scope.md` §7.4).
+          // two were the same record until this field existed (the topo-discount-scope benchmark note).
           truthAnomalyBefore: faultGraph.anomalyScores.get(caseTruth),
           // …and the same quantity AFTER the deduction, with the share that produced it and the callee it was
           // charged to. The three are one record rather than three because a deletion is only readable as a
@@ -1219,7 +1219,7 @@ export class BenchmarkRunner {
         const gtLogScore = faultGraph.logScores?.get(caseTruth);
         const topLogScore = faultGraph.logScores?.get(topAnomaly[0]?.serviceId ?? '');
         // The collision term's INPUT. It used to be `ratioContrib` (the inherited share of Boltzmann energy);
-        // iteration 242 re-keyed the term on the hump shape, so the diagnostic that says whether the term
+        // a previous revision re-keyed the term on the hump shape, so the diagnostic that says whether the term
         // helps or hurts has to read what the term reads.
         const gtCollisionShape = faultGraph.collisionShapes?.get(caseTruth);
         const topCollisionShape = faultGraph.collisionShapes?.get(topAnomaly[0]?.serviceId ?? '');
@@ -1382,7 +1382,7 @@ export class BenchmarkRunner {
           });
         }
       } catch (err) {
-        // Iteration 410: keep ALL five per-case arrays aligned, not just caseRankedPredictions.
+        // A previous revision: keep ALL five per-case arrays aligned, not just caseRankedPredictions.
         // The success path pushes predictions / acceptedPerCase / truthFaultTypes together; the
         // error path used to push only caseRankedPredictions (and casePredictionRecords). That left
         // computeAvgAtKMultiLabel walking the longer casePrediction list and reading acceptedPerCase[i]
@@ -1404,7 +1404,7 @@ export class BenchmarkRunner {
         });
         acceptedPerCase.push([...acceptedTruthServiceIds(benchCase.groundTruth)]);
         truthFaultTypes.push(benchCase.groundTruth.faultType);
-        // Iteration 416: the errored case still belongs to its fault-type population. The success path
+        // A previous revision: the errored case still belongs to its fault-type population. The success path
         // creates/increments the tracker at line 1212-1218 AFTER buildFaultGraph()/analyze(), so an engine
         // throw in this catch never reaches it. (A classifier throw no longer lands here: enrichPrediction
         // degrades to the engine's faultType.) Without this, the failed case is silently dropped from
@@ -1817,7 +1817,7 @@ export class BenchmarkRunner {
     const serviceMetrics = metrics.get(prediction.serviceId);
     if (!serviceMetrics || serviceMetrics.length === 0) return prediction;
 
-    // Iteration 416: fault typing is an OPTIONAL enrichment on top of a ranking the engine has already
+    // A previous revision: fault typing is an OPTIONAL enrichment on top of a ranking the engine has already
     // produced. A classifier failure must degrade to the engine's own faultType, not abort the case:
     // throwing here unwinds into runSuite's catch, which discards the valid ranking and replaces it with
     // an errored placeholder — making Avg@K (which reads the captured ranking) and LA/TA (which read the

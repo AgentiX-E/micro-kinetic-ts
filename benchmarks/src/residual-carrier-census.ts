@@ -4,7 +4,7 @@
  * ## Question
  *
  * After the `fanout`, `lat`, `logTransfer`, `selfAnomalyLog1p` and `dualFamily` axes were closed
- * (register §512, §514, §516–§518), the 22-miss residual attributes four misses to three other terms:
+ * (register the earlier record, the earlier record, the earlier record–the earlier record), the 22-miss residual attributes four misses to three other terms:
  * `log` (2), `failedEdge` (1) and `labelPrior` (1). This module replays the three terms from each
  * case's raw metrics and logs through the production engine pipeline under the FSE'26 published
  * defaults so a runner can verify the recorded contribution of every candidate before reading

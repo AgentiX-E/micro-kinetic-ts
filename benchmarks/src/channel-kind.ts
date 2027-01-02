@@ -5,7 +5,7 @@
  *
  * `http.response.error_rate` rising means *calls are failing here*, which is true of every hop on a failure's
  * path. `container.cpu.usage` rising means *this service is working harder*, which is true only of the service
- * doing the work. That split has been the entry prior's premise since iteration 322, but it was drawn as one
+ * doing the work. That split has been the entry prior's premise since a previous revision, but it was drawn as one
  * boolean (symptom or not) and the rest of the non-symptom channels were pooled. They are not the same statement:
  * an HTTP duration rise at a service whose container did nothing is a retry storm PASSING THROUGH it, while a
  * container rise is the same fact read about the service itself. Pooling the two is what makes a conduit look like
@@ -139,7 +139,7 @@ export function departureOf(metrics: readonly TelemetryMetric[]): ChannelDepartu
  *
  * The schema is versioned by **arity** rather than by a field, and that is deliberate: a cache that predates a column
  * is refused by name instead of being read with the new column empty, because an empty column and a measured zero are
- * different statements and only one of them is a measurement. Iteration 329's file predates both symptom columns, and
+ * different statements and only one of them is a measurement. A previous revision's file predates both symptom columns, and
  * filling them with `null` would have made every case read as a measured quiet on exactly the channel the axis is for.
  *
  * @param datapack - The case the line describes, for the refusal's message.
@@ -195,7 +195,7 @@ export function trafficOnly(departure: ChannelDeparture | null, kappa: number): 
 /**
  * Whether a service is a CONDUIT: calls failing through it, no work of its own, and latency above its own spread.
  *
- * Three clauses, and the third is the one iteration 329 adds to the two 328 priced.
+ * Three clauses, and the third is the one a previous revision adds to the two 328 priced.
  *
  * 1. **Traffic only** ({@link trafficOnly}) — the service's own container did nothing and nothing else in its profile
  *    was louder than its traffic. Without this clause the rule names the front door for every service whose calls

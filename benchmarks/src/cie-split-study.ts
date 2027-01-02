@@ -3,7 +3,7 @@
  *
  * ## Why this module exists: a contaminated probe
  *
- * §1.28.4 of `SOTA_LANDSCAPE_VERIFICATION.md` reported that 103 of 204 engine misses had the "CIE propagated-victim
+ * The earlier record of the sota landscape verification record reported that 103 of 204 engine misses had the "CIE propagated-victim
  * shape": the published winner's external excursion was at least the truth's while its "internal surprise" was
  * lower. That reading called the containment row's `surprises` map the internal axis. It is not. `channelSurprise`
  * takes the max log(1/q) over EVERY published channel that left its band, and latency — CIE's external channel —
@@ -16,7 +16,7 @@
  * propagated VICTIM deviates externally only. The classifier that already ships in this engine
  * (`classifyMetricChannel`) draws exactly that line. This module re-reads the artifact through it, so the internal
  * axis contains ONLY cpu/mem/disk/socket channels and the external axis contains latency/error/throughput. The
- * two axes are then disjoint by construction, which is the precondition CIE's theorem needs and the §1.28.4 probe
+ * two axes are then disjoint by construction, which is the precondition CIE's theorem needs and the earlier record probe
  * lacked.
  *
  * ## Why this is read-only, and what it can and cannot decide
@@ -25,7 +25,7 @@
  * thing it can decide is narrow and important: whether the lopsidedness that motivated pre-registering item 5
  * survives correcting the channel that contaminated it. Both the genuine split and the contaminated one are
  * counted over the SAME misses, so the difference between them is the contamination and nothing else. A global
- * conjunction over these axes was already refused under four specifications (`closed-axes-register.md` §338);
+ * conjunction over these axes was already refused under four specifications (the closed-axes-register benchmark note);
  * this reading says whether the per-pair signal that survived that refusal was itself an artifact.
  *
  * ## What a channel contributes
@@ -245,7 +245,7 @@ export function readCieSplit(cases: readonly CieCaseInput[]): CieReading {
 
       // The contaminated axis needs ONLY the two external excursions and the two all-channel surprises — the row
       // carries these for the whole pool, including truths the fingerprint never listed. That is exactly the
-      // population §1.28.4 counted; coupling it to the fingerprint would under-report the very reading it corrects.
+      // population the earlier record counted; coupling it to the fingerprint would under-report the very reading it corrects.
       const truthSurprise = one.surprise?.[truth];
       if (
         winnerExternal !== undefined &&

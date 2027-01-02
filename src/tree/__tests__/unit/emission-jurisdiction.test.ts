@@ -286,9 +286,9 @@ describe('TreePruner under the emission term', () => {
   });
 
   it('reaches the engine at the shipped default, and does not exist at zero', () => {
-    // The ternary iteration 254 moved: the DEFAULT now carries the term. What a fixture can check about that is
+    // The ternary a previous revision moved: the DEFAULT now carries the term. What a fixture can check about that is
     // that the default is FORWARDED rather than merely declared — a weight with three owners is the defect
-    // `rank-normalization-default-audit.md` records — so the shipped run is compared to the explicit arm and to
+    // the rank-normalization-default-audit benchmark note records — so the shipped run is compared to the explicit arm and to
     // the `w = 0` control, on the same case.
     expect(DEFAULT_EMISSION_WEIGHT).toBe(0.5);
     const shipped = new TreePruner();

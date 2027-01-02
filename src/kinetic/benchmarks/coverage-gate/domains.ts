@@ -5,7 +5,7 @@
  *
  * The guarantee is currently thirteen `thresholds` blocks in thirteen `vitest.config.ts` files, each
  * enforced by the run that produced it. That works exactly as long as there are thirteen packages.
- * `DESIGN_2026-12-13-single-package.md` schedules a consolidation into one package with fourteen subpath
+ * the DESIGN_2026-12-13-single-package benchmark note schedules a consolidation into one package with fourteen subpath
  * exports, and the strongest *technical* objection to that move was "one package can hide a weak domain
  * under a good global average". The objection is answered only if the per-domain numbers are computed and
  * enforced **after** the move as well — so this gate is written and proven before any file moves, and its
@@ -39,7 +39,7 @@
  * - `package` — one coverage artifact per package; each artifact is one domain. This is the shape the
  *   repository has now, and the mode whose output must match the thirteen gates it replaces.
  * - `domain` — one coverage artifact for the whole package; domains are `src/<segment>/**`, the shape
- *   `DESIGN_2026-12-13-single-package.md` §4 specifies for Phase 3.
+ *   the DESIGN_2026-12-13-single-package benchmark note specifies for Phase 3.
  *
  * ## What it refuses
  *

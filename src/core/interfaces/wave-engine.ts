@@ -7,7 +7,6 @@
  *   ∂_t n = Q_lin[n] + c · Q_triad[n] − γ n
  *
  * applied per time step as the explicit update in `WaveCascadeModel`.
- * The naming is design inspiration; the implementation is the discrete update.
  *
  * @module interfaces/wave-engine
  */

@@ -73,7 +73,7 @@ export {
 } from './utils/similarity.js';
 
 // ── Agent ────────────────────────────────────────────────
-// The bounded hypothesis space, the claim verifier and the budget ledger. `micro-kinetic-ts-docs/agentic-layer-plan.md` owns what
+// The bounded hypothesis space, the claim verifier and the budget ledger. The agentic-layer-plan benchmark note owns what
 // this layer may and may not do; `0d6ae609` owns why the previous one was removed.
 export {
   AgentBudget,

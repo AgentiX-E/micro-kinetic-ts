@@ -124,7 +124,7 @@ describe('the quarantine fence: a printed comparison cannot skip its own label',
   it('quotes the engine formula verbatim, so a changed formula breaks the quotation', () => {
     // A paraphrase would be free to rot. Each `term` is a line of `pruner.ts`, and this asserts the file still
     // contains every one of them — the notice is a description of the engine, and a description that no longer
-    // appears in the engine is the stale-number defect `micro-kinetic-ts-docs/accuracy-aggregation.md` §8 records, one surface
+    // appears in the engine is the stale-number defect the accuracy-aggregation benchmark note records, one surface
     // over.
     const pruner = readFileSync(join(REPO, './src/tree/pruning/pruner.ts'), 'utf8');
     for (const entry of printedSignalEvidence(re3Pinned())) {

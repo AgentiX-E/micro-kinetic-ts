@@ -5,7 +5,7 @@
  *
  * The runner decided whether to build a label history from the RAW command line: `(args.labelPriorWeight ?? 0) !== 0`.
  * That read `0` where the engine reads `DEFAULT_LABEL_PRIOR_WEIGHT`, and the two agreed only while the shipped
- * default WAS `0`. Iteration 369 enrolled the arm at `0.1`, at which point a bare `--data-dir <checkout>` reached the
+ * default WAS `0`. A previous revision enrolled the arm at `0.1`, at which point a bare `--data-dir <checkout>` reached the
  * engine with weight `0.1` and **no history attached to any case**: every `p(v)` was absent, the term was skipped, and
  * the run printed `shipped default (0, the ablation)` beside a ranking it had every right to call the ablation — but
  * no longer the shipped one. A silent divergence between "what the engine is configured with" and "what the runner

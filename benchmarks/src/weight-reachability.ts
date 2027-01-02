@@ -14,8 +14,8 @@
  * `w` ranks `a` first. Reachability is therefore not a search over weights: it is a convex-hull membership
  * question, and it has a yes/no answer per case that no amount of sweeping can improve on.
  *
- * This is why the axis needed this module rather than another grid. `micro-kinetic-ts-docs/term-weight-landscape.md` swept 28
- * single-term points and `micro-kinetic-ts-docs/weight-resolution-floor.md` swept 84 more; both are samples of a space whose
+ * This is why the axis needed this module rather than another grid. The term-weight-landscape benchmark note swept 28
+ * single-term points and the weight-resolution-floor benchmark note swept 84 more; both are samples of a space whose
  * exact boundary was never computed, and a sample that finds nothing says only that the sampled points were
  * empty. The hull decides every case at once, with a certificate.
  *
@@ -159,7 +159,7 @@ const PIVOT_TOLERANCE = 1e-12;
  * program whose right-hand sides are zero crawls through degenerate vertices. This function therefore carries a
  * pivot budget, and a program large enough can exhaust it. When that happens the tableau is still FEASIBLE but no
  * longer provably optimal, and a caller that reads the value as an optimum — or the duals as a certificate — is
- * reading an unfinished computation. Until iteration 276 the budget was silent, and that is exactly how a measurer
+ * reading an unfinished computation. Until a previous revision the budget was silent, and that is exactly how a measurer
  * lies: a 592-row program returned a point whose `‖w‖₁` was 10.9 against a box that said 1, with no signal that
  * anything had gone wrong, and the number was read as "the gate cannot be cleared". It now throws, so a verdict
  * that depends on an optimum cannot be published from a solve that never reached one.

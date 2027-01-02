@@ -359,7 +359,7 @@ describe('parseFSE26Args — other flags', () => {
       // A widening changes the WIDTH of an artifact and not the ranking the run publishes: the ranking is
       // computed from `analyze(graph, 5)` before this flag is consulted. The list is asserted here rather than
       // left to the parity test, because a field that leaves the list silently changes every config digest in
-      // `micro-kinetic-ts-docs/sota-comparison.md`, and an anchor moving is easier to miss than an assertion failing.
+      // The sota-comparison benchmark note, and an anchor moving is easier to miss than an assertion failing.
       expect(NOT_REPORTED_FSE26_OPTION_KEYS).toContain('fingerprintTopK');
     });
   });
@@ -405,7 +405,7 @@ describe('parseFSE26Args — other flags', () => {
   });
 
   it('parses the failed-edge weight, at the ENROLLED default of 3', () => {
-    // 3 since iteration 125: a controlled pair on FSE'26 took Top@1 53.2% -> 56.1% (+41 cases) with zero
+    // 3 since a previous revision: a controlled pair on FSE'26 took Top@1 53.2% -> 56.1% (+41 cases) with zero
     // regressed fault types. `0` is still a configuration — every published cell before that ran it.
     expect(parseFSE26Args([]).failedEdgeWeight).toBe(3);
     expect(parseFSE26Args(['--failed-edge-weight', '0']).failedEdgeWeight).toBe(0);
@@ -472,7 +472,7 @@ describe('parseFSE26Args — other flags', () => {
     expect(parseFSE26Args([]).latMinRise).toBeGreaterThan(1);
     expect(parseFSE26Args(['--lat-min-rise', '1']).latMinRise).toBe(1);
 
-    // Iteration 505: the floor's JURISDICTION, shipped at unadjudicated; a malformed word falls back to
+    // A previous revision: the floor's JURISDICTION, shipped at unadjudicated; a malformed word falls back to
     // the shipped jurisdiction rather than inventing a configuration.
     expect(parseFSE26Args([]).latFloorJurisdiction).toBe('unadjudicated');
     expect(parseFSE26Args(['--lat-floor-jurisdiction', 'every-case']).latFloorJurisdiction).toBe(
@@ -486,7 +486,7 @@ describe('parseFSE26Args — other flags', () => {
     );
     expect(parseFSE26Args(['--lat-min-rise', '10.3']).latMinRise).toBe(10.3);
 
-    // Iteration 520: the head pin's release policy, shipped at `corroborated` on this runner; an unrecognised
+    // A previous revision: the head pin's release policy, shipped at `corroborated` on this runner; an unrecognised
     // word FAILS rather than falling back, on the jurisdiction parser's rule — a run that asked for `always`
     // and silently read `corroborated` would publish the released arm's count under the pinned arm's name.
     expect(parseFSE26Args([]).labelPriorHeadPin).toBe('corroborated');
@@ -498,7 +498,7 @@ describe('parseFSE26Args — other flags', () => {
       /--label-prior-head-pin must be one of/,
     );
 
-    // Iteration 551: the corroborated-callee promotion arm reaches this half; it ships at the engine's own
+    // A previous revision: the corroborated-callee promotion arm reaches this half; it ships at the engine's own
     // `off`, so a run that does not name the arm is the published configuration. The vocabulary is closed and
     // an unrecognised word FAILS rather than falling back, on the head-pin parser's rule: an arm that asked
     // for `on` and silently read `off` would publish the control's number under the arm's name.
@@ -513,14 +513,14 @@ describe('parseFSE26Args — other flags', () => {
       /--callee-resource-promotion must be one of/,
     );
 
-    // Iteration 508: the credit SHAPE, shipped at convex on this runner (the engine default stays
+    // A previous revision: the credit SHAPE, shipped at convex on this runner (the engine default stays
     // linear); a malformed word falls back to the runner's declared shape.
     expect(parseFSE26Args([]).latCreditShape).toBe('convex');
     expect(parseFSE26Args(['--lat-credit-shape', 'linear']).latCreditShape).toBe('linear');
     expect(parseFSE26Args(['--lat-credit-shape', 'convex']).latCreditShape).toBe('convex');
     expect(parseFSE26Args(['--lat-credit-shape', 'nonsense']).latCreditShape).toBe('convex');
 
-    // Iteration 509: the latency credit's baseline-shrink pseudocount (ms), shipped at 3 on this runner
+    // A previous revision: the latency credit's baseline-shrink pseudocount (ms), shipped at 3 on this runner
     // (the engine default stays 0). A negative, blank or non-finite value falls back to the shipped 3.
     expect(parseFSE26Args([]).latBaselineShrinkMs).toBe(3);
     expect(parseFSE26Args(['--lat-baseline-shrink', '0']).latBaselineShrinkMs).toBe(0);
@@ -745,7 +745,7 @@ describe('parseFSE26Args — other flags', () => {
 /**
  * The eight ranking knobs only the GOLDEN half could state, and what this fence is.
  *
- * `micro-kinetic-ts-docs/dispatch-surface-audit.md`'s Finding 6 found them by the third seam: options the engine carried,
+ * The dispatch-surface-audit benchmark note's Finding 6 found them by the third seam: options the engine carried,
  * the artifact NAMED, and no dispatch could state. Its own boundary argument then said the consequence out
  * loud — *adding an RCAEval-only knob grows the surface without growing the set of answerable questions,
  * because the FSE'26 half would still be unreachable* — and registered the mirror as a task. This is the
@@ -777,7 +777,7 @@ const MIRRORED_KNOBS: readonly {
 }[] = [
   { option: 'traceWeight', flag: '--trace-weight', value: '1', bucket: 'signals', expected: 1 },
   { option: 'topoWeight', flag: '--topo-weight', value: '0.25', bucket: 'signals', expected: 0.25 },
-  // Iteration 190's weight. It joins this table because it is a weight the pruner reads from `signals`, which
+  // A previous revision's weight. It joins this table because it is a weight the pruner reads from `signals`, which
   // is the one thing this table exists to prove about a mirrored knob.
   {
     option: 'topoDiscount',

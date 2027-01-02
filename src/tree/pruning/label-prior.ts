@@ -36,7 +36,7 @@ import type { LabelPriorProfile, ScoreTerm, ServiceId } from '../../core/index.j
 /**
  * The shipped weight of the label-prior term — **0.1**, the arm that cleared both halves of the kill criterion.
  *
- * It shipped at 0 (the ablation) until iteration 369, because that was the only honest default while the arm was
+ * It shipped at 0 (the ablation) until a previous revision, because that was the only honest default while the arm was
  * unmeasured on the second half. What changed is not the size of the arm but the number of readings:
  *
  * | half | reading at this weight |
@@ -197,25 +197,25 @@ export function pinHeadFirst<T extends { readonly serviceId: ServiceId }>(
 /**
  * Whether the `tail` jurisdiction's head pin is unconditional or released by corroboration.
  *
- * `'always'` is the pin as iteration 369 built it: position 1 is the head of the order the engine would report
+ * `'always'` is the pin as a previous revision built it: position 1 is the head of the order the engine would report
  * with the prior silent, for every case. `'corroborated'` keeps that pin and releases it on either of TWO
  * witnesses the case itself can present — both say the fusion's own order, not the prior's preference, is the
  * one to report:
  *
- * 1. **Entrance credit (iteration 520).** The fused head's own ledger carries a saturated entrance-scope term
+ * 1. **Entrance credit (a previous revision).** The fused head's own ledger carries a saturated entrance-scope term
  *    ({@link HEAD_PIN_CORROBORATION_TERMS} at share 1): the case's evidence has named the entrance the prior
  *    promoted, and the promotion is not the prior's alone. On the FSE'26 panel seven rank-2 residuals were the
  *    pin holding down a `ts-ui-dashboard` that the saturated `ingressAbort` / `fanout` credit had put first
- *    (`micro-kinetic-ts-docs/label-prior-corroborated-pin.md`).
+ *    (the label-prior-corroborated-pin benchmark note).
  *
- * 2. **Bounded promotion (iteration 535).** The pinned silent head is a service the deployment's labelled
+ * 2. **Bounded promotion (a previous revision).** The pinned silent head is a service the deployment's labelled
  *    history has never named (`count === 0`, the prior's floor), AND the fused order still ranks it inside the
  *    top-{@link HEAD_PIN_UNSEEN_RELEASE_WINDOW} head window. The prior has no observation about that head
  *    (every unseen candidate reads the same floor) while the head it promoted is a seen service, so the
  *    clamp is the only thing keeping it first — and the fused order itself still ranks it as a head contender,
  *    so the prior's promotion is a BOUNDED displacement of the kind a ranking can absorb.
  *
- * The window is what iteration 533's symmetric release lacked. It released every unseen silent head, including
+ * The window is what a previous revision's symmetric release lacked. It released every unseen silent head, including
  * one the fused order buried at rank 18 — on Cloud-OpsBench `trainticket_performance_17`, whose truth IS that
  * unseen silent head, the release dropped it 1 → 18 and cost Top@5. On the 735-case panel every one of the 44
  * unseen triggers sits at fused rank 2..7, so any window ≥ 8 reproduces the full release (695/715/728) while
@@ -245,7 +245,7 @@ export function isLabelPriorHeadPin(value: string): value is LabelPriorHeadPin {
 }
 
 /**
- * The engine's shipped head-pin policy: `'corroborated'` since iteration 535.
+ * The engine's shipped head-pin policy: `'corroborated'` since a previous revision.
  *
  * The two routes together are the arm measured across the three corpora: RCAEval's strict semantic battery
  * reads **669 → 695 / 735** (91.02 % → 94.56 %) with every cell up or level at every depth, the 735 local

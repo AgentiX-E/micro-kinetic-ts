@@ -1,5 +1,5 @@
 /**
- * Reproducible evaluator for the deterministic OpenStack log causal ranker (iteration 400).
+ * Reproducible evaluator for the deterministic OpenStack log causal ranker (a previous revision).
  *
  * Reads an exported OpenStack-RCA-Bench corpus JSON (`[{id, true, scenario, logs}, ...]`) and scores
  * `rankRootCause` against the injection ground truth with the benchmark's own `_check_correct`
@@ -27,7 +27,7 @@ export interface Incident {
 
 /**
  * Verbatim mirror of the benchmark's `_check_correct` (evaluate.py:413-424), so our score is the
- * published score and not a friendlier variant. Iteration 402 fixed a latent divergence here:
+ * published score and not a friendlier variant. A previous revision fixed a latent divergence here:
  * the published code normalises `-`→`_`, which makes its third "ceph-osd" clause unreachable
  * (`"ceph-osd"` cannot occur once every hyphen is an underscore). Our previous version normalised
  * the other way (`_`→`-`) and kept that clause live, so `ceph-osd-0` vs `ceph-osd-2` scored true
@@ -36,7 +36,7 @@ export interface Incident {
  * with the published spelling purely to document that parity; it is dead for the same reason it
  * is dead upstream and must NOT be "corrected" here.
  *
- * Iteration 403 fixed a second fidelity BUG: Python `len()` counts Unicode CODE POINTS, but this
+ * A previous revision fixed a second fidelity BUG: Python `len()` counts Unicode CODE POINTS, but this
  * function had used JavaScript `s.length` (UTF-16 CODE UNITS) for the `abs(len) <= 5` test. For a
  * non-BMP character they differ (😀 is 1 code point but 2 code units), so on such an input our
  * verdict diverged from the benchmark's. The length is now a code-point count, verified against

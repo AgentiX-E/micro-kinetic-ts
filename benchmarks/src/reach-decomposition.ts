@@ -21,7 +21,7 @@
  * The two rows are also the mechanism. `Retrieval@1 = 88.23 %` inside the queried split against `7.14 %` outside it
  * says the arm looks where the engine points — it spends its 1.888 distinct-service calls on the engine's first
  * positions — so the misses it never investigated are the ones the engine ranked third to fifth, exactly the slots a
- * schedule of width five adds. That is the causal chain behind `schedule-not-seed-342.md` §1.2, measured rather than
+ * schedule of width five adds. That is the causal chain behind the schedule-not-seed-342 benchmark note, measured rather than
  * argued, and it is why the schedule is a selector and not a ranker.
  *
  * ## The refusals

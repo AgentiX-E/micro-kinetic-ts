@@ -266,7 +266,7 @@ function scoredCase(
  * `0.04` and outside a `0.03` band: **on the population's own scores the gate promotes nothing.** The gate's
  * spread comes from {@link SPREAD}, whose fourth candidate scores `0.00` and makes the spread `1.00` — a ratio of
  * `0.02`, inside the band. So the two fixtures below differ only in which artifact the denominator came from, and
- * that is the point: the ratio is a property of the artifact, and `micro-kinetic-ts-docs/agentic-promotion-gate.md` §3 records what
+ * that is the point: the ratio is a property of the artifact, and the agentic-promotion-gate benchmark note records what
  * happens when a reader assumes otherwise.
  */
 const GATED: readonly HeadroomCase[] = [
@@ -652,7 +652,7 @@ describe('formatPromotionReadout', () => {
 
 describe('the artifact and the prompt must agree about what is available', () => {
   it('ships the same channel budget on both sides of the join', () => {
-    // THE CLASS GUARD for the defect `closed-axes-register.md` §309.2 records. There, the elimination
+    // THE CLASS GUARD for the defect the closed-axes-register benchmark note records. There, the elimination
     // fingerprint's CANDIDATE width had two owners — the runner's flag and the builder's default — and the
     // builder's default silently outranked the flag, so `--fingerprint-top-k 20` wrote five candidates each and
     // the log printed the width it had asked for.

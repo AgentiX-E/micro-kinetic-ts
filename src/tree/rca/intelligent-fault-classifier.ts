@@ -437,7 +437,7 @@ const FAULT_TYPE_PROTOTYPES: ReadonlyArray<{
  * `FAULT_TYPE_PROTOTYPES` is a module constant and the provider is fixed for a
  * classifier's lifetime, so its vectors are identical on every call. Re-embedding
  * the eleven descriptions per `classify()` bills eleven identical texts on a
- * metered API for no information gain (iteration 444). A `WeakMap` keys by
+ * metered API for no information gain (a previous revision). A `WeakMap` keys by
  * provider identity — two providers (different models/dimensions) must never
  * share vectors — and lets a garbage-collected provider release its entry. Only
  * successful embeddings are stored: a transient failure must be retried on the

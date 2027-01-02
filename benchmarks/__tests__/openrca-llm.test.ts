@@ -570,7 +570,7 @@ describe('applyOpenRcaLlmHead', () => {
     // The prompt instructs the model to "keep every datetime inside the query window" (14:47..14:53),
     // but the validator compared against the wider telemetry window (14:32..14:58). A reply of 14:55:00
     // therefore passed validation and overwrote the deterministic onset with a time the prompt explicitly
-    // forbade. The validator must use the same query window the prompt declares. Iteration 487.
+    // forbade. The validator must use the same query window the prompt declares. A previous revision.
     const server = await listen([
       {
         content: JSON.stringify({

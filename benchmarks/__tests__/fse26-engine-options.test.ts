@@ -162,7 +162,7 @@ describe('buildFse26EngineOptions', () => {
       failedEdgeGateMode: DEFAULT_FAILED_EDGE_GATE_MODE,
       temporalWeight: DEFAULT_TEMPORAL_WEIGHT,
       onsetShape: DEFAULT_ONSET_SHAPE,
-      // The five the mirror of iteration 96 added, each asserted here rather than left to the
+      // The five the mirror of a previous revision added, each asserted here rather than left to the
       // "accounts for EVERY parsed option" test below: that test proves an option is not SILENTLY dropped,
       // and this one proves it lands in the RIGHT object. A value forwarded into `topology` when the pruner
       // reads it from `signals` is accounted for and still a no-op, which is the defect
@@ -234,7 +234,7 @@ describe('buildFse26EngineOptions', () => {
   });
 
   it('forwards the failed-edge-direction weight, ENROLLED at 3 by default', () => {
-    // Shipped at 3 since iteration 125, on a controlled pair (Top@1 53.2% -> 56.1%, +41 cases, zero regressed
+    // Shipped at 3 since a previous revision, on a controlled pair (Top@1 53.2% -> 56.1%, +41 cases, zero regressed
     // fault types). The forwarding is what this test is for: an option the engine receives and the config line
     // does not state is the defect the whole `signals:` line exists to prevent.
     expect(buildFse26EngineOptions(BASE).signals.failedEdgeWeight).toBe(3);
@@ -368,7 +368,7 @@ describe('buildFse26EngineOptions', () => {
       // that a value the parser never touched still REACHES the builder, which is what this test is for.
       suppressDemandMetrics: true,
       dropDeviationMode: 'bounded',
-      // Iteration 187: the deviation window's anchor, at its shipped value on a dispatch that says nothing
+      // A previous revision: the deviation window's anchor, at its shipped value on a dispatch that says nothing
       // about it. It travels beside the drop mode because the two answer the same question from two sides —
       // which DIRECTION may speak, and which SEGMENT it is measured against — and a field the mapping
       // remembered to omit would read exactly like the shipped pole here.
@@ -383,7 +383,7 @@ describe('buildFse26EngineOptions', () => {
       // term is the interesting one: it ships OFF, and this assertion is what makes "OFF" a value that reaches
       // the builder rather than a field the mapping remembered to omit.
       anomalyTrendWeight: 0.15,
-      // REMOVED in iteration 137, and it is the field this assertion was built for: the burst coefficient now
+      // REMOVED in a previous revision, and it is the field this assertion was built for: the burst coefficient now
       // ships at 0, so "the default reaches the builder" is a claim about ZERO — the value a dropped field
       // would also produce. The sweep that removed it is in the constant's own docblock.
       anomalyBurstWeight: 0,

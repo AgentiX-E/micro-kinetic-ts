@@ -16,7 +16,7 @@
  * So a gated term's recorded coefficient is `configured × admitted(case)`, and the recorded 0 is a DECISION about the
  * case rather than a fact about the configuration. Reading the first 0 as "the shipped weight is 0" fabricates a
  * vector that scores 1031 of 1422 where the run scored 1073 — which is what every screen in this repository did until
- * iteration 277, because `shippedWeightsOf` took the first weight it saw per name.
+ * a previous revision, because `shippedWeightsOf` took the first weight it saw per name.
  *
  * ## The theorem
  *
@@ -254,7 +254,7 @@ export function weightCensusOf(cases: readonly ParsedTermCase[]): WeightCensus {
  *
  * Exported because it is the ONE definition of what an arm scores, and a reader that needs the vector rather than the
  * verdict — the rejector, which reads the baseline's LEAD and therefore its ordering — must not write a second copy.
- * Iteration 277 found two readers of one artifact disagreeing by 42 cases; this is the seam where that happens.
+ * A previous revision found two readers of one artifact disagreeing by 42 cases; this is the seam where that happens.
  *
  * @param kase - One case.
  * @param name - The name being moved.

@@ -6,7 +6,7 @@
  * Thirty-three docblocks in this repository state their shipped value in a machine-readable form —
  * `Ships at {@link DEFAULT_X} = <literal>` — because a switch whose default lives only in code makes every
  * ablation record ambiguous about the configuration it was measured in. Nothing compared those literals with the
- * constants, and iteration 451 found the first disagreement: `DEFAULT_LICENSE_BY_EXCURSION` is `true` while the
+ * constants, and a previous revision found the first disagreement: `DEFAULT_LICENSE_BY_EXCURSION` is `true` while the
  * option's own docblock said `= false`. That one word cost two iterations — a study priced the licence against a
  * copy of itself, and every report repeated "the record-only rule" about a walk that had the licence on — so the
  * claim is now an instrument rather than prose.

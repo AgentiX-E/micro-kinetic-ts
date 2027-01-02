@@ -1,7 +1,7 @@
 /**
  * The deduction's SHARE — the quantity its gate reads, and the one no artifact could report.
  *
- * Iteration 195 measured the gate on the nine cells and left one debt in `micro-kinetic-ts-docs/topo-discount-gate.md` §6:
+ * A previous revision measured the gate on the nine cells and left one debt in the topo-discount-gate benchmark note
  * the arm that would have settled the remaining cell could not be chosen, because an artifact records the
  * truth's POST-deduction anomaly and the share is a property of the PRE-deduction one. The gate's own
  * decision — "was this node mostly explained by what it calls" — was therefore only observable by running a

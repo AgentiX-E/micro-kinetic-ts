@@ -394,7 +394,7 @@ describe('retryAfterMs', () => {
 /**
  * The two usage fields the runner never read, and why they are the difference between a claim and a measurement.
  *
- * `micro-kinetic-ts-docs/cost-structure-348.md` reports that run `45531140696` paid for **10 221 261 prompt tokens with no cache hit**
+ * The cost-structure-348 benchmark note reports that run `45531140696` paid for **10 221 261 prompt tokens with no cache hit**
  * — and it says so on the strength of 20.81 CNY against a published price, which is an INFERENCE. A probe of the
  * endpoint on 2026-11-25 sent the same body twice and read `prompt_cache_hit_tokens: 0` both times, so the inference
  * was right and unprovable-in-advance. These cases make it provable in the artifact: a hit and a miss are recorded

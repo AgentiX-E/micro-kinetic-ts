@@ -8,8 +8,8 @@
  *     switch is expected to be live;
  *   - a NORMALISED scale (p99Latency=1), a synthetic LOWER-BOUND probe where exp(-1/1000)≈0.999.
  *
- * The 1 ms case is a synthetic inertness probe, NOT a claim about the scored corpora. Iteration 491
- * described it as "as the benchmark topology builders emit", but iteration 492 measured the real
+ * The 1 ms case is a synthetic inertness probe, NOT a claim about the scored corpora. A previous revision
+ * described it as "as the benchmark topology builders emit", but a previous revision measured the real
  * `configs/topology/*.yaml`: all 121 topology-matched edges carry 10–100 ms (>= the real-scale
  * threshold of 10), and only ring-connect FALLBACK edges are 1. See `tau-topology-latency.ts` for the
  * census that falsifies the old premise. With real edge latencies the decay is 0.905–0.990, not 0.999.

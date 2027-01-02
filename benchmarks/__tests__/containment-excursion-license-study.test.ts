@@ -186,7 +186,7 @@ describe('readExcursionLicense', () => {
   });
 
   it('keeps the record-only rule as its own arm, because a run with the licence on is not that rule', () => {
-    // Iteration 451. The engine ships `licenseByExcursion = true`, so a healthy dump's own walk ALREADY licenses
+    // A previous revision. The engine ships `licenseByExcursion = true`, so a healthy dump's own walk ALREADY licenses
     // the silent pair. The arm this module is named for was therefore compared with a copy of itself: same top-1,
     // same census, and a verdict that could never pass. `recordOnly` forces the switch off, which is the
     // configuration the licence has to beat.
@@ -264,7 +264,7 @@ describe('licenseVerdict', () => {
   it('refuses a switch that costs a case the record-only rule had right', () => {
     // Both arms are read against fusion, so a licence that trades two of the record's gains for two of its own
     // scores the same total. The marginal is the only count that sees the trade, and a switch is not allowed to
-    // make the engine wrong where it was right — the same rule iteration 293 applied to the record itself.
+    // make the engine wrong where it was right — the same rule a previous revision applied to the record itself.
     const traded = reading({ marginal: { gains: 2, losses: 1 } });
     const verdict = licenseVerdict(traded, { gains: 1, losses: 0, shippedTop1: 0 });
     expect(verdict.verdict).toBe('fail');

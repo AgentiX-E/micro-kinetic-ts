@@ -106,7 +106,7 @@ describe('formatContainmentRow', () => {
   });
 
   it('writes the noise floor beside the margin, so a reader replays the rule that produced the row', () => {
-    // Iteration 382: the floor decides whether a boundary excursion is an excursion at all. A dump that did not
+    // A previous revision: the floor decides whether a boundary excursion is an excursion at all. A dump that did not
     // carry it would replay a pre-fix row under the fixed default and invent a disagreement.
     const original = row({ minCalleeExcursion: 0.1 });
     const parsed = parseContainmentRows(formatContainmentRow(original));
@@ -216,7 +216,7 @@ describe('the fields that are written only when a run states them', () => {
   });
 
   it('refuses a misspelt containment scope, rather than replaying at the engine default', () => {
-    // `micro-kinetic-ts-docs/gate-replay.md` §8: dropping an unreadable scope is not a smaller claim, it is a different run.
+    // The gate-replay benchmark note dropping an unreadable scope is not a smaller claim, it is a different run.
     const written = JSON.parse(formatContainmentRow(row())) as { chain: Record<string, unknown> };
     written.chain['scope'] = 'global-median';
     expect(() => parseContainmentRows(JSON.stringify(written))).toThrow(
@@ -283,7 +283,7 @@ describe('ContainmentRowDump', () => {
 
   it('counts an ungated pair that was refused, not only the ones the ungated arm inverted', () => {
     // The counter's job is to separate "the ungated walk examined this pair" from "the ungated walk inverted it",
-    // because the difference is the whole price of the interface record (§4 of `micro-kinetic-ts-docs/containment-order.md`). A
+    // because the difference is the whole price of the interface record (the earlier record of the containment-order benchmark note). A
     // fixture whose every pair is inverted cannot tell the two counts apart, and would report the counter as
     // correct while it was only ever copying the total.
     const dump = new ContainmentRowDump(join(scratch(), 'containment.ndjson'));
@@ -644,7 +644,7 @@ describe('the sweep width', () => {
   it('round-trips the word `pool`, which is a rule rather than a width', () => {
     // Every candidate the case had. It is written as a word because the number it resolves to follows the graph,
     // and a pool-wide dump written as numbers states one "width" per graph shape -- which its own census then reads
-    // as many populations and refuses (`micro-kinetic-ts-docs/gate-replay.md` §11).
+    // as many populations and refuses (the gate-replay benchmark note).
     const pooled: ContainmentCaseRow = { ...row(), depth: 'pool' };
     expect(JSON.parse(formatContainmentRow(pooled))).toHaveProperty('depth', 'pool');
     expect(parseContainmentRows(formatContainmentRow(pooled))[0]!.depth).toBe('pool');

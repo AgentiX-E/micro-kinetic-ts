@@ -11,7 +11,7 @@
  * ## What it cannot tell you
  *
  * It cannot tell you whether SHOWING the new column changes what the model does. That question needs a dispatch,
- * and iteration 324 already answered it once for a different display: the overshoot rate moved from 36.18 % to
+ * and a previous revision already answered it once for a different display: the overshoot rate moved from 36.18 % to
  * 36.50 %, which is inside the endpoint's own noise. A ¥0 replay prices the rule; only a run prices the prompt.
  *
  * @module benchmarks/edge-novel-census

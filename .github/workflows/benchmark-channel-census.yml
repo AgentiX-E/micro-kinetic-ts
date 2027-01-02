@@ -6,7 +6,7 @@ name: Benchmark — channel census
 #
 # The channel census answers a question about the CORPUS and an artifact that already exists: which measurands does
 # the benchmark publish, and does a candidate conditioning column separate the population a rule repairs from the one
-# it breaks. It needs the corpus on disk and nothing else — and iteration 329 paid an hour of runner time for the
+# it breaks. It needs the corpus on disk and nothing else — and a previous revision paid an hour of runner time for the
 # answer, because the census lived as a step inside `benchmark-agentic.yml`, whose `measure` job rebuilds a fault-free
 # profile and re-dumps the elimination pass before any step may run. Those two steps are 45 of that hour and neither
 # of them is an input to a walk.

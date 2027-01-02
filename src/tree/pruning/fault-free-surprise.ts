@@ -8,7 +8,7 @@
  * channel leaves its band when nothing is wrong. It is a **prior**: it says *this channel behaves like this
  * anyway*, and it never looks at what the window in front of the case did. The containment pass then reads a
  * different quantity entirely, `latencyExcursions`, which looks at the observation but only through one channel
- * FAMILY (`micro-kinetic-ts-docs/closed-axes-register.md` §289 records that ceiling: the pass reads latency and only latency).
+ * FAMILY (the closed-axes-register benchmark note records that ceiling: the pass reads latency and only latency).
  *
  * This module is the join of the two: the observation, in the units of the rate that says how ordinary the
  * observation is. For a candidate `v` with published channel `c`,
@@ -31,7 +31,7 @@
  * The rate is the null and the window is the observation, so the quantity is monotone in departure and
  * ANTI-monotone in how often the channel does this anyway: a dashboard that swings by a third every few minutes
  * carries a large rate and therefore a small surprise however far it swings, which is the failure
- * `micro-kinetic-ts-docs/absent-census.md` §4 records from the other side.
+ * The absent-census benchmark note records from the other side.
  *
  * ## The three refusals
  *
@@ -54,7 +54,7 @@ import { DEFAULT_FAULT_FREE_SIGMA, type FaultFreeProfile } from './fault-free-pr
 /**
  * Which channels a surprise is measured over.
  *
- * - `all` — every published channel of the candidate, which is the measurement §301 walked and the one every
+ * - `all` — every published channel of the candidate, which is the measurement the earlier record walked and the one every
  *   FSE'26 number on this axis was priced in.
  * - `own` — the channels that measure what the service SPENT or what its own interfaces FAILED, excluding what it
  *   was seen to deliver (`latency`) and what it was handed (`workload`). This is the scope that can answer "is

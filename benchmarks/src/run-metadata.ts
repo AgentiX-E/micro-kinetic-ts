@@ -77,9 +77,9 @@ export interface RunMetadata {
   readonly budget: {
     readonly maxRounds: number;
     readonly maxToolCalls: number;
-    /** Absent on every record written before iteration 354, and on those whose cap was the default. */
+    /** Absent on every record written before a previous revision, and on those whose cap was the default. */
     readonly transcriptChars?: number;
-    /** Absent on every record written before iteration 355, and on those that rendered results whole. */
+    /** Absent on every record written before a previous revision, and on those that rendered results whole. */
     readonly resultChars?: number;
   };
   /** `free`, or a `+`-joined list of the arms that are not at their default. */

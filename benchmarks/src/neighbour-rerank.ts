@@ -3,14 +3,14 @@
  *
  * ## The question this answers, and the one it does not
  *
- * §362 scored the Hard bucket and found `ranked` = 1.0000 in every cell: the labelled service is inside every
+ * The earlier record scored the Hard bucket and found `ranked` = 1.0000 in every cell: the labelled service is inside every
  * ranking, so all 34.9 pp of headroom is ORDER. It then characterised the misses — 50.0 % of them lead with a
  * graph neighbour of the truth — and stopped, because a characterisation is not a mechanism. This module turns
  * that sentence into a priced arm.
  *
  * It is **not** a re-run of `topoWeight`. That field is an ADDITIVE prior on the engine's own score scale, and it
  * was refused twice for a reason the register names: on TrainTicket the graph builder rank-normalises the anomaly,
- * so an additive term's relative effect is linear in the population (§`micro-kinetic-ts-docs/closed-axes-register.md`, and the
+ * so an additive term's relative effect is linear in the population (the closed-axes-register benchmark note, and the
  * `topoDiscount` docblock in `src/tree/pruning/pruner.ts` records −46.4 pp on RE1-TrainTicket at
  * `topoWeight = 0.1`). This probe's operator is scale-free BY CONSTRUCTION: every score is first mapped into
  * `[0, 1]` within its own case, so the blend is a convex combination of two quantities on one scale and cannot
@@ -26,11 +26,11 @@
  * Three choices are load-bearing and each is stated rather than left to a reader:
  *
  * - **`mean`, not `sum`.** The kinetic collision term is a sum over collision partners, so a sum is the naive
- *   transliteration and it is wrong here: it pays a node for its DEGREE. §362 measured in-degree and found it does
+ *   transliteration and it is wrong here: it pays a node for its DEGREE. The earlier record measured in-degree and found it does
  *   not separate the misses (`≥ 3`: 0.571, `< 3`: 0.504), so a degree-paying operator would be fitting a
  *   mechanism the corpus has already refuted. `mean` is the expected value over partners — one collision, not
  *   degree many.
- * - **Undirected, both ways.** §362's 50.0 % statement was measured on undirected adjacency, and this arm has to
+ * - **Undirected, both ways.** The earlier record's 50.0 % statement was measured on undirected adjacency, and this arm has to
  *   be a test of THAT sentence or it is a test of another one. The direction split is reported as a diagnostic and
  *   decides nothing.
  * - **A partner the ranking does not contain contributes nothing** rather than contributing zero. Zero is a
@@ -388,7 +388,7 @@ export interface NeighbourNull {
   /**
    * The count a uniformly random wrong winner would produce — `Σ deg(truth) / (n − 1)` over the misses.
    *
-   * This is the number §362's "50.0 % of misses are neighbours" did not have. A graph in which the truth is
+   * This is the number the earlier record's "50.0 % of misses are neighbours" did not have. A graph in which the truth is
    * adjacent to a third of the pool produces a neighbour-led miss a third of the time from a ranker that knew
    * nothing, so the share is a finding only to the extent that it exceeds this.
    */
@@ -569,7 +569,7 @@ export const NOMINAL_LEVEL = 0.05;
  *
  * 1. **The total rises.** A best arm that does not beat `α = 0` on the population it was chosen on is noise.
  * 2. **No cell falls.** "No cell and no fault type down" is the standard this record holds every weight to, and a
- *    total that rises while one cell pays is exactly the shape §362's MAD onset had (+0.6 pp overall, +3.4 in the
+ *    total that rises while one cell pays is exactly the shape the earlier record's MAD onset had (+0.6 pp overall, +3.4 in the
  *    cell it was built for, −4.8 and −2.1 in the other two) and refused.
  * 3. **The exact paired test clears a Bonferroni bar.** Six arms were tested; the bar is `0.05 / k` for `k` arms,
  *    so the selected arm's p-value is read against a level one sixth of the one a single test would use.

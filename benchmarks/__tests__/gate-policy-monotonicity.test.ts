@@ -42,7 +42,7 @@ function reading(
   };
 }
 
-/** The five-policy ladder from the real artifact (gate-replay.md §3), ascending strictness. */
+/** The five-policy ladder from the real artifact (the gate-replay benchmark note), ascending strictness. */
 const LADDER: readonly GateReading[] = [
   reading('none', 709, 0, 732),
   reading('cited', 668, 41, 756),

@@ -2,7 +2,7 @@ name: Benchmark — Cloud-OpsBench arms
 
 # ── Why this workflow exists ────────────────────────────────────────────────────────────────────────────
 #
-# Iteration 371 gave Cloud-OpsBench the thing every other corpus in this repository already had: a recorded
+# A previous revision gave Cloud-OpsBench the thing every other corpus in this repository already had: a recorded
 # reading (`benchmarks/baselines/cloudopsbench-arms.json`) and a runner flag that compares a run against it
 # (`--arm-baseline` / `--arm-name`, exit code 1 on a movement). What it did NOT have was a way to fire: the
 # comparison was reachable only from a shell with a 3.6 GB checkout of the corpus on it, so the gate existed and
@@ -192,11 +192,11 @@ jobs:
       # `raw_data/logs.json` is present in all 754 case directories. Two arms are recorded: the artefact attached
       # with the log term priced at nothing (`logs-side-channel` — the entries alone flip `sideChannelObserved`
       # inside the engine's fault-graph builder) and attached with the shipped `count` mode at the shipped weight.
-      # Neither is the shipped configuration — the metric-only arm is the product's input here. Since iteration 539
+      # Neither is the shipped configuration — the metric-only arm is the product's input here. Since a previous revision
       # the restart-evidence term reads the attached lifecycle rows and both arms dominate `enrolled`
       # (100/129/145 and 99/129/145 against 85/125/142; the baseline was re-recorded, every head gain inside
       # boutique/codedefect 69-84), and `--restart-weight 0` reproduces the pre-539 readings byte for byte. They
-      # are RUN here so the bridge cannot rot the way §371's arm rotted — a reading that is never re-taken is a
+      # are RUN here so the bridge cannot rot the way the earlier record's arm rotted — a reading that is never re-taken is a
       # claim, not a measurement.
       - name: Arm — log artefact attached, term priced at zero (the side-channel arm)
         run: |

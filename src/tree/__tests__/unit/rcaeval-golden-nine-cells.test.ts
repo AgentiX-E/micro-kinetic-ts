@@ -1,7 +1,7 @@
 /**
  * The RCAEval **nine cells**, fenced at the SHIPPED default.
  *
- * `micro-kinetic-ts-docs/fse26-discriminator-verdict.md` §22 licences a benchmark arm; it does not licence an engine
+ * The fse26-discriminator-verdict benchmark note licences a benchmark arm; it does not licence an engine
  * change, and the sentence it ends on is the reason this file exists: *a benchmark arm is not an
  * engine change*. The engine's second condition is the RCAEval golden nine-cell — the nine published
  * cells of the 735-case benchmark, which are measured by `.github/workflows/benchmark-rcaeval.yml`
@@ -10,15 +10,15 @@
  * So this file does not measure those cells (it cannot: the corpus is 735 cases of parquet). It
  * fences the CONSEQUENCE of the ENGINE's shipped weight on them, on a fixture whose cells are computed
  * by the real engine: at `new TreePruner()` every cell reads as pinned below, and at the pole every
- * published cell before iteration 125 ran — the term at weight **0**, which is also before the failure
+ * published cell before a previous revision ran — the term at weight **0**, which is also before the failure
  * flow existed — exactly one cell reads DIFFERENTLY. **That second assertion is what makes the first
  * one evidence**: a nine-cell table that no weight can move would be satisfied by the term doing
  * nothing at all (law 34), which is the failure mode a golden fence is prone to.
  *
- * The direction of the pair inverted in iteration 125, when the weight left 0. It has to: the pin
+ * The direction of the pair inverted in a previous revision, when the weight left 0. It has to: the pin
  * follows whatever ships, and the reachability proof has to move to the OTHER pole. What it still
  * catches is a default that changes without this table being re-read — which is the only thing a
- * fixture can know about a corpus it does not have. Iteration 291 added the second switch to the pole
+ * fixture can know about a corpus it does not have. A previous revision added the second switch to the pole
  * for that same reason: the flow ships ON now and promotes this fixture's callee on its own, so the
  * pole has to state both or the weight's effect hides behind the flow's.
  */
@@ -32,7 +32,7 @@ import { TreePruner } from '../../index.js';
  * The POLE a table is measured at: the two switches the direction channel has.
  *
  * Both are named because they reached the engine at different times and neither is inert. The term has carried a
- * weight since iteration 125 and the failure flow has been ON by default since iteration 291, and on this fixture
+ * weight since a previous revision and the failure flow has been ON by default since a previous revision, and on this fixture
  * the two promote the SAME callee — so a pole that lowered only the weight is a pole where the flow answers for the
  * term, which is the exact way a golden fence goes green while asserting nothing.
  */
@@ -198,8 +198,8 @@ describe('RCAEval golden nine cells — fenced at the shipped default', () => {
 
   it('MOVES exactly one cell at the pre-125 pole — the configuration the published cells ran', () => {
     // Law 34: a green census is evidence only if a red one is reachable. The shipped configuration is weight 3
-    // with the flow ON since iteration 291, so the DIFFERENT pole is the one every published cell before
-    // iteration 125 ran: the term at 0, which is also before the flow existed. Both are switched here, and the
+    // with the flow ON since a previous revision, so the DIFFERENT pole is the one every published cell before
+    // a previous revision ran: the term at 0, which is also before the flow existed. Both are switched here, and the
     // flow has to be: it reads the same rows for a different reason and promotes this same callee, so a pole
     // that lowered only the weight would leave RE2-TT at its pinned value and this fence would assert nothing
     // while still passing green.

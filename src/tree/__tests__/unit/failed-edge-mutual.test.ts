@@ -4,7 +4,7 @@
  * The direction term charges every failed call to its callee, so `a → b` failing says "b". When `b → a` fails as
  * well, the same two services produce both statements, and no count can rank one above the other: whichever end
  * accumulated more traffic wins. That is not a hypothesis about the fault, it is a hypothesis about the graph's
- * weights, and iteration 236 measured exactly this signature on the 26 cases the evidence gate breaks — the
+ * weights, and a previous revision measured exactly this signature on the 26 cases the evidence gate breaks — the
  * promoted callee is an ancestor of the truth, and the edge between them failed in both directions.
  *
  * The rule this file pins down is deliberately the narrowest one that removes that ambiguity and nothing else:

@@ -119,7 +119,7 @@ export const UNREPORTED_BY_ENGINE_RUNNERS_ON_DEFAULT: Readonly<Record<string, st
  * an untouched field must not do to a reader. A second record is the honest shape: the first says
  * "inapplicable to an engine runner", these four say "outside this study".
  *
- * **The reasons below said "ships at 0" until iteration 164, and that had been false since iteration 163.**
+ * **The reasons below said "ships at 0" until a previous revision, and that had been false since a previous revision.**
  * The enrolment moved the weight to 1 and the gate to 1, so every battery row now RUNS the deduction at the
  * boundary; what the battery does not do is MOVE it, which is a different sentence and the only one these
  * entries may assert. A record that described a configuration the engine no longer ships would have been the
@@ -137,7 +137,7 @@ export const UNREPORTED_BY_ABLATION_BATTERY: Readonly<Record<string, string>> = 
     'ships at `max` and no row of the battery varies it; it is read only when the weight is non-zero',
   poolAdmission:
     'ships at `log-evidence` and no row of the battery varies it; it is the SET the ranking covers, so every row of the battery runs on the published one',
-  // Iteration 265: the fault-free prior. Exempt for a reason neither record above had to state before — the
+  // A previous revision: the fault-free prior. Exempt for a reason neither record above had to state before — the
   // term's input is not an option at all but a CORPUS ARTIFACT, and the battery is a flag-by-flag study over
   // one corpus that never builds one. No row can vary the weight without also supplying a profile, and a row
   // that named the weight alone would describe an arm that scored nothing.
@@ -145,20 +145,20 @@ export const UNREPORTED_BY_ABLATION_BATTERY: Readonly<Record<string, string>> = 
     'needs a corpus profile artifact that no row of the battery builds, so no row can vary it',
   faultFreeSelection:
     'needs a corpus profile artifact that no row of the battery builds, so no row can vary it',
-  // Iteration 304: the same absent artifact, one consumer further out. The battery cannot vary the containment
+  // A previous revision: the same absent artifact, one consumer further out. The battery cannot vary the containment
   // pass either (it has no switch for it and no profile to feed it), so a row that named the capability would be
   // describing a subset of the engine this study never selects.
   containmentExcursions:
     'the containment pass is not a battery flag and needs the same corpus profile, so no row reaches this state',
-  // Iteration 308: the deduction's FIFTH field, owed by the fourth's arrival rather than by its own. The entry
+  // A previous revision: the deduction's FIFTH field, owed by the fourth's arrival rather than by its own. The entry
   // above added the family one member at a time and this one had to be added to a list that already had three,
-  // which is the shape iteration 164's defect had: a record is edited when the LARGEST member changes and every
+  // which is the shape a previous revision's defect had: a record is edited when the LARGEST member changes and every
   // smaller one is assumed to travel with it. No row of the battery varies the admission threshold, and the
   // battery cannot even build the measurement it reads — the FSE'26 rows would need `traceEdgeLatency` and the
   // probe reads one case at a time.
   topoEdgeRise:
     'no row of the battery varies the admission threshold, and its shipped `null` is the absence of the axis rather than a value of it, so no row can reach a state this field describes',
-  // Iteration 312: the failed-edge partition. Exempt because the battery has no row for it and the battery is not
+  // A previous revision: the failed-edge partition. Exempt because the battery has no row for it and the battery is not
   // the surface it was measured on — the FSE'26 archive is, where the ledger's candidate set covers 99.3 % of
   // truths. A row that flipped the switch on the RCAEval cells would measure whether those corpora carry failed
   // calls at all, which is a statement about the corpus wearing the label of a statement about the pass.

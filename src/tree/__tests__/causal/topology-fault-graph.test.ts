@@ -1553,7 +1553,7 @@ describe('buildTopologyFaultGraph — Anomaly Score Normalization', () => {
 
     it('states the whole shipped composition as VALUES, because two of the five have moved', () => {
       // One fence for the five numbers the ranking reads on this corpus, read off the DEFAULT object rather
-      // than off the constants: `trend` 0.15 has never moved, `burst` shipped at 0.1 until iteration 137 and
+      // than off the constants: `trend` 0.15 has never moved, `burst` shipped at 0.1 until a previous revision and
       // now ships at 0 (the joint sweep's monotone curve), `cv` 0.05, and the enrolled breadth pair. A test
       // that only checked the constants would pass while the default object hardcoded the old numbers —
       // which is the drift this repository has published once, and the reason the values are read here.
@@ -3039,7 +3039,7 @@ describe('buildTopologyFaultGraph — Metric Competition Diagnostics', () => {
     // index is enough to make a permanent-level shift look like an excursion that returned.
     //
     // It reads the statistic BY NAME rather than through the default, because the default is no longer this
-    // statistic: iteration 240 enrolled `'hump'`, whose whole content is that this plateau is ADMITTED on the
+    // statistic: a previous revision enrolled `'hump'`, whose whole content is that this plateau is ADMITTED on the
     // level reading's testimony when the trimmed reading calls its ends settled. The shape is a hump — ramp,
     // hold, return — and a container kill is exactly what produces one. What survives of the old rule is the
     // claim about the STATISTIC, which is what this test is about; the claim about the shipped POLICY moved to
@@ -4011,7 +4011,7 @@ describe('the transient guard vocabulary — one owner, checked against its unio
     // composition holds the 13 cases the observed-side `endpoint` cannot reach and the 3 the level test gives
     // back, on cells of the same corpus — and it is now the value the seventh member was measured AGAINST. A
     // single statistic is a statement about a population, and this axis was closed twice on the assumption that
-    // one of them is the right one for one (`micro-kinetic-ts-docs/transient-guard-evidence.md` §10.3).
+    // one of them is the right one for one (the transient-guard-evidence benchmark note).
     expect(isTransientGuardTest('evidence-trimmed')).toBe(true);
     expect(DEFAULT_TOPOLOGY_FAULT_GRAPH_CONFIG.transientGuardTest).toBe(
       DEFAULT_TRANSIENT_GUARD_TEST,
@@ -4029,7 +4029,7 @@ describe('the transient guard vocabulary — one owner, checked against its unio
     // 759 against 750 on the TT archive); what this line holds is that the two declarations of the default
     // cannot drift apart.
     expect(DEFAULT_TRANSIENT_GUARD_TEST).toBe('hump');
-    // The seventh is the CONJUNCTION and it is the shipped value since iteration 240: on the observed side it
+    // The seventh is the CONJUNCTION and it is the shipped value since a previous revision: on the observed side it
     // admits the level reading only where the trimmed reading has already called the channel settled, which is
     // the ramp-hold-return shape a container kill leaves on a resource channel.
     expect(isTransientGuardTest('hump')).toBe(true);
@@ -4060,7 +4060,7 @@ describe('drop deviation — the axis #193 closed, reopened where its preconditi
   // LOST ITS DATABASE CONNECTIONS can never out-score one that got slower. PRISM, which reads
   // `|mean shift|`, has no such asymmetry — and PRISM is the one competitor above us on that cell.
   //
-  // The symmetric form was tried in #193 and reverted: `micro-kinetic-ts-docs/re3-fault-ceiling.md` records that measuring a
+  // The symmetric form was tried in #193 and reverted: the re3-fault-ceiling benchmark note records that measuring a
   // drop against the post-drop MINIMUM "re-exploded drop-noise", because a counter collapsing to a near-zero
   // floor produces an unbounded ratio. Two guards have been added SINCE — the event/idle guard
   // (`min < max × 0.001` → the channel is dropped) and `metricRiseCeiling` — so the axis is reopened here as
@@ -4187,7 +4187,7 @@ describe('the zero-baseline transport guard — a percentile with no traffic has
 
   it('reads a WINDOW, not the first sample', () => {
     // The guard exists because two samples are indefensible as a measurement of a level (the lesson
-    // `micro-kinetic-ts-docs/transient-guard-window.md` records). A channel that opens on one zero and then holds 5 ms has a
+    // The transient-guard-window benchmark note records). A channel that opens on one zero and then holds 5 ms has a
     // level, and a first-sample test would delete it.
     const opensOnOneZero = [0, ...Array<number>(39).fill(0.005)];
     expect(
@@ -4235,7 +4235,7 @@ describe('the level test’s precondition has one owner', () => {
   // `injectionSplitIndex` was extracted so that a census counting how many cases can place a boundary reads
   // the SAME four refusals the estimator refuses on. Every case below is one of them, and the count matters
   // because a census with a re-derived threshold answers a slightly different question than the estimator it
-  // claims to describe — the defect `micro-kinetic-ts-docs/baseline-anchor.md` §7b records for the stationarity guard.
+  // claims to describe — the defect the baseline-anchor benchmark note records for the stationarity guard.
   const AT = 1_000_000;
   const EVEN = [AT - 3000, AT - 2000, AT - 1000, AT, AT + 1000, AT + 2000];
 
@@ -4308,7 +4308,7 @@ describe('the hump conjunction — admit the level reading only where the trimme
 
   it('keeps the hump on the side the trimmed reading would drop it from — the one thing the arm exists to do', () => {
     // The arm is a POLICY, so the comparison is against a STATISTIC rather than against the default, which is
-    // this policy since iteration 240. On the OBSERVED side `trimmed-ends` sees two end windows at the baseline
+    // this policy since a previous revision. On the OBSERVED side `trimmed-ends` sees two end windows at the baseline
     // and a plateau in between — a return — and drops it. That is the population: a case that observed a call
     // boundary, whose truth is a kill, whose channel is a hump.
     expect(
@@ -4509,7 +4509,7 @@ describe('the hump conjunction — admit the level reading only where the trimme
   it('is a policy word, registered and refused by name, and it IS the shipped value', () => {
     expect(isTransientGuardTest('hump')).toBe(true);
     expect(isTransientGuardTest('humps')).toBe(false);
-    // Enrolled in iteration 240. The assertion is here rather than left implicit because the constant's whole
+    // Enrolled in a previous revision. The assertion is here rather than left implicit because the constant's whole
     // job is to be the one place a corpus-independent default is stated, and a test that read the engine's
     // behaviour without it would pass on either value.
     expect(DEFAULT_TRANSIENT_GUARD_TEST).toBe('hump');

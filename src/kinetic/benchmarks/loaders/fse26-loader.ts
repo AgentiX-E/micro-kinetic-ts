@@ -278,7 +278,7 @@ type FSE26TraceEdge = readonly [string, string];
  *
  * `novel` is the part of `failed` whose request shape the edge had never carried
  * before the injection, and it is OPTIONAL because the caches cut before
- * iteration 290 have no such column. A four-element row therefore still parses,
+ * a previous revision have no such column. A four-element row therefore still parses,
  * and the engine reads its absence as zero novelty — the pre-290 channel — so
  * adding the column is additive for the reader as well as for the writer.
  */

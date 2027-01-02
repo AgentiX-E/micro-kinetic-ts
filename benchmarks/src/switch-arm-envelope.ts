@@ -2,7 +2,7 @@
  * The switch-arm admission envelope on FSE'26: what an abstain-first LLM/agent override would
  * have to be right about, measured offline over the recorded 1 422-case panel with no model call.
  *
- * ## The arm this screen prices (`docs-repository:PREREGISTRATION_564.md`)
+ * ## The arm this screen prices (`docs-repository:the pre-registration record)
  *
  * The product keeps the engine as the decision maker. A provider-agnostic proposer may name at
  * most one recorded candidate per case, and an abstain-first verifier decides whether the name is

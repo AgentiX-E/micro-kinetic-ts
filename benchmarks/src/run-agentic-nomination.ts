@@ -17,7 +17,7 @@
  *
  * `--depth` is the terms dump, and it is not optional decoration: the gate's band is a fraction of the case's own
  * spread, so the denominator is a property of the artifact it is read from. A spread taken from the five-wide
- * fingerprint dump would be the width of a presentation layer — `micro-kinetic-ts-docs/agentic-promotion-gate.md` §3.
+ * fingerprint dump would be the width of a presentation layer — the agentic-promotion-gate benchmark note.
  *
  * @module benchmarks/run-agentic-nomination
  */
@@ -69,7 +69,7 @@ function signed(value: number): string {
 /**
  * Which of the two pre-registered hash halves a case belongs to.
  *
- * SHA-256 of the id and its low bit, which is the split `micro-kinetic-ts-docs/agentic-promotion-gate.md` §4.1 reports. It is
+ * SHA-256 of the id and its low bit, which is the split the agentic-promotion-gate benchmark note reports. It is
  * deliberately **not** `hashId` from `agentic-sampling.ts`: that is FNV-1a and answers a different question (which
  * sampling stratum a case is in), so using it here would silently publish a different split under the same name.
  *
@@ -224,7 +224,7 @@ async function main(): Promise<void> {
   if (args.promotion !== null || args.admission !== null) {
     // The gate's spread comes from the full scored order and nowhere else. A population read from a five-wide
     // fingerprint dump carries five candidates, so reading the spread off it would be reading the artifact's width
-    // — the error `micro-kinetic-ts-docs/agentic-promotion-gate.md` §3 records as having been made twice already.
+    // — the error the agentic-promotion-gate benchmark note records as having been made twice already.
     //
     // An EVIDENCE arm reads no spread at all, and its control is the engine: the band switched off. The two are
     // scored by one function with one extra argument, which is the same shape the band's own control uses.
@@ -288,7 +288,7 @@ async function main(): Promise<void> {
     }
 
     // The halves the pre-registration names. SHA-256 of the id — not `hashId`, which is the sampling stratum's
-    // FNV-1a — because the halves in `micro-kinetic-ts-docs/agentic-promotion-gate.md` §4.1 are the SHA-256 ones and a re-derivation
+    // FNV-1a — because the halves in the agentic-promotion-gate benchmark note are the SHA-256 ones and a re-derivation
     // has to be the same split or it is a different test.
     console.log('');
     console.log('hash halves (SHA-256 of the case id, low bit)');

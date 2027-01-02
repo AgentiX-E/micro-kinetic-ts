@@ -155,7 +155,7 @@ describe('readVeto', () => {
 
   it('keeps the veto on a case that recorded a failed call elsewhere, which is the arm\u2019s whole risk', () => {
     // The same pair, the same excursions, the same residual: only the record differs, and it is not silent. The
-    // arm must not move, and the loss §299 recorded must not reappear.
+    // arm must not move, and the loss the earlier record recorded must not reappear.
     const corpus = fitCorpus();
     const target = rowOf({
       datapack: 'target-kept',
@@ -176,7 +176,7 @@ describe('readVeto', () => {
 
   it('counts the CONTROL\u2019s census too, which the three arms before this one never printed', () => {
     // A control with no census is a control a claim about it cannot be checked against, and that is exactly what
-    // §301's `242` for the shipped walk was: a derivation, not a reading. Both walks must report, on the same
+    // The earlier record's `242` for the shipped walk was: a derivation, not a reading. Both walks must report, on the same
     // artifact, so that the next comparison is between two printed numbers.
     const reading = readVeto(
       [rowOf({ datapack: 'free' }), rowOf({ datapack: 'free-2' })],

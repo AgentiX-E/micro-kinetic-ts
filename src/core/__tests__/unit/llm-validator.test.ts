@@ -197,7 +197,7 @@ describe('validateTopologyResponse', () => {
       expect(result.errors[0]).toContain('to');
     });
 
-    // Iteration 432: a whitespace-only identifier has length > 0, so it passed the
+    // A previous revision: a whitespace-only identifier has length > 0, so it passed the
     // "non-empty string" check and was emitted as a node/edge id that can never match
     // a real service. Trim at the boundary; a whitespace-only name is empty after trim.
     it('should reject a non-string from identifier via the trimmed boundary', () => {

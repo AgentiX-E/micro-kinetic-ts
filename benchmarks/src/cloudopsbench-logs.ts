@@ -2,7 +2,7 @@
  * The Cloud-OpsBench log bridge — the artefact the corpus has and this repository said it did not.
  *
  * `cloudopsbench-suite.ts` declares, in a comment a reader would take as a census, that this corpus "publishes a
- * metric table and an anomaly window" and carries no log. Iteration 372 counted the corpus instead:
+ * metric table and an anomaly window" and carries no log. A previous revision counted the corpus instead:
  * **`raw_data/logs.json` exists in 754 of 754 case directories**, 2.41 GB in total, and it is the only evidence the
  * 584 cases without `metrics.csv` have. The declaration was wrong, and it was wrong in the direction that made the
  * log channel silent on a corpus whose own labels are log-first.

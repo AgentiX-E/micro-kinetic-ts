@@ -107,7 +107,7 @@ export class LLMAdvisor {
   constructor(options?: Partial<LLMAdvisorOptions>) {
     // An explicitly-undefined field from a caller assembling options from optional env vars must not erase a
     // default: `maxCallsPerCycle: undefined` otherwise disables the paid-call ceiling entirely and `cacheTTL:
-    // undefined` makes cached answers immortal. Strip undefined keys so only real overrides win. Iteration 426.
+    // undefined` makes cached answers immortal. Strip undefined keys so only real overrides win. A previous revision.
     const overrides = Object.fromEntries(
       Object.entries(options ?? {}).filter(([, value]) => value !== undefined),
     ) as Partial<LLMAdvisorOptions>;
@@ -143,7 +143,7 @@ export class LLMAdvisor {
     context: SystemContext,
   ): Promise<RankResult> {
     // Cache check first: a cache hit costs nothing, so it must remain reachable even after the paid-call
-    // budget is spent. Iteration 422 — checking the budget first swallowed fresh cache entries and turned a
+    // budget is spent. A previous revision — checking the budget first swallowed fresh cache entries and turned a
     // free repeat into a uniform rank (a silent accuracy regression on repeated identical requests).
     const cacheKey = this.computeCacheKey(history, candidates, context);
     const cached = this.cache.get(cacheKey);
@@ -196,7 +196,7 @@ export class LLMAdvisor {
   ): Promise<Omit<RankResult, 'fromCache'>> {
     // The key is needed only to BUILD the default client. When a provider-agnostic client is injected it already
     // carries its own credentials, so requiring `DEEPSEEK_API_KEY` unconditionally turns a valid provider swap
-    // into a uniform-rank fallback (and hard-couples this class to DeepSeek). Iteration 421.
+    // into a uniform-rank fallback (and hard-couples this class to DeepSeek). A previous revision.
     const userPrompt = this.buildPrompt(history, candidates, context);
     const client =
       this.options.client ??
@@ -319,7 +319,7 @@ export class LLMAdvisor {
     // configuration to the discrete fields and decayAlpha, so two candidate sets that differ only in
     // pruneEpsilon, temporalBonus, defaultWeight, childContributionCap or a ranking weight render the same
     // string but are different questions. Append the exact configuration actually being ranked so a cache
-    // hit is only served for a byte-identical candidate set. Iteration 424.
+    // hit is only served for a byte-identical candidate set. A previous revision.
     const configFingerprint = JSON.stringify(
       candidates.map((c) => ({
         continuous: c.continuous,

@@ -2183,7 +2183,7 @@ export function formatMissReport(
  *
  * There is no formula for both, which is why this is a property of the SHAPE rather than of the
  * window: `flip` was measured a factor of 250 narrower than its `rank` reading on the same two
- * services of `ts5-ts-order-other-service-partition-42lwf5` (`micro-kinetic-ts-docs/closed-axes-register.md`).
+ * services of `ts5-ts-order-other-service-partition-42lwf5` (the closed-axes-register benchmark note).
  *
  * EVERY quantity the formula needs is a field of the law, including the two that used to be
  * implicit — and both implicits were wrong for a shape outside the decisive-composition screen:
@@ -5212,7 +5212,7 @@ export function cvShapeMenu(
  * a menu summary AND in each shape's detail block below it, and a legend printed with each would
  * be three copies of one sentence. The nuance a bare label cannot carry — that a GENUINE
  * engine-side tie lands in the same class as a render tie — is in {@link UnreachableCauses} and in
- * `micro-kinetic-ts-docs/fse26-cv-screen.md`.
+ * The fse26-cv-screen benchmark note.
  *
  * @param window - The solved window.
  * @returns The clause, without a leading space.
@@ -5314,7 +5314,7 @@ function capUpperBoundClause(u: UnrepresentableFrontier, cap: number): string {
   // `target.base − other.base` with a pair the root does not lead SKIPPED, and `span` is dropped when the
   // cell is zero-width, so `lead / span` is finite and strictly below the `+Infinity` the floor starts at.
   // The other half of the implication is at the CALL SITES, and a reader checking this line has to go
-  // there: all three require `cases > 0`, and `micro-kinetic-ts-docs/analyze-dead-branches-audit.md` §9 claimed the third
+  // there: all three require `cases > 0`, and the analyze-dead-branches-audit benchmark note claimed the third
   // did not. What stood here was `binder === undefined ? '' : …` — an arm no input could take, which the
   // coverage report named until this iteration removed it.
   const binder = u.lossFloorBinder!;
@@ -5890,7 +5890,7 @@ export function formatCriterionReport(
     // the first as `gainsFrom !== undefined && …` — so this branch is entered only when the witness exists. A
     // `0` would also be the wrong number to have printed: it reads as "gains from zero", the most permissive
     // answer available for an artifact that gains nothing, and the line ABOVE already spells that state out
-    // (`no GAIN artifact gains …`). `micro-kinetic-ts-docs/analyze-branch-instrument-audit.md` §5 records the mutation that
+    // (`no GAIN artifact gains …`). The analyze-branch-instrument-audit benchmark note records the mutation that
     // showed the fallback could not change an answer — the third answer beside dead and gap.
     const region = verdict.admissible
       ? `ADMISSIBLE [${at(verdict.gainsFrom!)}, ${at(verdict.ceiling)}) width ` +
@@ -8208,7 +8208,7 @@ export function formatDiscriminatorSection(
   const shipped = formatDiscriminatorReport(discriminatorScreen(caseOutcomes(cases, options)));
   // **The second screen, and the reason it is not a second flag.** The four-point menu above has exactly one
   // term-preserving member — `shipped` — and it is the baseline, so every alternative that menu offers wins by
-  // REMOVING a term. The bar in `fse26-discriminator-verdict.md` §6 demands a mechanism that does not, so the
+  // REMOVING a term. The bar in the fse26-discriminator-verdict benchmark note demands a mechanism that does not, so the
   // only shape left untested was a menu of bounded reweightings that keep every term. It is printed beside the
   // recorded screen because the two are one question over two menus, and the ceiling moves with the menu: a
   // reader who greps `ANY configuration gets` must be able to tell which menu produced the number.
@@ -8221,7 +8221,7 @@ export function formatDiscriminatorSection(
   // not want a different CONFIGURATION — they want a different BLEND. This arm changes HOW the terms combine
   // (within-case rank instead of raw magnitude), applies it to every case, and fits nothing.
   const formulation = formatFormulationReport(formulationScreens(cases, options));
-  // **The composition arm, beside the two chooser screens and the scale screen.** Iteration 110 closed how a term
+  // **The composition arm, beside the two chooser screens and the scale screen.** A previous revision closed how a term
   // is READ; this is the other half of "different blends" — the same terms, combined differently. Its `sum` arm
   // must reproduce the shipped total, and the report says so rather than leaving it to the reader.
   const composition = formatCompositionReport(compositionScreens(cases, options));
@@ -8300,7 +8300,7 @@ export function formatDiscriminatorSection(
     engineAgreement(cases, options),
   );
   // **The port itself, held to the instrument it came from.** Every block above measures the arm IN
-  // THIS HARNESS; iteration 123 moved the predicate into `src/tree/pruning/pruner.ts`, and a
+  // THIS HARNESS; a previous revision moved the predicate into `src/tree/pruning/pruner.ts`, and a
   // port is only the same rule while the two implementations agree case for case. The check reads both
   // — this module's `admitsToGate` and the ENGINE's `admitsFailedEdgeTerm` — and prints the arm's own
   // result at the ENGINE's floor beside the agreement, so a reader meets "is this the same rule"

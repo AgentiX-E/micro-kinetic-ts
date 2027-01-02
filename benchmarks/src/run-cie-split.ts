@@ -1,7 +1,7 @@
 /**
  * Re-price the CIE propagated-victim probe with a GENUINE internal/external channel split.
  *
- * §1.28.4 counted 103 of 204 misses as CIE's victim shape using the row's all-channel surprise as the "internal"
+ * The earlier record counted 103 of 204 misses as CIE's victim shape using the row's all-channel surprise as the "internal"
  * axis — a max that includes latency, the external channel. This runner joins the containment dump to the
  * fingerprint dump (which carries per-channel labels) and the per-case verdicts, and calls `readCieSplit` to count
  * the SAME misses under a disjoint split. The difference between the two columns is the contamination.

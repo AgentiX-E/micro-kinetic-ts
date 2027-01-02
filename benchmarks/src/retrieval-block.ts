@@ -26,7 +26,7 @@
  * "Wrong" hides four different failures, and they need different instruments:
  *
  * * `lost-at-the-rank-one` — the engine was right and the pipeline moved the answer away. That is a **precedence**
- *   question and it is already priced (§331, §332).
+ *   question and it is already priced (the earlier record, the earlier record).
  * * `seen-but-lost` — the truth was in the seed and the model did not take it. That is a **reasoning** question.
  * * `retrieval-block` — the truth was never shown. That is a **breadth** question, and it is the only one of the
  *   four that widening the seed can move.

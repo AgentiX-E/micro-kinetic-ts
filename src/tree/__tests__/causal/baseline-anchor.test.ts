@@ -1,7 +1,7 @@
 /**
  * The deviation's WINDOW — what a metric is measured *against*, once the injection time is known.
  *
- * `micro-kinetic-ts-docs/baseline-anchor.md` is the record this suite is the fence for. The defect it pins is that the
+ * The baseline-anchor benchmark note is the record this suite is the fence for. The defect it pins is that the
  * shipped estimator picks the baseline and the excursion from the WHOLE file: `max` and `min` are taken
  * over every sample, and when the tail has collapsed the baseline is anchored to the series' first five
  * samples. On a series that opens with a container WARM-UP plateau — SockShop's `cpu` sits at 30 for the

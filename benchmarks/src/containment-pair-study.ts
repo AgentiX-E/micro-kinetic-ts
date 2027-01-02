@@ -121,7 +121,7 @@ function pairAt(value: unknown, source: string, line: number): PairCensusRow {
   }
   const row = value as Record<string, unknown>;
   // The vocabulary is the ENGINE's, imported rather than re-spelled. This check was written out longhand first,
-  // which made it the tenth copy of a list that iteration 461 already had to repair in nine places.
+  // which made it the tenth copy of a list that a previous revision already had to repair in nine places.
   const decision = row.decision;
   if (!isContainmentDecision(decision)) {
     throw new Error(

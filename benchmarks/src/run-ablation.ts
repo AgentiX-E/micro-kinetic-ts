@@ -128,7 +128,7 @@ interface AblationRun {
   /**
    * The weights this row OVERRODE, kept so the record can state its own configuration.
    *
-   * It did not, until iteration 73, and the omission had a cost: the 0.0-verdict block needs a row's varied
+   * It did not, until a previous revision, and the omission had a cost: the 0.0-verdict block needs a row's varied
    * TERMS, and without this the row's configuration line could not be rebuilt from its own record — the same
    * defect the artifact's line was added to repair, one level down.
    */
@@ -173,7 +173,7 @@ interface AblationResult {
    * The unit is the one `aTop1` is reported in, so the three numbers reconcile by eye: their mean is
    * `aTop1` when every repetition measured the same case population, which is every row of this study.
    *
-   * This field was the artifact's silent lie until iteration 446. It was declared "individual repetitions
+   * This field was the artifact's silent lie until a previous revision. It was declared "individual repetitions
    * for stddev" and filled from a local `repA1` that the loop **never incremented**, so all three samples
    * were `0` for every configuration of every suite — 8 legacy rows x 3 suites x 3 reps, plus every
    * production and weight row, in an artifact whose whole purpose is to be read as measurement. It is now
@@ -369,7 +369,7 @@ async function main(): Promise<void> {
    * The battery's answer takes two hours because it prices twenty-eight configurations on 735 cases; a dispatch
    * that asks one question should not pay for the other thirty-eight. `production-weights` is the one group that
    * earns a selector of its own, because it is the group whose rows were the MISSING half of the accounting
-   * (`micro-kinetic-ts-docs/production-leave-one-out.md`) and because its ten rows are the only ones read against the published
+   * (the production-leave-one-out benchmark note) and because its ten rows are the only ones read against the published
    * cells rather than against the stripped baseline.
    */
   let onlyProductionWeights = false;
@@ -620,7 +620,7 @@ async function main(): Promise<void> {
     // to prevent.
     //
     // The latency record is handed to the CENSUS as well as to the route line, because the two describe one
-    // channel and iteration 104 found them contradicting each other four lines apart: `input-coverage` printed
+    // channel and a previous revision found them contradicting each other four lines apart: `input-coverage` printed
     // `absent[latency]: UNREPORTED` while `latency-routes` printed `rows: shipped 0 | capped 0 | whole-file
     // 1080`. The route counts were one line away from the census that needed them — law 40, which requires the
     // evidence of an absence to come from whoever still holds it.

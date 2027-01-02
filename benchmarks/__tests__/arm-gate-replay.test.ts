@@ -308,7 +308,7 @@ describe('the name a policy settles a case on', () => {
     expect(replayGateAnswer(override('ts-a', 'ts-b'), 'contrast')).toBe('ts-a');
     // The interface failed the OTHER way — a caller reporting errors on its callee's interface is a victim, and the
     // interface term refuses. `contrast` is still a disjunction, so the order term admits: the veto this policy does
-    // not have is why §320 priced it as the one that admits breaks.
+    // not have is why the earlier record priced it as the one that admits breaks.
     expect(
       replayGateAnswer(
         override('ts-a', 'ts-b', {

@@ -5,7 +5,7 @@
  *
  * Both halves were paid for by runs that already happened: `terms.ndjson` carries every candidate with its score, and
  * `query-agent.ndjson` carries whether the arm answered the case. Nothing here calls an endpoint, and the runner
- * prints both digests before any number, so a reading is attached to the files it came from — the lesson iteration 329
+ * prints both digests before any number, so a reading is attached to the files it came from — the lesson a previous revision
  * paid for when two dispatches were mistaken for one file.
  *
  * ## What it prints, in order

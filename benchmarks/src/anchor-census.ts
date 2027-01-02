@@ -1,7 +1,7 @@
 /**
  * The window's own census — what the anchored arm did to every series, per case.
  *
- * §187.7 recorded the defect and §188.5 ruled out the cheap fix. The anchored arm can decline a series
+ * The earlier record recorded the defect and the earlier record ruled out the cheap fix. The anchored arm can decline a series
  * silently in five different ways, and until this file existed no artifact said how often: a cell that did not
  * move was indistinguishable from a cell where every series was refused, which is the entire question on
  * RE2:SockShop. Re-deriving the guard from `metrics.json` answered a different question, because the loader
@@ -10,7 +10,7 @@
  * **This module does not re-derive anything.** It calls {@link probePreInjectionWindow} — the same function
  * the engine calls to place the window, with the same guard record, on the same `TimeSeries` the engine
  * receives — and counts its answers. A second copy of `drift <= tolerance` here would be a boundary that moves
- * without the engine's moving, which is the defect `micro-kinetic-ts-docs/term-gap.md` was written about.
+ * without the engine's moving, which is the defect the term-gap benchmark note was written about.
  *
  * The three decision columns exist because one dispatch should price every value of the axis, not just the one
  * it ran: the drift is a property of the series, so `stationary` and `non-rising` are two readings of the same

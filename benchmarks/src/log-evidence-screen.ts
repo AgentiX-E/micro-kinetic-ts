@@ -1,9 +1,9 @@
 /**
  * The FSE'26 raw-log evidence screen.
  *
- * ## The question (`docs-repository:PREREGISTRATION_571.md`)
+ * ## The question (`docs-repository:the pre-registration record)
  *
- * Iteration 567 read the FSE'26 raw corpus as a **logs-free prefix** (`readRawCasePrefix` cuts at the
+ * A previous revision read the FSE'26 raw corpus as a **logs-free prefix** (`readRawCasePrefix` cuts at the
  * `"logs"` key); the 565/566 screens read folded fingerprints; the 568/570 audits read the recorded
  * artifacts. The raw `logs` array — one entry per line with `timestamp`, `service`, `level` and
  * `message` — has never been screened on this panel. This module prices that surface offline at

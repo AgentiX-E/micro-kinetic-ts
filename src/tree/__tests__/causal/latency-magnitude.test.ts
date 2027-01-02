@@ -54,7 +54,7 @@ describe('computeLatencyMagnitudeScores — the vocabulary and the shipped weigh
     expect(LATENCY_MAGNITUDE_CAP).toBe(100);
   });
 
-  it('ships at the enrolled weight 0.2 (iteration 545: 719/735 = 97.82 %)', () => {
+  it('ships at the enrolled weight 0.2 (a previous revision: 719/735 = 97.82 %)', () => {
     expect(DEFAULT_LATENCY_MAGNITUDE_WEIGHT).toBe(0.2);
   });
 });

@@ -264,7 +264,7 @@ describe('buildCandidateFingerprints', () => {
     // The 1 422-case defect, at the builder: `bytes` is sixteen band widths outside a band it leaves in 99 clean
     // windows out of a hundred, and `error` is a fraction of a width outside a band it has never left. Ranked by
     // distance the byte channel wins and the table leads with a row that says nothing; ranked by the profile's own
-    // measured rate it loses, which is what iteration 284 changed.
+    // measured rate it loses, which is what a previous revision changed.
     const built = buildCandidateFingerprints({
       metrics: metricsOf('svc', [
         series('bytes', [1.6e10, 1.6e10, 1.6e10], [1.55e10, 1.55e10, 1.55e10]),

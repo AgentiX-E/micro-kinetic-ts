@@ -1,7 +1,7 @@
 /**
  * The term's arithmetic, tested at the boundaries the pre-registration names.
  *
- * `preregistration-298.md` fixes four statements that this file has to be able to fail: the asymmetry is bounded
+ * the preregistration-298 benchmark note fixes four statements that this file has to be able to fail: the asymmetry is bounded
  * and dimensionless; a pair moves by at most λ; an unfitted edge pays nothing and is distinguishable from an edge
  * measured to be independent; and the bound is what keeps the three losses out of reach. The last one is not a
  * test of this module — it is arithmetic over an artifact — but the first three are, and they are tested here

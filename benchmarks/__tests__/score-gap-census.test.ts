@@ -1,12 +1,12 @@
 /**
- * The score-gap census: a re-scorable instrument for the claim `micro-kinetic-ts-docs/rank-depth.md` §5 makes about the
+ * The score-gap census: a re-scorable instrument for the claim the rank-depth benchmark note makes about the
  * first/second score margin.
  *
  * ## The defect this module exists to prevent
  *
- * §5 was written on 2026-11-20 against an engine that answered 1 141 of 1 422 cases at rank 1. It records a
+ * The earlier record was written on 2026-11-20 against an engine that answered 1 141 of 1 422 cases at rank 1. It records a
  * "calibration curve" over the relative gap `(s₁ − s₂)/|s₁|`: 103 cases below 0.02, 19.4 % accurate, with the
- * truth twice as often at rank 3 as at rank 2 — the "twin" premise `ENGINE_AXES_DESIGN_PLAN.md` item 3 built a
+ * truth twice as often at rank 3 as at rank 2 — the "twin" premise the engine axes design plan record item 3 built a
  * run-off on. None of that table carries the artifact it was read from, so when the shipped engine moved to
  * 1 192 rank-1 answers the table could neither be re-scored nor refuted: it was a number with no owner.
  *
@@ -16,7 +16,7 @@
  *    candidates the run PLACED first and second, and two relational passes permute a finished list. On the
  *    shipped artifact 217 of 1 422 rows have `top2Score > top1Score`, so a relative gap over the published pair
  *    is negative — not a "close call" but evidence the order was permuted. Treating that as a small gap is the
- *    exact category error §5's table invites.
+ *    exact category error the earlier record's table invites.
  * 2. **the stratum is a property of the artifact, not of the plan.** The census takes the scored rows as data
  *    and returns the band histogram, the sub-0.02 truth-rank histogram, the twin direction and the negative-gap
  *    count. A caller that plans a run-off must read the direction from the artifact; it may not assert it from a
@@ -49,7 +49,7 @@ describe('relativeGap', () => {
   });
 
   it('returns a NEGATIVE gap when the relational passes placed a lower score first', () => {
-    // The defect §5's table hides: the order is not a function of the scores.
+    // The defect the earlier record's table hides: the order is not a function of the scores.
     expect(relativeGap(row(1, 2, 1))).toBeCloseTo(-1);
   });
 
@@ -178,7 +178,7 @@ describe('buildCensus', () => {
 });
 
 describe('twinDirection', () => {
-  it('reports twin-at-rank-3 when rank 3 outnumbers rank 2 in the stratum (the §5 premise)', () => {
+  it('reports twin-at-rank-3 when rank 3 outnumbers rank 2 in the stratum (the earlier record premise)', () => {
     const c = buildCensus([row(1, 0.999, 2), row(1, 0.999, 3), row(1, 0.999, 3)]);
     expect(twinDirection(c)).toBe('rank3');
   });

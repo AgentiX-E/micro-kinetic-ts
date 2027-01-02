@@ -97,7 +97,7 @@ describe('controlOrder — the reconstruction first, the proxy only as a fallbac
   it('reads the reconstruction when every candidate carries terms', () => {
     // `b` out-scores `a` (2.0 against 1.0) and is published SECOND, which is the pin: `a` leads the order the
     // prior would have produced had it been silent. The control must reproduce the PUBLISHED order here, not the
-    // score order, or every such case is filed as a pass loss — the defect iteration 456 measured at 56 cases on
+    // score order, or every such case is filed as a pass loss — the defect a previous revision measured at 56 cases on
     // RCAEval.
     const control = controlOrder([withTerms('a', 1), withTerms('b', 0.5, 1.5)]);
     expect(control).toEqual({ order: [0, 1], proxy: false, jurisdictionMoves: true });

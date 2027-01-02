@@ -421,7 +421,7 @@ describe('aggregateFaultEnergy (end-to-end)', () => {
   });
 });
 
-// Iteration 432: FaultGraphEdge.weight is documented as ∈ [0, 1], but the public
+// A previous revision: FaultGraphEdge.weight is documented as ∈ [0, 1], but the public
 // computeBoltzmannCollisionGain applied no domain enforcement. A negative weight made
 // `1 - weight*energy > 1`, so baseGain went negative and `phi * baseGain^(1/phi)` became
 // NaN for every amplified collision type. The clamp degrades an out-of-contract factor to

@@ -1,7 +1,7 @@
 /**
  * Unit tests for the dual-family membership grid: the instrument that says whether the flag paid the RIGHT candidate.
  *
- * `dual-family-census.ts` prints how wide the family is. Iteration 364's finding — 15 of 76 misses decided by a term
+ * `dual-family-census.ts` prints how wide the family is. A previous revision's finding — 15 of 76 misses decided by a term
  * whose every δ is exactly its weight — needed the other quantity, and a weight sweep alone could not supply it: a
  * mispriced term has one value that pays everywhere, a mis-fired one selects the wrong components at every price, and
  * a density cannot separate the two. These assertions cover the four cells, the flip weight, the budget split, the

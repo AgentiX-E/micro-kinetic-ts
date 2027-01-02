@@ -3,7 +3,7 @@
  *
  * ## Why the census is a gate and not a print
  *
- * `latency-routes` has counted `no anchor` since iteration 89, and that count was exact while an unusable
+ * `latency-routes` has counted `no anchor` since a previous revision, and that count was exact while an unusable
  * boundary and a ZERO boundary were the same fact. They are not the same fact any more: the loader repairs a
  * boundary the corpus failed to write, so a case that used to print `no anchor` now prints a positive anchor it
  * INFERRED — and a census that reported only the total would read exactly like a corpus that never had the

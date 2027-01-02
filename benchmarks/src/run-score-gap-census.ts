@@ -1,5 +1,5 @@
 /**
- * Re-score `micro-kinetic-ts-docs/rank-depth.md` §5's calibration curve against a supplied per-case artifact.
+ * Re-score the rank-depth benchmark note calibration curve against a supplied per-case artifact.
  *
  * ## Usage
  *
@@ -10,7 +10,7 @@
  *
  * The runner reads the artifact's own `top1Score`/`top2Score` columns — never a dump re-sorted by score — and
  * feeds them to the pure {@link buildCensus}. It prints the band histogram, the sub-0.02 truth-rank histogram,
- * the negative-gap count and the twin direction, then compares them with the figures §5 recorded against the
+ * the negative-gap count and the twin direction, then compares them with the figures the earlier record recorded against the
  * OLD engine (1 141 rank-1 answers) so the drift is an artifact-backed finding rather than an assertion.
  *
  * `run-*.ts` calls `main()` at import time and is deliberately outside the coverage allow-list, like every
@@ -35,7 +35,7 @@ interface Args {
   readonly out?: string;
 }
 
-/** The §5 figures, copied verbatim as the comparison baseline — labelled by the engine that produced them. */
+/** The the earlier record figures, copied verbatim as the comparison baseline — labelled by the engine that produced them. */
 const DOC5 = {
   engineRank1: 1141,
   strataBelowGap: 103,
@@ -114,10 +114,10 @@ function format(
   lines.push(`    twin direction: ${twin}`);
   lines.push('');
   lines.push(
-    '  comparison with micro-kinetic-ts-docs/rank-depth.md §5 (written against the 1 141-rank-1 engine):',
+    '  comparison with the rank-depth benchmark note (written against the 1 141-rank-1 engine):',
   );
   lines.push(
-    `    §5 recorded: ${DOC5.strataBelowGap} cases below ${STRATUM_GAP}, ${DOC5.strataTop1} top1, ` +
+    `    The earlier record recorded: ${DOC5.strataBelowGap} cases below ${STRATUM_GAP}, ${DOC5.strataTop1} top1, ` +
       `rank2=${DOC5.rank2} rank3=${DOC5.rank3}, twin=${DOC5.twin}`,
   );
   lines.push(
@@ -126,7 +126,7 @@ function format(
   );
   lines.push('');
   lines.push(
-    `  verdict: §5's curve is ${s.cases === DOC5.strataBelowGap && twin === DOC5.twin ? 'reproduced' : 'NOT reproduced'} on this artifact.`,
+    `  verdict: the earlier record's curve is ${s.cases === DOC5.strataBelowGap && twin === DOC5.twin ? 'reproduced' : 'NOT reproduced'} on this artifact.`,
   );
   return lines.join('\n');
 }

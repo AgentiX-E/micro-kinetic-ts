@@ -1,7 +1,7 @@
 /**
  * The external held-out reading protocol.
  *
- * ## Why this module exists (`docs-repository:PREREGISTRATION_576.md`)
+ * ## Why this module exists (`docs-repository:the pre-registration record)
  *
  * Every reading in this repository's programme so far was taken on the recorded RCAEval corpus or
  * on its FSE'26 re-scoring. The register's remaining gap is an **external held-out reading** — a

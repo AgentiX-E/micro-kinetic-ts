@@ -573,7 +573,7 @@ describe('the claim every delta carries', () => {
   /**
    * The published cell's own rank distribution, rebuilt from counts: `1 186` at rank 1, `74` at rank 3, `22` at rank
    * 5 and `140` beyond the presentation — `1 186 / 1 260 / 1 282` of `1 422`, which are the three numbers
-   * `sota-comparison.md` §0c-viii publishes. The fixture is built from counts rather than sampled so the claims
+   * the sota-comparison benchmark note publishes. The fixture is built from counts rather than sampled so the claims
    * asserted below are the claims the published cell makes.
    */
   const published = (): PerCaseVerdict[] => [

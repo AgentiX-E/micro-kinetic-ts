@@ -55,7 +55,7 @@ export type PrismPooling = 'additive' | 'conjunctive';
  * alternative was ever measured), while the engine's one call site
  * (`tree/pruning/pruner.ts`: `computePrismScores(metrics, nodeIds, injectTimeMs)`) omitted the argument
  * and therefore received `additive` **whatever the engine was configured with**. The second pooling was
- * unreachable from the engine and from every runner built on it, which is why `micro-kinetic-ts-docs/prism-head-to-head.md`
+ * unreachable from the engine and from every runner built on it, which is why the prism-head-to-head benchmark note
  * can report a per-cell table for `conjunctive` that no engine configuration can reproduce. One union, one
  * owner, one census.
  */

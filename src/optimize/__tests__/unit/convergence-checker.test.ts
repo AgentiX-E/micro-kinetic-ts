@@ -29,12 +29,12 @@ describe('ConvergenceChecker', () => {
       patience: 2,
     });
 
-    // Iteration 1: seed mean
+    // A previous revision: seed mean
     checker.checkConvergence([pred(0.8, 0.003), pred(0.8, 0.004)], 0.8, 1);
     // meanStable=true (no history), varianceConverged=true → bothCriteria=true → consecutiveConverged=1
     expect(checker.currentState.consecutiveConverged).toBe(1);
 
-    // Iteration 2: same mean, low variance
+    // A previous revision: same mean, low variance
     const r2 = checker.checkConvergence([pred(0.8, 0.002), pred(0.8, 0.003)], 0.8, 2);
     expect(r2).toBe(true);
     expect(checker.currentState.consecutiveConverged).toBe(2);

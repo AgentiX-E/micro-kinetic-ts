@@ -5,7 +5,7 @@
  *
  * The per-edge latency term (`lat`) credits a callee by the maximum inbound edge rise its callers
  * observed, log-compressed, max-normalised and raised to the convex share where the case floor allows.
- * On the 22 FSE'26 misses the term carries five cases (the 554 carrier census, register §510). This
+ * On the 22 FSE'26 misses the term carries five cases (the 554 carrier census, register the earlier record). This
  * module replays the term's arithmetic from each case's raw `traceEdgeLatency` so a runner can verify
  * the replay against the recorded credit, and profiles the edges behind each callee's credit.
  *

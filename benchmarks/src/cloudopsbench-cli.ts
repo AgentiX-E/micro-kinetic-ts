@@ -46,7 +46,7 @@ export interface CloudOpsArgs {
    *
    * The mode is the arm, not a detail. `count` reads SELF-CAUSED logic exceptions, which is the RCAEval RE3
    * signature; this corpus's logs are RPC/HTTP business lines (`request started`, `serving product page`), where the
-   * fault shows up as a status code or a latency rather than an exception class name. Iteration 372 measured the
+   * fault shows up as a status code or a latency rather than an exception class name. A previous revision measured the
    * shipped mode on all 156 scorable cases and found 1 967 logic-exception lines in 4.6 million — 0.042 % — so the
    * mode is what decides whether the channel says anything at all here.
    *
@@ -82,7 +82,7 @@ export interface CloudOpsArgs {
    * The dual-family presence bonus, or `undefined` for the shipped 0.25.
    *
    * `dualFamily` is a BINARY eligibility flag — `1` when a candidate has a moving channel in both families — so the
-   * term is `weight × membership` and the weight is the price of one membership change. Iteration 364 measured 15 of
+   * term is `weight × membership` and the weight is the price of one membership change. A previous revision measured 15 of
    * the Hard bucket's 76 misses decided by it, every one of them at δ = 0.2500 exactly, which is why the weight
    * alone was priced first and why it came back refused (+0.6 pp overall for TrainTicket −3).
    */
@@ -91,7 +91,7 @@ export interface CloudOpsArgs {
    * The share of the fleet's strongest dual signal a component must reach to be a MEMBER, or `undefined` for the
    * shipped 0.25.
    *
-   * This is the axis iteration 364 left open: the weight says what membership is worth, the gate says WHO has it,
+   * This is the axis a previous revision left open: the weight says what membership is worth, the gate says WHO has it,
    * and the census found the defect in the second (`benchmarks/src/dual-family-census.ts`). 103 of 156 cases have an
    * EMPTY family and no case has the truth in the family while the winner is out, so the membership can only be
    * repaired by widening or narrowing it — never by repricing it.
@@ -129,7 +129,7 @@ export interface CloudOpsArgs {
    *
    * `everywhere` sums it with the rest of the ranking; `tail` clamps the head of the order the engine would report
    * without the prior and lets it reorder 2..n, which makes `Top@1` invariant at any weight. **Every arm in
-   * `micro-kinetic-ts-docs/label-prior.md` §6 was measured at `everywhere`, before the pin existed**, and the shipped word has since
+   * The label-prior benchmark note was measured at `everywhere`, before the pin existed**, and the shipped word has since
    * moved to `tail` — so reproducing one of those readings needs this flag, and the flag exists rather than being
    * inferred because a default that silently reinterprets a published command line is the defect.
    */
@@ -138,7 +138,7 @@ export interface CloudOpsArgs {
    * Where the recorded reading of the arms lives, when this run is to be held to one.
    *
    * The nine RCAEval cells have `benchmarks/baselines/rcaeval-nine-cells.json` and a job that fails on any cell that
-   * moved; this corpus has prose, and iteration 370 found what prose is worth. This flag is the same mechanism: the
+   * moved; this corpus has prose, and a previous revision found what prose is worth. This flag is the same mechanism: the
    * run compares its own three counts against the recorded reading and leaves a non-zero exit code on a movement, so
    * an arm that changes silently becomes a red job rather than a stale table.
    */
@@ -304,7 +304,7 @@ export function parseCloudOpsArgs(args: readonly string[]): CloudOpsArgs {
       const value = valueOf(index, '--label-prior-jurisdiction');
       // A VOCABULARY, refused rather than defaulted: the RCAEval parser falls back to the shipped word so that a typo
       // reproduces a published configuration, but every other flag here refuses, and the shipped word MOVED in
-      // iteration 369 — a fallback would run the pinned arm under a name the operator did not ask for, which is a
+      // a previous revision — a fallback would run the pinned arm under a name the operator did not ask for, which is a
       // number from a configuration nobody chose.
       if (!isLabelPriorJurisdiction(value)) {
         throw new Error(`--label-prior-jurisdiction is tail or everywhere, got "${value}"`);
@@ -342,7 +342,7 @@ export function parseCloudOpsArgs(args: readonly string[]): CloudOpsArgs {
   }
   // The mode and the price are properties of the log channel, and the channel exists only when the artefact is
   // attached. Accepting either without `--logs` would run the metric-only arm and print the log configuration beside
-  // it — the shape iteration 370 found in the runner, where a claim was restated rather than read.
+  // it — the shape a previous revision found in the runner, where a claim was restated rather than read.
   if (!withLogs && logSignalMode !== undefined) {
     throw new Error(
       '--log-signal-mode needs --logs: without the artefact there is no channel to configure',

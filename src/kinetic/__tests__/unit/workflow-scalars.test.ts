@@ -1,7 +1,7 @@
 /**
  * Every single-quoted YAML scalar in `.github/workflows` must escape its own apostrophes.
  *
- * This file exists because one did not. Iteration 166 added the phrase `` `caller` restricts only the
+ * This file exists because one did not. A previous revision added the phrase `` `caller` restricts only the
  * caller's channel`` to the `ranking_knobs` description of `fse26-benchmark.yml`, inside a scalar that opens
  * and closes with `'`. The apostrophe in `caller's` closed the scalar 1 274 characters early, the rest of the
  * line became a bare YAML scalar, and GitHub rejected the whole file: the push-triggered validation run

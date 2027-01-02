@@ -1,5 +1,5 @@
 /**
- * Iteration 439 — regression tests for rollingStats with windowSize = 1.
+ * A previous revision — regression tests for rollingStats with windowSize = 1.
  *
  * `windowSize = 1` is fully legal (invariantPositiveInt allows 1 and the data-length
  * guard passes), but simple-statistics' sampleVariance throws on a single-element

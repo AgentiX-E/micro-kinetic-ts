@@ -6,7 +6,7 @@
  *
  * ## Why this study exists beside the elimination one
  *
- * Iteration 285 measured what the elimination protocol costs. On 1 422 cases the engine answers 75.5 %, a perfect
+ * A previous revision measured what the elimination protocol costs. On 1 422 cases the engine answers 75.5 %, a perfect
  * reader of the same posterior reaches 87.8 %, and an arm allowed to remove **exactly** the candidates above the
  * truth — the protocol's own ceiling, which no model can exceed — reaches **79.4 %**. The 8.4-point gap is the
  * protocol's price: a promotion has to be spelled as one elimination per candidate above it, each citing a channel
@@ -205,7 +205,7 @@ export function parseNominationArgs(argv: readonly string[]): NominationArgs {
   if (args.promotion !== null && args.depth === '') {
     // The gate's denominator is the spread, and the spread comes from the full scored order. Without `--depth` the
     // only order in hand is the population's, whose width is whatever the dump was asked for — the exact
-    // substitution `micro-kinetic-ts-docs/agentic-promotion-gate.md` §3 records as an error made twice already.
+    // substitution the agentic-promotion-gate benchmark note records as an error made twice already.
     throw new Error(
       '--promotion needs --depth: the gate reads its spread from the full scored order',
     );

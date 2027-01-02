@@ -299,13 +299,13 @@ describe('formatLossReport — the reading is the split, not the accuracy', () =
   it('names the aggregation convention, because the published percentage is a DIFFERENT quantity', () => {
     // Two conventions, one noun, and they disagree wherever a cell's fault types carry unequal case counts:
     // this report weights every case equally, while the published cell `AVERAGE` is the unweighted mean of
-    // the fault-type accuracies (`micro-kinetic-ts-docs/accuracy-aggregation.md`). Read side by side without a label, the same
+    // the fault-type accuracies (the accuracy-aggregation benchmark note). Read side by side without a label, the same
     // cell looks like a regression. The label is the fix, and the assertion is that the label is PRESENT
     // rather than that a number is right — a number cannot assert its own unit.
     const text = formatLossReport(rows, 5).join('\n');
     expect(text).toContain('CASE-LEVEL');
     expect(text).toContain('unweighted mean of the');
-    expect(text).toContain('micro-kinetic-ts-docs/accuracy-aggregation.md');
+    expect(text).toContain('the accuracy-aggregation benchmark note');
   });
 
   it('prints ITS OWN pair of readings, per cell, where the two conventions separate', () => {
@@ -1042,7 +1042,7 @@ describe('measureLevelRise — the ratio and the channel it came from', () => {
     // `max` over a service's channels answers "did anything move", and the NUMBER it returns is one channel's,
     // not an aggregate: 10 here is `mem`'s ratio and nothing on `cpu`. A pair of rises compared without their
     // names is therefore a comparison of two maxima over two different channel sets, which is silent about
-    // whether the two readings describe the same quantity — the defect `micro-kinetic-ts-docs/pool-absence-ledger.md` §4 raises
+    // whether the two readings describe the same quantity — the defect the pool-absence-ledger benchmark note raises
     // one level up, and naming the argmax is what closes it here.
     const reading = measureLevelRise(
       [series('cpu', [1, 1, 1, 1, 1, 1, 1, 1]), series('mem', [1, 1, 1, 1, 10, 10, 10, 10])],

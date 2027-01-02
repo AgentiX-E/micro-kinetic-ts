@@ -1,7 +1,7 @@
 /**
  * The absence LEDGER — an absent truth's owner, per cell and by name.
  *
- * `micro-kinetic-ts-docs/pool-absence-ledger.md` opens with the number this instrument exists for: nine of the sixty-nine misses on
+ * The pool-absence-ledger benchmark note opens with the number this instrument exists for: nine of the sixty-nine misses on
  * the nine cells have no rank at all, and the census that counts them cannot say who deleted them. `explained` was
  * an inference — measured before, absent now, therefore the operator — and it is an inference that is only valid
  * where the pool filter reads the space the operator wrote. On a graph the builder normalised it is not: the
@@ -91,7 +91,7 @@ describe('summarizeAbsenceLedger', () => {
 
   it('counts the weaker-explainer population inside the zeroed one, and only when both rises exist', () => {
     const rows = summarizeAbsenceLedger([
-      // A charge from a callee that rose less than the truth: the pre-registered story of §4.
+      // A charge from a callee that rose less than the truth: the pre-registered story of the earlier record.
       record({
         caseId: 'weak',
         truthAnomalyBefore: 1.85,
@@ -134,9 +134,9 @@ describe('summarizeAbsenceLedger', () => {
     // maximum is not a quantity: two ratios of ten and four are comparable only if they are ratios of the SAME
     // channel. Until the channel is named the population cannot be split, so the count exists before the artifact
     // that needs it — `weaker` says "the number was lower", `likeForLike` says "the numbers were about the same
-    // thing", and §4 needs both.
+    // thing", and the earlier record needs both.
     const rows = summarizeAbsenceLedger([
-      // Same channel on both sides: the comparison §4 wants.
+      // Same channel on both sides: the comparison the earlier record wants.
       record({
         caseId: 'same',
         truthAnomalyBefore: 1.85,
@@ -412,7 +412,7 @@ describe('formatAbsenceLedger', () => {
     // The name is inside the brackets beside the number it produced, so a reader never has to hold the two apart.
     expect(lines).toContain('rise 56.24[latency-90] vs via 26.01[latency-90]  SAME  WEAKER');
     expect(lines).toContain('rise 21.04[latency-90] vs via 47.83[error]  DIFF');
-    // The column is the aggregate of that marker, and it is the only column that says whether §4's comparison
+    // The column is the aggregate of that marker, and it is the only column that says whether the earlier record's comparison
     // was ever made on this artifact: two zeroed cases, one weaker, and ONE of them like-for-like.
     const all = lines.split('\n').find((l) => l.startsWith('  ALL'))!;
     expect(lines.split('\n').find((l) => l.startsWith('  cell'))).toContain('same');

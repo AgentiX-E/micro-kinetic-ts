@@ -4,7 +4,7 @@
  * Two claims are kept strictly apart, because a mechanism can be live in principle and inert on a
  * particular fixture: `MECHANISM` = the switch reorders a ranking on a tree with a real latency scale;
  * `BENCHMARK` = the switch reorders on the synthetic NORMALISED lower-bound probe (p99Latency 1, where
- * exp(-1/1000) ≈ 0.999). Iteration 492 measured the real topology configs and found all 121 matched
+ * exp(-1/1000) ≈ 0.999). A previous revision measured the real topology configs and found all 121 matched
  * edges are 10–100 ms (real-scale), so this probe is NOT a stand-in for the scored corpora; see
  * `tau-topology-latency.ts`. A dormant probe earns NO accuracy credit, however sound the mechanism is.
  *

@@ -267,7 +267,7 @@ function liftClause(engine: number, baseline: number, cases: number): string {
  * The same reading aggregated over several cells.
  *
  * Cells are pooled by CASES, not by their rates: a 30-case cell and a 125-case cell are not equal evidence,
- * and averaging their rates is the defect `accuracy-aggregation` §208 records at the published level. The
+ * and averaging their rates is the defect `accuracy-aggregation` The earlier record records at the published level. The
  * pooled prior is the case-weighted mixture of the per-cell BASELINE rates — the frequency rule, for the reason
  * {@link PriorFloor.baseline} gives — which is the floor of a ranker that knows each system's label support and
  * nothing else. (For the uniform rule the same mixture would be a ranker that knows each system's pool SIZE,

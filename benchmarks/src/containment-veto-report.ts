@@ -83,7 +83,7 @@ function armLine(name: string, arm: { top1: number; gains: number; losses: numbe
  * One prior as a line.
  *
  * `admitted` is printed beside `fitted` because the two are the arm's price and its cost, in that order: a gate
- * that admits everything it fitted is selective only about half a corpus, and §299 established that reading one
+ * that admits everything it fitted is selective only about half a corpus, and the earlier record established that reading one
  * number without the other makes the gate look narrow when it is mostly starved.
  *
  * @param prior - The fitted prior.
@@ -112,7 +112,7 @@ export function formatVetoReading(
     armLine('veto', reading.arms.veto),
     `  decisions ${REASONS.map((reason) => `${reason}=${reading.decisions[reason]}`).join(' ')}`,
     // The control's own census, printed first for the reason H7 prints `opened` beside `decisions`: a census with
-    // nothing to compare it against is the state this axis was in for four iterations, and §301's `242` is what it
+    // nothing to compare it against is the state this axis was in for four iterations, and the earlier record's `242` is what it
     // cost — a number about the shipped walk that no artifact could confirm or refuse.
     `  control   ${REASONS.map((reason) => `${reason}=${reading.control[reason]}`).join(' ')}`,
     `  ceiling at-second=${reading.ceiling.atSecond} reachable=${reading.ceiling.reachable} unreachable=${reading.ceiling.unreachable} shipped=${reading.ceiling.shipped} veto=${reading.ceiling.veto}`,

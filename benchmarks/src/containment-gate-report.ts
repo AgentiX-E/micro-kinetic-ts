@@ -79,7 +79,7 @@ export function formatGateReading(
   criterion: GateCriterion = STANDING_CRITERION,
 ): string[] {
   // The scope census is printed BESIDE the disagreement count, because the two answer one question: a mismatch
-  // on a dump that states no scope is a missing word, not a broken chain (`micro-kinetic-ts-docs/gate-replay.md` §8).
+  // on a dump that states no scope is a missing word, not a broken chain (the gate-replay benchmark note).
   const census = Object.entries(reading.scopes)
     .sort(([left], [right]) => compareEdgeKeys(left, right))
     .map(([scope, count]) => `${scope}=${count}`)

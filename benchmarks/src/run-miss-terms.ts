@@ -4,9 +4,9 @@
  * Usage:
  *   pnpm exec tsx benchmarks/src/run-miss-terms.ts --data-dir <checkout> [--topology ring]
  *
- * ## What it answers, and why the answer is actionable where §363's was not
+ * ## What it answers, and why the answer is actionable where the earlier record's was not
  *
- * §363 closed the two structural explanations of the ordering headroom: the call graph is worth 0 of 156 cases and
+ * The earlier record closed the two structural explanations of the ordering headroom: the call graph is worth 0 of 156 cases and
  * neighbour propagation is refused at both signs. So the remaining 34.9 pp is inside the score, and the score
  * publishes its rows. This runner counts the term `decompose` names for each miss, per cell, and the counts are a
  * routing decision rather than a description:
@@ -33,7 +33,7 @@ async function main(): Promise<void> {
   const args = parseCloudOpsArgs(process.argv.slice(2));
   const dataDir = resolve(args.dataDir);
   // The topology before the selection: `loadSelection` builds every case's graph and `callGraphOf` refuses the ring
-  // fallback for a registered system, which is the defect iteration 363 found and closed.
+  // fallback for a registered system, which is the defect a previous revision found and closed.
   await initRCAEvalTopology();
   const { selection, directories, refusedReads } = loadSelection(
     dataDir,

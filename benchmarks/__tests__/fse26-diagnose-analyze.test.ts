@@ -2574,7 +2574,7 @@ describe('onsetScreen — the temporal prior, solved rather than swept', () => {
 
     // The fixture renders onsets but NO injection anchor, so the artifact is missing the input the
     // term reads — `UNEVALUABLE`, not `INERT`: a gap in the ARTIFACT rather than a result about the
-    // axis. It read `INERT` here and in four other tests until iteration 24, which is how the wrong
+    // axis. It read `INERT` here and in four other tests until a previous revision, which is how the wrong
     // word survived three iterations of reading.
     expect(screen.availability.withEarliness).toBe(0);
     expect(screen.availability.withAnchor).toBe(0);
@@ -9080,7 +9080,7 @@ describe('why a screen cannot act', () => {
       }),
     );
     // The gap in the DATA earns the OTHER word, and that is the point of having two: the reader needs
-    // a different artifact, not a different axis. This assertion read `INERT` until iteration 24 — the
+    // a different artifact, not a different axis. This assertion read `INERT` until a previous revision — the
     // defect's fifth copy, and the reason three iterations of reading did not find it.
     expect(noAnchor).toContain('UNEVALUABLE');
     expect(noAnchor).not.toContain('the term is INERT');
@@ -9435,7 +9435,7 @@ describe('the margin’s step is the SHAPE’s own, not one rank step for every 
 });
 
 /**
- * The ONSET shapes' own laws — the follow-up iteration 13 named and deliberately did not invent.
+ * The ONSET shapes' own laws — the follow-up a previous revision named and deliberately did not invent.
  *
  * `CellLaw`'s branches described the decisive-composition screen's normalisations, so the temporal
  * builder stated no law and all four shapes printed `no step stated`. Every one of them HAS a law,
@@ -10423,7 +10423,7 @@ describe('a case the builders cannot produce, through the exported seam', () => 
 /**
  * The LAST five guards on a missing input, each reached through the seam that admits the input.
  *
- * Iteration 35 decided eight of the thirteen by three instruments — a proof about the caller's own arithmetic,
+ * A previous revision decided eight of the thirteen by three instruments — a proof about the caller's own arithmetic,
  * the guard BESIDE it, and a fixture through an exported function — and left five, all of them reachable only
  * through an EXPORTED API: four exported functions whose subject is an argument a hand-written caller supplies,
  * and one case shape a parsed dump can carry. Each spec asserts its own precondition and both directions,
@@ -10547,7 +10547,7 @@ describe('the last five missing-input guards, through the seams that admit the i
  * array over in the order the comparator would reverse. Two of the three specs below manufacture exactly that
  * collision; the third draws the marker that stands beside a rendered row. The fourth arm of this family was
  * not a gap at all — it was unreachable because its caller had already normalized the array — and it was
- * REMOVED rather than fixtured, which `micro-kinetic-ts-docs/analyze-comparator-audit.md` records.
+ * REMOVED rather than fixtured, which the analyze-comparator-audit benchmark note records.
  */
 describe('a comparator is asked only what the caller has not already settled', () => {
   const WEIGHTS: FamilyScreenWeights = { logWeight: 1 };
@@ -10569,7 +10569,7 @@ describe('a comparator is asked only what the caller has not already settled', (
         targets: ['ts-a', 'ts-b'],
         // The TWO ROOTS are listed in DESCENDING id order, and that is not cosmetic: a comparator is asked for
         // two elements in the order the SORT chooses, which for a pair is `(later, earlier)` — measured, see
-        // `micro-kinetic-ts-docs/analyze-comparator-audit.md` §1 — so a `-1` arm is reached only when the caller hands the array
+        // The analyze-comparator-audit benchmark note — so a `-1` arm is reached only when the caller hands the array
         // over the other way round. My first version listed them ascending and the tie was asked as
         // `(ts-b, ts-a)`, which takes the OTHER arm: the spec passed while exercising nothing.
         scores: new Map([
@@ -10601,7 +10601,7 @@ describe('a comparator is asked only what the caller has not already settled', (
     // `(ts-a, ts-b)`, and `ts-a < ts-b` answers `-1`. This is the SAME case with the two roots the other way
     // round, which is the only way to reach the comparator's other arm — and the assertion is that the answer
     // does not move, because a tie-break that disagreed with itself would make two runs of one dump elect two
-    // different roots. `micro-kinetic-ts-docs/analyze-branch-instrument-audit.md` §3 records what made this arm look untaken.
+    // different roots. The analyze-branch-instrument-audit benchmark note records what made this arm look untaken.
     const solved = solveZeroRegressionWindow([
       {
         datapack: 'dp-tied-roots-ascending',

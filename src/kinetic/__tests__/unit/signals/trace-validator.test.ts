@@ -124,7 +124,7 @@ describe('validateTopologyWithTraces', () => {
     });
   });
 
-  // ── iteration 430: explicit undefined must not overwrite validation defaults ──
+  // ── a previous revision: explicit undefined must not overwrite validation defaults ──
   it('treats explicit undefined minCallFrequency/discoverNewEdges/pruneUnobserved as defaults', () => {
     const chain = makeLinearTraceChain('t1', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
     const graph = makeGraph(

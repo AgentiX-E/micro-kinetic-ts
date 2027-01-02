@@ -286,7 +286,7 @@ describe('the run’s banner names the provider that reached it', () => {
   it('prints that backend rather than a hard-coded vendor name', async () => {
     const source = readFileSync(new URL('../src/run-rcaeval.ts', import.meta.url), 'utf-8');
 
-    // The banner reads the backend the PREFLIGHT reports since iteration 294, rather than re-deriving it from
+    // The banner reads the backend the PREFLIGHT reports since a previous revision, rather than re-deriving it from
     // the config object: the preflight is the component that can change the provider (on a declared
     // degradation), so the provider it reports is the one that reached the run. Re-deriving it here would be a
     // second answer to "which provider is in use", and the one time this file had two of those the banner

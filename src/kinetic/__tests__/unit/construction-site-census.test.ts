@@ -154,24 +154,24 @@ describe('every place that builds the engine, classified', () => {
     // by count, so a site that MOVES between kinds is as visible as one that appears.
     expect(sitesOfKind('derived')).toEqual([
       'benchmarks/src/run-ablation.ts',
-      // Iteration 570: the relaxed-rank base-anomaly screen builds two pruners from one options call — the
+      // A previous revision: the relaxed-rank base-anomaly screen builds two pruners from one options call — the
       // identity arm at the shipped shape and the proposal arm with `selfAnomalyShape: 'relaxed-rank'` — so
       // the screen replays the engine's own ranking path rather than a recorded-terms approximation.
       'benchmarks/src/run-base-anomaly-screen.ts',
-      // Iteration 362: the Cloud-OpsBench cell. `derived` for the reason the others are, and for one more that
+      // A previous revision: the Cloud-OpsBench cell. `derived` for the reason the others are, and for one more that
       // matters to a reader comparing two corpora: its options come from `buildRCAEvalEngineOptions(
       // parseRCAEvalArgs([]))`, i.e. the same call the anchor fingerprint hashes, so a difference between a cell
       // here and a RCAEval cell is telemetry and not configuration.
       'benchmarks/src/run-cloudopsbench.ts',
       'benchmarks/src/run-fse26.ts',
       'benchmarks/src/run-rcaeval.ts',
-      // Iteration 356: the trace-channel census. It is `derived` for the same reason the three above are —
+      // A previous revision: the trace-channel census. It is `derived` for the same reason the three above are —
       // its two arguments come from `buildFse26EngineOptions`, so the configuration the ablation was taken
       // at is a record rather than a literal at the call site. It exists because `arXiv:2603.02057`'s
       // sentence about trace-based methods cannot price this engine's dependence on that channel, and the
       // engine is a pure function of a case on disk, so the answer costs no model call.
       'benchmarks/src/run-trace-census.ts',
-      // Iteration 560: the `selfAnomalyLog1p` carrier census replays every case through the published
+      // A previous revision: the `selfAnomalyLog1p` carrier census replays every case through the published
       // pipeline, so its module builds a fresh pruner at the FSE'26 defaults from
       // `buildFse26EngineOptions(parseFSE26Args([]), undefined)`. `derived` for the reason the rows above
       // are: both arguments come from the same options call the FSE'26 runner uses, never a literal.
@@ -180,12 +180,12 @@ describe('every place that builds the engine, classified', () => {
     expect(sitesOfKind('shipped-defaults')).toEqual([
       'benchmarks/src/run-all.ts',
       'benchmarks/src/run-local-bench.ts',
-      // Iteration 471: the OpenRCA ICLR'25 producer runs the shipped defaults with no options, like the
+      // A previous revision: the OpenRCA ICLR'25 producer runs the shipped defaults with no options, like the
       // two benchmark entry points above.
       'benchmarks/src/run-openrca-agent.ts',
       'src/kinetic/di/container.ts',
     ]);
-    // Iteration 498: `src/kinetic/scoring-contract/boundary.ts` constructs a `TreePruner` with deliberately
+    // A previous revision: `src/kinetic/scoring-contract/boundary.ts` constructs a `TreePruner` with deliberately
     // invalid literal options (a NaN weight, an Infinity decay, an out-of-range epsilon) in the degenerate-input
     // matrix — the constructor refusal IS the assertion, and no ranking runs. One data-driven call site.
     expect(sitesOfKind('authored-literal')).toEqual([

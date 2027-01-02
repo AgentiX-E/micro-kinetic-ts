@@ -1,8 +1,8 @@
 /**
  * Tests for the τ-wiring structural audit.
  *
- * Iteration 491 added `useTauDecay` to `TreeRCAEngine`; iteration 493 established that engine was
- * off the scoring path. Iteration 495 wired `tauWeight` / `tauMs` and a `tau` term into
+ * A previous revision added `useTauDecay` to `TreeRCAEngine`; a previous revision established that engine was
+ * off the scoring path. A previous revision wired `tauWeight` / `tauMs` and a `tau` term into
  * `TreePruner` behind a weight that ships at 0. These tests read the real source to pin the
  * current premises against drift, then assert the pure audit distinguishes all three states:
  * absent, wired-but-shipped-off, and active.

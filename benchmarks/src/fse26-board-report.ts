@@ -1,7 +1,7 @@
 /**
  * The board report: one per-case verdict file in, the board's six-metric contract out.
  *
- * `sota-comparison.md` §0c-vii could compare two of the board's six metrics because two were the ones that had
+ * the sota-comparison benchmark note could compare two of the board's six metrics because two were the ones that had
  * been typed. This entry point is the other half of the fix: the four it could not state are now a command, so a
  * reader who doubts a cell re-runs one file rather than trusting a table.
  *
@@ -118,7 +118,7 @@ if (onSamePopulation.length === 0) {
   );
   // Each delta carries its own p-value and, when the margin is smaller than sampling error resolves, the number of
   // cases that would settle it. The report cannot print a margin without them, because `MetricDelta.claim` is not
-  // optional: that is iteration 375's fix for a table that called ten cases out of 1 422 "dominance".
+  // optional: that is a previous revision's fix for a table that called ten cases out of 1 422 "dominance".
   for (const delta of compareToBoardBest(metrics, onSamePopulation)) {
     console.log(formatFieldDelta(delta, metrics.cases));
   }

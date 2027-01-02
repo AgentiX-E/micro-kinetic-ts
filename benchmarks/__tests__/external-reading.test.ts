@@ -4,7 +4,7 @@
  * Every rule asserted here is a gate a reading must pass before this programme treats an external
  * corpus as evidence: completeness and shape (G1), scoring against the repository's own cutoff
  * definitions (G2), comparability of two readings across protocol, corpus, config and case set
- * (G3), and content identity (G4). Fixed in `docs-repository:PREREGISTRATION_576.md` before the
+ * (G3), and content identity (G4). Fixed in `docs-repository:the pre-registration record before the
  * module existed.
  *
  * @module benchmarks/__tests__/external-reading.test

@@ -25,9 +25,9 @@
  * ## The rule this module must price is the rule the arm ships
  *
  * `skipAt` credits a skipped case with the ENGINE's answer, so the floor must settle on the engine's answer. It does:
- * `runQueryAgent` ships `engine.top1`, which is what the certainty guard ships for the same margin. Iteration 348
+ * `runQueryAgent` ships `engine.top1`, which is what the certainty guard ships for the same margin. A previous revision
  * shipped the fallback's first name instead, and the artifact would then have priced a rule the arm never ran — the
- * defect iteration 322 paid a dispatch to learn, and the reason the comparison here is strict (`>`) exactly as
+ * defect a previous revision paid a dispatch to learn, and the reason the comparison here is strict (`>`) exactly as
  * `engineCertainty`'s is.
  *
  * ## Why the arithmetic lives here and not in a notebook
@@ -82,7 +82,7 @@ export interface CostAudit {
    * Prompt tokens the endpoint served from cache, or `null` when no row declares the column.
    *
    * `null` and `0` are different readings and the audit keeps them apart: a null says this artifact cannot state its
-   * cache behaviour, a zero says the cache served nothing. Conflating them is how iteration 349 withdrew a 75 %
+   * cache behaviour, a zero says the cache served nothing. Conflating them is how a previous revision withdrew a 75 %
    * saving on the strength of a probe that measured a 191-token prompt instead of a workload.
    */
   readonly cacheHitTokens: number | null;
@@ -175,7 +175,7 @@ export function nullableNumber(value: unknown): number | null {
   // A corrupt cell ("abc") becomes NaN and an overflow becomes Infinity. Both were previously returned as if
   // measured: `NaN <= floor` is false, so skipAt counted the bad row as a high-confidence skip and added its
   // cost to the "saved" column — a saving produced entirely by garbage. Treat non-finite as unmeasured.
-  // Iteration 424.
+  // A previous revision.
   return Number.isFinite(number) ? number : null;
 }
 
@@ -186,7 +186,7 @@ export function nullableNumber(value: unknown): number | null {
  * invoice is built from. `Number(null ?? 0)` used to book a present-but-null cell as 0, so a corrupt row
  * became a "free case" in both the bill and the denominator; a negative count refunded money that was never
  * paid. Run-cost-audit exits 1 when an artifact cannot be priced, so a billed field that is absent, null,
- * non-finite or negative must be refused rather than coerced. Iteration 429.
+ * non-finite or negative must be refused rather than coerced. A previous revision.
  *
  * @param value - The parsed JSON cell.
  * @param field - Column name, used in the error message.
@@ -246,7 +246,7 @@ export function costOf(
   assertRates(rates);
   // A non-finite token count is garbage, not a discount: NaN propagates through the sum and makes the whole
   // bill NaN. Refuse it. A NEGATIVE count, by contrast, is floored at zero (as the prompt and cache columns
-  // already are) so a corrupt row cannot turn into a refund — that is a clamp, not an error. Iteration 426.
+  // already are) so a corrupt row cannot turn into a refund — that is a clamp, not an error. A previous revision.
   if (!Number.isFinite(tokens.promptTokens)) {
     throw new Error(`promptTokens must be finite, got ${String(tokens.promptTokens)}`);
   }
@@ -321,7 +321,7 @@ export function billLine(totals: BillTotals, rates: TokenRates, tariff: Tariff):
 /**
  * What the line above would have read with no cache at all, or `null` when there is nothing to add.
  *
- * Printed rather than dropped because every cost figure this programme published before iteration 353 was that number,
+ * Printed rather than dropped because every cost figure this programme published before a previous revision was that number,
  * and a reader comparing a new report with an old one has to be able to see where the difference came from. `null` when
  * the run served nothing from cache (the line already IS the no-cache reading) — a note that repeats the line is noise,
  * and noise beside a price is what teaches a reader to skip the note.
@@ -448,7 +448,7 @@ function marginsOf(rows: readonly CostRow[]): (number | null)[] {
   // artifact cell that `nullableNumber` already turned into null, or from a directly-constructed CostRow.
   // Normalising at this shared boundary protects skipAt, ruleEdges and lossFreeFloor together: `NaN <= floor`
   // is false, which would otherwise count the bad row as a high-confidence skip and claim a phantom saving.
-  // Iteration 424.
+  // A previous revision.
   return rows.map((row) => {
     const margin = row.engineMargin ?? null;
     return margin !== null && Number.isFinite(margin) ? margin : null;

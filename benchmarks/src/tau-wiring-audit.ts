@@ -1,12 +1,12 @@
 /**
  * Structural audit: does the τ channel reach the engine that produces published numbers?
  *
- * Iteration 491 added `useTauDecay` to `TreeRCAEngine` and measured a τ ablation on that engine.
- * Iteration 492 corrected the latency-scale premise. Iteration 493 established the deeper defect:
+ * A previous revision added `useTauDecay` to `TreeRCAEngine` and measured a τ ablation on that engine.
+ * A previous revision corrected the latency-scale premise. A previous revision established the deeper defect:
  * every scoring path resolves `DI_TOKENS.RCA_ENGINE`, bound to `TreePruner`; the τ-bearing
  * `TreeRCAEngine` is bound to `ROOT_CAUSE_RANKER`, which no scoring path resolves.
  *
- * Iteration 495 closes the wiring gap: `TreePruner` now declares `tauWeight` / `tauMs` and builds a
+ * A previous revision closes the wiring gap: `TreePruner` now declares `tauWeight` / `tauMs` and builds a
  * `tau` score term from `computeTauPropagationScores`. The shipped weight is 0, so the structural
  * path exists while the shipped contribution remains zero until a paired A/B moves a published cell.
  * This module keeps BOTH facts first-class: a term on the scoring path but shipped off is not the

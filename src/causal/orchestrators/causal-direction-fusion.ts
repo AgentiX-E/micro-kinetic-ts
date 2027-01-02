@@ -69,7 +69,7 @@ export class CausalDirectionFusion implements ITimingProviderRegistry {
   constructor(config: Partial<CausalDirectionConfig> = {}) {
     // An explicit `undefined` from a caller assembling config out of optional fields would otherwise
     // overwrite the default: `confidence >= undefined` is always false, so every tier is refused and
-    // the fusion silently degrades to `none`. Strip undefined keys before merging (iteration 427).
+    // the fusion silently degrades to `none`. Strip undefined keys before merging (a previous revision).
     const defined = Object.fromEntries(
       Object.entries(config).filter(([, value]) => value !== undefined),
     ) as Partial<CausalDirectionConfig>;
@@ -243,7 +243,7 @@ export class CausalDirectionFusion implements ITimingProviderRegistry {
         // highest-confidence direction to win among them. Stable sort keeps same-
         // tier providers in registration order, so a plain `has` check let that
         // order decide the winner instead. Compare confidence only within the
-        // same tier, preserving tier priority (iteration 434).
+        // same tier, preserving tier priority (a previous revision).
         const existing = bestPerEdge.get(key);
         if (
           !existing ||

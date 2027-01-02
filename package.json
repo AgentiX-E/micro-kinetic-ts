@@ -19,6 +19,10 @@
     "type": "git",
     "url": "git+https://github.com/AgentiX-E/micro-kinetic-ts.git"
   },
+  "homepage": "https://github.com/AgentiX-E/micro-kinetic-ts#readme",
+  "bugs": {
+    "url": "https://github.com/AgentiX-E/micro-kinetic-ts/issues"
+  },
   "engines": {
     "node": ">=22.19.0"
   },

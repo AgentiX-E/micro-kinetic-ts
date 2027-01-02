@@ -6,9 +6,9 @@
  * `DEFAULT_TOPO_DISCOUNT` was documented as *"the shipped topological DISCOUNT — off"* and
  * `DEFAULT_TOPO_DISCOUNT_GATE` as *"no gate … `0` is not a placeholder: it is the ungated operator, which is what
  * the nine published cells were measured with"*. **Both constants are `1`.** The three documents that quote them
- * (`micro-kinetic-ts-docs/topo-discount-gate.md`, `micro-kinetic-ts-docs/anomaly-space.md` §6 and the workflow's own `anomaly_knobs` description)
+ * (the topo-discount-gate benchmark note, the anomaly-space benchmark note and the workflow's own `anomaly_knobs` description)
  * agree with the docblocks, so a reader reproducing the published figure from the documentation would run the
- * UNGATED operator — which `micro-kinetic-ts-docs/anomaly-space.md` itself measures at **635/735**, six cases below the 641 the
+ * UNGATED operator — which the anomaly-space benchmark note itself measures at **635/735**, six cases below the 641 the
  * document is about.
  *
  * ## Why the value is right and the prose was wrong
@@ -56,7 +56,7 @@ function docblock(name: string): string {
 describe('a shipped default does not describe itself as its opposite', () => {
   it('reads the two constants at the values the published cells were measured with', () => {
     // Non-vacuity: if a future change moved these, the assertions below would be testing the wrong pair — and
-    // moving either one is a MEASURED decision (`micro-kinetic-ts-docs/topo-discount-gate.md` §7), not a tidy-up.
+    // moving either one is a MEASURED decision (the topo-discount-gate benchmark note), not a tidy-up.
     expect(DEFAULT_TOPO_DISCOUNT).toBe(1);
     expect(DEFAULT_TOPO_DISCOUNT_GATE).toBe(1);
   });

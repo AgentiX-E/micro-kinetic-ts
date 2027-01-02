@@ -1223,7 +1223,7 @@ describe('RCAEvalLoader', () => {
     });
 
     it('derives the log level from the message when no level column exists', () => {
-      // RCAEval logs.csv has only `timestamp, service, message` (paper §3.4) —
+      // RCAEval logs.csv has only `timestamp, service, message` (paper the earlier record) —
       // no level/severity column. The loader must derive severity from the
       // message text so the log signal can count post-injection error volume.
       const casePath = createCaseDir(tempDir, 're3ob_cartservice_f1_1', {
@@ -2301,7 +2301,7 @@ describe('countFailedTraceEdges', () => {
     ).toEqual(['svc-a>svc-b', 'svc-b>svc-c']);
   });
 
-  // The four arms below were written for COVERAGE and are not decoration: iteration 43 added this
+  // The four arms below were written for COVERAGE and are not decoration: a previous revision added this
   // derivation, its eight arms passed, and the KINETIC project's own coverage gate read
   // `rcaeval-loader.ts` at **98.89 / 95** (uncovered `1263,1291-1296`) against **100 / 97.92** before
   // it — while the acceptance recorded 100 / 99.44, which is the number the PREVIOUS commit's job

@@ -1,10 +1,10 @@
 /**
- * The `lat` credit gate screen on FSE'26 (iteration 557).
+ * The `lat` credit gate screen on FSE'26 (a previous revision).
  *
  * ## Question
  *
  * The per-edge latency term (`lat`) credits a callee by the largest admitted inbound edge rise its
- * callers observed. The 556 census (register §513) verified that arithmetic on all 1 422 cases and
+ * callers observed. The 556 census (register the earlier record) verified that arithmetic on all 1 422 cases and
  * showed the five `lat`-carrier misses credit a non-truth champion. This module tests whether
  * zeroing the `lat` credit of candidates that fail a per-candidate gate — a property of the case's
  * terms ledger and raw `traceEdgeLatency`, never of the label — wins more than it loses on the
@@ -12,7 +12,7 @@
  *
  * ## Arms
  *
- * Four pre-registered families (12 arms, see `docs-repository:PREREGISTRATION_557.md`):
+ * Four pre-registered families (12 arms, see `docs-repository:the pre-registration record):
  *
  * - `ownShare`: the `lat` credit is zeroed when the candidate's `selfAnomalyLog1p` share over the
  *   case maximum is below `tau`.

@@ -1,7 +1,7 @@
 /**
  * Two artifacts, one delta — and the four ways that delta is not a measurement.
  *
- * Iteration 346 published a **236-case drift in a single arm** between two days and hung a retraction of this
+ * A previous revision published a **236-case drift in a single arm** between two days and hung a retraction of this
  * programme's standing on it. Neither the drift nor the retraction was real. The two files called "the free arm" were
  * dispatched under different harness configurations: the 2026-11-22 artifact ran `gate contrast, fallback engine`
  * with the resolvers on and settled **287 of its 532 sampled cases without the model at all** (155 by the prior, 71 by
@@ -134,7 +134,7 @@ export function mcnemarExact(firstOnly: number, secondOnly: number): number {
  * McNemar's continuity-corrected chi-square, the asymptotic form earlier sections of this programme quote.
  *
  * `χ² = (|b − c| − 1)² / (b + c)`, and for one degree of freedom the survival function is `erfc(√(χ²/2))`. It reads
- * 0.243 for 22 against 14 and 0.055 for 16 against 30, which are the two figures `sota-comparison.md` publishes.
+ * 0.243 for 22 against 14 and 0.055 for 16 against 30, which are the two figures the sota-comparison benchmark note publishes.
  *
  * @param firstOnly - Discordant cases the first artifact alone got right.
  * @param secondOnly - Discordant cases the second artifact alone got right.

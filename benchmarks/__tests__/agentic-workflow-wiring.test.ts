@@ -3,8 +3,8 @@
  *
  * ## Why this file exists
  *
- * Iteration 268 found the two failures this file is written against, both in the same class: **a guard whose
- * exemption cannot be distinguished from its subject**. `sota-comparison.md` §31.1 printed a cell two enrolments
+ * A previous revision found the two failures this file is written against, both in the same class: **a guard whose
+ * exemption cannot be distinguished from its subject**. The sota-comparison benchmark note printed a cell two enrolments
  * old because the anchor fence scanned five NAMED table regions and everything else was unfenced by default;
  * `cell-baseline.ts` skipped a run whose configuration digest differed from the baseline's, which is what an ARM
  * looks like — and also what a STALE BASELINE looks like, so the gate was green with all nine cells unread.
@@ -129,7 +129,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
   });
 
   it('states the containment scope in BOTH workflows, and the dump carries the one it ran under', () => {
-    // `DEFAULT_FAILURE_CONTAINMENT_SCOPE` is `global-measured` since iteration 503: the wide state was measured on
+    // `DEFAULT_FAILURE_CONTAINMENT_SCOPE` is `global-measured` since a previous revision: the wide state was measured on
     // BOTH halves (1 422-case archive and the 735-case RCAEval golden half, outcome-identical there), so the engine
     // default now states the arm. Both workflows still name it explicitly so the invocation and the artifact say
     // the same word; `fse26-benchmark.yml` was the first to state it while the engine default was still `adjacent`,
@@ -159,7 +159,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
     const runner = readFileSync(resolve(repoRoot, 'benchmarks/src/run-fse26.ts'), 'utf8');
     expect(runner).toContain('scope: engineOptions.signals.failureContainmentScope');
     // And the fourth: the sweep's input comes from the ONE call, not from a second engine built beside it. This is
-    // the wiring half of the defect `micro-kinetic-ts-docs/gate-replay.md` §9.6 records; the behavioural half is the dump fixture in
+    // the wiring half of the defect the gate-replay benchmark note records; the behavioural half is the dump fixture in
     // `containment-row-build.test.ts`.
     expect(runner).toContain('fusionOrder = analysis.passInput');
     // The workflow NAMES the retired engine in prose (that is the positive assertion above); the runner must not.
@@ -225,7 +225,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
   it('writes the presentation dump, carries it to the study, and shows the TABLE from it', () => {
     // Three links, and the arm is broken without any one of them: a width that writes no file (the parser refuses
     // it), a file that never reaches the study (the study reads the five-wide table and reports the width it was
-    // asked for -- the defect `micro-kinetic-ts-docs/agentic-presentation-width.md` §3.1 records), and a study that has the file
+    // asked for -- the defect the agentic-presentation-width benchmark note records), and a study that has the file
     // and reads the other one.
     expect(WORKFLOW).toContain('artifacts/agentic/presentation.ndjson');
     const upload = WORKFLOW.slice(WORKFLOW.indexOf('name: agentic-measure'));
@@ -302,7 +302,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
   });
 
   it('takes the corpus through the one action that owns it, and keeps no second copy', () => {
-    // The defect this forbids is the one §0p records one level up: two copies of a gate, one of which goes
+    // The defect this forbids is the one the earlier record records one level up: two copies of a gate, one of which goes
     // quiet. The provenance call appears in the action and in no workflow.
     expect(WORKFLOW).toContain('uses: ./.github/actions/rcabench-shards');
     // The workflow may READ the converter digest -- that is what keys the profile cache -- but it must not
@@ -376,7 +376,7 @@ describe('the agentic line runs where the corpus and the keys are', () => {
 
   it('has spent the dispatch input limit, so the count is now an exact 25', () => {
     // The hard `workflow_dispatch` limit is 25. This file is a separate workflow PRECISELY because
-    // `fse26-benchmark.yml` is at 25, and this one had a single slot left — which iteration 355 spent on
+    // `fse26-benchmark.yml` is at 25, and this one had a single slot left — which a previous revision spent on
     // `query_result_chars`, the cut that removes full-price tokens instead of cache-served ones. From here the
     // assertion is exact: the next axis cannot arrive as a new input without either a workflow of its own (the
     // solution this file itself is) or a removal recorded as a decision rather than discovered as a validation error.
@@ -563,7 +563,7 @@ describe('the depth split is measured, uploaded, and printed by the side that ha
 /**
  * The decomposition's wiring: it runs where the dump is written, and only when the dump exists.
  *
- * The measurement is `micro-kinetic-ts-docs/depth-reranking-preregistration.md`'s, and its value is that the population it reports
+ * The measurement is the depth-reranking-preregistration benchmark note's, and its value is that the population it reports
  * is the one the dispatch that produced the dump ran. Two ways to lose that and both are line-level:
  *
  * 1. **The step reads a file the run did not write.** `--terms-dump` is expanded from the dispatch input to
@@ -608,7 +608,7 @@ describe('the term decomposition’s wiring', () => {
 /**
  * The model arm's wiring: where the key lives, what it is allowed to touch, and how an unmeasured arm is reported.
  *
- * Iterations 267–281 could price a ceiling and a deterministic rule and could replay somebody else's claims, but
+ * previous revisions could price a ceiling and a deterministic rule and could replay somebody else's claims, but
  * nothing in the workflow ever produced a claim. That gap was invisible in every table because a study with no
  * recorded answers still prints the control, the ceiling and the evidence arm — a page of numbers with the one arm
  * that costs money missing from the middle. Three line-level properties are what close it:
@@ -740,7 +740,7 @@ describe('the model arm’s wiring', () => {
   });
 
   it('keeps the propose step’s flag set exact: repair is dispatchable, study knobs are not', () => {
-    // Iteration 388 audit: the eliminate runner ACCEPTS --weight/--limit/--max-candidates/--delta, but none of
+    // A previous revision audit: the eliminate runner ACCEPTS --weight/--limit/--max-candidates/--delta, but none of
     // them belongs on the propose dispatch. --weight scores arms in the headroom step, which has its own input;
     // --limit/--max-candidates are local study widths and --delta is the certification significance. Forwarding
     // any of them here would let one dispatch run two configurations under one name — the census's exact defect.
@@ -856,7 +856,7 @@ describe('the free-investigation arm’s wiring', () => {
     expect(existsSync(resolve(repoRoot, 'benchmarks/src/run-query-agent.ts'))).toBe(true);
   });
 
-  it('lets a dispatch choose what an override must show, because that is the axis iteration 318 opened', () => {
+  it('lets a dispatch choose what an override must show, because that is the axis a previous revision opened', () => {
     // The gate is a POLICY and not a quality knob: `none` is the ungated control whose 0.263 precision iteration
     // 318 published, and the two gated policies admit an override only against a record the harness owns. It ships
     // empty, so a dispatch that says nothing measures the surface every earlier reading measured.
@@ -877,7 +877,7 @@ describe('the free-investigation arm’s wiring', () => {
   });
 
   it('carries the resolver on the same surface, because a rule the runner accepts must be dispatchable', () => {
-    // Iteration 321's lesson in its cheapest form: a `--gate` the workflow never offers is an ablation nobody can
+    // A previous revision's lesson in its cheapest form: a `--gate` the workflow never offers is an ablation nobody can
     // run from the UI, and a `--resolve` with no workflow input would be exactly that.
     const measure = WORKFLOW.slice(WORKFLOW.indexOf('Free-investigation arm (sample)'));
     expect(measure).toContain('RESOLVE_ARG+=(--resolve');
@@ -885,7 +885,7 @@ describe('the free-investigation arm’s wiring', () => {
     const runner = readFileSync(resolve(repoRoot, 'benchmarks/src/run-query-agent.ts'), 'utf8');
     expect(runner).toContain("map.get('resolve')");
     expect(WORKFLOW).toContain('query_resolve');
-    // Every mode the runner accepts is nameable from the dispatch form. Iteration 322 shipped `entry-prior` with a
+    // Every mode the runner accepts is nameable from the dispatch form. A previous revision shipped `entry-prior` with a
     // workflow input and no assertion tying the two lists together; a mode added to the runner alone would be an
     // ablation that exists only in the source, and this is the cheapest place to notice.
     for (const mode of ['none', 'entry-prior', 'edge-novel']) {
@@ -896,7 +896,7 @@ describe('the free-investigation arm’s wiring', () => {
 
   it('carries the SCHEDULE on the same surface, and keeps it distinct from the seed', () => {
     // The route is the axis this iteration opens, and the two words are not interchangeable: a `seed` prints the
-    // order into the prompt and measured WORSE than no order (§318), while a `schedule` serves one name per call and
+    // order into the prompt and measured WORSE than no order, while a `schedule` serves one name per call and
     // discloses no sequence. A workflow that offered only the first would make the second unreachable from the UI,
     // and a reader would take the refuted arm for the untested one.
     const measure = WORKFLOW.slice(WORKFLOW.indexOf('Free-investigation arm (sample)'));
@@ -968,7 +968,7 @@ describe('the free-investigation arm’s wiring', () => {
     const runner = readFileSync(resolve(repoRoot, 'benchmarks/src/run-query-agent.ts'), 'utf8');
     expect(runner).not.toContain('incumbent: false');
     // Read ONCE and written on both exits, which is strictly stronger than computing it twice: two calls could
-    // disagree about the case, and iteration 351 needs the NAME for the next floor rule, not only the flag.
+    // disagree about the case, and a previous revision needs the NAME for the next floor rule, not only the flag.
     expect(runner.match(/const incumbentName = priorTopOf\(/g) ?? []).toHaveLength(1);
     expect(runner.match(/^\s+incumbent: incumbentName !== null,$/gm) ?? []).toHaveLength(2);
   });
@@ -1091,7 +1091,7 @@ describe('the census workflow, which exists so a walk does not pay for an engine
   });
 
   it('prices against a named previous run, and needs the permission and the token to fetch it', () => {
-    // Both halves of the failure iteration 329's first walk hit: `gh run download` exits 4 without GH_TOKEN, and the
+    // Both halves of the failure a previous revision's first walk hit: `gh run download` exits 4 without GH_TOKEN, and the
     // permission is stated on the workflow rather than discovered by a 404 in a runner.
     expect(census).toContain('inputs.baseline_run');
     expect(census).toContain('GH_TOKEN: ${{ github.token }}');
@@ -1209,7 +1209,7 @@ describe('the arm carries its own control', () => {
  *
  * `query_certainty_floor` is the first flag in this programme whose failure mode is a **correct-looking bill**:
  * parsed and then dropped at a hop, it spends the full budget and produces an artifact indistinguishable from a run
- * that never asked for it — iteration 345's `onset` reached 0 of 532 transcripts that way. And forwarded to the arm
+ * that never asked for it — a previous revision's `onset` reached 0 of 532 transcripts that way. And forwarded to the arm
  * but not to the control, it produces a paired delta that is the floor's own effect, which is the 346 defect with a
  * new costume.
  */

@@ -317,7 +317,7 @@ export class GaussianProcess {
     // Solve α = L^{-T} · (L^{-1} · y) = K^{-1} · y. Both triangular solves are
     // required: solveL gives L^{-1} y, solveLT then applies L^{-T}. Dropping the
     // backward solve feeds the wrong vector into the posterior mean and the
-    // marginal likelihood (iteration 411 regression).
+    // marginal likelihood (a previous revision regression).
     this.alpha = this.solveLT(this.solveL(this.y));
   }
 

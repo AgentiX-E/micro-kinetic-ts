@@ -13,7 +13,7 @@
  * A cutoff average is not scale-free: on a pool of `n` a uniformly random order already scores
  * `(1/(n·k)) Σ min(j, n)`, which is `0.70` at `n = 4` and `0.05` at `n = 64`. Every row therefore prints the floor of
  * its own cases beside it, and a cell whose `Avg@5` sits at the floor is a cell the metric cannot rank. This is the
- * same discipline `micro-kinetic-ts-docs/base-term-price.md` applies to a weight and `micro-kinetic-ts-docs/term-marginal-338.md` applies to a term.
+ * same discipline the base-term-price benchmark note applies to a weight and the term-marginal-338 benchmark note applies to a term.
  *
  * ## What it does not do
  *

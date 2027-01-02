@@ -152,7 +152,7 @@ describe('the pair the margin is taken between', () => {
   it('is the published pair even when the scores would sort the two the other way round', () => {
     // The engine's order is NOT a function of its scores: two relational passes permute a finished list, so a case
     // can publish a first choice its own arithmetic scores below the second. Reading the margin off the sorted pair
-    // would then be reading a pair the product never showed — the whole of iteration 334's scope gap.
+    // would then be reading a pair the product never showed — the whole of a previous revision's scope gap.
     const [one] = certaintyCasesOf([
       publishedCase({
         ranked: ['runner-up', 'engine-pick'],
@@ -187,7 +187,7 @@ describe('the pair the margin is taken between', () => {
   it('prefers the artifact’s own two columns over the dump, because that is the product’s number', () => {
     // Both sources describe the same pair, and the native one is the engine's own record. The precedence is asserted
     // so a future caller cannot silently price the dump while the artifact carries the column: on this corpus the two
-    // agree exactly (iteration 336 recomputed the sum on 69 688 candidates), which is why the reading survives either
+    // agree exactly (a previous revision recomputed the sum on 69 688 candidates), which is why the reading survives either
     // source — but a reading that does not SAY which source it took is not auditable.
     const [one] = certaintyCasesOf([
       publishedCase({ top1Score: 9, top2Score: 5, scoreOf: () => 1 }),
@@ -228,7 +228,7 @@ describe('the priced rule and the shipped rule', () => {
   it('settle on the same answer over the whole grid of inputs they can be handed', () => {
     // Two implementations, one statement. The instrument prices `certaintyUnder` over an artifact and the product
     // ships `engineCertainty` inside `applyResolver`; a rule priced by one and shipped by another is two rules, and
-    // the artifact would then measure the one nobody runs — the defect iteration 322 paid a dispatch to learn.
+    // the artifact would then measure the one nobody runs — the defect a previous revision paid a dispatch to learn.
     const answers = [null, 'a', 'b'];
     const tops = [null, 'a', 'b'];
     const margins = [null, 0, 1.5, 1.500001, 3, Number.NaN];

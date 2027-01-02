@@ -8,7 +8,7 @@
  *
  * Each realization perturbs the cascade stochasticity; the ensemble reports the mean cascade,
  * a per-service variance field and confidence intervals. The ensemble average approaches the
- * deterministic model as the sample count grows; no convergence bound is computed.
+ * deterministic model as the sample count grows.
  *
  * @module wave/cascade/propagation-simulator
  */

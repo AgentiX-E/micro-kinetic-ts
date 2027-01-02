@@ -5,7 +5,7 @@
  *
  * OpenRCA 2.0 (arXiv:2606.27154) defines its headline outcome metric over a *set*: "Exact Match (EM) requires
  * the predicted set to match ground truth exactly", scored on `(service, fault_kind)` pairs, with AnySvc the
- * service-only relaxation. Iteration 394's `ops-lite-process-score.ts` credits a single answer instead — its
+ * service-only relaxation. A previous revision's `ops-lite-process-score.ts` credits a single answer instead — its
  * `rootExactMatch` fires only for a one-root case whose Top-1 is that root — and labels the result "Root EM".
  * That is a *single-answer* score, not the paper's *set* score; on 455 scorable cases the two differ (45.9 % vs
  * 59.1 % for a GT-peeking oracle), so the labels must be kept distinct.

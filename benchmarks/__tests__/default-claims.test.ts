@@ -2,7 +2,7 @@
  * The default a docblock claims, checked against the constant it names.
  *
  * Every switch in this repository documents itself as `Ships at {@link DEFAULT_X} = <literal>`, and until
- * iteration 451 nothing compared the literal with the constant. `DEFAULT_LICENSE_BY_EXCURSION` shipped `true`
+ * a previous revision nothing compared the literal with the constant. `DEFAULT_LICENSE_BY_EXCURSION` shipped `true`
  * while its own `readonly licenseByExcursion` docblock said `= false`, and that one word is why a study spent two
  * iterations pricing a rule against a copy of itself: the artifact's `shipped` arm was read as "the record-only
  * rule" because the docblock said the engine was in that configuration.

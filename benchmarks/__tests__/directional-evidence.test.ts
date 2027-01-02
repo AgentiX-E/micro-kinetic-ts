@@ -6,7 +6,7 @@
  * Two observables derived from a case's own traces — inbound failed mass and inbound latency rise — and the
  * direction they carry (the CALLEE is the service the calls were made about). The FSE'26 side has had both for
  * a while (`FaultFailedEdge`, `FaultEdgeLatency`); the RCAEval side has neither, so the network-class misses
- * that iteration 59 attributed to `loss` could not be measured there at all.
+ * that a previous revision attributed to `loss` could not be measured there at all.
  *
  * The fences below are about the DERIVATION, because a derivation that credits the wrong side would make the
  * whole reading backwards while looking plausible — which is the failure mode a census of misses cannot show.

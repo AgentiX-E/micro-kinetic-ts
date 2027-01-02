@@ -2,7 +2,7 @@
  * The pre-injection window's PRECONDITION — a baseline is a level only if the segment it is measured on
  * was STATIONARY, and the first fault of a run is the one whose pre-window is the container's own ramp.
  *
- * `micro-kinetic-ts-docs/baseline-anchor.md` §6–§7 is the record this suite fences. The nine-cell measurement of the
+ * The baseline-anchor benchmark note is the record this suite fences. The nine-cell measurement of the
  * `pre-injection` arm is `+13/−10` cases, and five of the ten losses are injection **index 1** cases while
  * the thirteen rescues are spread across indices 2–5 — the shape a warm-up contaminating the PRE-window
  * predicts, not the shape a fault family predicts. The axis therefore gets a second value rather than a

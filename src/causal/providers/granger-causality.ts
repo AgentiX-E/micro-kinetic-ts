@@ -58,7 +58,7 @@ export class GrangerCausalityProvider implements ITimingProvider {
     // writes undefined over it, so `bestPValue < undefined`, `n < undefined` and the lag loop bound all fail
     // silently (every result reads as not significant / zero lag / no minimum length). A caller assembling a
     // Partial from optional fields can hand such keys; strip them so an absent and an explicit-undefined field
-    // behave identically (iteration 430; same pattern as causal-direction-fusion and propagation-velocity).
+    // behave identically (a previous revision; same pattern as causal-direction-fusion and propagation-velocity).
     const defined = Object.fromEntries(
       Object.entries(config).filter(([, value]) => value !== undefined),
     ) as Partial<GrangerConfig>;

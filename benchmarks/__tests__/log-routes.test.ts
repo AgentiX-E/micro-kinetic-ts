@@ -4,7 +4,7 @@
  * ## The question this instrument answers
  *
  * `logWeight` is **1.0**, the largest weight in the ranking, and on RCAEval its input is an **empty map**: the
- * rendered census reads `INPUT_MAP_EMPTY(logScores)` on **719 of 735 cases**. `micro-kinetic-ts-docs/loss-decomposition.md` §8.5
+ * rendered census reads `INPUT_MAP_EMPTY(logScores)` on **719 of 735 cases**. The loss-decomposition benchmark note
  * states the question and leaves it open — *"why is the tier empty, which is a question for the loader"* — and
  * that is what this module answers, because the tier can be empty for four reasons a single number cannot tell
  * apart:
@@ -161,7 +161,7 @@ describe('the log channel: four ways to read zero, and the gate that decides thr
 describe('the retained rows\u2019 own taxonomy, because "the gate admits none" has two causes', () => {
   it('counts the four kinds with the LOADER\u2019s classifier, so a bucket is not a second opinion', () => {
     // The distinction this exists for: a gate that refuses TRANSPORT noise is doing its job, and one that refuses
-    // a whitelist-missed logic exception is a bug. `micro-kinetic-ts-docs/re3-log-ceiling.md` measured the taxonomy on RE3's 90
+    // a whitelist-missed logic exception is a bug. The re3-log-ceiling benchmark note measured the taxonomy on RE3's 90
     // cases and falsified the LLM-headroom hypothesis there; RE2's 270 cases have never been classified, and they
     // are where 180 of the 210 gate-blind cases live.
     const logs = [

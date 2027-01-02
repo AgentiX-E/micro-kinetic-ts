@@ -19,7 +19,7 @@
  *   - **root** — the engine's rank-1 service (an empty ranking predicts the empty graph);
  *   - **edges** — every observed call edge incident to the root as the CALLEE, oriented callee -> caller.
  *     That orientation is the propagation direction a failed callee imposes on its callers, and it is the only
- *     orientation that agrees with the PAVE edges on this corpus (measured in `micro-kinetic-ts-docs/openrca-protocol.md`);
+ *     orientation that agrees with the PAVE edges on this corpus (measured in the openrca-protocol benchmark note);
  *   - **nodes** — the root plus the endpoints of those edges.
  *
  * The ground-truth graph is the PAVE causal graph projected onto the same service vocabulary used by the other

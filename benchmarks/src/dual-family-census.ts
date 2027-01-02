@@ -3,7 +3,7 @@
  *
  * ## Why this exists
  *
- * `dualFamilyWeight` (iteration 144) is a 0/1 membership paid at a fixed weight, so it can only re-order a
+ * `dualFamilyWeight` (a previous revision) is a 0/1 membership paid at a fixed weight, so it can only re-order a
  * cell in which the family is a STRICT SUBSET of the candidates. The enrolment's own numbers say the family is
  * selective on one cell and not on another — RE3-SockShop 15 → 18 on 14 candidates, RE3-TrainTicket unchanged
  * on 68, FSE'26 byte-identical at every weight — and **none of the artifacts printed the quantity that explains
@@ -21,7 +21,7 @@
  * - **truth** — how often the ground truth was itself a member. A gate can only help where the truth is in the
  *   family, so this count is what separates "the population is too wide" from "the truth is not in it".
  * - **absent** — the truth is not a candidate at all, i.e. a RETRIEVAL failure. Counted apart, never averaged in:
- *   the instrument of iteration 143 established that six of a hundred sampled misses are of this kind and that no
+ *   the instrument of a previous revision established that six of a hundred sampled misses are of this kind and that no
  *   reweighting addresses them.
  * - **unmeasured** — the term was `WEIGHT_ZERO` on the case, so the family was never built. Reported as
  *   UNMEASURED rather than as an empty family, because "nothing passed the shape test" and "the shape test did

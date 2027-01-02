@@ -15,7 +15,7 @@
  *   channel nothing downstream of the ranking reads, and α enters only it;
  * - the cycle contribution is reported on the graph and on each pruned-edge record, and no term carries it.
  *
- * Which falsifies the pre-registration `micro-kinetic-ts-docs/loop-decay-falsified.md` records: replacing `α` with the theorem's
+ * Which falsifies the pre-registration the loop-decay-falsified benchmark note records: replacing `α` with the theorem's
  * `ε^k` cannot change a number, because the numbers a ranking is made of never see either α. These tests exist so
  * that the day someone wires the child-propagation channel or the cycle contribution INTO the score, the change is
  * announced by a red test and the axis reopens deliberately rather than by accident.

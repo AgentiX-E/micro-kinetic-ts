@@ -1,5 +1,5 @@
 /**
- * The window's census — the instrument §187.7 asked for and §188.5 proved could not be built against
+ * The window's census — the instrument the earlier record asked for and the earlier record proved could not be built against
  * `metrics.json`.
  *
  * The properties fenced here are the ones that make the counts trustworthy rather than merely present:
@@ -252,7 +252,7 @@ describe('the instrument is wired to the engine and not to a second spelling of 
     const source = stripComments(read('src/anchor-census.ts'));
 
     // The one line that must not exist here: a local `drift <= tolerance` is the boundary-without-the-engine
-    // that `micro-kinetic-ts-docs/term-gap.md` is about, and it would move silently the day the engine's guard changes.
+    // that the term-gap benchmark note is about, and it would move silently the day the engine's guard changes.
     expect(source).not.toMatch(/drift\s*[<>]=?\s*\w*tolerance/);
     expect(source).toMatch(/judgePreWindowDrift/);
     expect(source).toMatch(/probePreInjectionWindow/);
@@ -267,7 +267,7 @@ describe('the instrument is wired to the engine and not to a second spelling of 
     expect(census).toMatch(/readonly anchorCensus: AnchorCensus;/);
     expect(census).not.toMatch(/anchorCensus\?/);
     // The row is built from the CASE's own metrics and injection time — the objects the loader handed the
-    // engine — rather than from the corpus rows the census cannot match (§188.5).
+    // engine — rather than from the corpus rows the census cannot match.
     expect(runner).toMatch(
       /anchorCensus: deriveAnchorCensus\(\s*\{[^}]*metrics: c\.metrics[^}]*injectTime: c\.injectTime[^}]*\}/s,
     );

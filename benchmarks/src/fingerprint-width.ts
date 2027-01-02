@@ -82,7 +82,7 @@ export function fingerprintSourceOrder(input: FingerprintWidthInput): readonly R
   // because no reader downstream can tell a dropped candidate from a case whose answer was never in the order.
   //
   // A PERMUTATION is expected and is not a violation: the structural pass reorders the list it is handed, which is
-  // why 17 cases present a first five that differs from the published one (micro-kinetic-ts-docs/agentic-presentation-width.md §4).
+  // why 17 cases present a first five that differs from the published one (the agentic-presentation-width benchmark note).
   const carried = new Set(widened.map((row) => row.serviceId));
   const dropped = input.published.filter((row) => !carried.has(row.serviceId));
   if (dropped.length > 0) {

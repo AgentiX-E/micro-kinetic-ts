@@ -79,7 +79,7 @@ interface Args {
    * Whether the harness holds an order the model can walk with `TOOL next`, or `none` for the free arm.
    *
    * `engine` is not `seed`: nothing is printed in the prompt, so the model reads one service per call and never sees
-   * the sequence. That distinction is the whole point — §318 measured the printed order as WORSE than no order.
+   * the sequence. That distinction is the whole point — the earlier record measured the printed order as WORSE than no order.
    */
   readonly schedule: 'none' | 'engine';
   /**
@@ -217,7 +217,7 @@ function parseArgs(argv: readonly string[]): Args {
     certaintyFloor,
     budget: {
       // These are loop counters whose last-turn forcing check compares equality at an integer boundary;
-      // a fractional value never fires it and bills ceil(value) rounds. Parse them as whole numbers (iteration 427).
+      // a fractional value never fires it and bills ceil(value) rounds. Parse them as whole numbers (a previous revision).
       maxRounds: Math.max(
         1,
         parseNonNegativeInteger(
@@ -239,7 +239,7 @@ function parseArgs(argv: readonly string[]): Args {
         number('transcript-chars', DEFAULT_QUERY_BUDGET.transcriptChars),
       ),
       // Absent unless the dispatch asks, because zero is not a small cap — it is the statement that results are
-      // rendered whole, which is what every artifact before iteration 355 did. The 60-character floor keeps a cut from
+      // rendered whole, which is what every artifact before a previous revision did. The 60-character floor keeps a cut from
       // removing the text a tool's own line is made of; a cap smaller than a directive's answer is not a lever.
       ...(number('result-chars', 0) > 0
         ? { resultChars: Math.max(60, number('result-chars', 0)) }
@@ -257,7 +257,7 @@ interface Verdict {
   /**
    * The engine's own sort value for the two candidates it published first and second.
    *
-   * Optional because the artifact only gained the columns in iteration 336: a verdict file written before them is a
+   * Optional because the artifact only gained the columns in a previous revision: a verdict file written before them is a
    * file the certainty guard must leave alone rather than one it may read as decided.
    */
   readonly top1Score?: number | null;
@@ -580,7 +580,7 @@ async function main(): Promise<void> {
       // is orthogonal to every order-carrying arm and can be combined with any of them.
       args.evidenceOrder === 'onset',
       // The price knob travels the same road as the arm switches: a floor read here and dropped at the second hop
-      // would spend the whole budget and report a saving that never happened — the exact defect iteration 345 paid
+      // would spend the whole budget and report a saving that never happened — the exact defect a previous revision paid
       // for with `onset`, which parsed, logged and reached 0 of 532 cases.
       args.certaintyFloor,
     );
@@ -602,7 +602,7 @@ async function main(): Promise<void> {
     seed: args.seed,
     gate: args.gate,
     // The EFFECTIVE fallback, not the flag: `--fallback seed` with `--seed none` settles on nothing, and a record that
-    // printed the flag would say a free arm had a prior. This is the field iteration 346 needed and did not have.
+    // printed the flag would say a free arm had a prior. This is the field a previous revision needed and did not have.
     fallback: args.fallback === 'seed' ? args.seed : args.fallback,
     resolve: args.resolve,
     schedule: args.schedule,
@@ -624,7 +624,7 @@ async function main(): Promise<void> {
 
   const summary = summariseQueryArm(kept);
   // The tariff in force when THIS run started, not when it was read: the card has two columns 2× apart, and a line that
-  // picked one as a constant would overstate every off-peak run — which is what this line did until iteration 353.
+  // picked one as a constant would overstate every off-peak run — which is what this line did until a previous revision.
   const startedAtDate = new Date(startedAt);
   const rates = servedRatesAt(startedAtDate);
   const tariff = tariffAt(startedAtDate);
@@ -707,7 +707,7 @@ async function main(): Promise<void> {
   // table costs nothing and the shipped surface is checkable against the priced one.
   // The sample is half misses and half hits BY CONSTRUCTION, so a reading on it is an EXCHANGE RATE and not an
   // effect. The last two columns transfer it to the population the arm ships on; the difference between them is
-  // the misreading iteration 320 had to withdraw.
+  // the misreading a previous revision had to withdraw.
   console.log('gate policies (re-scored from this artifact):');
   console.log(
     '  policy  admitted refused repairs breaks precision correct retention  net@corpus  top1@corpus  resolved  top1@resolved',

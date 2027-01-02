@@ -125,7 +125,7 @@ describe('the certainty floor', () => {
     expect(outcome.promptTokens).toBe(0);
     expect(outcome.completionTokens).toBe(0);
     // And it answers the ENGINE's name, attributed to `certainty` — the guard's own rule and the guard's own stratum.
-    // `prior` was the answer until iteration 351, and it is the no-model arm's rule: `skipAt` prices the guard.
+    // `prior` was the answer until a previous revision, and it is the no-model arm's rule: `skipAt` prices the guard.
     expect(outcome.answer).toBe('checkout');
     expect(outcome.answeredBy).toBe('certainty');
     expect(outcome.stop).toBe('answered');

@@ -3,14 +3,14 @@
  *
  * ## The question this arm is the only survivor of
  *
- * `micro-kinetic-ts-docs/closed-axes-register.md` §299 measured a residual requirement that gains 27 and loses 3, and refused it.
+ * The closed-axes-register benchmark note measured a residual requirement that gains 27 and loses 3, and refused it.
  * The three losses are one edge (`ts-preserve → ts-security`) in three cases: the fault is at the caller, the
  * callee moved further out, and the shipped rule correctly refused to promote the victim over its root because a
  * call between them **completed**. The eighteen gains the same arm takes that the record never reaches are cases
  * where no call failed anywhere, so the record had nothing to say.
  *
  * Both facts are about the SAME absence. The shipped rule reads it as one object — "not in the record, therefore
- * refuse" — and pays `+15 / −0` for the simplicity. §299's census shows the absence is two facts wearing one
+ * refuse" — and pays `+15 / −0` for the simplicity. The earlier record's census shows the absence is two facts wearing one
  * label:
  *
  * - the case recorded failed calls somewhere, and this edge is not among them → a call passed between these two
@@ -115,7 +115,7 @@ export interface VetoReading {
   /**
    * What the SHIPPED walk decided about every pair it examined — the control's own census.
    *
-   * The three arms before this one each printed their own census and never the control's, which is how §301 came
+   * The three arms before this one each printed their own census and never the control's, which is how the earlier record came
    * to quote an inversion count for the shipped walk that was a DERIVATION rather than a reading: the gate's 198
    * plus the 44 pairs the residual stopped, valid only if the two walks shared a cascade, which they do not —
    * inverting one pair changes every adjacency below it. A control with no census is a control a claim about it

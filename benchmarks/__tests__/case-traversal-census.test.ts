@@ -253,7 +253,7 @@ describe('the corpus traversal population', () => {
       'src/kinetic/benchmarks/loaders/aiops2025-loader.ts',
       'src/kinetic/benchmarks/loaders/rca100-loader.ts',
       'scripts/run-prism.ts',
-      // Iteration 265: the ONE walk the two runners share. It is in the population because it IS the traversal;
+      // A previous revision: the ONE walk the two runners share. It is in the population because it IS the traversal;
       // the runners that call it left the population by DELEGATION, which is asserted below on the rule the
       // `run-ablation.ts` note states — a site that leaves a population must arrive in another one.
       'benchmarks/src/case-discovery.ts',

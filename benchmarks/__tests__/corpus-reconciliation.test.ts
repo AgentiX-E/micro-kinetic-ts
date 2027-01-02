@@ -1,7 +1,7 @@
 /**
  * FSE-072 corpus reconciliation (577).
  *
- * Fixed in `docs-repository:PREREGISTRATION_577.md` before the module existed. Two corpora that
+ * Fixed in `docs-repository:the pre-registration record before the module existed. Two corpora that
  * claim the same datapack identity must be reconciled by id, not by count: the differences are
  * the residual the programme has not scored and every shared case whose label differs from the
  * archive's own record. This module is pure — no I/O, no download.

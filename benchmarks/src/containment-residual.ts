@@ -10,7 +10,7 @@
  *
  * This is the Stosszahlansatz used as a TEST rather than a weight — the assumption that joint behaviour
  * factorises unless an interaction exists — and it is the principled form of the crude record that removed five
- * losses in iteration 293 (a count of failed calls on the pair's own interface). The interface record answers
+ * losses in a previous revision (a count of failed calls on the pair's own interface). The interface record answers
  * "did anything pass between these two"; ρ asks "did their movements co-move".
  *
  * ## What is counted, and what is refused

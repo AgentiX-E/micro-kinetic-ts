@@ -3,7 +3,7 @@
  *
  * ## The failure this exists to answer
  *
- * `micro-kinetic-ts-docs/containment-order.md` §15.9 read the residual used as a REQUIREMENT (`ρ > 0` in place of the
+ * The containment-order benchmark note read the residual used as a REQUIREMENT (`ρ > 0` in place of the
  * failed-interface record) at `+27 / −3` and refused it: all three losses were one edge, `ts-preserve-service`
  * → `ts-security-service`, in three cases whose fused answer was already correct. The mechanism is not a
  * statistical accident — **the callee is the victim, and a victim moves more than its root** — so no threshold
@@ -167,9 +167,9 @@ export function phiByEdge(counts: ReadonlyMap<string, EdgeCounts>): Map<string, 
  * is a function of the case and of the fitted φ map alone — which is the property that lets the same φ be paid
  * by two arms and the arms compared.
  *
- * The consequence is worth naming: this population is the fusion's adjacency, while §15.9's φ was fitted on the
+ * The consequence is worth naming: this population is the fusion's adjacency, while the earlier record's φ was fitted on the
  * UNGATED sweep's adjacency. The two coincide on every case the ungated sweep did not invert, which is all but
- * the 52 cases §15.9 counts as moved; the study reports the divergence rather than assuming it away.
+ * the 52 cases the earlier record counts as moved; the study reports the divergence rather than assuming it away.
  *
  * @param row - The case's dump row.
  * @returns One pair per adjacent position carrying an edge, in order. Empty when the row has no chain.

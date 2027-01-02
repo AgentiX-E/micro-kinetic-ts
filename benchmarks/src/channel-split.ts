@@ -210,7 +210,7 @@ export function foldOf(faultType: string, indexInFamily: number): 0 | 1 {
 /**
  * The answer a case settles on under one bar.
  *
- * `null` is the disabled state: it is the rule as iterations 324–327 shipped it, and it is the column the
+ * `null` is the disabled state: it is the rule as previous revisions shipped it, and it is the column the
  * comparison is read against. Anything else extends the prior's reach to an answer whose departure lives only in
  * the traffic channel.
  *
@@ -282,7 +282,7 @@ export interface SurfaceReading {
  *
  * ## Why this is a function and not a line in the runner
  *
- * Iteration 329 priced its rule on an artifact reading **645 / 642** where 328's log had recorded **644 / 641**, and
+ * A previous revision priced its rule on an artifact reading **645 / 642** where 328's log had recorded **644 / 641**, and
  * the two-case difference looked like a reproducibility defect in the instrument. It was not: 328 priced run B
  * (1 285) and the census priced run R1 (1 287), which is the two-case dispatch band `327.4` measured — but a log that
  * prints only the SHIPPED SURFACE cannot say which artifact it read, so the difference had nowhere to be resolved

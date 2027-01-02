@@ -1,7 +1,7 @@
 /**
  * The runner must pass every argument the loop accepts.
  *
- * Iteration 345 built an arm whose whole claim was "one field added to an existing line and nothing else", dispatched it,
+ * A previous revision built an arm whose whole claim was "one field added to an existing line and nothing else", dispatched it,
  * and READ THE ARTIFACT: `err=` appeared in **0 of 532** transcripts. The flag parsed, the log line said `onset onset`,
  * and the field never reached a tool — because `runQueryAgent` gained an eleventh parameter and the one call site in
  * `run-query-agent.ts` still passed ten. Positional arguments do not fail; they silently take the default.
@@ -93,7 +93,7 @@ describe('the runner-to-loop wiring', () => {
   it('carries the certainty floor the same road, because a saving dropped at a hop is a saved invoice', () => {
     // `--certainty-floor` is the first flag in this programme whose WRONG behaviour is invisible in the artifact: a
     // floor parsed and then defaulted spends the full budget and reads exactly like a run that never asked for it.
-    // Iteration 345's `onset` is the proof — parsed, logged, and present in 0 of 532 transcripts.
+    // A previous revision's `onset` is the proof — parsed, logged, and present in 0 of 532 transcripts.
     const passed = passedArguments();
     const declared = declaredParameters();
     const index = declared.indexOf('certaintyFloor');
@@ -125,7 +125,7 @@ describe('the runner-to-loop wiring', () => {
   it('prints the floor in the banner, because a run at 1.5 and a run at 0 spend different money', () => {
     // The banner is the only line a human reads before the tables, and the floor is the one flag that changes what the
     // arm SPENDS without changing what it answers. A banner that omitted it would print the same sentence for an ¥10.41
-    // dispatch and a ¥7.76 one, which is the reading iteration 347 was published on.
+    // dispatch and a ¥7.76 one, which is the reading a previous revision was published on.
     const text = readFileSync(resolve(SRC, 'run-query-agent.ts'), 'utf8');
     const banner = text.slice(text.indexOf('Free-investigation arm'));
     // Sliced to the end of the concatenation rather than to a fixed 900 characters: the banner has grown a clause per
@@ -161,7 +161,7 @@ describe('the runner-to-loop wiring', () => {
 
   it('states the per-result cut beside the wall, because the two levers are not the same arm', () => {
     // Both decide what the prompt carries and they are not interchangeable: the wall drops old blocks from the front,
-    // the cut renders each block once on entry. Iteration 354 measured the first (38.5 % fewer tokens, 1 % dearer), so a
+    // the cut renders each block once on entry. A previous revision measured the first (38.5 % fewer tokens, 1 % dearer), so a
     // banner that named only the wall would report the configuration the reader assumed for the lever that has not run.
     const text = readFileSync(resolve(SRC, 'run-query-agent.ts'), 'utf8');
     expect(text).toContain('result ${args.budget.resultChars === undefined');

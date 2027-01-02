@@ -4,9 +4,9 @@
 Trajectories for Root Cause Analysis in Microservices* replication package (Zenodo record
 [23114933](https://doi.org/10.5281/zenodo.23114933), `part1-code.zip`, member
 `follow-the-trace/data/rcabench/cases_500.txt`). It is the same-population list the 500-case
-readings in `micro-kinetic-ts-docs/fanout-latency-excess.md` and `micro-kinetic-ts-docs/pool-weight-resolve-523.md` name as
-`data/rcabench/cases_500.txt`; until iteration 554 the file was absent from this repository and its
-history (`micro-kinetic-ts-docs/closed-axes-register.md` §500).
+readings in the fanout-latency-excess benchmark note and the pool-weight-resolve-523 benchmark note name as
+`data/rcabench/cases_500.txt`; until a previous revision the file was absent from this repository and its
+history (the closed-axes-register benchmark note).
 
 | file | bytes | lines | SHA-256 |
 | --- | ---: | ---: | --- |

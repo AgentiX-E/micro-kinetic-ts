@@ -167,7 +167,7 @@ export interface TermOracleOptions {
    *
    * Optional where the two weights above are required, and the asymmetry is deliberate: `poolWeight` and
    * `temporalWeight` have always shipped ON, so omitting either describes an engine that does not exist, which is
-   * why they are required. This one shipped OFF until iteration 125 and now ships at 3; it stays OPTIONAL because
+   * why they are required. This one shipped OFF until a previous revision and now ships at 3; it stays OPTIONAL because
    * every reconstruction that predates the enrolment reads as the configuration it was taken under, and forcing it
    * would make those reads describe an engine nobody ran. A dump written since then carries the value the run
    * resolved to, so the omission is only ever the HISTORICAL case.
@@ -479,7 +479,7 @@ export function splitEdge(entry: string): SplitEdge {
  * The predicate is EXISTENTIAL over a service's callees, and that is the leading explanation for
  * the mode's historical loss: on a dense cascade most emitters have at least one more-anomalous
  * callee, so the victim set approaches the whole graph and the mode degenerates toward `count`
- * (`micro-kinetic-ts-docs/fse26-logicHttpJoint-falsified.md`). This function is where that set is now countable.
+ * (the fse26-logicHttpJoint-falsified benchmark note). This function is where that set is now countable.
  *
  * @param services - One case's services.
  * @param edges - The case's call graph (`caller>callee`), or `undefined` for a dump without one.
@@ -884,7 +884,7 @@ export function onsetSlopes(
  * The terms the shipped score composes, per service — each with the sign it carries in the sum.
  *
  * **This exists so that a different COMPOSITION does not have to re-spell the terms.** The register's last axis is
- * closed to changing how a term is READ (iteration 110: four scales, all net negative) and open on how the terms are
+ * closed to changing how a term is READ (a previous revision: four scales, all net negative) and open on how the terms are
  * COMBINED; a module that experimented with `max` or `log-sum-exp` by re-deriving `log1p`, the log slope and the
  * latency slope would be a second implementation of the very quantity being measured, which is the defect class this
  * module exists to find. So the decomposition is stated ONCE here, {@link blendScores} is expressed through it, and a
@@ -1192,7 +1192,7 @@ export interface OracleFidelity {
    * The population on which a reconstruction must NOT rebuild the metric term from the
    * printed order: it would inherit the engine's order (any rescale here is strictly
    * monotone) and invent its gaps. Measured on the RCAEval dumps this is 407 of 615 cases
-   * — two thirds of the population every window figure in `fse26-cv-screen.md` rests on.
+   * — two thirds of the population every window figure in the fse26-cv-screen benchmark note rests on.
    */
   readonly rawCases: number;
   /**
@@ -1484,7 +1484,7 @@ export interface FamilyCensusCell {
  * misses.
  *
  * This exists because a shipped verdict asserted the opposite from ten sampled rows:
- * `micro-kinetic-ts-docs/fse26-data-gap-verdict.md` read "the source's dominant metric is almost always
+ * The fse26-data-gap-verdict benchmark note read "the source's dominant metric is almost always
  * `hubble_http_request_duration_pXX`", and the population says that family separates the
  * two sides by 2 cases out of 672. A feature screen is only usable if it can be
  * recomputed, so it lives here rather than in a session's throwaway probe.
@@ -1916,7 +1916,7 @@ export function modeScreen(cases: readonly DiagnosedCase[], opts: TermOracleOpti
     // The mode that admits every error line. Measured here because the separator census found
     // the population where the gate is what discards the source's own evidence: in the network
     // partition cases the source has MORE total error lines (30-3) and more SIGNATURE lines in
-    // none of 29 (`fse26-separator-verdict.md`).
+    // none of 29 (the fse26-separator-verdict benchmark note).
     { source: 'all', dominance: undefined },
     // The joint gate: `logicHttp` minus the framework-HTTP half for an emitter whose callee is
     // more anomalous. Re-measured here because the engine's own doc requires a FRESH ablation on

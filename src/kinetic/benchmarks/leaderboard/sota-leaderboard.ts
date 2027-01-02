@@ -20,7 +20,7 @@
  *     cohorts, metrics, or systems — the exact cross-paper comparison that
  *     produced the strawman.
  *
- * The canonical data mirrors `micro-kinetic-ts-docs/sota-comparison.md` (v3). When a benchmark
+ * The canonical data mirrors the sota-comparison benchmark note (v3). When a benchmark
  * readback changes a cell, update {@link createSotaLeaderboard} here first; the
  * doc and any paper are then regenerated from this table.
  *
@@ -407,14 +407,14 @@ export function marginTo(a: LeaderboardEntry, b: LeaderboardEntry): EntryMargin 
 /**
  * The commit the two cells below were measured on.
  *
- * It moved in iteration 300 because the two cells had been LEFT at `80709c2` for far longer than the numbers did:
- * the standing document (`micro-kinetic-ts-docs/sota-comparison.md` §0) records `90.61 %` and `93.3 %` and this table recorded
+ * It moved in a previous revision because the two cells had been LEFT at `80709c2` for far longer than the numbers did:
+ * the standing document (the sota-comparison benchmark note) records `90.61 %` and `93.3 %` and this table recorded
  * `77.4 %` and `82.4 %`. The table is supposed to be the source of truth and the document a rendering of it, so
  * the stale side was the one a reader of the CODE would quote — twelve points low, in our own disfavour, on the
  * two cells every other entry in the file is positioned against.
  *
  * `35859548` is the revision of the push-triggered battery that reproduced `719/735` under the enrolled
- * `latencyMagnitudeWeight = 0.2` (battery `52408158513`, the iteration 545 re-anchor; docs §0p-xx). The fractions
+ * `latencyMagnitudeWeight = 0.2` (battery `52408158513`, the previous revision re-anchor; docs the earlier record). The fractions
  * are written as divisions rather than as decimals so that the arithmetic is checkable at the definition instead
  * of at the rendering.
  */
@@ -430,7 +430,7 @@ function oursEntries(): readonly LeaderboardEntry[] {
       cohort: 'rcaeval-full',
       metric: 'Top-1',
       suite: 'overall',
-      note: '735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 719/735, enrolled in iteration 545 (the latency-magnitude term, docs §0p-xx)',
+      note: '735 cases, all 9 subsets; deterministic, sub-second, zero API cost. 719/735, enrolled in a previous revision (the latency-magnitude term, docs the earlier record)',
       provenance: { kind: 'ours-measured', commit: OUR_COMMIT, harness: 'rcaeval-loader' },
     },
     {
@@ -461,7 +461,7 @@ function oursEntries(): readonly LeaderboardEntry[] {
  * Build the canonical SOTA leaderboard.
  *
  * All published cells below are taken from the primary sources cited in
- * `micro-kinetic-ts-docs/sota-comparison.md` (v3). This is the only place those numbers live in
+ * The sota-comparison benchmark note (v3). This is the only place those numbers live in
  * code — regenerate the doc/paper from this table after any readback change.
  *
  * @param generatedAt - ISO-8601 generation timestamp (injected for determinism).

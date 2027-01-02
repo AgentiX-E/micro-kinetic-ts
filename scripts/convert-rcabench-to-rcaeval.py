@@ -50,7 +50,7 @@ one is stated here rather than left to the reader of the output.
             `startTimeMillis` for traces. The name is not cosmetic: the loader reads
             `startTimeMillis` verbatim and treats a bare name it does not know as "no
             clock", which is how the first conversion of this corpus produced 60 cases
-            in which every span sat at t=0 (see micro-kinetic-ts-docs/rcabench-first-reading.md §4).
+            in which every span sat at t=0 (see the rcabench-first-reading benchmark note).
 
   duration  RCABench durations are NANOSECONDS; RCAEval's are Jaeger MICROseconds.
             Divided by 1000 here.

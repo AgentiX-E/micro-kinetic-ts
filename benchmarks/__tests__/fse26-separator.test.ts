@@ -1227,7 +1227,9 @@ describe('the field audit — which fields no signal reads, and why that is a cl
     ]);
     expect(SERVICE_FIELD_AUDIT.isGroundTruth).toContain('label');
     expect(SERVICE_FIELD_AUDIT.metricNames).toContain('truncation check');
-    expect(SERVICE_FIELD_AUDIT.dominantMetric).toContain('fse26-family-screen-verdict.md');
+    expect(SERVICE_FIELD_AUDIT.dominantMetric).toContain(
+      'the fse26-family-screen-verdict benchmark note',
+    );
   });
 
   it('says which scalar reads each screened field', () => {

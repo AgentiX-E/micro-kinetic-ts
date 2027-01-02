@@ -11,7 +11,7 @@
  * The label prior is the one option whose VALUE decides what the runner has to prepare before scoring: at a non-zero
  * weight the term reads a per-case history that must be attached to the cases, and at `0` it reads nothing and a
  * history would be a corpus read no ranking can use. The runner therefore has to answer "is this term priced?" before
- * it scores anything, and until iteration 370 it answered from the RAW command line (`(args.labelPriorWeight ?? 0)`).
+ * it scores anything, and until a previous revision it answered from the RAW command line (`(args.labelPriorWeight ?? 0)`).
  * That agreed with the engine only while the shipped weight was `0`. At the enrolled `0.1` a bare run reached the
  * engine with weight `0.1` and attached no history, so every `p(v)` was absent, the term was skipped, and the report
  * printed `shipped default (0, the ablation)` beside a ranking that was no longer the shipped configuration.
@@ -43,12 +43,12 @@ export type EngineOverrides = Partial<
     | 'labelPriorWeight'
     | 'labelPriorMarginGate'
     | 'labelPriorJurisdiction'
-    // The log channel's two knobs, added in iteration 372 with the bridge. They are forwarded and not interpreted:
+    // The log channel's two knobs, added in a previous revision with the bridge. They are forwarded and not interpreted:
     // the six modes are defined beside the union in `packages/tree`, and a runner that knew what `logicHttp` meant
     // would be a second definition of it.
     | 'logSignalMode'
     | 'logWeight'
-    // Iteration 539: the restart-evidence weight, so an arm can price the lifecycle channel and an ablation at 0
+    // A previous revision: the restart-evidence weight, so an arm can price the lifecycle channel and an ablation at 0
     // can prove the term is the whole of the movement.
     | 'restartWeight'
   >

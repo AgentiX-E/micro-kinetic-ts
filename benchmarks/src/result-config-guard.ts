@@ -1,9 +1,9 @@
 /**
  * Result-config provenance guard for the FSE'26 forensic audit.
  *
- * ## Why this module exists (`docs-repository:PREREGISTRATION_574.md`)
+ * ## Why this module exists (`docs-repository:the pre-registration record)
  *
- * Iteration 573 replayed the published FSE'26 benchmark and audited the recorded rows against the
+ * A previous revision replayed the published FSE'26 benchmark and audited the recorded rows against the
  * fresh ones. The replay command written into the 573 pre-registration omitted
  * `--fault-free-profile`; the published benchmark surface always supplies one, so the fresh result
  * config differed from the recorded one in exactly two of 82 fields (`containmentExcursions` and

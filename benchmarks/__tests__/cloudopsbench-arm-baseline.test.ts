@@ -211,7 +211,7 @@ describe('parseArmBaseline', () => {
 
   it('reads the log channel an arm ran with, and leaves it absent when the arm read no log', () => {
     // The corpus states `raw_data/logs.json` in all 754 directories — the suite's own comment said it stated none
-    // until iteration 372 — so an arm's identity is (label prior, log channel). `null` and absence both mean "no
+    // until a previous revision — so an arm's identity is (label prior, log channel). `null` and absence both mean "no
     // artefact was read"; a `{ weight, mode }` means one was, and at which price and mode.
     const withLogs = parseArmBaseline(
       json([reading({ logs: { weight: 1, mode: 'count' } }), reading({ arm: 'bare' })]),
@@ -242,7 +242,7 @@ describe('parseArmBaseline', () => {
   });
 
   it('reads the dual-family triple an arm ran under, and refuses a reading that does not name it', () => {
-    // Added in iteration 532 after iteration 531 moved the gate mode default: every arm on this corpus moved with
+    // Added in a previous revision after a previous revision moved the gate mode default: every arm on this corpus moved with
     // it, and the label prior's fields alone could not say which engine produced the reading.
     const parsed = parseArmBaseline(json([reading()]));
     expect([
@@ -266,7 +266,7 @@ describe('parseArmBaseline', () => {
   });
 
   it('reads the head pin release policy an arm ran under, and refuses a reading that does not name it', () => {
-    // Added in iteration 535 after the shipped pin moved from `always` to `corroborated`: the prior's fields said
+    // Added in a previous revision after the shipped pin moved from `always` to `corroborated`: the prior's fields said
     // `tail` and not which head the arm pinned or released, so a reading taken under `corroborated` could be
     // filed as `always`.
     const parsed = parseArmBaseline(json([reading()]));
@@ -285,7 +285,7 @@ describe('parseArmBaseline', () => {
 
 describe('compareArms', () => {
   it('refuses the same arm name on two different configurations', () => {
-    // The gate compared COUNTS ONLY until iteration 372, so an arm whose label prior or log channel moved while its
+    // The gate compared COUNTS ONLY until a previous revision, so an arm whose label prior or log channel moved while its
     // three counts happened to land on the same values passed silently — and the reading would keep the OLD
     // configuration's name. A recorded arm is a configuration, not a row of numbers.
     const baseline = parseArmBaseline(json([reading({ weight: 0.1 })]));
@@ -440,7 +440,7 @@ describe('the committed reading of the third corpus', () => {
     // prices the log term at nothing, which is a DIFFERENT configuration from `enrolled`: the entries flip
     // `sideChannelObserved` inside `buildFaultGraph`, so the engine's transient guard reads a different case. The
     // baseline is where that distinction lives, and it is the difference the two readings show — 100 versus 85 at
-    // `at1` and 145 versus 142 at `at5` (re-recorded in iteration 539: the restart-evidence term reads the attached
+    // `at1` and 145 versus 142 at `at5` (re-recorded in a previous revision: the restart-evidence term reads the attached
     // lifecycle rows, which the metric-only arm never has).
     expect(arm('logs-side-channel').logs).toEqual({ weight: 0, mode: 'count' });
     expect(arm('logs-count').logs).toEqual({ weight: 1, mode: 'count' });
@@ -454,7 +454,7 @@ describe('the committed reading of the third corpus', () => {
   });
 
   it('records the log channel as buying BOTH the head and depth on this corpus since the restart term', () => {
-    // Re-recorded in iteration 539. The two log arms were a trade through iteration 538 (`logs-side-channel` 85 /
+    // Re-recorded in a previous revision. The two log arms were a trade through a previous revision (`logs-side-channel` 85 /
     // 124 / 144 against `enrolled` 85 / 125 / 142: the head held, depth traded). The restart-evidence term reads
     // lifecycle rows only the log artefact carries, and both arms now dominate `enrolled` — 100 / 129 / 145 and
     // 99 / 129 / 145 against 85 / 125 / 142 — with every one of the 15 head gains inside one fault block
@@ -472,7 +472,7 @@ describe('the committed reading of the third corpus', () => {
   });
 
   it('states the label-prior head pin every recorded arm was read under', () => {
-    // Iteration 535 moved the shipped pin from `always` to `corroborated`; every arm here was re-read under it (the
+    // A previous revision moved the shipped pin from `always` to `corroborated`; every arm here was re-read under it (the
     // weight-0 and `everywhere` arms are inert to it by construction). A future default move must fail
     // `compareArms` on this field rather than quietly re-capturing counts under the old name.
     for (const one of recorded().arms) {
@@ -481,7 +481,7 @@ describe('the committed reading of the third corpus', () => {
   });
 
   it('states the dual-family triple every recorded arm was read under', () => {
-    // Iteration 531 moved `DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to `channel-rise`; this file was re-read
+    // A previous revision moved `DEFAULT_DUAL_FAMILY_GATE_MODE` from `channel` to `channel-rise`; this file was re-read
     // in 532 and the old reading reproduces exactly when `channel` is forced. A future default move must fail
     // `compareArms` on these fields rather than quietly re-capturing the counts under the old name.
     for (const one of recorded().arms) {
@@ -518,7 +518,7 @@ describe('the committed reading of the third corpus', () => {
 
   it('records the corroborated pin release moving the head by exactly one case', () => {
     // Under `always` the pin clamped the silent head unconditionally, so the prior moved the head by exactly
-    // zero by construction (iterations 369-534). Iteration 535 ships `corroborated`, which releases the pin on
+    // zero by construction (previous revisions). A previous revision ships `corroborated`, which releases the pin on
     // saturated entrance credit or on an unseen silent head still inside the fused top-10 window: on this
     // corpus three cases move at the head (two gained, one lost) and the enrolled arm reads 85 against 84.
     expect(arm('enrolled').at1).toBe(85);

@@ -134,7 +134,7 @@ export class TopologyFusion {
     // A caller assembling a config from optional fields passes `{ ringConnectUnmatched: undefined }`.
     // Spreading that verbatim over the defaults erased `true`, silently disabling ring-connect.
     // Strip explicit-undefined keys before spreading, as the other config boundaries do.
-    // Iteration 433.
+    // A previous revision.
     const defined = Object.fromEntries(
       Object.entries(config).filter(([, value]) => value !== undefined),
     ) as TopologyFusionConfig;
@@ -297,7 +297,7 @@ export class TopologyFusion {
       for (const edge of graph.edges) {
         // Configured floor was declared and defaulted but never read, so the switch was inert: a caller
         // asking for only high-confidence provider edges still got every edge. Refuse one below the floor
-        // before it can enter the map or the census (iteration 427).
+        // before it can enter the map or the census (a previous revision).
         if (confidence < minConfidence) continue;
 
         const key = `${edge.from}→${edge.to}`;
@@ -314,7 +314,7 @@ export class TopologyFusion {
 
           // Track contributions. When a later, higher-confidence provider takes over a pair the earlier
           // winner no longer contributes that edge, so refund its count before crediting the new winner —
-          // otherwise the census reports both providers for a pair that has exactly one edge (iteration 427).
+          // otherwise the census reports both providers for a pair that has exactly one edge (a previous revision).
           if (existing) {
             const previousId = existing.providerId;
             contributions.set(previousId, (contributions.get(previousId) ?? 0) - 1);

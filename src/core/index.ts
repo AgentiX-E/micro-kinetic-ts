@@ -17,8 +17,8 @@
  * Real implementations live in the sibling domains (tree, cutting, noise, scaling, wave, kinetic).
  *
  * ## Domain map
- * The six theory-named modules are separate analysis surfaces inside this package; their naming
- * is design inspiration, and only the tree ranking stage feeds `rootCauses` by default:
+ * The six analysis modules are separate surfaces inside this package, and only the tree
+ * ranking stage feeds `rootCauses` by default:
  *
  * 1. Collision tree → cycle pruning + multi-signal scoring (`tree`)
  * 2. Cutting → chronic-degradation windowing (`cutting`)

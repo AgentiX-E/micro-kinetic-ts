@@ -16,7 +16,7 @@
  * a fingerprint's numbers, not to the prompt that solicited it.
  *
  * It prints the survival count and the per-family refusal decomposition, then compares them with the figures
- * `agentic-fusion.md` and `PROGRESS_2026-11-14a.md` recorded, so the reader can see whether the document still
+ * the agentic-fusion benchmark note and the progress log recorded, so the reader can see whether the document still
  * matches the artifact. `run-*.ts` calls `main()` at import time and is outside the coverage allow-list, like every
  * other runner here; the census it calls is the measured module.
  *
@@ -41,7 +41,7 @@ const DOC = {
   claims: 5335,
   verified: 3321,
   refused: 2014,
-  // iteration 284 split the old `unknown-channel = 1 774` into these two families.
+  // a previous revision split the old `unknown-channel = 1 774` into these two families.
   unknownChannelSplit: { 'unknown-channel': 1000, 'channel-not-observed-on-both': 774 },
 } as const;
 
@@ -118,7 +118,7 @@ function report(
           `    ${reason.padEnd(38)} ${String(n).padStart(5)}  ${pct(n, census.claims)} %`,
       ),
     '',
-    'Document baseline (agentic-fusion.md / PROGRESS_2026-11-14a.md)',
+    'Document baseline (the agentic-fusion benchmark note / the progress log)',
     `  claims ${DOC.claims} · verified ${DOC.verified} · refused ${DOC.refused}`,
     `  unknown-channel split: ${split['unknown-channel']} + ${split['channel-not-observed-on-both']} = ` +
       `${split['unknown-channel'] + split['channel-not-observed-on-both']}`,

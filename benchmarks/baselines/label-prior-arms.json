@@ -55,7 +55,7 @@
       "at3": 1236,
       "at5": 1255,
       "shipped": false,
-      "source": "label-prior-fse26.md 2, arm A -- the ablation the four armed arms are read against"
+      "source": "the label-prior-fse26 benchmark note 2, arm A -- the ablation the four armed arms are read against"
     },
     {
       "corpus": "fse26",
@@ -68,7 +68,7 @@
       "at3": 1260,
       "at5": 1279,
       "shipped": false,
-      "source": "label-prior-fse26.md 2, arm B -- 20 gained / 22 lost against A, exact p 0.878"
+      "source": "the label-prior-fse26 benchmark note 2, arm B -- 20 gained / 22 lost against A, exact p 0.878"
     },
     {
       "corpus": "fse26",
@@ -81,7 +81,7 @@
       "at3": 1253,
       "at5": 1273,
       "shipped": false,
-      "source": "label-prior-fse26.md 2, arm C -- 8 gained / 18 lost against A, exact p 0.076 in the wrong direction"
+      "source": "the label-prior-fse26 benchmark note 2, arm C -- 8 gained / 18 lost against A, exact p 0.076 in the wrong direction"
     },
     {
       "corpus": "fse26",
@@ -94,7 +94,7 @@
       "at3": 1242,
       "at5": 1267,
       "shipped": false,
-      "source": "label-prior-fse26.md 2, arm D -- 3 gained / 7 lost against A, exact p 0.344"
+      "source": "the label-prior-fse26 benchmark note 2, arm D -- 3 gained / 7 lost against A, exact p 0.344"
     },
     {
       "corpus": "fse26",
@@ -107,7 +107,7 @@
       "at3": 1260,
       "at5": 1282,
       "shipped": true,
-      "source": "label-prior-fse26.md 2, arm E -- 1 gained / 1 lost against A, exact p 1.000; the pin holds the head to the case"
+      "source": "the label-prior-fse26 benchmark note 2, arm E -- 1 gained / 1 lost against A, exact p 1.000; the pin holds the head to the case"
     },
     {
       "corpus": "fse26",
@@ -120,7 +120,7 @@
       "at3": 1252,
       "at5": 1274,
       "shipped": false,
-      "source": "label-prior-fse26.md 2, arm F -- the gate under the pin, which is the shallower arm the constant's comment predicts"
+      "source": "the label-prior-fse26 benchmark note 2, arm F -- the gate under the pin, which is the shallower arm the constant's comment predicts"
     },
     {
       "corpus": "cloud-opsbench",

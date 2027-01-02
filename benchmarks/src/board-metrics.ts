@@ -3,7 +3,7 @@
  *
  * ## Why this is a module and not a table in a document
  *
- * `sota-comparison.md` §0c-vii compares this project against the official RCABench leaderboard on `Top@1` and
+ * the sota-comparison benchmark note compares this project against the official RCABench leaderboard on `Top@1` and
  * could go no further, because the numbers it had were ones it had typed. The board publishes **six** metrics
  * per algorithm — `Top@1`, `Top@3`, `Top@5`, `MRR`, `Avg@3`, `Avg@5` — and a comparison that fills two cells and
  * leaves four empty is a comparison whose shape was chosen by which columns were cheap to transcribe. Iteration
@@ -586,7 +586,7 @@ export interface MetricDelta {
    *
    * Required, not optional, and that is the whole point of the field: a delta is a difference of two point
    * estimates, and on this corpus one of the six published margins is ten cases out of 1 422 — a number that is
-   * indistinguishable from zero (`p = 0.577`). Before iteration 375 the table printed the delta and the documents
+   * indistinguishable from zero (`p = 0.577`). Before a previous revision the table printed the delta and the documents
    * called it dominance; a reader could not tell which margins were findings and which were noise. A delta that
    * cannot be constructed without its p-value cannot be printed without one either.
    */
@@ -897,7 +897,7 @@ export function formatBoardMetrics(metrics: BoardMetrics, depths: readonly numbe
  * @param label - The name OURS is printed under. It is a parameter because the same reader scores two arms: the
  *   engine's verdict file and an arm's composed one are both read here, and a table whose first row said
  *   `this engine` over an arm's numbers would be a label naming one thing while the file is another — the defect
- *   class `closed-axes-register.md` §370 records.
+ *   class the closed-axes-register benchmark note records.
  * @returns A fixed-width table, one line per algorithm.
  */
 export function formatBoardTable(
@@ -966,7 +966,7 @@ export function formatBoardTable(
  * neither. What a reader wants from an arm comparison is the *discordant* pair — the cases the arm repaired and the
  * cases it broke — and that pair is a function of one rung at a time. At rank 1 the two counts are the head's
  * repairs and breaks; at rank 5 they are the same two counts widened to "inside the presentation", which is a
- * different set and can even have a different sign. `board-metrics.md` §5.4 reports both reaches at both rungs for
+ * different set and can even have a different sign. The board-metrics benchmark note reports both reaches at both rungs for
  * exactly this reason, and until now the four numbers were typed.
  *
  * The statistics are `arm-comparison.ts`'s, and the exact conditional binomial is the one it leads with: the

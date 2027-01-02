@@ -22,7 +22,7 @@
  * that is not in the score can do when it is finally put in one.
  *
  * A number printed without the weight that reads it is not evidence: it is a description of a mechanism
- * the run may not be using. The label is the fix, for the reason `micro-kinetic-ts-docs/accuracy-aggregation.md` §8 gives
+ * the run may not be using. The label is the fix, for the reason the accuracy-aggregation benchmark note gives
  * about a percentage — **a quantity cannot assert its own unit**.
  *
  * @module benchmarks/signal-evidence

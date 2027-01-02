@@ -1,9 +1,9 @@
 /**
  * The containment rule's REACH: adjacency, the wide traversal, and the evidence guard.
  *
- * Iteration 313 measured a partition over the same flows — rank every residual-positive candidate first — at
+ * A previous revision measured a partition over the same flows — rank every residual-positive candidate first — at
  * 1 049 against the control's 1 156 `Top@1`, and the loss families share one property the failure probe then
- * showed directly: their ground truth carries **no failure record at all** (`micro-kinetic-ts-docs/failure-containment-reach.md`).
+ * showed directly: their ground truth carries **no failure record at all** (the failure-containment-reach benchmark note).
  * A rule that may compare a candidate the channel never measured against one it did has no evidence about the
  * node it demotes, and `unexplainedFailures(undefined) = 0` reads that silence as a full explanation.
  *
@@ -98,7 +98,7 @@ const ONE_EDGE = edges([['caller', 'callee', 500]]);
 
 describe('the scope switch', () => {
   it('ships at `adjacent` in the ENGINE, and the three states are a closed vocabulary', () => {
-    // The engine default does not move with iteration 313's arm, and the reason is ownership rather than doubt:
+    // The engine default does not move with a previous revision's arm, and the reason is ownership rather than doubt:
     // the wide state reads 1 156 → 1 186 on the RCABench archive and is outcome-identical on the 735 RCAEval cases
     // across six protocols, so nothing measured argues against it — but an option has ONE default and the engine
     // owns it, so a runner-side copy would be a number published under a name its owner does not hold. The FSE'26
@@ -144,7 +144,7 @@ describe('the reach the fusion hides', () => {
 
   it('lifts the callee to immediately above its caller under `global`', () => {
     // To the caller's position, not to the front: the pass states "this callee outranks this caller", never
-    // "and everything between them" — the second claim is what iteration 313 measured at −107.
+    // "and everything between them" — the second claim is what a previous revision measured at −107.
     expect(order(['caller', 'x', 'y', 'callee'], GRADIENT, ONE_EDGE, 'global')).toEqual([
       'callee',
       'caller',

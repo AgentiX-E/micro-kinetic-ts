@@ -1,13 +1,13 @@
 /**
- * The relaxed-rank base-anomaly proposal (iteration 569).
+ * The relaxed-rank base-anomaly proposal (a previous revision).
  *
  * The engine's base term is `selfAnomalyWeight × log1p(s(v))` with `selfAnomalyWeight = 1` and `s(v)` the
  * rank-normalised own anomaly (`rankNormalizeScores`: average 0-index rank divided by `n − 1`, in `[0, 1]`).
- * Five deterministic axes over the recorded twenty-two FSE'26 misses are closed — term reweighting (§520),
- * candidate pool and selector (§525), measurement (§525) and four admission gates (§521–§524) — and the
+ * Five deterministic axes over the recorded twenty-two FSE'26 misses are closed — term reweighting,
+ * candidate pool and selector, measurement and four admission gates (the earlier record–the earlier record) — and the
  * remaining lever on this corpus is a change to the base anomaly function itself. A monotone transform of
  * the FINAL score cannot reorder a vector, and a non-negative linear reweighting of the recorded terms
- * cannot clear the 2-miss Farkas conflict of §520.
+ * cannot clear the 2-miss Farkas conflict of the earlier record.
  *
  * This module fixes ONE pre-registered non-monotone proposal, with no fitted parameter:
  *
@@ -21,7 +21,7 @@
  * excess is the smallest `C¹` departure (zero value and zero slope at the seam) and unit slope states
  * that each unit of rank share past the midpoint cancels a unit of its linear credit.
  *
- * The proposal is fixed in `PREREGISTRATION_569.md` (pre-registered in the docs repository before this
+ * The proposal is fixed in the pre-registration record (pre-registered in the docs repository before this
  * module existed): `H1` is the implementation identity, `H2` the identity-replay baseline of iteration
  * 570, `H3` the 1 422-case screen and `H4` the golden guard. This module changes no engine code, weight,
  * gate or default; the engine digest remains `95dee7f767b7`.

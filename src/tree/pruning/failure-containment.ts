@@ -5,7 +5,7 @@
  * ## Why the latency pass is not enough
  *
  * The containment order (`pruning/containment-order.ts`) reads one instrument: how far each candidate's latency
- * left the band it occupied while nothing was wrong. Iteration 289 measured that instrument's ceiling on the
+ * left the band it occupied while nothing was wrong. A previous revision measured that instrument's ceiling on the
  * FSE'26 corpus: of 82 cases whose truth is published SECOND behind its own caller, only **34** carry that
  * signature at all. **41** have both candidates inside their bands — the classic error-shaped fault (a replaced
  * status code, an aborted request) moves no latency percentile — and the remaining seven have no direct edge or
@@ -32,12 +32,12 @@
  * nets zero, while `b` nets its entire rise. That is the asymmetry this pass reads, and it is read on BOTH
  * candidates, never on one.
  *
- * ## Why the KIND of evidence exists (iteration 290)
+ * ## Why the KIND of evidence exists (a previous revision)
  *
  * The one-dimensional form above has a blind spot the full-corpus readback named: a CALLER that corrupts its
  * request — a replaced method, a rewritten path — makes its callee reject a shape the callee has never been
  * asked for. Every COUNT of that failure still lands on the callee, so the callee nets the whole rise and the
- * pass promotes a victim, which is exactly the two `HTTPRequestReplaceMethod` losses §10.3 recorded.
+ * pass promotes a victim, which is exactly the two `HTTPRequestReplaceMethod` losses the earlier record recorded.
  *
  * The counts cannot separate the two cases because the counts are correct. What separates them is the REQUEST
  * SHAPE: a callee that broke fails the requests it has always served, while a caller that corrupted its request
@@ -68,7 +68,7 @@
  * - A pair whose own edge carried **no rise** is left alone however asymmetric the flows are. When one conduit
  *   carries the whole failure count — `c → a → b` with 203 failures on both hops — the asymmetry is an artefact
  *   of where the chain ends, not evidence about either end. This refusal is the measured arm's single
- *   regression in 711 cases (`micro-kinetic-ts-docs/containment-order.md` §10.4).
+ *   regression in 711 cases (the containment-order benchmark note).
  * - A pair whose two unexplained flows are EQUAL is left alone: the comparison is strict, and equality is the
  *   channel saying it cannot tell the two apart.
  * - A candidate the channel did not measure is read as zero unexplained rise, which is the same refusal the
@@ -152,13 +152,13 @@ export function isFailureAttribution(value: unknown): value is FailureAttributio
  *
  * The rule is the same in all three readings — a caller above its callee whose callee's failures the caller's
  * own calls do not account for — and only the POPULATION of pairs it may compare differs. The distinction is
- * not cosmetic: iteration 313 measured a partition that promoted every residual-positive candidate over every
+ * not cosmetic: a previous revision measured a partition that promoted every residual-positive candidate over every
  * other one and lost 107 `Top@1` against the control, with the losses landing in the four families whose ground
  * truth carries no failure record at all. A rule that only ever swaps a caller with its OWN callee is bound to
  * an edge the case measured; a rule that compares two candidates the case never related is not.
  *
  * - `'adjacent'` — neighbouring positions only, and the pair must share a failing edge. The traversal every
- *   number published before iteration 503 was measured on, and the narrow pole an ablation still reads.
+ *   number published before a previous revision was measured on, and the narrow pole an ablation still reads.
  * - `'global'` — any caller/callee pair that shares a failing edge may be inverted, and the callee is lifted
  *   to immediately above its caller. Strictly more inversions than `'adjacent'`, and the reason it is a
  *   separate state is that adjacency is a property of the FUSION's order, not of the evidence: a correct
@@ -175,12 +175,12 @@ export type FailureContainmentScope = 'adjacent' | 'global' | 'global-measured';
 /**
  * The scope every caller gets unless it asks for another one.
  *
- * `'global-measured'` since iteration 503. It became the default only after BOTH halves were measured on it,
+ * `'global-measured'` since a previous revision. It became the default only after BOTH halves were measured on it,
  * because the reach was a flag precisely while one half was unread:
  *
  * - **1 422-case RCABench archive** (profile `d13793d135e3900e`): `'adjacent'` reads 1 156 `Top@1` against the
- *   wide reach's 1 186 at iteration 313 (30 gained, none lost), and on the shipped configuration (iteration 501
- *   mirror licence + iteration 502 `either` gate) the same comparison reads **1 246 (87.62 %) → 1 266 (89.03 %)**,
+ *   wide reach's 1 186 at a previous revision (30 gained, none lost), and on the shipped configuration (a previous revision
+ *   mirror licence + a previous revision `either` gate) the same comparison reads **1 246 (87.62 %) → 1 266 (89.03 %)**,
  *   20 gained, none lost, across six fault types — the published RCABench cell is this scope.
  * - **735-case RCAEval golden half, six protocols**: identical outcomes under both states, case for case; read
  *   back on the commit that ships this default (battery `51352884041`, nine cells 345/375, 249/270, 72/90 —
@@ -373,7 +373,7 @@ function invertAdjacent<T extends RankedService>(
     // down to the one ranked below (`upper` is the caller), or from the candidate ranked below up to the one
     // ranked above (`lower` is the caller, which a request-corruption fault makes the SOURCE of a novel-shape
     // rise). Reading only the first direction left the caller-ranked-below case with no move at all, which is
-    // the asymmetry `liftCallers` had too — one pair rule, two orderings (micro-kinetic-ts-docs/failure-containment-reach.md §7).
+    // the asymmetry `liftCallers` had too — one pair rule, two orderings (the failure-containment-reach benchmark note).
     const forward = failingEdges.get(failureEdgeKey(upper.service, lower.service));
     const backward = failingEdges.get(failureEdgeKey(lower.service, upper.service));
     const invert =
@@ -393,7 +393,7 @@ function invertAdjacent<T extends RankedService>(
  *
  * The callee is lifted to IMMEDIATELY above its caller rather than to the front, so the pass states one thing —
  * "this callee's failures are not accounted for by this caller's own calls" — and never a second, larger one
- * ("and it outranks everything in between"), which is the claim iteration 313 measured at −107 `Top@1`. Two
+ * ("and it outranks everything in between"), which is the claim a previous revision measured at −107 `Top@1`. Two
  * candidates the case never related are never compared: the population of pairs is the failing edges, so the
  * pass can only move evidence about an interface, exactly as the shipped one can.
  *
@@ -646,7 +646,7 @@ function relayEqualities(
  * (`HTTPRequestReplaceMethod`) all have that candidate at slope 1.0 and inside 0.77 of the lead, so a paid term
  * overturns every one of them. On the 1 256 other cases with a credited rise the predicate names nothing: no
  * candidate that received failing calls had novel-majority outgoing failures.
- * Measured in the engine at iteration 504: the per-candidate credit turns the shipped 1 422-case panel
+ * Measured in the engine at a previous revision: the per-candidate credit turns the shipped 1 422-case panel
  * 1 266 -> 1 296 Top@1 (+30 / 0, all `HTTPRequestReplaceMethod`), and the containment guard keeps each
  * named origin above its callee.
  *
@@ -654,7 +654,7 @@ function relayEqualities(
  * construction: the corrupting service AND the callee whose interface rejected the new shape are both counted
  * subjects (and the path replacement faults add further downstream failures). Crediting only the qualifying
  * candidate is therefore the granularity match the case-level gate cannot make
- * (micro-kinetic-ts-docs/failed-edge-gate.md §13.7, §16).
+ * (the failed-edge-gate benchmark note, the earlier record).
  *
  * @param rows - The channel's credited rises, after the ledger's own filters.
  * @returns The qualifying candidates; empty when the case carries no novel-shape origin.

@@ -79,7 +79,7 @@ describe('a runner that scores cases assembles the engine inputs in one place', 
     // runner whose corpus has no traces — which is what RCAEval looked like for six iterations, and what the
     // ABLATION battery looked like on its most dominant term. That term's zero was attributed here, once, to
     // the loader attaching `failedTraceEdges` and not `edgeLatency`; the loader attached BOTH, and the latency
-    // array was empty by a start time scaled twice. See `micro-kinetic-ts-docs/latency-channel-views.md`.
+    // array was empty by a start time scaled twice. See the latency-channel-views benchmark note.
     //
     // THIS TEST USED TO SPECIFY THE DEFECT. It listed which DERIVATION each runner called — the two
     // RCAEval-family runners the in-memory one and the ablation runner the streaming one — and read as a

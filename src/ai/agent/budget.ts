@@ -67,7 +67,7 @@ export function tokenCost(tokens: number, pricePerMillion: number): number {
   // crediting money back into the ledger (which would release unbounded paid calls). A non-finite
   // report is refused outright: NaN would make every subsequent gate comparison false, silently
   // disabling the cap. This is the same convention already used for provider usage in
-  // providers/semantic-alignment.ts (iteration 428) and chat-completions.ts.
+  // providers/semantic-alignment.ts (a previous revision) and chat-completions.ts.
   if (!Number.isFinite(tokens)) {
     throw new RangeError('tokenCost: token count must be finite');
   }
@@ -235,7 +235,7 @@ export class AgentBudget {
  * Three rounds because eliminating four competitors needs at most three comparisons and a fourth round is the
  * signature of a search that is not converging — `arXiv:2608.21310` Finding 3 measures exactly that: incorrect
  * runs take up to 11.4 MORE rounds than correct ones, so the extra budget buys nothing. Nine thousand tokens
- * because the fingerprint is bounded (§3 of the plan) and 9k is its measured ceiling with three rounds of history.
+ * because the fingerprint is bounded (the earlier record of the plan) and 9k is its measured ceiling with three rounds of history.
  */
 export const DEFAULT_ELIMINATOR_BUDGET: BudgetLimits = {
   rounds: 3,

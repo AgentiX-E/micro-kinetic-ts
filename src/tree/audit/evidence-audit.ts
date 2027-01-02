@@ -45,7 +45,7 @@
  *
  * It changes no score, and its counts are not comparable to the paper's: those are rates of agent behaviour on a
  * different corpus and a different label space. This is instrumentation, and the fixes it suggests are enrolled
- * only after a pre-registered arm — the rule `micro-kinetic-ts-docs/transient-guard-evidence.md` §13.2 records.
+ * only after a pre-registered arm — the rule the transient-guard-evidence benchmark note records.
  */
 import type { MetricDiagnostic, ScoreTerm } from '../../core/index.js';
 

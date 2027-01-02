@@ -192,7 +192,7 @@ describe('computePrismScores', () => {
 
 describe('computeChannelSymmetry', () => {
   // The mask form of PRISM's axiom. The measurement that motivates it is the six-arm
-  // `prism_weight × prism_pooling` sweep (iteration 140): the conjunctive form lifts RE3-TrainTicket
+  // `prism_weight × prism_pooling` sweep (a previous revision): the conjunctive form lifts RE3-TrainTicket
   // from 15 to 24 of 30 cases — past PRISM's own 23 — while costing RE1 37 cases, because an ADDITIVE
   // score at a weight that can reorder everything trades one population for another. The axiom does not
   // need to reorder anything: it only says a component must not look like a root cause when it has no
@@ -255,7 +255,7 @@ describe('computeChannelSymmetry', () => {
 // ── computeDualFamilyServices ─────────────────────────────
 
 describe('computeDualFamilyServices', () => {
-  // PRISM's shape test as PRESENCE: `dual(v) = hasInternal(v) && Sⁱ(v) > 0 && Sᵉ(v) > 0`. Iteration 144
+  // PRISM's shape test as PRESENCE: `dual(v) = hasInternal(v) && Sⁱ(v) > 0 && Sᵉ(v) > 0`. A previous revision
   // enrolled it at weight 0.25 on a sweep with no cell down (RE3 52 → 55 at RE1/RE2 byte-identical), and it
   // moved SockShop's RE3 cell (15 → 18) while leaving TrainTicket's at 15 of 30.
   //
@@ -310,7 +310,7 @@ describe('computeDualFamilyServices', () => {
     ].sort();
 
   it("reads PRISM's own z-score, NOT the anomaly composition's log-ratio", () => {
-    // The statistic fence. `micro-kinetic-ts-docs/re3-quiet-truth.md` §7 asserted that this engine's `Sⁱ`/`Sᵉ` were
+    // The statistic fence. The re3-quiet-truth benchmark note asserted that this engine's `Sⁱ`/`Sᵉ` were
     // `log₁₀(1 + ratio)` over a max while PRISM's were z-scores of a mean shift, and made "the difference
     // between those two statistics" the next measurement. The code never had that difference:
     // `computeChannelExtremes` calls `deviationZScore`, which is PRISM's own scorer. This test is the VALUE
@@ -362,7 +362,7 @@ describe('computeDualFamilyServices', () => {
     expect(familyOf(0)).toEqual([HALF, STRONG, WEAK].sort());
   });
 
-  it('defaults to the ENROLLED gate, and gate 0 is still the membership iteration 144 enrolled', () => {
+  it('defaults to the ENROLLED gate, and gate 0 is still the membership a previous revision enrolled', () => {
     // The function's default is the shipped constant rather than a literal, so a direct caller receives the
     // family the engine ships. `0` remains the 144 predicate — `min > 0` — and is what an ablation states.
     expect(familyOf()).toEqual(familyOf(DEFAULT_DUAL_FAMILY_GATE));
@@ -409,11 +409,11 @@ describe('computeDualFamilyServices', () => {
 // ── computeDualFamilyServices: the gate's MODE ────────────
 
 describe('computeDualFamilyServices — gate mode', () => {
-  // Iteration 145 priced the population axis: gate 0.25 buys RE2 +6, RE3 +3 and FSE'26 +3.1 pp for RE1 −5,
+  // A previous revision priced the population axis: gate 0.25 buys RE2 +6, RE3 +3 and FSE'26 +3.1 pp for RE1 −5,
   // and the four arms showed the price is a property of the POPULATION while the benefit scales with the
   // weight. The question this block opens is the one two earlier refusals named as a PREREQUISITE — "a
   // per-family normalisation: compare a node's internal shift against the fleet's internal shifts"
-  // (`prism-symmetry-mask.md`, `self-time-share.md`).
+  // (the prism-symmetry-mask benchmark note, the self-time-share benchmark note).
   //
   // `min` compares a component's weaker channel against the fleet's best JOINT candidate. That bar collapses
   // when the fleet's extremes live in DIFFERENT components: one service with a huge `cpu` z and another with a
@@ -505,7 +505,7 @@ describe('computeDualFamilyServices — gate mode', () => {
 // ── computeDualFamilyServices: the internal family RISE ───
 
 describe('computeDualFamilyServices — the internal family rise (channel-rise)', () => {
-  // Iteration 531. `channel` reads Sⁱ as a MAGNITUDE (`|mean_fault − mean_base| / scale`), so a component
+  // A previous revision. `channel` reads Sⁱ as a MAGNITUDE (`|mean_fault − mean_base| / scale`), so a component
   // whose cpu/mem COLLAPSED after injection (memory released, cpu idle) was paid the dual-family bonus
   // exactly like one whose resource pressure ROSE. PRISM's axiom is about pressure rising INSIDE a root
   // cause; `channel-rise` keeps the `channel` family bars and adds a floor on the member's OWN internal
@@ -576,7 +576,7 @@ describe('computeDualFamilyServices — the internal family rise (channel-rise)'
     // the riser (cpu +2); the rise floor refuses the collapser itself (ip = 0 < 0.25 × 201), and the
     // riser still faces the same bar — so `channel-rise` is EMPTY here. A variant that let the internal
     // champion be the strongest RISE would lower the bar to 0.5 and admit the riser; that variant was
-    // measured and refused (`micro-kinetic-ts-docs/dual-family-gate.md` §10).
+    // measured and refused (the dual-family-gate benchmark note).
     const metrics = metricsOf({
       fall: [
         makeSeries('mem', [100, 101], [0, 0]), // z = −201

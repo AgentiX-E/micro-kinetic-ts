@@ -157,7 +157,7 @@ export function computeChannelExtremes(
  * component's internal state, so a component with an external anomaly and no internal one is downstream
  * of something.
  *
- * **Why a mask and not a score.** The six-arm `prism_weight × prism_pooling` sweep (iteration 140, runs
+ * **Why a mask and not a score.** The six-arm `prism_weight × prism_pooling` sweep (a previous revision, runs
  * `40341334056`…`40341401043`) measured PRISM's own conjunctive form as an ADDITIVE term: it lifts
  * RE3-TrainTicket from **15 to 24 of 30** cases — past PRISM's own 23 — while costing RE1 **37** cases,
  * because an added score at a weight that can reorder the whole ranking trades one population for
@@ -204,7 +204,7 @@ export function computeChannelSymmetry(
  * middle (it can never exceed `min(max Sⁱ, max Sᵉ)`, and on a split fleet it is far below it), so the `min` bar
  * is LOOSE exactly where the fleet is heterogeneous. `channel` keeps each family's own champion as its bar, which
  * is what two earlier refusals named as the precondition for retrying PRISM's axiom at all
- * (`micro-kinetic-ts-docs/prism-symmetry-mask.md`, `micro-kinetic-ts-docs/self-time-share.md`).
+ * (the prism-symmetry-mask benchmark note, the self-time-share benchmark note).
  *
  * `channel-rise` corrects a SECOND property of the same statistic: `Sⁱ` is a MAGNITUDE, so a component whose
  * internal series collapsed (memory released, cpu idle) was read as moving exactly like one whose internal
@@ -212,9 +212,9 @@ export function computeChannelSymmetry(
  * on the member, not a change of the fleet bar, so `channel-rise` at gate `g` is a STRICT SUBSET of `channel`
  * at the same `g` — it can only retract the bonus from a member whose internal excursion was dominated by a
  * fall, never admit a component `channel` excluded — and at `g = 0` the floor is zero, so the two modes are
- * the same predicate (iteration 144's). Redefining the champion to the largest RISE instead was measured and
+ * the same predicate (a previous revision's). Redefining the champion to the largest RISE instead was measured and
  * refused: it admitted risers the channel bar excluded (+141 members on FSE'26) and lost two FSE Top@1 answers
- * whose truth's internal move was a fall-dominated mixed signal (`micro-kinetic-ts-docs/dual-family-gate.md` §10).
+ * whose truth's internal move was a fall-dominated mixed signal (the dual-family-gate benchmark note).
  *
  * Exhaustive by construction: a new mode is a COMPILE error here until it is named, and the keys are the
  * vocabulary a CLI parses against.
@@ -229,30 +229,30 @@ export const DUAL_FAMILY_GATE_MODES: Readonly<Record<DualFamilyGateMode, true>> 
  * The share of the fleet's strongest dual signal a component must reach to be a MEMBER.
  *
  * The weight bought by `dualFamilyWeight` is a CONSTANT, so it can only re-order a cell in which the family is a
- * strict subset of the fleet. Iteration 145 measured that split (SockShop 14 candidates: 15 → 18; TrainTicket 68:
+ * strict subset of the fleet. A previous revision measured that split (SockShop 14 candidates: 15 → 18; TrainTicket 68:
  * unchanged; FSE'26 byte-identical at every weight) and priced the gate in `min` mode at RE1 −5 for RE2 +6 / RE3
  * +3 — a trade no rule of this project allows.
  *
- * ENROLLED at **0.25** in iteration 146, in `channel` mode (its own default), where the same number reads
+ * ENROLLED at **0.25** in a previous revision, in `channel` mode (its own default), where the same number reads
  * RE1 **327** (was 323), RE2 **240** (was 231), RE3 **61** (was 55) and 735 **628** (was 609), with FSE'26 Top@1
  * **60.5%** (was 56.4%). The arms at 0.25 and 0.50 put 0.25 ahead on every population measured, so the smaller
  * value leaves the most room before the next mechanism starts to matter — the rule the breadth gate established.
  *
  * A SHARE of the fleet's own maximum rather than an absolute floor, for the reason `anomalyBreadthGate` is: a
- * constant would have to be re-invented per corpus. `0` remains a legal value and is the predicate iteration 144
+ * constant would have to be re-invented per corpus. `0` remains a legal value and is the predicate a previous revision
  * enrolled (`min > 0`, i.e. both families moved at all), which is what an ablation states.
  */
 export const DEFAULT_DUAL_FAMILY_GATE = 0.25;
 
 /**
  * The comparison {@link computeDualFamilyServices} applies when its caller names none — ENROLLED at
- * `channel-rise` in iteration 531.
+ * `channel-rise` in a previous revision.
  *
- * Iteration 146 measured the first two modes on the same commit and the same gates. `min` bought RE2 +6 / RE3
+ * A previous revision measured the first two modes on the same commit and the same gates. `min` bought RE2 +6 / RE3
  * +3 for RE1 −5 and was refused; `channel` at 0.25 bought **RE1 +4 / RE2 +9 / RE3 +6** — 735 from 609 to
  * **628** — and took FSE'26 Top@1 from 56.4% to **60.5%** (+4.1 pp), with no population down.
  *
- * Iteration 531 measured the DIRECTION the internal family had never read. On the 735 replay
+ * A previous revision measured the DIRECTION the internal family had never read. On the 735 replay
  * `/root/rcabench/an531` — every candidate's terms re-scored with the membership recomputed as
  * `channel` + `internalRise ≥ 0.25 · internal` — Top@1 rises from 667 to **670** at ZERO loss at Top@1,
  * Top@3 and Top@5: the three gains (`re1tt_ts-travel-service_delay_2`, `re3tt_ts-route-service_f3_3`,
@@ -284,14 +284,14 @@ export function isDualFamilyGateMode(value: string): value is DualFamilyGateMode
  *
  * This is the shape that reaches the blocking cell — PRISM's `min(Sⁱ,Sᵉ)` finds the truth 23 times of 30
  * where this engine's magnitude ranking finds it 15 — imported as PRESENCE rather than as a number. The
- * difference is the whole of iteration 140's refusal: a score brings its own z-scale into a ranking that
+ * difference is the whole of a previous revision's refusal: a score brings its own z-scale into a ranking that
  * fourteen terms already tune, so it re-weights everything; a 0/1 membership cannot claim more than the
  * weight it is given and cannot explode.
  *
  * `Sⁱ` and `Sᵉ` are the same extremes the symmetry mask reads, from the same walk, so the set and the ratio
  * cannot disagree about which channels moved. **The statistic is PRISM's own**: `computeChannelExtremes` calls
  * `deviationZScore`, the standardized mean shift the paper's `S(P)` defines. (An earlier revision of
- * `micro-kinetic-ts-docs/re3-quiet-truth.md` §7 claimed this engine used `log₁₀(1 + ratio)` while PRISM used a z-score, and
+ * The re3-quiet-truth benchmark note claimed this engine used `log₁₀(1 + ratio)` while PRISM used a z-score, and
  * made the difference the next measurement; the claim was false about the code, and
  * `prism-signal.test.ts`'s "reads PRISM's own z-score" fence pins the value so it cannot come back.)
  *
@@ -299,7 +299,7 @@ export function isDualFamilyGateMode(value: string): value is DualFamilyGateMode
  *
  * A membership is a CONSTANT bonus, so it can only re-order a cell in which the family is a strict subset of
  * the fleet: where nearly every candidate carries a moving channel in both families the bonus is near-uniform
- * and cannot move anything. Iteration 144 measured exactly that split — RE3-SockShop (14 candidates) 15 → 18,
+ * and cannot move anything. A previous revision measured exactly that split — RE3-SockShop (14 candidates) 15 → 18,
  * while RE3-TrainTicket (68) stayed at 15 and FSE'26 Top@1 was byte-identical at every weight.
  *
  * `gate` is therefore the membership's POPULATION rather than its magnitude. A component is a member when its
@@ -322,12 +322,12 @@ export function isDualFamilyGateMode(value: string): value is DualFamilyGateMode
  * @param injectTimeMs - Fault injection time (Unix ms; 0 = unknown → empty).
  * @param gate - Share of the fleet's strongest dual signal a component must reach, in [0, 1]. The default is
  *   `DEFAULT_DUAL_FAMILY_GATE` — the ENROLLED 0.25 — rather than a literal, so a direct caller receives the
- *   family the engine ships; `0` remains the predicate iteration 144 enrolled (`min > 0`), and is what an
+ *   family the engine ships; `0` remains the predicate a previous revision enrolled (`min > 0`), and is what an
  *   ablation states.
  * @param mode - Which fleet-relative comparison the gate applies (`DUAL_FAMILY_GATE_MODES`); `min` compares
  *   the weaker family against the best joint candidate, `channel` compares each family against its own
  *   champion, and `channel-rise` adds the member's own rise floor (`internalRise ≥ gate · internal`). At
- *   gate 0 all three modes are the same membership (iteration 144's predicate); at a positive gate
+ *   gate 0 all three modes are the same membership (a previous revision's predicate); at a positive gate
  *   `channel-rise` is a strict subset of `channel`.
  */
 export function computeDualFamilyServices(

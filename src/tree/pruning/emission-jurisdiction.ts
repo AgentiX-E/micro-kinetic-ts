@@ -44,13 +44,13 @@
  * The previous rule was a HARD stratified jurisdiction: the base order (scores without the emission term) gave
  * the measured stratum its slots, and measured nodes could only permute inside them. It protected every
  * unmeasured leader no matter how large a measured candidate's lead, and it forfeited four cases whose truth IS
- * the case's largest emitter (`micro-kinetic-ts-docs/emission-jurisdiction.md` §5). A hard veto cannot distinguish a measured
+ * the case's largest emitter (the emission-jurisdiction benchmark note). A hard veto cannot distinguish a measured
  * node's huge lead from a tiny one. On the 735-case strict battery the hard rule reads 695; the margin rule reads
  * 697 with the same Top@3/Top@5 and no cell down — it recovers the two `orders_f4_2` / `orders_f4_3` cases the
  * hard rule forfeited while still protecting every case the hard rule won.
  *
  * The full measurement, the flat margin window and the alternatives that were refused live in
- * `micro-kinetic-ts-docs/emission-jurisdiction.md`.
+ * The emission-jurisdiction benchmark note.
  *
  * @module pruning/emission-jurisdiction
  */
@@ -64,7 +64,7 @@ import type { ServiceId } from '../../core/index.js';
  * Shipped at **0.25**, the midpoint of the flat window `[0.05, 0.45]` on the strict 735-case battery (every value
  * in that window reads `697 / 715 / 728`; below `0.05` the two recovered cases are not cleared and above `0.45`
  * a protected case is lost). Measured 2026-12-27 on the strict semantic battery and the Cloud-OpsBench six arms;
- * the derivation, the grid and the rejected alternatives are in `micro-kinetic-ts-docs/emission-jurisdiction.md`.
+ * the derivation, the grid and the rejected alternatives are in the emission-jurisdiction benchmark note.
  */
 export const EMISSION_JURISDICTION_MARGIN_FRACTION = 0.25;
 

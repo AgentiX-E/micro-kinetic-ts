@@ -100,7 +100,7 @@ export function computeMADThreshold(
 ): MADThresholdResult {
   // Explicit undefined must not overwrite a default: `mad * undefined` is NaN, so `deviation > NaN` is always
   // false and no anomaly is ever detected. A Partial assembled from optional fields can carry such keys; strip
-  // them so absent and explicit-undefined behave identically (iteration 430).
+  // them so absent and explicit-undefined behave identically (a previous revision).
   const defined = Object.fromEntries(
     Object.entries(config).filter(([, value]) => value !== undefined),
   ) as Partial<MADThresholdConfig>;

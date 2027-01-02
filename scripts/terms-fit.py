@@ -456,7 +456,7 @@ class Lagrangian:
 
     `TypeGate.score` charges `n_cases + 1 + |lost|` for a single lowered type, which is more than
     the whole corpus can yield: the admissible set becomes a barrier and a coordinate ascent that
-    starts inside it never leaves. Iteration 263 measured exactly that — the gated climb returns
+    starts inside it never leaves. A previous revision measured exactly that — the gated climb returns
     +1 case where the ungated one returns +131, and a two-case type loss is the only thing between
     the two. A floor that has to be ATTAINED needs a finite price, and the price has to be per type,
     because one type's case is worth what no price affordable to another type would buy.
@@ -543,7 +543,7 @@ def repair(
     """Climb, re-price what is still broken, and climb again from where the last one stopped.
 
     Two defects are repaired here and neither is a rule change: the climb is WARM-STARTED, and the
-    floor is priced instead of walled. Iteration 263's gated fit returned +1 case because both
+    floor is priced instead of walled. A previous revision's gated fit returned +1 case because both
     were missing, and its conclusion — that no training-time constraint can keep a type whole on
     held-out data — was a conclusion about the instrument.
 
@@ -1216,7 +1216,7 @@ def repair_fit(
 
     Two readings of one instrument. The in-sample one is the configuration that would ship; the
     held-out one is the only number that says whether the floor survives a corpus it was not fitted
-    on. Iteration 263 could not separate the two, because its climb never left the control and both
+    on. A previous revision could not separate the two, because its climb never left the control and both
     numbers were the same number.
 
     @param corpus - The corpus.

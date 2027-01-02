@@ -246,7 +246,7 @@ export class ConnectionPoolDetector {
     );
     // Presence and length checks alone let a NaN/Infinity cell through: the log-linear fit then
     // returns initialAvailable = values[0] = NaN and the pool capacity/ratio become NaN, which a
-    // caller cannot threshold. Reject non-finite samples at the boundary (iteration 436).
+    // caller cannot threshold. Reject non-finite samples at the boundary (a previous revision).
     for (let i = 0; i < ts.values.length; i++) {
       invariantFinite(ts.values[i]!, `TimeSeries.values[${i}]`);
     }

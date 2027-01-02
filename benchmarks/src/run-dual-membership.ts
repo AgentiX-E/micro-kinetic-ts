@@ -7,7 +7,7 @@
  *
  * ## What this runner is for, and what it is not
  *
- * Iteration 364 found 15 of the Hard bucket's 76 misses decided by `dualFamily` and priced the WEIGHT: 0 buys +0.6 pp
+ * A previous revision found 15 of the Hard bucket's 76 misses decided by `dualFamily` and priced the WEIGHT: 0 buys +0.6 pp
  * overall, 5 gained / 4 lost, TrainTicket −3 cases, which is a swap and not a repair. A swap has two causes — a
  * mispriced term or a mis-fired one — and they need different work, so this runner reads the MEMBERSHIP: the four
  * cells of `winner paid × truth paid`, the weight each harmful case would need, and the offline repricing arms.
@@ -178,7 +178,7 @@ async function main(): Promise<void> {
   };
   // Resolved ONCE, for the reason `run-cloudopsbench.ts` records: the budget below is computed at a WEIGHT, and a
   // weight restated here (`args.dualFamilyWeight ?? 0.25`) would agree with the engine only until the engine's default
-  // moved — which is exactly what happened to the label prior in iteration 369.
+  // moved — which is exactly what happened to the label prior in a previous revision.
   const engineOptions = resolveEngineOptions(overrides);
   const runner = createContainer(args.useInjectTime, overrides);
   const cases: FlagCase[] = [];

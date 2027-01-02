@@ -3,7 +3,7 @@
  *
  * ## The question this instrument answers
  *
- * The register's sharpest open item, left by iteration 73: on RE3 OnlineBoutique the census read
+ * The register's sharpest open item, left by a previous revision: on RE3 OnlineBoutique the census read
  * `failedEdges 15/30` and `latency 0/30` — from ONE file, in the SAME cases. Two mechanisms predict that
  * zero and they differ in everything a decision would need:
  *
@@ -184,7 +184,7 @@ describe('the three routes to `edgeLatency`', () => {
     expect(applied[0]!.edgeLatency).toEqual(VIEWS.capped);
     expect(applied[1]).toBe(orphan);
     // The published corpus's view is the one whose array is empty, so the default is not a cosmetic choice.
-    // `whole-file` since iteration 129: the `shipped` composition scales an already-millisecond start time a
+    // `whole-file` since a previous revision: the `shipped` composition scales an already-millisecond start time a
     // second time, so its `edgeLatency` is empty on all nine cells and two mechanisms were inert behind it.
     // The reading that enrolled the replacement is on the constant's own docblock.
     expect(DEFAULT_LATENCY_SOURCE).toBe('whole-file');
@@ -366,7 +366,7 @@ describe('the corpus owns the views, and the unit contract is fenced', () => {
   });
 
   it('prints the census and the corpus line, so no row ranks on an inferred corpus', () => {
-    // Two files, because the row table moved to `ablation-rows.ts` in iteration 448 and the harness that ranks
+    // Two files, because the row table moved to `ablation-rows.ts` in a previous revision and the harness that ranks
     // on a row stayed in the runner: the labels are the table's claim, the console lines are the runner's.
     const battery = read('src/ablation-rows.ts');
     expect(read('src/run-ablation.ts')).toContain(
@@ -407,10 +407,10 @@ describe('the corpus owns the views, and the unit contract is fenced', () => {
     // here, and a cell cannot be hidden by re-wording a label.
     //
     // `capped` is deliberately NOT required to have a second cell, and it is a construction argument rather
-    // than a measurement: §7.1's census reads `CAP TRUNCATES` on every trace-bearing cell, so the capped view
+    // than a measurement: the earlier record's census reads `CAP TRUNCATES` on every trace-bearing cell, so the capped view
     // holds no pair on this corpus and a `capped x floor off` row would multiply an empty array and add its
     // runtime to CI to report `Δ+0.0`.
-    // The rows moved to their own module in iteration 448; the verdict block that appends the corpus axis to a
+    // The rows moved to their own module in a previous revision; the verdict block that appends the corpus axis to a
     // crossed row's diff stayed in the runner, so this block reads both and neither is written twice.
     const battery = read('src/run-ablation.ts');
     const rows = batteryRows(read('src/ablation-rows.ts'));
@@ -453,7 +453,7 @@ describe('the corpus owns the views, and the unit contract is fenced', () => {
 /**
  * The corpus axis, on the half that decides.
  *
- * Iteration 88 established the interaction: the floor and the supplied corpus each move nothing alone and move
+ * A previous revision established the interaction: the floor and the supplied corpus each move nothing alone and move
  * two published cells together, so an instrument that can vary one of the two cannot measure the effect either
  * of them has. The ablation battery could vary both, but its numbers are the all-flags-off configuration while
  * the kill criterion is judged on the nine cells of the published one — a candidate measurable on one
@@ -471,7 +471,7 @@ describe('the corpus axis is named and dispatchable, which is what the floor dec
 
   it('accepts the whole union by the union’s own guard, and defaults to the published view', () => {
     expect(parseRCAEvalArgs([]).latencyView).toBe(DEFAULT_LATENCY_SOURCE);
-    // `whole-file` since iteration 129: the `shipped` composition scales an already-millisecond start time a
+    // `whole-file` since a previous revision: the `shipped` composition scales an already-millisecond start time a
     // second time, so its `edgeLatency` is empty on all nine cells and two mechanisms were inert behind it.
     // The reading that enrolled the replacement is on the constant's own docblock.
     expect(DEFAULT_LATENCY_SOURCE).toBe('whole-file');
@@ -515,7 +515,7 @@ describe('the corpus axis is named and dispatchable, which is what the floor dec
   });
 
   it('reports the census on the DECIDING half too, from the owner’s own renderer', () => {
-    // Iteration 89 gave the golden half the corpus AXIS; it still could not say what the chosen view HELD.
+    // A previous revision gave the golden half the corpus AXIS; it still could not say what the chosen view HELD.
     // `AssembledRCAEvalCase.latencyRoute` was returned by the assembler and dropped by this runner, so a run with
     // `--latency-view whole-file` printed `corpus: latencyView=whole-file` beside an unchanged ranking — which is
     // exactly what a view that was SUPPLIED and INERT looks like. Two configurations with the same cells and
@@ -524,7 +524,7 @@ describe('the corpus axis is named and dispatchable, which is what the floor dec
     // anything. A diagnostic must be a function of what the producer wrote, and the producer wrote the rows.
     const golden = read('src/run-rcaeval.ts');
     const battery = read('src/run-ablation.ts');
-    // The census field's DECLARATION is asserted in `load-stats.ts`, not in the runner, since iteration 250 moved
+    // The census field's DECLARATION is asserted in `load-stats.ts`, not in the runner, since a previous revision moved
     // `LoadStats` out of `run-rcaeval.ts` so the folds it defines could be tested without importing a script that
     // runs `main()` on import. The assertion follows the owner: a field named in a runner's own object literal
     // would be a second declaration of the same census.
@@ -569,7 +569,7 @@ describe('the corpus axis is named and dispatchable, which is what the floor dec
 
     // The three the TWO runners share, in the array whose own comment states that they are shared. Their
     // spellings are the FSE'26 runner's, so one value means one thing in both workflows.
-    // …plus the direction term, which joined them in iteration 124: the arm it enables is measured, and its
+    // …plus the direction term, which joined them in a previous revision: the arm it enables is measured, and its
     // golden half was undecidable for exactly this reason — a flag the FSE'26 workflow could pass and this one
     // could not state at all.
     for (const [input, flag] of [
@@ -599,7 +599,7 @@ describe('the corpus axis is named and dispatchable, which is what the floor dec
 /**
  * The census counts SYSTEMS, and the decision the channel created is made per CASE.
  *
- * Iteration 89 gave the corpus an axis and iteration 90 measured where it decides; that measurement closed the
+ * A previous revision gave the corpus an axis and a previous revision measured where it decides; that measurement closed the
  * channel as an unconditional default and left a ROUTING question behind — RE3 TrainTicket gains 8 cases and
  * loses none while RE3 OnlineBoutique loses 5 and gains 2, so some cases want the view and some want the
  * published composition. Every artifact this repository produces aggregates the channel over a system, and a

@@ -131,7 +131,7 @@ const shippedForwarded = [
  * The fields the line names that the run does NOT forward, because nothing on this half can dispatch them.
  *
  * They are the engine's own defaults, and they belong on the artifact for exactly the reason the forwarded ones
- * do: iteration 291 flipped `failureContainment` under every golden run and the line did not move a byte, so the
+ * do: a previous revision flipped `failureContainment` under every golden run and the line did not move a byte, so the
  * artifact could not say which engine produced its nine cells. The three are read from the constants rather than
  * restated, so the line follows the next flip without an edit here — and the assertion below is what keeps that
  * true, because a literal would satisfy a "contains" test on the day it was written and fail it on the day the
@@ -526,39 +526,39 @@ describe('the RCAEval configuration line carries the configuration that produced
       'calleeResourcePromotion',
       'topoEdgeRise',
     ]);
-    // The latency-magnitude weight is NAMED on the shipped line since iteration 545 enrolled it at 0.2
+    // The latency-magnitude weight is NAMED on the shipped line since a previous revision enrolled it at 0.2
     // (719/735 = 97.82 %), and the 0 ablation renders differently — the attribution the line exists for.
     expect(named.has('latencyMagnitudeWeight')).toBe(true);
     expect(formatSignalLine(parseRCAEvalArgs([]))).toContain('latencyMagnitudeWeight=0.2');
     expect(formatSignalLine(parseRCAEvalArgs(['--latency-magnitude-weight', '0']))).toContain(
       'latencyMagnitudeWeight=0',
     );
-    // Four, not five: iteration 141 made the golden runner FORWARD `metricRiseCeiling`, so the standard no
+    // Four, not five: a previous revision made the golden runner FORWARD `metricRiseCeiling`, so the standard no
     // longer permits its omission and the exemption is GONE rather than reworded — the same rule iteration
     // 124 applied to `failedEdgeWeight`. An exemption that outlives the reason for it is how a required
     // field stops being required, and the reason it carried ("neither construction site passes it") became
     // false the moment a construction site did.
     expect(Object.keys(UNREPORTED_BY_ENGINE_RUNNERS).sort()).toEqual([
       'dropMetrics',
-      // Iteration 312: the failed-edge partition, unreachable on this half for the same structural reason
+      // A previous revision: the failed-edge partition, unreachable on this half for the same structural reason
       // `podStateWeight` is — the cells carry no per-call failure column, so the ledger it reads is never built.
       'failedEdgeFirst',
       'failedEdgeFirstScope',
       'failedEdgeMinRecords',
       'failedEdgeMode',
-      // Iteration 313: the REACH of the failure-flow order, unreadable on this half for the same missing
+      // A previous revision: the REACH of the failure-flow order, unreadable on this half for the same missing
       // column — with no per-call failure rows there is no ledger, and the traversal has nothing to traverse.
       'failureContainmentScope',
-      // Iteration 511: the entry fan-out-excess weight reads traceEdgeLatency, which the golden loader emits
+      // A previous revision: the entry fan-out-excess weight reads traceEdgeLatency, which the golden loader emits
       // as an empty array, so the golden runner does not forward it and reads the engine default 0 (off).
       'fanoutLatencyWeight',
       'filesystemRiseWeight',
       'ingressAbortWeight',
-      // Iteration 505: the latency floor jurisdiction only acts where per-edge latency rises exist; the
+      // A previous revision: the latency floor jurisdiction only acts where per-edge latency rises exist; the
       // golden cells' edgeLatency is an empty array on every case, so the option is not forwarded.
-      // Iteration 508: the credit shape is a convex curve over the lag chain's share; the golden
+      // A previous revision: the credit shape is a convex curve over the lag chain's share; the golden
       // runner reads the engine default (linear), which is what every published cell was measured under.
-      // Iteration 509: the baseline-shrink pseudocount is a calibration of the FSE'26 runner's small-baseline
+      // A previous revision: the baseline-shrink pseudocount is a calibration of the FSE'26 runner's small-baseline
       // ratios; the golden runner reads the engine default 0 (off), which is what every published cell used.
       'latBaselineShrinkMs',
       'latCreditShape',
@@ -566,7 +566,7 @@ describe('the RCAEval configuration line carries the configuration that produced
       'logTransferWeight',
       'metricFleetBaseline',
       'podStateWeight',
-      // Iteration 496: the tau propagation weight is wired on the FSE26 runner only; the golden cells carry
+      // A previous revision: the tau propagation weight is wired on the FSE26 runner only; the golden cells carry
       // no traceEdgeLatency channel, so the weight is not forwarded and stays at the engine default of 0.
       'tauWeight',
     ]);
@@ -620,7 +620,7 @@ describe('the RCAEval configuration line carries the configuration that produced
     // re-read — which is the intended behaviour, because the published numbers are read through this
     // line and a weight that changes silently changes what they mean.
     //
-    // …and it moved again in iteration 124, by ONE field, when this runner began forwarding the failed-edge
+    // …and it moved again in a previous revision, by ONE field, when this runner began forwarding the failed-edge
     // direction weight — the knob whose absence left the golden half of that arm's kill criterion undecidable.
     // The value is the shipped 0, so no number can move; what changes is that a dispatch can now state it, and
     // that an artifact can no longer describe two different direction weights with one line. As above, the
@@ -636,31 +636,31 @@ describe('the RCAEval configuration line carries the configuration that produced
     // line gained one field by design and the cells must be unmoved, which is checked on the run rather
     // than argued here.
     //
-    // …and once more in iteration 187, when the deviation window's ANCHOR became dispatchable. It sits beside
+    // …and once more in a previous revision, when the deviation window's ANCHOR became dispatchable. It sits beside
     // `dropDeviationMode` because the two describe the same object from two sides — that one picks which
     // DIRECTION can speak, this one picks the SEGMENT the directions are measured against — and it is printed
     // unconditionally on the same rule as every field above: it ships at `whole-file`, so a line that omitted
     // defaults would render the shipped run and an arm that re-anchored every metric byte-identically.
     //
-    // …and in iteration 168 the direction term gained the BAR its rise is read against. The field is printed
+    // …and in a previous revision the direction term gained the BAR its rise is read against. The field is printed
     // unconditionally although it ships at `absolute`, and that is the sharpest case of the rule in this file:
     // at `absolute` the option is INERT, so a line that omitted defaults would render the fleet arm and the
     // shipped run byte-identically — on the artifact whose entire job is to say whether the term acted. The
     // acceptance is again the nine cells plus the FIELD: on the shipped bar the cells must be unmoved, which
     // is checked on a run rather than argued here.
     expect(formatSignalLine(shipped)).toBe(
-      // Iteration 190 added `topoDiscountScope` here, and iteration 163 enrolled the operator it scopes: the
+      // A previous revision added `topoDiscountScope` here, and a previous revision enrolled the operator it scopes: the
       // deduction now ships at 1 with the boundary gate, so this line names three fields that a release ago
       // were inert. All three are printed unconditionally, which is what lets a reader separate the enrolled
       // run from the twelve configurations that drew it — the defect every field above exists to prevent.
-      // Iteration 265: the fault-free prior's weight and aggregation, printed unconditionally on the rule
+      // A previous revision: the fault-free prior's weight and aggregation, printed unconditionally on the rule
       // every field here follows — the weight ships at 0, so an omitted-when-default line would render a
       // measured arm and the shipped run byte-identically.
       'signals: stabilityWeight=0.007352 faultFreeWeight=0 faultFreeSelection=rarest ' +
         'collisionWeight=0 topoWeight=0 topoDiscount=1 ' +
         'topoDiscountScope=external logWeight=1 restartWeight=1 ' +
         'logSignalMode=count logNormalisation=max latWeight=0.561495 latMinRise=10.3 poolMetricPenaltyWeight=0.0679 ' +
-        // Iteration 235 appended the CREDIT behind the bar it scales. Unconditional for the reason the bar is:
+        // A previous revision appended the CREDIT behind the bar it scales. Unconditional for the reason the bar is:
         // it ships at `constant`, where it is inert, so a line that omitted defaults would render the
         // proportional arm and the shipped run byte-identically.
         'failedEdgeWeight=3 failedEdgeGateMode=either failedEdgeGateShare=0.5 ' +
@@ -680,32 +680,32 @@ describe('the RCAEval configuration line carries the configuration that produced
         // The self-time term, named unconditionally for the same reason: it ships at 0, so a line that
         // printed only non-defaults would render a measured arm and the shipped run identically.
         //
-        // Iteration 301 appended its SCOPE beside the weight: one number can mean the absolute share
-        // `micro-kinetic-ts-docs/self-time-share.md` §6 refused or the fleet residual built in its place, so a line carrying only
+        // A previous revision appended its SCOPE beside the weight: one number can mean the absolute share
+        // The self-time-share benchmark note refused or the fleet residual built in its place, so a line carrying only
         // the weight could belong to either arm — and the arm is the whole difference between a refusal and its
         // repair. Unconditional, like every other field on this half.
-        // Iteration 302: the STATISTIC the stability weight reads, beside the self-time scope it mirrors.
+        // A previous revision: the STATISTIC the stability weight reads, beside the self-time scope it mirrors.
         // Unconditional on this half because the census requires every REPORTED field on the line, so the
         // shipped artifact's byte sequence gains one token and the reading it produced is unchanged.
         'selfTimeWeight=0 selfTimeScope=absolute stabilityScope=rank victimWeight=0 dualFamilyWeight=0.25 ' +
         'dualFamilyGate=0.25 ' +
-        // Iteration 531 changed the default mode to `channel-rise`: the internal family is read as a RISE
+        // A previous revision changed the default mode to `channel-rise`: the internal family is read as a RISE
         // only (resource pressure up, not merely changing), the shipped reading of the 531 arms — see
-        // `micro-kinetic-ts-docs/dual-family-gate.md` §10. `channel` remains the enrolled ablation of iteration 146.
+        // The dual-family-gate benchmark note. `channel` remains the enrolled ablation of a previous revision.
         'dualFamilyGateMode=channel-rise ' +
-        // Iteration 367 appended the label prior's PAIR — the price and the margin that decides where it may be
-        // spent — and iteration 369 changed both values when the arm was enrolled: `0.1` and `0`. The pair is
+        // A previous revision appended the label prior's PAIR — the price and the margin that decides where it may be
+        // spent — and a previous revision changed both values when the arm was enrolled: `0.1` and `0`. The pair is
         // printed here rather than past `containmentExcursions` because the line's groups are the engine's term
         // families and a prior parked behind the containment pass would read as a property of that pass. It is a
         // TRIPLE with the token below, and the three move together or not at all.
         'labelPriorWeight=0.1 labelPriorMarginGate=0 ' +
-        // Iteration 369 appended the JURISDICTION beside the pair it belongs to, shipped at `tail` since the same
+        // A previous revision appended the JURISDICTION beside the pair it belongs to, shipped at `tail` since the same
         // iteration enrolled the arm. Printed on the same rule as its neighbours — the arm it has to be
         // distinguishable from is `everywhere`, the refused ungated reading — and it is the token that moved the
         // standing anchor's digest twice: once when the field appeared and once when its default became the
         // enrolled one.
         'labelPriorJurisdiction=tail ' +
-        // Iteration 535 appended the tail pin's RELEASE policy beside the jurisdiction whose head it governs:
+        // A previous revision appended the tail pin's RELEASE policy beside the jurisdiction whose head it governs:
         // `corroborated` ships (released on saturated entrance credit or a bounded unseen silent head) and
         // `always` stays reachable as the 519 pin. Unconditional for the same reason: an omitted field would
         // render the pre-535 order and the shipped run byte-identically.
@@ -715,34 +715,34 @@ describe('the RCAEval configuration line carries the configuration that produced
         // on the rule `topoDiscountScope` follows one field above — the gate ships at 0, and a line that
         // printed only non-defaults would render a gated arm and the ungated one byte-identically.
         'temporalWeight=0 onsetShape=earliness selfAnomalyWeight=1 topoDiscountGate=1 ' +
-        // Iteration 164 appended the deduction's closure behind its three siblings, and it is printed even at
+        // A previous revision appended the deduction's closure behind its three siblings, and it is printed even at
         // the shipped `max`: the line is what makes a `sum` arm and the shipped run distinguishable, and a
         // field omitted at its default would render the two byte-identically.
         'topoClosure=max ' +
-        // Iteration 167 appended the SET the ranking covers, and it is the one field on this line that is not a
+        // A previous revision appended the SET the ranking covers, and it is the one field on this line that is not a
         // property of the deduction: the filter applies at every weight, so it sits outside that family and is
-        // printed even at `topoDiscount = 0`. The shipped word was `positive` until iteration 538 enrolled
+        // printed even at `topoDiscount = 0`. The shipped word was `positive` until a previous revision enrolled
         // `log-evidence` (the nine cells 697 -> 698, FSE'26 and all six Cloud-OpsBench arms the identity); the
         // field is still printed because `positive` remains a dispatchable arm and an omitted-when-default field
         // would render it and the shipped run byte-identically.
         'poolAdmission=log-evidence ' +
-        // Iteration 213 appended the deduction's fourth question, and iteration 542 enrolled `channel` at its
+        // A previous revision appended the deduction's fourth question, and a previous revision enrolled `channel` at its
         // default (nine cells 709 -> 711, RE3 90/90): the field is still printed unconditionally because `off`
         // and `onset` remain dispatchable arms, and an omitted-when-default field would render them and the
         // shipped run byte-identically — on the artifact whose entire job is to attribute the difference.
-        // Iteration 252 appended the emission term on the same rule, and iteration 254 changed only its VALUE:
+        // A previous revision appended the emission term on the same rule, and a previous revision changed only its VALUE:
         // the term ships at `0.5` under a jurisdiction, so the field still has to be printed — an omitted-when-
-        // default field would render the `w = 0` control arm of `micro-kinetic-ts-docs/emission-jurisdiction.md` and the shipped
+        // default field would render the `w = 0` control arm of the emission-jurisdiction benchmark note and the shipped
         // run byte-identically, which is the one comparison that table exists to make.
         'topoPrecedence=channel latencyMagnitudeWeight=0.2 emissionWeight=0.5' +
-        // Iteration 292 appended the three engine defaults this half cannot dispatch, and they are the only
+        // A previous revision appended the three engine defaults this half cannot dispatch, and they are the only
         // fields here whose value is a CONSTANT rather than an option: the golden workflow has no input for the
         // two relational passes or the attribution reading, so the engine's defaults are what these runs execute.
-        // Iteration 291 flipped `failureContainment` under every cell and this line did not move a byte — the
+        // A previous revision flipped `failureContainment` under every cell and this line did not move a byte — the
         // artifact could not say which engine produced its nine cells. Printed unconditionally on the rule every
         // field above follows, and read from the constants so the line follows the next flip without an edit here.
         ' containmentOrder=true failureContainment=true failureAttribution=shape ' +
-        // Iteration 460 appended the UNIT that pass compares a pair in, before the field that says whether it
+        // A previous revision appended the UNIT that pass compares a pair in, before the field that says whether it
         // could speak: the two are different questions — which comparator ran, and whether it had a band — and a
         // line carrying only the second could not attribute a delta to an arm that changed the first.
         'containmentScale=band ' +

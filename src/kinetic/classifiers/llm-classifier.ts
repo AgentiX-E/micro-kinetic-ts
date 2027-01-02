@@ -324,7 +324,7 @@ export class LLMFaultClassifier implements ILLMFaultClassifier {
           const h = item as Record<string, unknown>;
           // `??` only rejects null/undefined: a string like "abc" yields NaN, which Math.min/max propagate,
           // and the sort comparator `b.confidence - a.confidence` then returns NaN (treated as equal) — a
-          // NaN-confidence hypothesis can rank first and be reported. Clamp via a finite guard, iteration 428.
+          // NaN-confidence hypothesis can rank first and be reported. Clamp via a finite guard, a previous revision.
           const rawConfidence = Number(h['confidence'] ?? 0);
           const confidence = Number.isFinite(rawConfidence)
             ? Math.min(1, Math.max(0, rawConfidence))

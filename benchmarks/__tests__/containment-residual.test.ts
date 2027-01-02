@@ -391,7 +391,7 @@ describe('labelledPoints', () => {
   it('pairs each label with the residual of the edge it was taken on', () => {
     // Five observations with both sides out and five with neither: the joint frequency is 0.5 against marginals
     // of 0.5 each, so ρ = 0.5 − 0.25. A corpus where every observation has both sides out would give ρ = 0 —
-    // the estimator's ceiling at high marginals, recorded in `micro-kinetic-ts-docs/containment-order.md` §14.
+    // the estimator's ceiling at high marginals, recorded in the containment-order benchmark note.
     const { rows, answers } = sameEdgeCorpus({
       prefix: 'a',
       both: 5,

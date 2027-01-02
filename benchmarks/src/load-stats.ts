@@ -65,7 +65,7 @@ export interface LoadStats {
    * The latency-route census over this group's cases, from the owner's own summariser.
    *
    * Reported by {@link reportLatencyRoutes} with the owner's own renderer. It exists because the corpus is an
-   * AXIS of this runner since iteration 89: a run can rank on the `shipped`, `capped` or `whole-file` view, and
+   * AXIS of this runner since a previous revision: a run can rank on the `shipped`, `capped` or `whole-file` view, and
    * an artifact that named the choice without counting what the chosen view HELD could not distinguish a corpus
    * that supplied rows from one that supplied none — the two are the same nine cells and different causes.
    */

@@ -1,10 +1,10 @@
 /**
- * Run the identity-gated screen of the relaxed-rank base-anomaly proposal (iteration 570) over the FSE'26
+ * Run the identity-gated screen of the relaxed-rank base-anomaly proposal (a previous revision) over the FSE'26
  * corpus through the engine's own per-case path.
  *
  * ## What this runner does
  *
- * It is the replay instrument the pre-registration asks for (`docs-repository:PREREGISTRATION_569.md` §4):
+ * It is the replay instrument the pre-registration asks for (`docs-repository:the pre-registration record):
  * for every case it builds the fault graph ONCE with the shipped configuration (the CLI defaults plus the
  * published profile and `--failure-containment-scope global-measured`), then orders the candidates TWICE with
  * the same graph —

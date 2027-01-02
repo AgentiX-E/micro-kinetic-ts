@@ -8,7 +8,7 @@
  * `scripts/run-prism.ts`, all four dump scripts) canonicalised. **The two that did not are the two whose
  * `slice(0, maxCases)` decides a PUBLISHED case set**, so a capped run's population was a property of the
  * filesystem rather than of the corpus: the same command on the same data could rank a different 50 of RE2's
- * 90 cases on another machine. `micro-kinetic-ts-docs/benchmark-corpus-completeness.md` and `ABLATION_FINDINGS.md` v8 both
+ * 90 cases on another machine. The benchmark-corpus-completeness benchmark note and the ablation findings v8 both
  * register the symptom; this module is the owner that makes it unrepresentable.
  *
  * ## Why the property is tested with an INJECTED traversal
@@ -31,7 +31,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 // `compareCasePaths` comes from its OWNER, not re-exported through the walk: a second name for one value is
-// the alias defect iteration 98 closed, and an alias is not an owner a census can resolve.
+// the alias defect a previous revision closed, and an alias is not an owner a census can resolve.
 import { compareCasePaths } from '../../src/kinetic/benchmarks/case-order.js';
 import {
   discoverCaseMetas,

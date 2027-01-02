@@ -5,7 +5,7 @@
  * (49–50 services). The 576 protocol (`external-reading.ts`) only ever scored a five-wide verdict
  * file (577). This module is the bridge: it assembles an `ExternalReading` from the run artifacts,
  * scores it through G1/G2 and returns the G4 digest, so the full-order reading is pinned by the
- * same gates as the five-wide one. Fixed in `docs-repository:PREREGISTRATION_580.md` before the
+ * same gates as the five-wide one. Fixed in `docs-repository:the pre-registration record before the
  * module existed.
  *
  * @module benchmarks/external-reading-fse

@@ -3,7 +3,7 @@
  *
  * ## Why this instrument exists
  *
- * `ABLATION_FINDINGS.md` v5 reports a table in which most rows read `Δ+0.0%`, and **a zero is only readable if
+ * the ablation findings v5 reports a table in which most rows read `Δ+0.0%`, and **a zero is only readable if
  * the artifact says which kind of zero it is** — the register's own requirement. Two of those zeros are not
  * the same statement at all:
  *
@@ -138,11 +138,11 @@ describe('the input census', () => {
     ]);
     expect(new Set([columnAbsent, allZero, fileAbsent]).size).toBe(3);
     // `COLUMN-ABSENT` is `arXiv:2609.27069`'s mechanism — a schema that silently zeroes telemetry for 250 of
-    // 375 RE1 cases — and `ALL-ZERO` is the degenerate class `benchmark-corpus-completeness.md` §8 defines.
+    // 375 RE1 cases — and `ALL-ZERO` is the degenerate class the benchmark-corpus-completeness benchmark note defines.
     // An instrument printing one zero for both cannot say which it measured.
     // Every level in the union is REACHABLE, or the union is a decoration.
     //
-    // **This enumeration is why the union may not grow quietly**: iteration 104 added `RANKED-VIEW-EMPTY` and
+    // **This enumeration is why the union may not grow quietly**: a previous revision added `RANKED-VIEW-EMPTY` and
     // this assertion failed until the new arm had an evidence that reaches it. A level no input can produce is a
     // level a reader will never meet, and the register's law 6 is the same statement about a guard.
     const reached = new Set<AbsenceLevel>([
@@ -157,7 +157,7 @@ describe('the input census', () => {
         rankedView: 'shipped',
         usable: 9,
       }),
-      // `NO-COMPARABLE-PAIR` — the same rows with NO usable case. Iteration 105 added this level because a real
+      // `NO-COMPARABLE-PAIR` — the same rows with NO usable case. A previous revision added this level because a real
       // run printed `MEASURABLE-ELSEWHERE` beside `whole-file 6781 | comparable 1`, i.e. it called a channel
       // measurable elsewhere on the strength of rows that cannot be paired across the injection anchor.
       readAbsenceLevel(0, {
@@ -190,7 +190,7 @@ describe('the input census', () => {
           return { present: false, rows: 0, columns: false, nonzero: 0 };
         case 'RANKED-VIEW-EMPTY':
           // Needs all THREE fields: a view count without knowing which view was used cannot make the claim, and
-          // rows elsewhere without a usable count cannot either — which is what iteration 105's artifact showed.
+          // rows elsewhere without a usable count cannot either — which is what a previous revision's artifact showed.
           return {
             present: true,
             rows: 0,
@@ -437,7 +437,7 @@ describe('the input census', () => {
       /const \{ benchCase, traceUsed, latencyViews, latencyRoute \} = await assembleRCAEvalCase\(/,
     );
     expect(runner, 'and counts it').toContain('if (traceUsed) casesWithSpans++;');
-    // The override is still the assertion's subject, and iteration 104 changed the call it sits in: the census
+    // The override is still the assertion's subject, and a previous revision changed the call it sits in: the census
     // now also RECEIVES the latency record the assembly computed, so the string grew while the property did not.
     // The bound is 900 rather than 200 because the record passed here carries a comment block that explains the
     // three fields — the PROPERTY is unchanged (the census takes the cases, and `casesWithSpans` still overrides
@@ -481,7 +481,7 @@ describe('the rows the battery had never varied', () => {
   };
 
   it('exist, are siblings of the baseline, and state their override on the artifact line', () => {
-    // The rows live in their own module since iteration 448; the runner states the arithmetic that reads them.
+    // The rows live in their own module since a previous revision; the runner states the arithmetic that reads them.
     const battery = read('src/ablation-rows.ts');
     // Asserted as the QUOTED LITERAL, and that is not pedantry: a plain `toContain('STABILITY OFF')` is
     // satisfied by the `POOL PENALTY + STABILITY OFF` row, which is a SUPERSTRING of it — the mutation that
@@ -530,7 +530,7 @@ describe('the rows the battery had never varied', () => {
   });
 
   it('reports UNREPORTED without a record, and RANKED-VIEW-EMPTY with one — the defect as a red', () => {
-    // The state iteration 103 shipped: the census was handed the arrays and nothing else, so an empty latency
+    // The state a previous revision shipped: the census was handed the arrays and nothing else, so an empty latency
     // channel read `UNREPORTED` on 90/90 cases while the `latency-routes` census four lines below printed
     // `rows: shipped 0 | capped 0 | whole-file 1080`. A census may not state a limit its own artifact disproves.
     const bare: ChannelEvidence = { present: true, rows: 0, columns: true, nonzero: 0 };
@@ -543,7 +543,7 @@ describe('the rows the battery had never varied', () => {
       rankedView: 'shipped',
     };
     // Rows elsewhere are not INPUT elsewhere: with no usability count the comparison has not been made, and the
-    // arm may not answer. This is the assertion iteration 105's own artifact earned — see the next block.
+    // arm may not answer. This is the assertion a previous revision's own artifact earned — see the next block.
     expect(readAbsenceLevel(0, withViews)).toBe('UNREPORTED');
     expect(readAbsenceLevel(0, { ...withViews, usable: 0 })).toBe('NO-COMPARABLE-PAIR');
     expect(readAbsenceLevel(0, { ...withViews, usable: 1080 })).toBe('RANKED-VIEW-EMPTY');
@@ -663,7 +663,7 @@ describe('the rows the battery had never varied', () => {
     );
     // **And the third bucket, which a real run earned.** The same rows with ZERO usable cases is not
     // "measurable elsewhere": the corpus holds the rows and none of them can be paired across the anchor, so a
-    // 0.0 there IS the term's verdict. Iteration 105's artifact printed `MEASURABLE-ELSEWHERE` beside
+    // 0.0 there IS the term's verdict. A previous revision's artifact printed `MEASURABLE-ELSEWHERE` beside
     // `whole-file 6781 | comparable 1`, and this is the assertion that would have caught it.
     const unpaired = summarizeInputCoverage(cases, { latency: { ...record.latency, usable: 0 } });
     expect(
@@ -695,7 +695,7 @@ describe('the rows the battery had never varied', () => {
       ]),
     );
     // **And it is NOT printed where the level is not about usability.** `NO-POINTS ... (0 usable)` is the artifact
-    // iteration 105's benchmark printed on six of nine cells, telling a reader that usability had been measured and
+    // a previous revision's benchmark printed on six of nine cells, telling a reader that usability had been measured and
     // failed when nothing had arrived to measure. The count is scoped to the two cross-view levels for that reason.
     const nothingArrived = formatInputCoverage(
       summarizeInputCoverage(cases, {

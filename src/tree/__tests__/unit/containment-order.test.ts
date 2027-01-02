@@ -116,9 +116,9 @@ describe('isLatencyChannel', () => {
   });
 
   it('accepts the RCAEval vocabulary, which is the corpus the golden cells are measured on', () => {
-    // Until iteration 457 this answered `false` for every one of these, so `latencyExcursions` was empty on
+    // Until a previous revision this answered `false` for every one of these, so `latencyExcursions` was empty on
     // RCAEval whatever band the run carried — the pass's SECOND silence, beside the missing profile. The
-    // labels are the corpus's own: `micro-kinetic-ts-docs/transient-guard-window.md` §4 names a caller's `latency-90` at 25.89×,
+    // labels are the corpus's own: the transient-guard-window benchmark note names a caller's `latency-90` at 25.89×,
     // and the bare `latency` is what the pod-network family carries on SockShop.
     for (const label of ['latency', 'latency-50', 'latency-90', 'latency-95', 'latency-99']) {
       expect(isLatencyChannel(label), label).toBe(true);
@@ -152,7 +152,7 @@ describe('latencyExcursions', () => {
   it('measures an RCAEval-shaped case, so the pass can speak on the golden corpus', () => {
     // The whole chain, on the vocabulary that corpus actually ships: a `latency-90` channel that rises by
     // sixteen band widths after the anchor must produce an excursion, or the pass is silent on RCAEval even
-    // when a band is supplied — which is what iteration 457's first band arm measured and this test prevents
+    // when a band is supplied — which is what a previous revision's first band arm measured and this test prevents
     // from recurring.
     const metrics = new Map([
       ['ts-order-service', [series('latency-90', [1, 1, 1, 1, 1, 14, 14, 14, 14, 14])]],
@@ -287,7 +287,7 @@ const CALLS_AB: readonly CallEdge[] = [
 ];
 
 describe('minCalleeExcursion (the noise floor)', () => {
-  // Iteration 382. Three full-corpus cases carried a caller INSIDE its band (excursion 0) and a callee only
+  // A previous revision. Three full-corpus cases carried a caller INSIDE its band (excursion 0) and a callee only
   // 0.03-0.096 band widths past its band edge -- measurement noise at the boundary, not a latency that "left
   // its band" in the sense the pass documents. A strict comparison (margin 0) still inverted them and moved a
   // correct root cause (ts-preserve-service) below its own callee. The floor demands that the callee be a
@@ -398,7 +398,7 @@ describe('minCalleeExcursion (the noise floor)', () => {
 });
 
 describe('minCalleeRelativeGain (the relative-gain guard)', () => {
-  // Iteration 522. The strict comparison `callee > caller + 0` treats ANY positive excess as evidence that the
+  // A previous revision. The strict comparison `callee > caller + 0` treats ANY positive excess as evidence that the
   // callee's latency left its band more than the caller's: a ratio of 1.01 is accepted. On the 1 422-case panel
   // the pass applied 331 inversions spanning ratios 1.0088 to infinity, and one of them (5cjdfh: 0.2698 vs
   // 0.3482, ratio 1.2906) demoted a 3.38-score head to rank 2 behind a 0.55-score caller. The guard demands the
@@ -885,8 +885,8 @@ describe('the residual prior', () => {
   });
 
   it('is never asked on top of the record\u2019s licence, and is still a requirement where the record is silent', () => {
-    // This test said the opposite until iteration 300 — "a requirement beside the interface record, not an
-    // alternative to it" — describing a conjunction that no arm ever ran and that §299 refused on the day it
+    // This test said the opposite until a previous revision — "a requirement beside the interface record, not an
+    // alternative to it" — describing a conjunction that no arm ever ran and that the earlier record refused on the day it
     // priced the residual as a REPLACEMENT. A licensed pair already has a causal reason to move; asking whether
     // its two ends co-move as well puts the correlational statistic on top of the causal one, which is the same
     // mistake wearing a narrower scope. The defect it caused was measurable: with the conjunction in place the
@@ -934,7 +934,7 @@ describe('the residual prior', () => {
 
   it('changes nothing when it is not supplied', () => {
     // The shipped configuration: no prior, and the two arms of the register unchanged. A gate that altered the
-    // default would make every number in `micro-kinetic-ts-docs/containment-order.md` a measurement of a different engine.
+    // default would make every number in the containment-order benchmark note a measurement of a different engine.
     const input = {
       ranking: rows('a', 'b'),
       edges: CALLS_AB,
@@ -1087,7 +1087,7 @@ function rankWith(options: {
 describe('inspectContainmentOrder', () => {
   // The same sweep, with its reasons kept. `applyContainmentOrder` answers "what is the order"; this answers
   // "what did you look at and why did you decline", which is the input to the factorisation residual (H2 in
-  // `preregistration-294.md`): ρ is a property of an EDGE over the corpus, and the edge population is exactly
+  // the preregistration-294 benchmark note): ρ is a property of an EDGE over the corpus, and the edge population is exactly
   // the set of adjacent pairs that carry a call edge — a set nothing in the ranking artifact can reconstruct.
 
   it('agrees with applyContainmentOrder on the order, pair for pair', () => {
@@ -1127,7 +1127,7 @@ describe('inspectContainmentOrder', () => {
   });
 
   it('keeps both excursions on a refusal, because a refusal is a negative example', () => {
-    // The five losses iteration 293 removed were pairs with no failed call. Their excursions were the reason
+    // The five losses a previous revision removed were pairs with no failed call. Their excursions were the reason
     // the old arm inverted them, so a record that dropped the numbers on refusal would lose exactly the
     // population the residual has to separate.
     const { verdicts } = inspectContainmentOrder({
@@ -1233,9 +1233,9 @@ describe('inspectContainmentOrder', () => {
 
 describe('the containment order in the engine', () => {
   it('ships ON with a strict margin, on the interface requirement', () => {
-    // The default moved in iteration 293 for two reasons that are both asserted elsewhere: the pass now demands
+    // The default moved in a previous revision for two reasons that are both asserted elsewhere: the pass now demands
     // an interface record (the gate tests above), and with it the full corpus reads 15 gains against 0 losses
-    // (`micro-kinetic-ts-docs/containment-order.md` §12). The margin stays 0 — a strict comparison on one case's own band.
+    // (the containment-order benchmark note). The margin stays 0 — a strict comparison on one case's own band.
     expect(DEFAULT_CONTAINMENT_ORDER).toBe(true);
     expect(DEFAULT_CONTAINMENT_MARGIN).toBe(0);
   });
@@ -1266,8 +1266,8 @@ describe('the containment order in the engine', () => {
   it('refuses the inversion on the record licence when the ablation selects it', () => {
     // The ruled-out arm, at the engine's own boundary: the same case, the same excursions, and only the
     // interface record removed. Under `licenseByExcursion: false` the pass refuses to promote `b` past `a` on
-    // latency alone — the mechanism that cost five cases at floor 0 (micro-kinetic-ts-docs/containment-order.md §4, §7). The
-    // shipped default now licenses it, because iteration 382's floor removes those five's noise siblings first.
+    // latency alone — the mechanism that cost five cases at floor 0 (the containment-order benchmark note). The
+    // shipped default now licenses it, because a previous revision's floor removes those five's noise siblings first.
     expect(
       rankWith({
         containmentOrder: true,
@@ -1346,7 +1346,7 @@ describe('the containment order in the engine', () => {
 /**
  * The record's absence is two facts, and `recordScope` is which of them the pass reads.
  *
- * The shipped arm reads the absence as one thing and refuses, which is what earns it `+15 / −0`. §299 measured
+ * The shipped arm reads the absence as one thing and refuses, which is what earns it `+15 / −0`. The earlier record measured
  * what that costs: three cases where the record correctly vetoed a promotion, and eighteen gains the same
  * requirement takes where the record never spoke at all. These tests pin the distinction at the sweep's own
  * boundary — the same maps, one word of interpretation — so that the corpus reading is a measurement of the
@@ -1383,7 +1383,7 @@ describe('recordScope', () => {
 
   it('keeps the veto when the case recorded a failed call somewhere else', () => {
     // The call between these two completed — that is what the record says when it says anything at all — and a
-    // case-level walk must not lose that. This is the arm's whole risk and the three losses §299 records.
+    // case-level walk must not lose that. This is the arm's whole risk and the three losses the earlier record records.
     const sweep = inspectContainmentOrder({
       ...silent,
       failingEdges: new Map([[failureEdgeKey('b', 'a'), { rise: 9, novel: 0 }]]),
@@ -1582,14 +1582,14 @@ describe('recordWindow and the prior', () => {
  * A completed call is evidence that a CONTENT fault did not travel — a 200-OK delivered the value. It is NOT
  * evidence that a LATENCY fault did not travel: a call can complete and still be slow, and the train-ticket
  * corpus is instrumented with Hystrix fallbacks that turn a downstream failure into a synthetic 200-OK
- * (RESTberus, arXiv:2611.04769). Iteration 293 made the failed-interface record a licence because, at floor 0,
- * dropping it cost five cases whose callee excursion was boundary noise. Iteration 382's 0.1 floor now refuses
+ * (RESTberus, arXiv:2611.04769). A previous revision made the failed-interface record a licence because, at floor 0,
+ * dropping it cost five cases whose callee excursion was boundary noise. A previous revision's 0.1 floor now refuses
  * exactly those noise pairs, so the licence has become redundant for content faults and harmful for latency
  * ones. `licenseByExcursion` reads the callee's OWN resolvable excursion as the licence a completed call cannot
  * give, and names its inversions `excursion-licensed` so the census can count them.
  */
 describe('direct edges, not reachability', () => {
-  // Iteration 455. Iteration 454 priced a topology edit in ANSWERS and got +0 on all 735 RCAEval cases, and
+  // A previous revision. A previous revision priced a topology edit in ANSWERS and got +0 on all 735 RCAEval cases, and
   // attributed it to the edit leaving the graph's TRANSITIVE CLOSURE unchanged — "every instrument in the engine
   // reads reachability". The source says otherwise for this pass: it reads `edges`, a set of direct `from→to`
   // pairs, and only for ADJACENT positions. These three tests are that correction, in the pass's own vocabulary,
@@ -1658,7 +1658,7 @@ describe('direct edges, not reachability', () => {
 });
 
 describe('licenseByExcursion', () => {
-  /** The pair, measured, with no failed call on its own edge — the shape iteration 293's licence vetoed. */
+  /** The pair, measured, with no failed call on its own edge — the shape a previous revision's licence vetoed. */
   const silent = {
     ranking: rows('a', 'b'),
     edges: CALLS_AB,
@@ -1761,7 +1761,7 @@ describe('licenseByExcursion', () => {
   });
 
   it('makes the interface record a label rather than a condition, because both routes skip the prior', () => {
-    // Iteration 451. With the licence on, a pair whose own edge failed routes to `licensed` and a pair whose edge
+    // A previous revision. With the licence on, a pair whose own edge failed routes to `licensed` and a pair whose edge
     // was silent routes to `licensedByExcursion`, and both skip the residual below. So on this configuration the
     // record cannot change the ORDER — it changes only the name the census gives the pair. Measured on the
     // 2026-11-29 artifact that is why the licence-on walk and the record-free walk both answer 1 192: the record
@@ -1827,7 +1827,7 @@ describe('licenseByExcursion', () => {
 //
 // The shipped comparison is in BAND WIDTHS, which is a dimensionless quantity: a service with a narrow fault-free
 // band collects a large excursion from a small absolute delay. Two services' excursions are therefore not two
-// measurements of one physical quantity, and the pass reads them as if they were. Iteration 458 priced that reading
+// measurements of one physical quantity, and the pass reads them as if they were. A previous revision priced that reading
 // on RE1: 11 demotions, every one of them a caller that yielded the head to its own callee. `comparisonScale:
 // 'absolute'` compares the two DEPARTURES — milliseconds past each band edge — which is the quantity a call chain
 // actually propagates.
@@ -1951,7 +1951,7 @@ describe('comparisonScale', () => {
     });
   }
 
-  it('inverts a caller-fault pair in band widths, which is the reading iteration 458 measured', () => {
+  it('inverts a caller-fault pair in band widths, which is the reading a previous revision measured', () => {
     // `u` is a 500 ms service and moved 30 ms; `v` is a 5 ms service and moved 3.4 ms. In band widths the small
     // service is 2.8 out and the large one 0.25, so the shipped comparison yields the head to the callee — the
     // signature of the eleven demotions, and the reason the pass has to be read in a common unit.
@@ -2006,7 +2006,7 @@ describe('comparisonScale', () => {
 describe('sourceScreen', () => {
   /**
    * `u` calls `v`, the pair is adjacent, its interface carried a failed call, `v` is 2.8 band widths out and `u`
-   * 0.25 — the inversion the eleven demotions of `micro-kinetic-ts-docs/cell-band.md` §12 took. `own` is the callee's own-channel
+   * 0.25 — the inversion the eleven demotions of the cell-band benchmark note took. `own` is the callee's own-channel
    * surprise: `0` is "measured, and nothing it spent moved", `undefined` is "not measured at all".
    */
   function sweepPair(
@@ -2161,7 +2161,7 @@ describe('the source screen in the engine', () => {
 
   it('measures the own-channel map on the graph whether or not the screen is on', () => {
     // The scope is a MEASUREMENT of the case, not a decision of the run — the phase rule the excursion map was
-    // moved into at iteration 386. `a` burned cpu after the anchor and `b` did not, which is the whole reading.
+    // moved into at a previous revision. `a` burned cpu after the anchor and `b` did not, which is the whole reading.
     const off = engine('off');
     expect(off.own?.get('b')).toBe(0);
     expect(off.own?.get('a')).toBeGreaterThan(0);
@@ -2169,7 +2169,7 @@ describe('the source screen in the engine', () => {
 
   it('leaves the shipped order alone, and refuses the carrier pair under the arm', () => {
     // `b`'s latency left its band and nothing of its own moved: the shipped rule promotes it over its caller,
-    // which is the demotion §12 measured eleven times; the screen names it for what it is.
+    // which is the demotion the earlier record measured eleven times; the screen names it for what it is.
     expect(engine('off').services).toEqual(['b', 'a']);
     expect(engine('callee').services).toEqual(['a', 'b']);
   });
@@ -2385,7 +2385,7 @@ describe('ContainmentOrderInput.protectedCallers', () => {
 
 describe('CONTAINMENT_DECISIONS', () => {
   it('lists the eleven decisions once each, so a counting table cannot be missing one', () => {
-    // The list exists because iteration 461 added `carrier-callee` to nine separate places that re-spelled the
+    // The list exists because a previous revision added `carrier-callee` to nine separate places that re-spelled the
     // vocabulary, and a missing member does not fail to compile when the table is a `Record<string, number>`. The
     // length assertion is what makes a DUPLICATE fail too: a set built from this list would silently collapse one.
     expect(CONTAINMENT_DECISIONS).toHaveLength(11);

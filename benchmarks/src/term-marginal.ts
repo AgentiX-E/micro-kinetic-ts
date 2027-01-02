@@ -134,7 +134,7 @@ export interface EvidencePartition {
  * The partition is **structural** — it asks whether any candidate carries a non-zero evidence contribution, not
  * whether the winner does. Drawing it on the winner would make the split a function of the outcome and the reading
  * circular. What it measures is the one thing a marginal cannot: the score is a sum, and a sum can hide a term that
- * is the only thing working in a small population (§ the `lat` defect in the module doc).
+ * is the only thing working in a small population (the `lat` defect in the module doc).
  */
 export function evidencePartition(corpus: readonly MarginalCase[]): EvidencePartition {
   const withEvidence = { cases: 0, correct: 0 };

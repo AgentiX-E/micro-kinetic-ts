@@ -3,7 +3,7 @@
  *
  * The direction term does not cast a vote, it overrides one: the score is `aggregate / max(aggregate)`, so the
  * winner is `1.0` by construction and its contribution is the term's whole weight (3.000 against a median
- * `selfAnomalyLog1p` of 0.617). That is the structural asymmetry iteration 235 measured, and it is why every
+ * `selfAnomalyLog1p` of 0.617). That is the structural asymmetry a previous revision measured, and it is why every
  * attempt to weaken the term proportionally cost more than it bought.
  *
  * What the 26 cases the evidence gate breaks have in common is narrower than any of those attempts assumed: the

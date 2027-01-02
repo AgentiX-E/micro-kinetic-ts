@@ -58,7 +58,7 @@ import {
   DEFAULT_TRACE_WEIGHT,
 } from '../../../tree/index.js';
 // The PRODUCER's constants, from the modules that own them, imported for the same reason. The FSE'26
-// workflow's `log_mode` and `diagnose_limit` had NO owner at all until iteration 98, which is why their
+// workflow's `log_mode` and `diagnose_limit` had NO owner at all until a previous revision, which is why their
 // descriptions were the two whose defaults could not be checked.
 import { DEFAULT_FSE26_LOG_MODE } from '../../../../benchmarks/src/fse26-cli.js';
 import { DEFAULT_DIAGNOSE_LIMIT, SERVICE_FIELD_DECIMALS } from '../../benchmarks/fse26-diagnose.js';
@@ -350,7 +350,7 @@ const MEASURED_TEMPORAL_PAIRS: Record<
      * down a pinned path is not a measurement of what SHIPS — the pin and the default can
      * be edited apart, and when they are, the gate keeps passing for a reason that has
      * nothing to do with the signal (see the RCAEval runner's `temporalWeight: 0` pin,
-     * `micro-kinetic-ts-docs/closed-axes-register.md`). So anything that ships must also appear here,
+     * The closed-axes-register benchmark note). So anything that ships must also appear here,
      * measured with no flag at all.
      */
     defaultPath?: { run: string; goldenRun: string; golden: 'identical' | 'moved' };
@@ -760,7 +760,7 @@ const INPUT_OWNER: Readonly<Record<string, 'runner' | 'workflow'>> = {
   stability_weight: 'runner',
   temporal_weight: 'runner',
   onset_shape: 'runner',
-  // The eight the mirror added (iteration 96). Every one is `runner` rather than `workflow`: each input
+  // The eight the mirror added (a previous revision). Every one is `runner` rather than `workflow`: each input
   // passes straight through to a flag the FSE'26 parser accepts, and from there to an engine option the
   // cross-runner equivalence fence in `fse26-cli.test.ts` compares against the golden half's. None selects
   // a dataset or filters a converter's output, which is what `workflow` is reserved for.
@@ -769,7 +769,7 @@ const INPUT_OWNER: Readonly<Record<string, 'runner' | 'workflow'>> = {
   // `runner` because every one of the eight reaches a runner flag; the input itself binds no single flag by
   // name, which is why the reach is asserted in the dispatch-surface census's `case`-block reading instead.
   ranking_knobs: 'runner',
-  // Iteration 262: the term dump takes the surface's last free slot. `runner` on the same rule the row above
+  // A previous revision: the term dump takes the surface's last free slot. `runner` on the same rule the row above
   // states — the input passes straight through to a flag the parser accepts — and empty by default, so the
   // runner is the sole owner of whether an artifact is produced.
   terms_dump: 'runner',
@@ -899,7 +899,7 @@ const DESCRIBES_SHIPPED: Readonly<Record<string, string>> = {
   // because the engine's default was a bare `1.0` in four files. The guard could only be satisfied by a
   // fifth copy until `DEFAULT_LOG_WEIGHT` existed.
   log_weight: String(DEFAULT_LOG_WEIGHT),
-  // Named as of iteration 98, and this row is why: the description said "the best-measured mode" — the
+  // Named as of a previous revision, and this row is why: the description said "the best-measured mode" — the
   // input whose drift once cost 24.2pp was the one whose default no guard could check.
   log_mode: DEFAULT_FSE26_LOG_MODE,
   diagnose_limit: String(DEFAULT_DIAGNOSE_LIMIT),
@@ -907,7 +907,7 @@ const DESCRIBES_SHIPPED: Readonly<Record<string, string>> = {
   // description's "3" a CLAIM rather than a remark: `SERVICE_FIELD_DECIMALS` is the owner, so a reader of
   // the workflow and a reader of the producer cannot end up with two precisions.
   diagnose_decimals: String(SERVICE_FIELD_DECIMALS),
-  // Named as of iteration 98. The golden half's description of this same input has always said "ON"; this
+  // Named as of a previous revision. The golden half's description of this same input has always said "ON"; this
   // one said "(empty = the runner default)." — one input, two descriptions, one of them checkable.
   no_rank_normalization: DEFAULT_RANK_NORMALIZATION ? 'ON' : 'OFF',
   anomaly_normalize_threshold: String(ANOMALY_NORMALIZE_NODE_THRESHOLD),
@@ -927,7 +927,7 @@ const DESCRIBES_SHIPPED: Readonly<Record<string, string>> = {
   // ── the golden half ─────────────────────────────────────────────────────────────────────────────────
   // `stability_weight` was this workflow's first input, and it is described the way the FSE'26 workflow's
   // are — "empty = the runner default, which is 0.007352" — because that is what a dispatcher reads.
-  // Registered in iteration 97, when `traceWeight` finally got a name: its description could not state its
+  // Registered in a previous revision, when `traceWeight` finally got a name: its description could not state its
   // default as a NUMBER while the value was a bare literal in four places.
   trace_weight: String(DEFAULT_TRACE_WEIGHT),
   // The latency trio, registered when their inputs were added. All three ship NON-ZERO, which is the fact

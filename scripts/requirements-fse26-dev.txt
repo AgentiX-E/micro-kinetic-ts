@@ -35,7 +35,7 @@ coverage==7.16.0
 # coefficient decision is priced against.
 #
 # Pinned for the reason this file exists: a solver whose tolerance or pivot rule drifts moves the
-# ceiling, and the ceiling is quoted in `micro-kinetic-ts-docs/architecture-audit-262.md`.
+# ceiling, and the ceiling is quoted in the architecture-audit-262 benchmark note.
 numpy==2.3.5
 scipy==1.17.0
 

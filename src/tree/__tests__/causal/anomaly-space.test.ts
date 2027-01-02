@@ -3,7 +3,7 @@
  *
  * `buildTopologyFaultGraph` silently changes what a number means: below `anomalyNormalizeNodeThreshold`
  * a service's score is a deviation, and at or above it the score is a rank. Everything downstream that
- * treats the anomaly as a quantity — the deduction in iteration 158 is the first, `log1p` in
+ * treats the anomaly as a quantity — the deduction in a previous revision is the first, `log1p` in
  * `finalScore` is the second — is defined on the deviation, so the graph now reports which space a run
  * is in and keeps the deviation it transformed.
  *
@@ -82,7 +82,7 @@ function fleetOf(
 describe('the space a graph reports its anomalies in', () => {
   it('is the DEVIATION below the normalisation threshold, and says so', () => {
     // OnlineBoutique and SockShop live here (12–14 services), which is why every published number on
-    // those cells is unchanged by iteration 158: there is no space to be wrong about.
+    // those cells is unchanged by a previous revision: there is no space to be wrong about.
     const { callGraph, metrics } = fleetOf(ANOMALY_NORMALIZE_NODE_THRESHOLD - 1);
     const graph = buildTopologyFaultGraph(callGraph, metrics);
 

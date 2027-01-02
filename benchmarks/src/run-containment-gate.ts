@@ -81,7 +81,7 @@ function main(): void {
           verdict,
           reason,
           // Serialised through the helper rather than directly: a `Map` stringifies to `{}`, and the first
-          // artifact of this reading lost the admitted edges that way (§15.9 of `micro-kinetic-ts-docs/containment-order.md`).
+          // artifact of this reading lost the admitted edges that way (the earlier record of the containment-order benchmark note).
           reading: gateReadingToJson(reading),
         },
         null,

@@ -3,7 +3,7 @@
  *
  * ## Why this is a modelling choice and not a constant
  *
- * `explained(v) = max_c w·a_c` has been the operator's definition since iteration 158, and the reason was
+ * `explained(v) = max_c w·a_c` has been the operator's definition since a previous revision, and the reason was
  * written into the module: "the caller's traffic splits across its callees, so the fractions do not compose
  * into a total". That sentence is about a fan-out that ALTERNATES between callees — a caller whose request
  * goes to one branch or another. It is not true of a request that fans OUT and waits for every branch: such
@@ -14,7 +14,7 @@
  * a named choice rather than as a literal. This file pins three things:
  *
  * 1. **The two closures differ exactly where a fan-out of mild callees is involved** — which is the defect
- *    `micro-kinetic-ts-docs/topo-share.md` §11 measured on the rank-2 band: a node that calls everything and is called by
+ *    The topo-share benchmark note measured on the rank-2 band: a node that calls everything and is called by
  *    nothing (TrainTicket's `ts-admin-travel-service`, SockShop's `front-end`) has an anomaly that is an
  *    aggregate of nine or ten callees, and a `max` over them can never reach it.
  * 2. **`sum` is bounded the same way `max` is.** The cap lives on the EXPLAINED quantity, inside the

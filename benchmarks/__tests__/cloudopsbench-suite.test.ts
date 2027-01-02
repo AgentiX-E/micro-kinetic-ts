@@ -198,7 +198,7 @@ describe('one case, converted', () => {
   });
 
   it('forwards the log bridge to the engine when the case carries one', () => {
-    // The corpus states `raw_data/logs.json` in all 754 directories; iteration 372 counted it, and this is the
+    // The corpus states `raw_data/logs.json` in all 754 directories; a previous revision counted it, and this is the
     // wiring that lets the log channel read it. `logsReadRows` travels with the entries because `logs: []` reads the
     // same for "the file held nothing" and "none of the rows survived the bridge".
     const one = toBenchmarkCase(

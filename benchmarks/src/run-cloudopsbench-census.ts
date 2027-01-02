@@ -9,7 +9,7 @@
  *
  * Three tables, and each answers a question the register had been carrying as prose:
  *
- * 1. **Population** — how many of the 754 cases carry `raw_data/metrics.csv` (iteration 310 said 76; it is 170),
+ * 1. **Population** — how many of the 754 cases carry `raw_data/metrics.csv` (a previous revision said 76; it is 170),
  *    and how many of those name an answer the case's own series can express.
  * 2. **Reach** — how much of the published evidence labels a metric/log/edge arm can produce at all, per tool.
  * 3. **Replay audit** — how much of those labels the competitor's own `tool_cache.json` can check.

@@ -8,11 +8,11 @@
  * source, but because it is waiting. On the FSE'26 corpus this single mechanism accounts for the largest
  * identifiable block of ranking error: of 176 cases whose truth is inside the presented five but not first,
  * **111 put the truth at rank 2, and 100 of those have the rank-1 candidate as the truth's CALLER against 0
- * callees** (iteration 286 §4).
+ * callees** (a previous revision the earlier record).
  *
  * No additive term can repair it. Every weighted term sees one candidate at a time, and the statement that has
  * to be made is RELATIONAL: "this pair is inverted, because the lower one's own latency left its fault-free
- * band and the upper one's did not". Iteration 286 measured four weight sweeps and seven topological-gate
+ * band and the upper one's did not". A previous revision measured four weight sweeps and seven topological-gate
  * settings on exactly this mechanism and every one of them left the ranking byte-identical, because the terms
  * that could speak had an empty input map.
  *
@@ -25,7 +25,7 @@
  * propagation signature that no magnitude comparison can fake. Measured in the engine over the full corpus, the
  * pass changes the top-1 verdict of 52 cases and reads **47 gains against 5 losses** — not the zero the
  * all-channel screening formula predicted, because a duration-only excursion and an any-channel one are
- * different quantities (`micro-kinetic-ts-docs/containment-order.md` §3, §4).
+ * different quantities (the containment-order benchmark note).
  *
  * ## What this pass does NOT use
  *
@@ -50,7 +50,7 @@ import { DEFAULT_FAULT_FREE_SIGMA, type FaultFreeProfile } from './fault-free-pr
  * The smallest callee excursion the containment pass will call a latency that LEFT its band, in band widths.
  *
  * Ships at 0.1. An excursion is a median's distance past a band edge measured in band widths, so 0.03-0.096 is
- * a median sitting 3-10 % outside a boundary — indistinguishable from noise at the edge. Iteration 382 measured
+ * a median sitting 3-10 % outside a boundary — indistinguishable from noise at the edge. A previous revision measured
  * three full-corpus cases where the strict comparison (margin 0) inverted such a pair against a caller that was
  * itself INSIDE its band, moving a correct root cause below its own callee; the floor refuses exactly those three
  * and keeps every gain. This is an ABSOLUTE floor on the callee, not a relative margin: it does not move the
@@ -62,7 +62,7 @@ export const DEFAULT_MIN_CALLEE_EXCURSION = 0.1;
 /**
  * How many times LARGER the callee's excursion must be than its caller's before the pair may be inverted.
  *
- * Ships at 1.4628 (iteration 522). The strict comparison `callee > caller + 0` treated any positive excess as
+ * Ships at 1.4628 (a previous revision). The strict comparison `callee > caller + 0` treated any positive excess as
  * evidence — a ratio of 1.0088 qualified — and on the 1 422-case panel the pass applied 331 inversions across
  * ratios 1.0088 to infinity. One of them, `ts1-ts-ui-dashboard-response-replace-code-5cjdfh`, demoted a
  * 3.38-score head to rank 2 behind its 0.55-score callee on excursions 0.269825 vs 0.348224 (ratio 1.2906):
@@ -81,9 +81,9 @@ export const DEFAULT_MIN_CALLEE_RELATIVE_GAIN = 1.4628;
 /**
  * Whether a resolvable callee excursion may license an inversion whose own interface carried no failed call.
  *
- * `true` ships from iteration 384. At floor 0 the failed-interface record was the licence that every published
+ * `true` ships from a previous revision. At floor 0 the failed-interface record was the licence that every published
  * number was measured under, because an unlicensed pair whose callee sat only 0.03-0.096 band widths past its
- * edge was boundary noise promoted over a correct root (§4/§7 of `micro-kinetic-ts-docs/containment-order.md`). Iteration 382's
+ * edge was boundary noise promoted over a correct root (the earlier record/The earlier record of the containment-order benchmark note). A previous revision's
  * {@link DEFAULT_MIN_CALLEE_EXCURSION} now refuses exactly those noise pairs BEFORE this option is consulted, so
  * the record's veto is redundant for content faults and harmful for latency faults: a call can complete with a
  * 200-OK and still be slow, and train-ticket's Hystrix fallbacks turn downstream failures into synthetic 200s
@@ -118,7 +118,7 @@ const LATENCY_CHANNEL_PATTERNS: readonly string[] = [
  * ## Two corpora, two vocabularies, one quantity
  *
  * The two patterns above are FSE'26's names for a request's elapsed time. RCAEval — the corpus the golden nine
- * cells are measured on — spells the same quantity `latency`, `latency-50`, `latency-90`. Until iteration 457
+ * cells are measured on — spells the same quantity `latency`, `latency-50`, `latency-90`. Until a previous revision
  * this function knew only the first vocabulary, so on RCAEval it answered `false` for EVERY channel the corpus
  * carries: `latencyExcursions` then returned an empty map, `containmentOrdered` returned the fused order
  * unchanged, and the pass was silent for a reason that had nothing to do with the band this repository had also
@@ -309,7 +309,7 @@ export type ContainmentScale = (typeof CONTAINMENT_SCALES)[number];
 /**
  * The comparator the pass ships: band widths.
  *
- * Not because it is the better reading — iteration 458 measured it losing 7 cases on RE1 — but because it is
+ * Not because it is the better reading — a previous revision measured it losing 7 cases on RE1 — but because it is
  * the reading every published cell was taken in, and a default that changed would silently re-price them. The
  * common-unit arm is reachable by dispatch and measured beside it.
  */
@@ -343,7 +343,7 @@ export type SourceScreen = (typeof SOURCE_SCREENS)[number];
  *
  * `off` because it is what the artifacts were taken with — not because it is known to be the weaker reading. The
  * eleven demotions the band arm takes on RE1 are all pairs whose callee was further out on latency, and whether
- * that callee was a source or only a carrier had never been asked of them; `micro-kinetic-ts-docs/cell-band.md` §13 is the arm
+ * that callee was a source or only a carrier had never been asked of them; The cell-band benchmark note is the arm
  * that asks it.
  */
 export const DEFAULT_SOURCE_SCREEN: SourceScreen = 'off';
@@ -413,7 +413,7 @@ export interface ContainmentOrderInput<T> {
    * {@link DEFAULT_MIN_CALLEE_EXCURSION} = 0.1 ships. Unlike {@link margin} — a RELATIVE gap between two
    * measurements on the same case — this is an ABSOLUTE resolvability floor on the callee alone: an excursion of
    * 0.03-0.096 band widths is a median sitting 3-10 % past a band edge, which is measurement noise at the
-   * boundary, not a latency that "left its band" in the sense this pass documents. Iteration 382 measured three
+   * boundary, not a latency that "left its band" in the sense this pass documents. A previous revision measured three
    * full-corpus cases where a caller inside its band (excursion 0) and such a noise-width callee were inverted by
    * the strict comparison, moving a correct root cause below its own callee; the floor removes exactly those three
    * and no gain. The strict comparison is preserved — this field does not change the margin, it refuses to call
@@ -442,7 +442,7 @@ export interface ContainmentOrderInput<T> {
    * - `'band'` asks whether the callee moved further RELATIVE to its own fault-free variability. A 5 ms
    *   service that added 3 ms is 2.8 band widths out while a 500 ms service that added 30 ms is 0.25, so this
    *   reading yields the head to the small service — and on RE1 that is 11 demotions, every one of them a
-   *   caller whose own truth lost to its callee (`micro-kinetic-ts-docs/cell-band.md` §9).
+   *   caller whose own truth lost to its callee (the cell-band benchmark note).
    * - `'absolute'` asks whether the callee added more DELAY, which is the quantity a call chain propagates: a
    *   caller waiting on a slow callee adds nothing of its own, so `departure(callee) > departure(caller)` is
    *   the containment signature read in the unit the containment happens in.
@@ -464,7 +464,7 @@ export interface ContainmentOrderInput<T> {
    * Whether a callee must show a reading of its OWN before the pair may be inverted — see {@link SOURCE_SCREENS}.
    *
    * Absent means `'off'`, which is the configuration every published cell was measured in. The arm exists because
-   * the eleven demotions of `micro-kinetic-ts-docs/cell-band.md` §12 are pairs whose callee was further out on latency in **both**
+   * the eleven demotions of the cell-band benchmark note are pairs whose callee was further out on latency in **both**
    * units, so no comparator on those two numbers can refuse them: the callee is a CARRIER there — its response
    * time left its band while nothing it spent did — and the question is not how far it moved but whether it moved
    * on its own account.
@@ -489,7 +489,7 @@ export interface ContainmentOrderInput<T> {
    *
    * There is no threshold to tune: `0` is the profile's own boundary, so the screen asks a yes/no question the
    * band already answers. A positive floor would be a number with no derivation, which is the defect the
-   * comparison-unit axis was refused for (`micro-kinetic-ts-docs/cell-band.md` §12).
+   * comparison-unit axis was refused for (the cell-band benchmark note).
    */
   readonly ownSurprises?: ReadonlyMap<ServiceId, number> | undefined;
   /**
@@ -512,7 +512,7 @@ export interface ContainmentOrderInput<T> {
    *
    * When this is present the pass only inverts a pair whose **own interface failed**. When it is absent the
    * pass reads the excursions alone, which is the ruled-out arm: measured on the full corpus, dropping this
-   * evidence is what produced the five losses the register refused (§4/§7 of `micro-kinetic-ts-docs/containment-order.md`).
+   * evidence is what produced the five losses the register refused (the earlier record/The earlier record of the containment-order benchmark note).
    * The distinction between the two arms is a measurement, not a preference — the same adjacent pairs, the
    * same excursions, and only the evidence requirement moved.
    */
@@ -530,7 +530,7 @@ export interface ContainmentOrderInput<T> {
    * which is a fact about the recording rather than about this pair, and the pair falls through to the
    * measurements and the prior as it would in a walk that carried no record.
    *
-   * The distinction is not a preference; it is what `micro-kinetic-ts-docs/closed-axes-register.md` §299's three losses say. All
+   * The distinction is not a preference; it is what the closed-axes-register benchmark note three losses say. All
    * three are one edge (`ts-preserve → ts-security`) where the caller is the root, its callee moved further out,
    * and the shipped rule refused correctly. A rule that treats the record as a permission cannot tell those three
    * from the eighteen gains the same arm takes where the record never spoke at all. Splitting the absence is the
@@ -564,7 +564,7 @@ export interface ContainmentOrderInput<T> {
    * It exists because the sweep's population is a POPULATION: ρ is fitted per edge over the pairs a corpus
    * examined, so widening the window changes the statistic and not the sample size. A run that recorded its pairs
    * at a width it never wrote down left its reader to infer the width from a length — the same defect class
-   * `ContainmentChain.scope` closed for the flow pass (`micro-kinetic-ts-docs/gate-replay.md` §9.1).
+   * `ContainmentChain.scope` closed for the flow pass (the gate-replay benchmark note).
    *
    * The window is exact in POSITIONS and the recorded prefix is not: a pair with no call edge contributes no row,
    * so `verdicts.length <= window - 1`. Absent means every pair, which is the whole list.
@@ -641,7 +641,7 @@ export type ContainmentDecision =
  * Every decision, in the order this module's table of them reads.
  *
  * Exported because the words were being re-spelled wherever a decision is COUNTED — the reader that parses the term
- * dump, the four studies that tally arms, the gate — and iteration 461 added `carrier-callee` to nine such places,
+ * dump, the four studies that tally arms, the gate — and a previous revision added `carrier-callee` to nine such places,
  * which is a vocabulary with nine definitions rather than one. The `Record` below makes the list exhaustive at
  * COMPILE time: a decision added to the union without being added here fails to type-check rather than silently
  * dropping out of every table.
@@ -809,7 +809,7 @@ export function inspectContainmentOrder<T extends RankedService>(
     }
     // The callee must be a RESOLVABLE distance outside its own band. A median only 3-10 % past the band edge is
     // noise at the boundary; calling it an excursion and inverting on it moved three correct roots below their
-    // callees on the full corpus (iteration 382). Placed before the margin so the pair is named by what refused it
+    // callees on the full corpus (a previous revision). Placed before the margin so the pair is named by what refused it
     // -- a noise-height pair is `callee-in-band`, not a disguised `not-larger` under an unrelated margin.
     const floor = input.minCalleeExcursion ?? DEFAULT_MIN_CALLEE_EXCURSION;
     if (!(lowerExcursion > floor)) {
@@ -865,7 +865,7 @@ export function inspectContainmentOrder<T extends RankedService>(
     //
     // AND conditioned on the record, which is the one place this sweep can be got wrong in a way no single test
     // sees: a pair the record LICENSED already has a causal reason to be inverted, and asking the residual whether
-    // its two ends co-move would put the correlational statistic on top of the causal one. §299 measured that as a
+    // its two ends co-move would put the correlational statistic on top of the causal one. The earlier record measured that as a
     // replacement and refused it; applying it on top of the licence is the same mistake wearing a narrower scope,
     // and it is why the condition is `!licensed` rather than "the prior is present". A walk with no record at all
     // (the `prior` arm) leaves `licensed` false everywhere, so its behaviour is unchanged.
@@ -908,7 +908,7 @@ export function inspectContainmentOrder<T extends RankedService>(
  * One pass from the top, over ADJACENT positions only, and a pair is inverted when the higher candidate calls
  * the lower one and the lower one's excursion exceeds the higher one's by more than `margin`. Adjacency is not
  * a simplification of a full re-sort: the claim is about the ORDER the fusion published, and a full re-sort on
- * excursions alone was measured at 45.9 % Top@1 against the engine's 85.9 % (iteration 286 §2) — the excursion
+ * excursions alone was measured at 45.9 % Top@1 against the engine's 85.9 % (a previous revision the earlier record) — the excursion
  * is a disambiguator between two candidates, never a ranker.
  *
  * The pass is a single sweep with no backtracking, so its result is deterministic and independent of the

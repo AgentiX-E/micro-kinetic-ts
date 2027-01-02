@@ -7,11 +7,11 @@
  * shift, a failed edge, a log template, an emission ratio. All of them answer *how much did this move*,
  * and none answers *does this channel move like this anyway*. A dashboard whose pod-network channel
  * swings by a third every few minutes carries as much deviation as a payment service that has never
- * once left its band, and the engine paid both the same. `micro-kinetic-ts-docs/absent-census.md` §4 is that failure in
+ * once left its band, and the engine paid both the same. The absent-census benchmark note is that failure in
  * one line: a truth carrying `0.551` of deviation on `k8s.pod.network.io` losing to competitors that
  * carry more.
  *
- * The missing quantity is measurable and it is not in the case. Lee et al. (arXiv 2611.02416, §4.1.1)
+ * The missing quantity is measurable and it is not in the case. Lee et al. (arXiv 2611.02416, the earlier record)
  * call it the **Expected Outlier Baseline**:
  *
  *     r(s) = Pr over fault-free windows W' of [ φ(s; W') > τ ]

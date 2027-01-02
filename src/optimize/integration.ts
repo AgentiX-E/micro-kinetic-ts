@@ -54,7 +54,7 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   selfAnomalyWeight:
     "the BASE term's coefficient, held at the engine's 1: it is the UNIT the other weights are expressed " +
     'against, so a search that moved it would make every coefficient it reports relative to a moving scale ' +
-    'and none of them identifiable. Its value is a dispatch question (micro-kinetic-ts-docs/base-term-price.md)',
+    'and none of them identifiable. Its value is a dispatch question (the base-term-price benchmark note)',
   selfAnomalyShape:
     'the SHAPE of the base term (log1p | relaxed-rank): a discrete curve over the same rank share, not a ' +
     'magnitude, so the search holds it at the shipped reading — the same reason latCreditShape is held; its ' +
@@ -111,7 +111,7 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'the label prior, shipped at the enrolled 0.1 and measured outside this search space: its input is a per-CASE ' +
     'history of labelled incidents rather than anything a tuning corpus carries, so a weight this search moved ' +
     'would be priced against a profile the search cannot build — the triple it belongs to lives in ' +
-    'micro-kinetic-ts-docs/label-prior.md section 5',
+    'the label-prior benchmark note',
   labelPriorMarginGate:
     'the margin at which that prior may speak, shipped at 0 because the jurisdiction below pins the head: the gate ' +
     'selects WHERE the term is spent rather than how much it is worth, so it is a discrete population of rankings ' +
@@ -123,7 +123,7 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'interpolate between two orders — a discrete population a dispatch states, the same reason labelPriorMarginGate ' +
     'is held. Editing this without the gate ships a configuration nobody measured',
   labelPriorHeadPin:
-    'WHEN that prior may pin the head (always | corroborated), shipped at corroborated since iteration 535 ' +
+    'WHEN that prior may pin the head (always | corroborated), shipped at corroborated since a previous revision ' +
     '(entrance-credit or bounded unseen-head release): it releases a position in the reported order rather than ' +
     'resizing a term, so it is a discrete population a dispatch states, the same reason labelPriorJurisdiction ' +
     'is held',
@@ -132,22 +132,22 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   selfTimeWeight:
     'the self-time prior, shipped OFF and measured outside this search space: it is a transport-causality term whose weight is a dispatch question, not a fusion coefficient the search can move while it is 0',
   selfTimeScope:
-    'the SCALE that prior is read against (absolute | fleet), which is a different question from how much weight it carries: `absolute` is the share `micro-kinetic-ts-docs/self-time-share.md` §6 refused and `fleet` is the degree-conditioned residual built in its place, so the two are different populations of evidence and a search interpolating between them would be averaging two readings — the same reason `logNormalisation` and `topoDiscountScope` are held',
+    'the SCALE that prior is read against (absolute | fleet), which is a different question from how much weight it carries: `absolute` is the share the self-time-share benchmark note refused and `fleet` is the degree-conditioned residual built in its place, so the two are different populations of evidence and a search interpolating between them would be averaging two readings — the same reason `logNormalisation` and `topoDiscountScope` are held',
   stabilityScope:
     'the STATISTIC the decisive-stability weight reads (rank | fleet | fleet_unbinned), which is a different question from how much weight it carries: the rank is the reading `DEFAULT_STABILITY_WEIGHT`\u2019s criterion intersection was solved on and the fleet residual is a different population of evidence, so a search interpolating across them would be averaging two readings \u2014 the same reason `logNormalisation`, `topoDiscountScope` and `selfTimeScope` are held',
   emissionWeight:
-    'the emission term, shipped OFF and REFUSED at the weight it was measured at (micro-kinetic-ts-docs/emission-intensity.md: +9 on RE3:SockShop for -3, -2 and two -1s on four other cells), so there is no fusion coefficient here to search — a continuous search would spend its evaluations interpolating toward an arm the record already rejected',
+    'the emission term, shipped OFF and REFUSED at the weight it was measured at (the emission-intensity benchmark note: +9 on RE3:SockShop for -3, -2 and two -1s on four other cells), so there is no fusion coefficient here to search — a continuous search would spend its evaluations interpolating toward an arm the record already rejected',
   latencyMagnitudeWeight:
-    'the latency-magnitude term, enrolled at 0.2 in iteration 545 (719/735 = 97.82 %, held-out validated; ' +
-    'micro-kinetic-ts-docs/latency-magnitude.md): the weight is a calibrated prior on a golden-channel amplitude, not a fusion ' +
+    'the latency-magnitude term, enrolled at 0.2 in a previous revision (719/735 = 97.82 %, held-out validated; ' +
+    'The latency-magnitude benchmark note): the weight is a calibrated prior on a golden-channel amplitude, not a fusion ' +
     'coefficient this harness has any other corpus to search on',
   traceSkipsLeader:
     'the trace vote\u2019s leader mask, shipped false: it withholds a BINARY unit from one named candidate rather than scaling any term, so a weight search could only move it by accident \u2014 a discrete precondition belongs to a dispatch',
   failedEdgeWeight:
-    "ships at 3 since iteration 125 (a GATED term: +41 cases on FSE'26, zero regressed types), so every run this mapping builds carries it at the engine default and the search does not tune it",
+    "ships at 3 since a previous revision (a GATED term: +41 cases on FSE'26, zero regressed types), so every run this mapping builds carries it at the engine default and the search does not tune it",
   failedEdgeFirst:
     'the failed-edge PARTITION switch, shipped OFF and refused at the reading it was measured at (-170 on the ' +
-    'corpus: micro-kinetic-ts-docs/failed-edge-jurisdiction.md), so there is no fusion coefficient here to search - a continuous ' +
+    'corpus: the failed-edge-jurisdiction benchmark note), so there is no fusion coefficient here to search - a continuous ' +
     'search would spend its evaluations interpolating toward an arm the record already rejected',
   failedEdgeFirstScope:
     'WHICH membership that partition ranks first (credited | unexplained): a discrete population of candidates ' +
@@ -168,13 +168,13 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   failedEdgeMarginShare:
     'the share a MARGIN bar is made of, read only at `margin` and inert at the shipped mode (`either` reads its absolute half only): the same population parameter as the share above, in a field of its own because the two are fractions of two different maxima (a fleet champion\u2019s rise there, the term\u2019s own span here) and one field cannot carry two defaults \u2014 a search over it would tune a threshold on a term whose weight it does not move',
   faultFreeWeight:
-    'the outlier-baseline term, shipped OFF at 0 and not searched: it scores a service by how rarely its pre-injection windows depart from their own centre, so what its weight buys is one number per arm (micro-kinetic-ts-docs/architecture-audit-265.md records the sweep, which found one case at 130 and a dose-response that turns over past 0.3) — a continuous search would spend its evaluations on a coefficient whose sign of benefit the record has not established',
+    'the outlier-baseline term, shipped OFF at 0 and not searched: it scores a service by how rarely its pre-injection windows depart from their own centre, so what its weight buys is one number per arm (the architecture-audit-265 benchmark note records the sweep, which found one case at 130 and a dose-response that turns over past 0.3) — a continuous search would spend its evaluations on a coefficient whose sign of benefit the record has not established',
   faultFreeSelection:
     'WHICH aggregate the term reads rather than how much of it: `rarest` takes the minimum departure rate over a service\u2019s channels and `dominant` takes the rate on the channels its fused candidacy implies, so the two are different populations of evidence and a search interpolating between them would be averaging two readings',
   faultFreeProfile:
     'the fitted profile itself rather than a parameter of the ranking: it is an ARTIFACT of the corpus (built by benchmarks/src/build-fault-free-profile.ts from the same datapacks a run ranks), so a search cannot search it and a mapping cannot synthesise it — a run whose weight is non-zero without it is refused rather than read as zero',
   topoDiscount:
-    'the topological deduction, shipped ON at 1 since iteration 163 and not searched: its scale-free form is recorded in micro-kinetic-ts-docs/topo-discount-scope.md, and its weight is a dispatch question whose answer the occupancy of the candidate pool decides rather than a fusion coefficient a continuous search can interpolate',
+    'the topological deduction, shipped ON at 1 since a previous revision and not searched: its scale-free form is recorded in the topo-discount-scope benchmark note, and its weight is a dispatch question whose answer the occupancy of the candidate pool decides rather than a fusion coefficient a continuous search can interpolate',
   topoDiscountScope:
     'the deduction QUANTITY rather than a number: `all` and `external` are two physical claims about which channels cross a call boundary, so it is a dispatch axis and not a fusion coefficient the search can interpolate',
   topoDiscountGate:
@@ -186,13 +186,13 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
   calleeResourcePromotion:
     'a reordering rule rather than a coefficient: `on` promotes a corroborated direct callee ahead of an ' +
     'uncorroborated head without resizing any term, and the arm is DECLINED at its measured +2 because its ' +
-    'floors were fitted on the same corpus (micro-kinetic-ts-docs/resource-corroboration.md), so there is nothing for a search ' +
+    'floors were fitted on the same corpus (the resource-corroboration benchmark note), so there is nothing for a search ' +
     'to interpolate and its shipped `off` is the identity a mapping must keep',
   topoEdgeRise:
     'the EVIDENCE a charge may rest on rather than a number: the field names a threshold AND the quantity it is ' +
     'divided by (`absolute` | `inbound`), so the two are different admission rules and not two settings of one — ' +
     'a continuous search interpolating between them would be averaging two populations of evidence. Both forms are ' +
-    'measured and refused (micro-kinetic-ts-docs/topo-edge-explained.md), which is the second reason it is held: there is no ' +
+    'measured and refused (the topo-edge-explained benchmark note), which is the second reason it is held: there is no ' +
     'coefficient here whose sign of benefit the record has established',
   poolAdmission:
     'the SET the ranking covers rather than a coefficient: `positive` and `graph` admit different candidate sets, so the two readings have different denominators and a search that interpolated between them would be reporting a rate over a population it changed — dispatched, never tuned',
@@ -229,7 +229,7 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
     'interpolating between them would be averaging three orderings - exactly the reason logNormalisation and ' +
     'selfTimeScope are held',
   podStateWeight:
-    'the pod-state corroboration term, whose value is a DISPATCH question rather than a fusion coefficient: the term reads a 0/1 STATE transition per pod-lifecycle channel and pays for the share of channels that crossed the injection boundary, so what its weight buys is one number per arm (micro-kinetic-ts-docs/pod-state-term.md records the sweep) and a continuous search over it would have no gradient to follow on corpora that carry no pod-lifecycle channel at all',
+    'the pod-state corroboration term, whose value is a DISPATCH question rather than a fusion coefficient: the term reads a 0/1 STATE transition per pod-lifecycle channel and pays for the share of channels that crossed the injection boundary, so what its weight buys is one number per arm (the pod-state-term benchmark note records the sweep) and a continuous search over it would have no gradient to follow on corpora that carry no pod-lifecycle channel at all',
 };
 
 /**
@@ -241,7 +241,7 @@ export const HELD_AT_ENGINE_DEFAULT: Readonly<Record<string, string>> = {
  * **That used to be a mismatch and is no longer one.** When this constant was added, the engine's default for
  * `rankNormalization` was `false` while the golden set `true` from its parser's default — so the search and
  * the published numbers were different configurations in an axis this repository keeps ON, and nothing in
- * either artifact said so. Iteration 52 made the ENGINE's default the shipped value
+ * either artifact said so. A previous revision made the ENGINE's default the shipped value
  * (`DEFAULT_RANK_NORMALIZATION`), which is what it should always have been: a caller who passes nothing now
  * gets the configuration the published numbers were measured under. The flag is inert below
  * `ANOMALY_NORMALIZE_NODE_THRESHOLD` nodes, so the correction moves small topologies not at all.
@@ -330,7 +330,7 @@ export function formatEngineConfigLine(config: RCAConfiguration): string {
     `(plus ${Object.keys(HELD_AT_ENGINE_DEFAULT).length - HELD_PRINTED.length} more, ` +
     `see HELD_AT_ENGINE_DEFAULT) | ` +
     `second constructor argument NOT PASSED: every topology option is the engine's default, which since ` +
-    `iteration 52 IS the shipped configuration`
+    `a previous revision IS the shipped configuration`
   );
 }
 

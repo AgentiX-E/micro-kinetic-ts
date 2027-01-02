@@ -31,7 +31,7 @@
  * augmenter directly) and an EXACT SET (the paths that legitimately do not use the owner, so it cannot grow
  * silently).
  *
- * Iteration 74 added a third thing for the owner to own: **which view of `edgeLatency` each run ranks on.** The
+ * A previous revision added a third thing for the owner to own: **which view of `edgeLatency` each run ranks on.** The
  * three views differ in their input and in the unit of a start time, so a runner that selected one itself would
  * be the fifth composition — the defect this file exists to have closed. The fence therefore asserts the
  * selection happens through the owner (`views[options.latencyFrom]`), that the published view is the composed
@@ -69,7 +69,7 @@ const NOT_THE_RCAEVAL_CORPUS: readonly string[] = [
   'run-fse26.ts',
   // Synthetic cases built by `generateCase`: there are no traces, so there is nothing to assemble.
   'run-local-bench.ts',
-  // Iteration 265: the fault-free profile builder. It READS cases — that is the whole job, one window per case
+  // A previous revision: the fault-free profile builder. It READS cases — that is the whole job, one window per case
   // — and it never builds a corpus to rank: nothing it produces is scored, and its output is a band per
   // (service, channel) rather than a case. It is listed here because the census reads "loads a case without the
   // owner" and that reading is correct about the code and wrong about the question.
@@ -79,35 +79,35 @@ const NOT_THE_RCAEVAL_CORPUS: readonly string[] = [
   // have made this exact set a superset of what the census can find, which is the same drift in the other
   // direction.
   'fault-free-profile-build.ts',
-  // Iteration 316: the free-investigation arm's runner. It loads FSE'26 cases for the same reason the profile
+  // A previous revision: the free-investigation arm's runner. It loads FSE'26 cases for the same reason the profile
   // builder does — a tool surface built from the case's own telemetry — and it assembles no corpus: every case it
   // reads is scored on its own, against the engine's verdict on that case, so there is no corpus to share an owner
   // with. `query-agent.ts`, its library half, loads nothing and does not appear here.
   'run-query-agent.ts',
-  // Iteration 321: the failure-code census. It loads FSE'26 cases to read each one's DIRECT callers and callees of
+  // A previous revision: the failure-code census. It loads FSE'26 cases to read each one's DIRECT callers and callees of
   // the truth — one hop, because two would blur the reversal/overshoot distinction the codes exist to draw — and it
   // assembles no corpus: the population it counts is the ARTIFACT's rows, scored one case at a time.
   'run-agentic-failure-codes.ts',
-  // Iteration 570: the identity-gated base-anomaly screen. It loads FSE'26 cases through the FSE'26 loader to
+  // A previous revision: the identity-gated base-anomaly screen. It loads FSE'26 cases through the FSE'26 loader to
   // replay the engine's own per-case ranking under two shapes, and it assembles no RCAEval corpus: each case
   // is scored on its own and compared with the published per-case verdicts.
   'run-base-anomaly-screen.ts',
-  // Iteration 325: the interface witness, read off each case's failing interfaces. It loads FSE'26 cases because
+  // A previous revision: the interface witness, read off each case's failing interfaces. It loads FSE'26 cases because
   // novelty is a column of the CASE, and it assembles no corpus: what it counts is how often one predicate over
   // those columns names the service the artifact already answered with. The witness file it writes is the case's
   // own evidence, not a ranking input — nothing downstream of it ranks anything.
   'run-edge-novel-census.ts',
-  // Iteration 356: the trace-channel census. It loads FSE'26 cases because the ablation IS an edit to the
+  // A previous revision: the trace-channel census. It loads FSE'26 cases because the ablation IS an edit to the
   // case -- empty one bridge field and re-score -- so the case must be the thing it holds, and it assembles no
   // corpus: the five arms are five readings of ONE case, and nothing it writes is a ranking input. It is an
   // outsider for the same reason `run-fse26.ts` is: a different loader, a different case format, no spans.
   'run-trace-census.ts',
-  // Iteration 328: the channel split, read off each case's own metric families. It loads FSE'26 cases because the
+  // A previous revision: the channel split, read off each case's own metric families. It loads FSE'26 cases because the
   // KIND of channel a departure lives in is a column of the CASE, and it assembles no corpus: what it prices is how
   // often one predicate over those columns would rename an answer the artifact already settled. The profile file
   // it writes is the case's own evidence, not a ranking input.
   'run-channel-split.ts',
-  // Iteration 573: the miss-level forensic audit. It loads FSE'26 cases one at a time to classify each
+  // A previous revision: the miss-level forensic audit. It loads FSE'26 cases one at a time to classify each
   // recorded miss against the FSE-072 propagation taxonomy and to cross-check the recorded verdict's
   // nine fields; it assembles no RCAEval corpus, ranks nothing, and writes only the audit artifact
   // for the 22 pre-registered misses.
@@ -225,7 +225,7 @@ describe('the corpus has one owner, and four paths used to assemble it', () => {
     // The default is asserted as a VALUE, not as the text that declares it. The line above this fence pinned
     // `/DEFAULT_LATENCY_SOURCE: LatencySource = 'shipped'/` — a regex over the source, which passes when the
     // declaration is re-worded and, more to the point, cannot fail for the reason that matters: a default that
-    // CHANGES while the test still describes the old one. Iteration 129 changed it, and this version would have
+    // CHANGES while the test still describes the old one. A previous revision changed it, and this version would have
     // gone red on the value while the text fence went red only because the literal moved.
     expect(DEFAULT_LATENCY_SOURCE, 'the default view is the one a bare run ranks on').toBe(
       'whole-file',

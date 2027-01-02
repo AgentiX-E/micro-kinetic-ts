@@ -3,7 +3,7 @@
  *
  * ## The defect this exists for
  *
- * `micro-kinetic-ts-docs/comparator-consistency-audit.md` (iteration 40) measured something real and expensive: a comparison
+ * The comparator-consistency-audit benchmark note (a previous revision) measured something real and expensive: a comparison
  * function is CONSISTENT iff `cmp(x, y) === -cmp(y, x)`, and a `key(a) - key(b) || (a.name < b.name ? -1 : 1)`
  * shape breaks that identity on exactly the pairs whose keys are EQUAL — it answers `1` in both directions. So
  * the audit patched `Array.prototype.sort`, asked every comparator BOTH ways without perturbing the sort, and
@@ -21,7 +21,7 @@
  *   there; the coordinates are not. `fse26-diagnose-analyze.ts` lists 1201, 3479, 5812, 5828, 6946 while the
  *   tie-breaks sit at 1353, 3631, 5964, 5980, 7098; `fse26-separator.ts` lists 1124, 1156, 1355 against
  *   1126, 1158, 1357 — off by two, exactly the number of lines inserted above them.
- * - **A 21st comparator exists that the list has never held**: `rcaeval-loader.ts`, added in iteration 43, so
+ * - **A 21st comparator exists that the list has never held**: `rcaeval-loader.ts`, added in a previous revision, so
  *   it post-dates the census and nothing would ever have told the census.
  * - And it is the ONE site a per-line reading cannot see at all. The census's operand is the regex
  *   `/\?\s*-1\s*:\s*1/`, whose `\s` matches NEWLINES; the list was built by reading the pattern per LINE. The
@@ -54,7 +54,7 @@ const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..
  * Named rather than discovered, because "every `.ts` in the repository" is a population that would silently
  * change with a new workspace, and the audit's suite run is scoped to exactly these three.
  *
- * `packages/ai` is the fourth because it acquired the shape: iteration 282 gave the eliminator a channel order to
+ * `packages/ai` is the fourth because it acquired the shape: a previous revision gave the eliminator a channel order to
  * make the prompt digest stable, and a comparator that is not in the population is a comparator nobody measures.
  * Adding the root rather than exempting the site is the same rule the census applies everywhere else.
  */
@@ -483,7 +483,7 @@ function derivedPopulation(files: readonly string[]): Map<string, string[]> {
     for (const match of text.matchAll(TIE_BREAK)) {
       const line = text.slice(0, match.index).split('\n').length;
       // A mention in prose is not a comparator. The audit's own census counted a COMMENT as one occurrence
-      // and iteration 39's arithmetic paid for it; the exclusion is the first line of defence and the
+      // and a previous revision's arithmetic paid for it; the exclusion is the first line of defence and the
       // signature is the second (a comment has no `a.<key> <|>|- b.<key>` before it).
       if (/^\s*(?:\/\/|\*)/.test(lines[line - 1] ?? '')) continue;
       const key = file.replace(`${repoRoot}/`, '');

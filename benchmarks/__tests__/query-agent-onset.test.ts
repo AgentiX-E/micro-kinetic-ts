@@ -1,7 +1,7 @@
 /**
  * The onset channel inside `TOOL metric`, and the reason it is not a second shortlist.
  *
- * Iteration 344 measured where the shortlist arm's 205-case loss lives and found the largest block (49 %) on the
+ * A previous revision measured where the shortlist arm's 205-case loss lives and found the largest block (49 %) on the
  * engine's misses, where **neither** arm queried the culprit and the free arm still answered 52.8 % of them while the
  * shortlist arm answered 6.3 %. That is a path from the fleet's global evidence to an answer which never passes through
  * a per-service query — and the census says the channel it would have to read first, `TOOL logs`, is opened in 0.44 of
@@ -11,7 +11,7 @@
  * `TOOL metric <service>` line gains `err=<offset>s/<count>`, the service's first `ERROR`/`FATAL` relative to the
  * injection and how many there were. It spends no call, adds no round, and carries **no ranking** — a timestamp is
  * evidence a model can weigh against its own surprise order, while a list of names is an authority that replaces it.
- * That distinction is the whole pre-registration in `micro-kinetic-ts-docs/onset-channel-345.md`: if this arm also loses, the finding is
+ * That distinction is the whole pre-registration in the onset-channel-345 benchmark note: if this arm also loses, the finding is
  * that the model does not want more evidence but a decision, and the axis closes with the mechanism named.
  *
  * The fake client is at the port and never a network call: what is under test is the rendering and the default arm's

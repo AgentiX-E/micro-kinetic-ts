@@ -4,7 +4,7 @@ name: Probe — endpoint identity and prompt cache
 #
 # 1. **Which models does this key reach, and is `deepseek-chat` still one of them?** Every published number this
 #    programme has is stamped with the string `deepseek-chat`, which is a TARGET and not a version. If that string is
-#    now served by a different model, then two artifacts a month apart are two instruments — and iteration 346 spent a
+#    now served by a different model, then two artifacts a month apart are two instruments — and a previous revision spent a
 #    day reading exactly that kind of difference as supplier drift before 347 found a configuration delta underneath.
 #    The answer here is the list the key is actually entitled to.
 #

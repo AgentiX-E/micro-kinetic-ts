@@ -1,5 +1,5 @@
 /**
- * Run the `lat` credit gate screen over a recorded terms dump (iteration 557).
+ * Run the `lat` credit gate screen over a recorded terms dump (a previous revision).
  *
  * For every case that records a positive `lat` credit, the runner replays the term from the case's
  * own `case.json` (`replayLatScores` / `computeLatGateEntries`) and verifies the replayed service set

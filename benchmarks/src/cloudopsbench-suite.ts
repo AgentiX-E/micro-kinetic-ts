@@ -4,7 +4,7 @@
  *
  * ## What a case can and cannot be scored on
  *
- * `micro-kinetic-ts-docs/cloud-opsbench-connection.md` §7 counted the corpus: **754 case directories, 170 with
+ * The cloud-opsbench-connection benchmark note counted the corpus: **754 case directories, 170 with
  * `raw_data/metrics.csv`, 166 whose labelled entity is one of their own series.** This module turns those into the
  * only thing the engine consumes, and it REFUSES a case rather than repairing it, because every repair would be a
  * number attributed to the engine that no one could reproduce:
@@ -17,7 +17,7 @@
  * | `truth-absent-from-own-series` | the labelled service is not among the case's columns, so the engine cannot see the entity it is asked about |
  *
  * Those four refusals are ordered and each case is charged to the FIRST one it meets, so the counts sum to the
- * corpus rather than overlapping. Measured at iteration 362: **156 scorable** — 88 `boutique/codedefect`,
+ * corpus rather than overlapping. Measured at a previous revision: **156 scorable** — 88 `boutique/codedefect`,
  * 21 `boutique/performance`, 47 `trainticket/performance`.
  *
  * ## The two fields a metric-only corpus does not have

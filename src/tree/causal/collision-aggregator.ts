@@ -224,7 +224,7 @@ export function computeBoltzmannCollisionGain(
       // made the factor leave [0, 1], driving baseGain negative and `phi * baseGain^(1/phi)` to NaN
       // for every amplified collision type. Clamp the factor to its physical domain: in-contract
       // inputs are bit-identical, out-of-contract inputs degrade to "no contribution" instead of a
-      // NaN that silently poisons the ranking. Iteration 432.
+      // NaN that silently poisons the ranking. A previous revision.
       const survival = Math.min(1, Math.max(0, 1 - edge.weight * parentEnergy));
       product *= survival;
       effectiveParentCount++;

@@ -1,6 +1,6 @@
 name: Benchmark — Production Weights (leave-one-out on the shipped vector)
 
-# Readback workflow for the accounting `micro-kinetic-ts-docs/production-leave-one-out.md` left open.
+# Readback workflow for the accounting the production-leave-one-out benchmark note left open.
 #
 # That document prices three members of the configuration that produced `666/735` — `traceWeight`, `logWeight`
 # and `rankNormalization` — and reports the reason it can price no more: the ablation battery's production rows

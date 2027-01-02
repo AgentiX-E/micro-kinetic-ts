@@ -1,9 +1,9 @@
 /**
  * One Cloud-OpsBench case, read off the published tree — and the two fields a comparison turns on.
  *
- * `micro-kinetic-ts-docs/cloud-opsbench-connection.md` established WHAT the artefact is and left two numbers open: how many cases
+ * The cloud-opsbench-connection benchmark note established WHAT the artefact is and left two numbers open: how many cases
  * carry `raw_data/metrics.csv` (the only input this engine reads) and what a case yields once parsed. Iteration
- * 310 answered the first from the paper's prose — "performance only, 76 cases" — and iteration 361 answered it by
+ * 310 answered the first from the paper's prose — "performance only, 76 cases" — and a previous revision answered it by
  * listing every case directory: **170**, because `boutique/codedefect` carries time series too (98 cases), beside
  * `boutique/performance` (25 of 29) and `trainticket/performance` (47 of 47). One number in that document was
  * therefore wrong by a factor of 2.2, and it was wrong in the direction that understates what is comparable.

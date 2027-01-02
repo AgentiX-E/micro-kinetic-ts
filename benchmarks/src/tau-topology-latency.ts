@@ -2,7 +2,7 @@
  * Latency-scale census for the real topology configs — falsifies (or confirms) the premise behind the
  * τ-channel ablation's "benchmark" column.
  *
- * Iteration 491 ran the τ switch on a hand-built case with `p99Latency = 1` and reported that the benchmark
+ * A previous revision ran the τ switch on a hand-built case with `p99Latency = 1` and reported that the benchmark
  * corpora never exercise the term, citing "benchmark topology builders emit p99Latency=1". That is only true
  * of ring-connect FALLBACK edges: the topology-matched edges carry the real per-edge p99Latency from the YAML
  * configs (10–100 ms), which is at or above the engine's real-scale threshold. This module classifies a

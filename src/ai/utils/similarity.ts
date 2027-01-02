@@ -77,7 +77,7 @@ export function normalizeL2(vec: readonly number[] | Float32Array): Float32Array
   // by it before squaring. A naive `sumSquares += val*val` overflows to Infinity
   // for large-but-finite components (e.g. 1e200 => 1e400), making norm=Infinity
   // and every normalized component 0 -- a silent zero vector that zeroes all
-  // downstream cosine similarity. Iteration 439.
+  // downstream cosine similarity. A previous revision.
   let maxAbs = 0;
   for (let i = 0; i < len; i++) {
     // Dense-array contract: `vec` is a plain `number[]` or `Float32Array`.
@@ -87,7 +87,7 @@ export function normalizeL2(vec: readonly number[] | Float32Array): Float32Array
     // normalizes by default and its response parser checks only length/dimension, so such a
     // vector reached semantic alignment as a NaN confidence that no threshold could resolve.
     // Refuse the corrupt input at the boundary rather than emit a plausible-looking zero
-    // vector. Every legitimate embedding is finite. Iteration 432.
+    // vector. Every legitimate embedding is finite. A previous revision.
     if (!Number.isFinite(val)) {
       throw new Error(`normalizeL2: component ${i} is not finite (${String(val)})`);
     }

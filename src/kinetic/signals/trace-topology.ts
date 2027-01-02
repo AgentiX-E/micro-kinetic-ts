@@ -77,7 +77,7 @@ export function augmentTopologyWithTraces(
 ): ServiceCallGraph {
   // Explicit undefined must not overwrite a default: `count >= undefined` is always false (every observed edge
   // pruned) and `if (undefined)` is false (no discovery). A Partial assembled from optional fields can carry such
-  // keys; strip them so absent and explicit-undefined behave identically (iteration 430).
+  // keys; strip them so absent and explicit-undefined behave identically (a previous revision).
   const defined = Object.fromEntries(
     Object.entries(config).filter(([, value]) => value !== undefined),
   ) as Partial<TraceTopologyConfig>;

@@ -2,7 +2,7 @@
  * The dual-family membership's four cells — which candidate the flag paid, and whether that was the right one.
  *
  * `benchmarks/src/dual-family-census.ts` already answers "how WIDE is the family"; it reports a density and a truth
- * share. Iteration 364 needed the other question: of the Hard bucket's 76 misses, 15 were decided by `dualFamily`,
+ * share. A previous revision needed the other question: of the Hard bucket's 76 misses, 15 were decided by `dualFamily`,
  * and a weight sweep on those 15 came back as a swap (+0.6 pp overall for TrainTicket −3 cases). A swap has two
  * possible causes and they call for different work — a MISPRICED term has one value that pays everywhere, a MIS-FIRED
  * one selects the wrong components at every price — and the density cannot tell them apart, because a family can be

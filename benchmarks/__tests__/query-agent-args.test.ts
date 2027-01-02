@@ -39,7 +39,7 @@ const KNOWN_FLAGS: ReadonlySet<string> = new Set([
 ]);
 
 describe('parseFlagMap — CLI argument refusal', () => {
-  it('refuses an unknown flag instead of silently ignoring it (iteration 418)', () => {
+  it('refuses an unknown flag instead of silently ignoring it (a previous revision)', () => {
     // The exact typo that bills the full population: with floor 0 the run skips nothing, yet the dispatch
     // declared a saving. The guard throws before any work begins.
     expect(() =>
@@ -109,7 +109,7 @@ describe('parseFlagMap — CLI argument refusal', () => {
   });
 });
 
-describe('parseNonNegativeInteger — budget fields that must be whole (iteration 427)', () => {
+describe('parseNonNegativeInteger — budget fields that must be whole (a previous revision)', () => {
   it('accepts a whole number and an omitted field', () => {
     expect(parseNonNegativeInteger('4', 'max-rounds', 6)).toBe(4);
     expect(parseNonNegativeInteger(undefined, 'max-rounds', 6)).toBe(6);
@@ -131,7 +131,7 @@ describe('parseNonNegativeInteger — budget fields that must be whole (iteratio
     );
   });
 
-  it('refuses a flag-shaped value instead of swallowing the next flag (iteration 428)', () => {
+  it('refuses a flag-shaped value instead of swallowing the next flag (a previous revision)', () => {
     // `--model --gate` previously parsed model='--gate' and silently skipped --gate entirely: the run's
     // declared parameters then disagree with what actually executed. parseEliminatorArgs already rejects
     // `--`-prefixed values; the shared map builder must refuse them too so every caller inherits the guard.

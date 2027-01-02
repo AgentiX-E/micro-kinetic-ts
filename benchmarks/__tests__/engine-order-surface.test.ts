@@ -1,13 +1,13 @@
 /**
  * Guards on the surface through which the engine's order can reach the model.
  *
- * Iteration 344 decomposed the shortlist arm's 205-case loss and found that the largest single block — 49 % of it — sits
+ * A previous revision decomposed the shortlist arm's 205-case loss and found that the largest single block — 49 % of it — sits
  * on cases where the arm's BEHAVIOUR was unchanged: the engine's own misses, where neither arm queried the culprit, and
  * the free arm still answered 52.8 % of them while the shortlist arm answered 6.3 %. The section did not make the model
  * investigate less (that is 40 %); it replaced a path from the fleet's global evidence to the answer, and the model had
  * no way to tell the two rankings apart.
  *
- * Three presentations of that order have now been measured and all three lost: printed into the prompt (§318, −12 pp
+ * Three presentations of that order have now been measured and all three lost: printed into the prompt (the earlier record, −12 pp
  * against the free arm), served one name per call (342b, 52.26 % retention), and shown as a five-name section inside a
  * tool result (343, 60.15 % retention, −38.53 pp). The register closes all three. This file is the part that keeps it
  * closed: the engine's order may enter a model's context through **exactly the surfaces listed below**, each one has to

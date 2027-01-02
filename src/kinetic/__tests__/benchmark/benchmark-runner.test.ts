@@ -403,7 +403,7 @@ describe('Standalone Metrics', () => {
       expect(computeTA(prediction, 'memory-leak')).toBe(1);
     });
 
-    it('applies the computeTA category fallback in the aggregate path (iteration 412)', () => {
+    it('applies the computeTA category fallback in the aggregate path (a previous revision)', () => {
       // computeTA accepts a bare category when the subType is a modifier rather than a kind:
       // DELAY + severe_local_anomaly is a delay fault. computeAggregateTA used to compare only
       // the full normalized string, so this structurally scored 0 on the aggregate API while
@@ -1024,7 +1024,7 @@ describe('BenchmarkRunner', () => {
     });
 
     it('keeps Avg@K, LA and TA aligned when only one case errors', async () => {
-      // Iteration 410: a single case whose analyze() rejects must not shift the accepted-set
+      // A previous revision: a single case whose analyze() rejects must not shift the accepted-set
       // labels of every case after it. Only `caseRankedPredictions` used to get an empty push on
       // the error path while `predictions`/`acceptedPerCase`/`truthFaultTypes` did not, so:
       //   - computeAvgAtKMultiLabel walked all 3 cases but read acceptedPerCase[i] ?? [],
@@ -1119,7 +1119,7 @@ describe('BenchmarkRunner', () => {
     });
 
     it('keeps every per-case array aligned when classify() throws after the ranking is captured', async () => {
-      // Iteration 416: `caseRankedPredictions` and `casePredictionRecords` are pushed INSIDE the try,
+      // A previous revision: `caseRankedPredictions` and `casePredictionRecords` are pushed INSIDE the try,
       // before the classifier runs (line 974/1006). When classify() throws (line 1185), control reaches the
       // catch, which pushes BOTH arrays again (1321/1337) while predictions/acceptedPerCase/truthFaultTypes
       // are pushed once. Result: those two arrays have N+1 entries and Avg@K (which reads casePredictions =
@@ -1210,7 +1210,7 @@ describe('BenchmarkRunner', () => {
     });
 
     it('counts an errored case in its fault-type cell (perFaultType cases reconcile with totalCases)', async () => {
-      // Iteration 416: the catch path never creates/increments faultTypeTracker. A case whose analyze()
+      // A previous revision: the catch path never creates/increments faultTypeTracker. A case whose analyze()
       // rejects is therefore absent from perFaultType entirely: the MEM cell disappears, and the cells that
       // remain report accuracy 1.0 over the cases that happened to run — contradicting suite AC@1 and the
       // docblock at line 1342-1345 ("an engine failure is not exempt from the population it failed on").

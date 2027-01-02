@@ -1,8 +1,8 @@
 /**
  * Diagnostic probe: the failure FLOW behind every candidate, per case.
  *
- * Iteration 313 ranked first the candidates whose `unexplainedFailures` are positive and measured **1 049**
- * against the control's 1 156 `Top@1` — with the *same* 242 losses iteration 312's coarser partition took, and
+ * A previous revision ranked first the candidates whose `unexplainedFailures` are positive and measured **1 049**
+ * against the control's 1 156 `Top@1` — with the *same* 242 losses a previous revision's coarser partition took, and
  * 135 gains instead of 71. That shape has exactly two explanations, and the aggregate cannot separate them:
  *
  *   1. the relay's residual is positive too (the statistic is a COUNT, so a high-traffic node accumulates one),
@@ -217,7 +217,7 @@ function probeCase(
   // ONE call, and it reports the list its two relational passes were given -- the order the reach readings below
   // are applied to. Recovering it from a second engine with the passes switched off was a second computation of
   // one thing, and it disagreed with the first on exactly the cases where the disagreement moved the head
-  // (`micro-kinetic-ts-docs/gate-replay.md` §9.6).
+  // (the gate-replay benchmark note).
   const analysis = pruner.analyzeWithFusion(graph, width);
   const published = analysis.results.map((row) => row.serviceId);
   const fusion = analysis.passInput;

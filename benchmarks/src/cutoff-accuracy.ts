@@ -3,7 +3,7 @@
  *
  * ## Why this module exists
  *
- * `sota-comparison.md` holds two families of external numbers that were not comparable to ours: a competitor
+ * the sota-comparison benchmark note holds two families of external numbers that were not comparable to ours: a competitor
  * publishing `Avg@5` and this project publishing `AC@1`. The register recorded that as "not comparable directly"
  * and left it there for three iterations. It is not a definitional gap. `Avg@5` is defined by the abbreviations
  * table of DeCoR (`DOI 10.1186/s13677-026-01009-x`, "Average accuracy over the first five cutoffs") and by
@@ -164,7 +164,7 @@ export function chanceAt(k: number, pool: number, inPool = true): number {
  * The mean over the cuts of {@link chanceAt}, which is what the evaluator labels `Chance@k`.
  *
  * For a pool of four at `k = 5` the per-cut chances are `0.25, 0.5, 0.75, 1, 1` and the mean is `0.70` — the number
- * `sota-comparison.md` quotes as the floor a four-service cell pays. The mean is over CASES of the per-case mean,
+ * the sota-comparison benchmark note quotes as the floor a four-service cell pays. The mean is over CASES of the per-case mean,
  * never a quotient of pooled counts: a corpus of one four-service cell and one forty-service cell must not let the
  * larger pool decide the reading.
  *

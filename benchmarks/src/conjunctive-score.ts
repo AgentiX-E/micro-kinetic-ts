@@ -52,7 +52,7 @@ export type AxisBasis = 'weighted' | 'raw';
  * Which channels form the two axes, and which number each one reads.
  *
  * The external axis is not one object: the shipped vector's external channels are `lat` and `failedEdge` (every other
- * propagation channel carries weight `0`, §1.2 of the register), and a *different* axis is obtained by naming only the
+ * propagation channel carries weight `0`, the earlier record of the register), and a *different* axis is obtained by naming only the
  * channels that measure propagated failure. Those are different specifications of CIE's rule, they give different
  * answers, and the difference is the reading — so the specification is a parameter here and is printed beside every
  * number it produced, rather than being an unstated property of a script.

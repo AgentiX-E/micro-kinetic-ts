@@ -3,7 +3,7 @@
  *
  * ## What this module is, and the one thing it must not be
  *
- * The layer this file feeds (`micro-kinetic-ts-docs/agentic-layer-plan.md`) may not see the corpus. It may not read a telemetry
+ * The layer this file feeds (the agentic-layer-plan benchmark note) may not see the corpus. It may not read a telemetry
  * table, a datapack, or a ground-truth label — it reads **one fingerprint per case**: at most five ranked
  * candidates, at most eight channels each, and five numbers per channel. That is ~1 600 tokens against the
  * 1 500 000 a top-band agent spends re-reading a dump, and it is the entire reason a three-round loop can be
@@ -75,7 +75,7 @@ export const DEFAULT_FINGERPRINT_OPTIONS = {
  * this layer was a second owner of one decision, and the second owner won silently: `--fingerprint-top-k 20`
  * produced a twenty-wide order that was then truncated to five here, so 1 422 cases reported 7 110 candidates
  * (exactly five each) and the log printed the width it had asked for. That is the defect this removal closes, and
- * it is the same shape as `closed-axes-register.md` §307's: an input the record could not see.
+ * it is the same shape as the closed-axes-register benchmark note an input the record could not see.
  */
 export interface FingerprintOptions {
   /** Channels per candidate to carry, the most decisive first. Default `8`. */
@@ -207,7 +207,7 @@ function summariseChannel(
  * the channels, because it is what the `maxChannels` cap truncates: an order the filesystem or a `Map`'s insertion
  * produced would make the fingerprint a property of the case directory rather than of the case.
  *
- * That order used to be "largest absolute departure first", and iteration 284 measured what it cost. Absolute units
+ * That order used to be "largest absolute departure first", and a previous revision measured what it cost. Absolute units
  * compare bytes with error rates, so a channel whose band is a hundred million wide led every candidate's table
  * whatever it read, and the two `filesystem.available` channels took 2 569 of 5 335 model citations while being out
  * of band in 99 % of fault-free windows. The band width is the channel's own scale, and `rate` is the only quantity

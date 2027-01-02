@@ -25,7 +25,7 @@
  *
  * `replayGateAnswer` calls `gateAdmits` — the function `investigate` calls — with the context the artifact carries,
  * and applies the same fallback the loop applies. It is deliberately not a re-derivation: a second implementation of
- * a gate is a second definition of what the arm ships, which is the defect `board-metrics.md` §3.3 found in the
+ * a gate is a second definition of what the arm ships, which is the defect the board-metrics benchmark note found in the
  * platform's own `MRR`.
  *
  * Two consequences follow from that, and both are asserted in the tests:
@@ -34,7 +34,7 @@
  *   check that this module and the loop agree, and the report command refuses to write a file when it fails.
  * * A case the model never answered — the certainty floor settled it before the first call — has nothing to gate and
  *   settles on the prior under EVERY policy. The runner's own gate table charges such a case to `null` under `none`
- *   (a control with a fallback would not be the surface iteration 318 measured), so the table's `none` row and this
+ *   (a control with a fallback would not be the surface a previous revision measured), so the table's `none` row and this
  *   module's `none` replay differ on exactly those rows, and the tests pin the difference rather than hiding it.
  *
  * ## What this module refuses

@@ -9,8 +9,7 @@
  * - Correlation decay curve from the graph spectral gap
  * - Threshold estimates for cascade initiation / propagation / extinction
  *
- * The wave-kinetic naming marks the design inspiration; the implementation is the explicit
- * discrete update in `cascade-model.ts` and is not a solver of the continuous equation.
+ * The implementation is the explicit discrete update in `cascade-model.ts`.
  *
  * ## Components
  * - **WaveCascadeModel**: discrete cascade simulation

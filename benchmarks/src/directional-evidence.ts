@@ -3,7 +3,7 @@
  *
  * ## Why this module exists
  *
- * The corpus's held-out misses are attributed (iteration 59) to `loss` — network packet loss — and to RE3
+ * The corpus's held-out misses are attributed (a previous revision) to `loss` — network packet loss — and to RE3
  * TrainTicket/SockShop, and the standing hypothesis is that a network-class fault needs a signal that carries
  * the DIRECTION of an error: which service the failed calls were made ABOUT. Two fields exist for that —
  * `FaultFailedEdge` (counts) and `FaultEdgeLatency` (durations) — and both are populated by the **FSE'26
@@ -19,7 +19,7 @@
  *
  * ## What it is for
  *
- * To answer, on the RCAEval side and for the first time, the falsifier §85 states: if a label-free directional
+ * To answer, on the RCAEval side and for the first time, the falsifier the earlier record states: if a label-free directional
  * observable cannot pick out the `loss` cases the engine gets wrong, the network-class hypothesis is wrong.
  * The rankings below are that observable, and the separation machinery is the repository's own
  * (`DEFAULT_SEPARATOR_CRITERION`, `separationPValue`) rather than a second apparatus free to disagree with it.
@@ -520,8 +520,8 @@ export function formatDirectionalCoverage(coverage: DirectionalCoverage, label: 
 //
 // The register's requirement, in its own words: **a zero is only readable if the artifact says whether it is
 // STARVED or INERT.** `formatDirectionalCoverage` above names the two direction channels; this generalises it
-// to every channel an ablated term can read, and it exists because iteration 72 measured the difference and
-// iteration 73 had to state it: on RE1 **every** boolean signal reads `+0.0` because the suite carries no
+// to every channel an ablated term can read, and it exists because a previous revision measured the difference and
+// a previous revision had to state it: on RE1 **every** boolean signal reads `+0.0` because the suite carries no
 // `logs.csv` and no `traces.csv` at all, while on RE2 the same signals read `+0.0` **with 50 of 50 cases
 // carrying both**. The first zero says nothing about the term; the second is the term's verdict.
 
@@ -579,10 +579,10 @@ export const TERM_CHANNELS: Readonly<Record<string, SignalChannel>> = {
  *
  * That is not a bookkeeping gap, because it is the channel a competitor's published allegation is about:
  * `arXiv:2609.27069` claims a *"non-uniform column schema that silently zeroes telemetry for 250 of 375 RE1
- * cases"*, and `micro-kinetic-ts-docs/benchmark-corpus-completeness.md` §8 refutes it on the converted corpus. **Those two are
+ * cases"*, and the benchmark-corpus-completeness benchmark note refutes it on the converted corpus. **Those two are
  * different MECHANISMS with the same signature in a count** — an allegation of `COLUMN-ABSENT` against a finding
  * of `ALL-ZERO`/`FILE-ABSENT` — and an instrument that reports one bare zero for both cannot tell a reader which
- * one it measured. So the levels exist, and `ALL-ZERO` is the degenerate class §8 already defines: telemetry
+ * one it measured. So the levels exist, and `ALL-ZERO` is the degenerate class the earlier record already defines: telemetry
  * present in name and silently zero in value.
  *
  * `UNREPORTED` is a level and not a failure. The channels below `metrics` are handed a bare array, so the census
@@ -605,7 +605,7 @@ export type AbsenceLevel =
   /**
    * Rows exist in another view but NONE of them is USABLE, so no derivation of this channel could measure it.
    *
-   * The arm that earns this level is the one iteration 105's own artifact forced: real runs printed
+   * The arm that earns this level is the one a previous revision's own artifact forced: real runs printed
    * `UNFED ON THE RANKED VIEW ⇒ MEASURABLE-ELSEWHERE terms: latWeight` beside `rows: shipped 0 | capped 0 |
    * whole-file 6781` and, ONE LINE LOWER, `comparable 1`. The view was not the obstacle — the corpus holds
    * 6 781 latency rows and exactly one case whose cap lands on both sides of the injection anchor — so
@@ -887,7 +887,7 @@ export type ChannelRecords = Partial<Record<SignalChannel, ChannelRecord>>;
  * recorded reason and reads `UNREPORTED`.
  *
  * **`records` is that reason, and it is optional for a reason of its own.** The parties that hold it are the
- * assembly and the loader, one layer above the cases this function receives, and iteration 104 found the
+ * assembly and the loader, one layer above the cases this function receives, and a previous revision found the
  * consequence of not asking: the artifact printed `absent[latency]: UNREPORTED on 90/90 cases` on one line and
  * `rows: shipped 0 | capped 0 | whole-file 1080` on the next, because a second census in the same run HAD the
  * record and this one had not been given it. A census may not state a limit its own artifact disproves — the
@@ -1183,7 +1183,7 @@ export function formatInputCoverage(coverage: InputCoverage, label: string): str
     // Printed only for the two CROSS-VIEW levels, because those are the only ones whose claim is about usability.
     // On `NO-POINTS` an empty artifact makes the count uninformative, and `NO-POINTS ... (0 usable)` invites a
     // reader to think usability was measured and failed when nothing arrived to measure. The benchmark run of
-    // iteration 105 printed exactly that on six of the nine cells.
+    // a previous revision printed exactly that on six of the nine cells.
     const crossView = row.level === 'RANKED-VIEW-EMPTY' || row.level === 'NO-COMPARABLE-PAIR';
     const usable =
       crossView && row.usable !== undefined && row.usable < row.cases
@@ -1198,12 +1198,12 @@ export function formatInputCoverage(coverage: InputCoverage, label: string): str
 
 // ── The latency-route census: three derivations of ONE quantity, and where each of them dies ──
 //
-// `input-coverage` above used to be able to say only that `latency` holds nothing, and iteration 104 repaired
+// `input-coverage` above used to be able to say only that `latency` holds nothing, and a previous revision repaired
 // the reason: the census had not been GIVEN the three views the assembly computes, so it printed `UNREPORTED`
 // one line above this census's `rows: shipped 0 | capped 0 | whole-file 1080`. It now reads `RANKED-VIEW-EMPTY`
 // and names the terms as measurable-elsewhere, which is the channel-level verdict. **What remains uniquely here
 // is the MECHANISM**: which of the three derivations died and by which of the four causes, and no channel-level
-// count can say that — a zero has three ways to be produced and they differ in everything else. Iteration 73
+// count can say that — a zero has three ways to be produced and they differ in everything else. A previous revision
 // left the sharpest question in the register open on exactly that ambiguity — RE3
 // OnlineBoutique reads `failedEdges 15/30` while `latency 0/30`, from one file, in the same cases — and the
 // candidate mechanisms predict the SAME zero while differing in everything else:
