@@ -1282,8 +1282,20 @@ def read_logs(normal_path: Path, abnormal_path: Path) -> list[dict[str, Any]]:
 # ── Datapack converter ───────────────────────────────────────────────────
 
 
-def build_case(src_dir: Path) -> dict[str, Any]:
-    """Build the normalised case document for a datapack (no disk write)."""
+def build_case(src_dir: Path, datapack_name: str | None = None) -> dict[str, Any]:
+    """Build the normalised case document for a datapack (no disk write).
+
+    ``datapack_name`` overrides the case's identity (default: the directory
+    name). The leaderboard runner mounts every datapack's ``converted/``
+    directory at ``/input``, so the directory basename is the literal ``input``
+    there while the controller passes the real datapack id beside it; without
+    the override the case document and its ground-truth name fallback would
+    both read ``input``.
+    """
+    name = src_dir.name if datapack_name is None else datapack_name
+    if not name:
+        raise ValueError("datapack_name must be a non-empty string")
+
     injection = json.loads((src_dir / "injection.json").read_text("utf-8"))
     env = json.loads((src_dir / "env.json").read_text("utf-8"))
 
@@ -1293,7 +1305,7 @@ def build_case(src_dir: Path) -> dict[str, Any]:
         display_config = json.loads(display_config)
 
     ground_truth = resolve_ground_truth_services(
-        fault_type, display_config, src_dir.name, injection.get("ground_truth")
+        fault_type, display_config, name, injection.get("ground_truth")
     )
     inject_time_ms = compute_inject_time_ms(env)
 
@@ -1320,7 +1332,7 @@ def build_case(src_dir: Path) -> dict[str, Any]:
     )
 
     case: dict[str, Any] = {
-        "datapack": src_dir.name,
+        "datapack": name,
         "faultType": fault_type,
         "faultCategory": fault_category(fault_type),
         "groundTruthServices": ground_truth,

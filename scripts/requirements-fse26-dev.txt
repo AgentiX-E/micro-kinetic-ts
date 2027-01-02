@@ -38,3 +38,9 @@ coverage==7.16.0
 # ceiling, and the ceiling is quoted in `docs/architecture-audit-262.md`.
 numpy==2.3.5
 scipy==1.17.0
+
+# The official RCABench evaluator contract (`leaderboard_adapter.py` subclasses
+# its `Algorithm` and returns its `AlgorithmAnswer` records). Test-only here
+# because nothing in the converter shard path imports it; the submission image
+# installs `requirements-leaderboard.txt` directly.
+-r requirements-leaderboard.txt

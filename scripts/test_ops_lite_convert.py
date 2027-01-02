@@ -205,6 +205,31 @@ class EndToEndTests(unittest.TestCase):
         # The emitted JSON must be parseable (no NaN/Infinity tokens).
         _json.loads(_json.dumps(built, allow_nan=False))
 
+    def test_datapack_name_override_reaches_the_case_identity(self):
+        import tempfile
+        from pathlib import Path as _Path
+
+        from ops_lite_convert import build_case
+
+        with tempfile.TemporaryDirectory() as tmp:
+            case = self._write_minimal_case(tmp)
+            # The leaderboard mounts this directory at `/input`; the controller
+            # passes the real datapack id and the document must carry it.
+            built = build_case(_Path(case), datapack_name="batch-OVERRIDE")
+        self.assertEqual(built["datapack"], "batch-OVERRIDE")
+        self.assertEqual(built["groundTruthServices"], ["profile"])
+
+    def test_empty_datapack_name_override_is_refused(self):
+        import tempfile
+        from pathlib import Path as _Path
+
+        from ops_lite_convert import build_case
+
+        with tempfile.TemporaryDirectory() as tmp:
+            case = self._write_minimal_case(tmp)
+            with self.assertRaisesRegex(ValueError, "datapack_name must be a non-empty string"):
+                build_case(_Path(case), datapack_name="")
+
     def test_convert_all_skips_existing_and_reports_counts(self):
         import tempfile
         from pathlib import Path as _Path

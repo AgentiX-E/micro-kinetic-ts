@@ -67,6 +67,10 @@ jobs:
       # tsup emits both module systems and both declaration flavours, then
       # self-checks that all 56 export conditions resolve to a real file.
       - run: pnpm build
+      # The RCABench submission runs the FSE'26 runner from one self-contained
+      # bundle (`scripts/build-leaderboard-bundle.mjs`). Built here so a bundler
+      # or import regression fails CI rather than the submission image build.
+      - run: pnpm build:leaderboard
       # The published surface is complete and publish.sh names exactly the one
       # package in the manifest. No tarball tools here (`--run` needs publint
       # and attw); the release workflow runs the full shape check.
@@ -142,6 +146,7 @@ jobs:
           cache-dependency-path: |
             scripts/requirements-fse26.txt
             scripts/requirements-fse26-dev.txt
+            scripts/requirements-leaderboard.txt
             scripts/requirements-rcaeval.txt
       - name: Install converter dependencies
         run: python -m pip install -r scripts/requirements-fse26-dev.txt

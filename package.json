@@ -179,6 +179,7 @@
   ],
   "scripts": {
     "build": "node build.mjs",
+    "build:leaderboard": "node scripts/build-leaderboard-bundle.mjs",
     "prepare": "husky",
     "clean": "rm -rf dist coverage",
     "test": "vitest run",
