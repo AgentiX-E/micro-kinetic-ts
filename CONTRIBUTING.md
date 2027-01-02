@@ -77,14 +77,13 @@ Every dimension is gated at **≥ 95 %** in one run over `src/**`:
 | Lines | ≥ 95 % |
 
 The provider is `v8`. Barrel `index.ts` files, pure type files and DI registry files are excluded by
-the root vitest config only where they contain no executable logic. There is no
-`continue-on-error`, no skipped suite, no `|| true` escape hatch: the same command runs locally and
-in CI.
+the root vitest config only where they contain no executable logic. CI runs the same command as
+local development; a skipped suite or `continue-on-error` fails the gate.
 
 ## Testing philosophy
 
-**Discovery-driven, not padding-driven.** Every test must exercise a real failure mode or edge case.
-A test written only to move a number is a defect in review.
+**Discovery-driven.** Every test must exercise a real failure mode or edge case. A test written only
+to move a number is a defect in review.
 
 - **Boundary-driven**: an uncovered branch is an untested decision. Test the decision.
 - **Deterministic**: fixed seeds (`SyntheticBenchmarkGenerator(42)`), no wall-clock or random data.
@@ -148,7 +147,7 @@ All tokens are `Symbol.for('micro-kinetic:*')` — avoid magic strings.
 
 ## Further reading
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — theory mapping and internal layers
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — module map, defaults and analysis modules
 - [USER_GUIDE.md](./USER_GUIDE.md) — how the library is meant to be used
 - [BENCHMARKS.md](./BENCHMARKS.md) — measured results and provenance
 - [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs) — internal

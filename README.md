@@ -53,8 +53,8 @@ micro-kinetic analyze graph.json metrics.json --top-k 5 --scenario full
 micro-kinetic denoise alerts.json --output json
 ```
 
-Note that `analyze()` defaults to `scenario: 'full'`, which runs the extra analysis stages as well
-as the ranking stage; pass `{ scenario: 'acute' }` to run only the ranking stage.
+`analyze()` defaults to `scenario: 'full'`, which runs the extra analysis stages as well as the
+ranking stage; pass `{ scenario: 'acute' }` to run only the ranking stage.
 
 ---
 
@@ -139,8 +139,7 @@ On the same 500-case panel, the strongest published LLM agent reaches 90.0 % whi
 ![Accuracy versus cost on the RCABench agent panel](./assets/rcabench-accuracy-vs-cost.png)
 
 Full rankings, cohorts, provenance and reproduction notes are in [BENCHMARKS.md](./BENCHMARKS.md).
-Numbers are never compared across cohorts: a 500-case panel and a 1 422-case panel are different
-questions.
+Each panel is reported on its own cohort.
 
 ---
 
@@ -242,8 +241,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the dependency layers and invariant
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Development setup, test and coverage rules, commit conventions |
 
 Internal working documents (audits, iteration logs, pre-registrations) live in the companion
-repository [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs) and
-are deliberately not shipped here.
+repository [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs).
 
 ---
 

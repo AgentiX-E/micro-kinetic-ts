@@ -366,8 +366,8 @@ in `serviceGraph` (N = number of nodes):
 | `satisfiesStosszahlansatz` | `N ≥ 20 && S ≥ 0.7` |
 | `independentGroups` | Union-find clusters over pairs with `|C[i][j]| ≥ 0.007` (each returned group is a list of service IDs; singletons are included) |
 
-`satisfiesStosszahlansatz` is a descriptive flag on the matrix. No `K/N` error bound is estimated
-anywhere in the code, and `denoise()` does not consult the flag.
+`satisfiesStosszahlansatz` is a descriptive flag on the matrix; `denoise()` classifies from the
+per-pair test below, not from this flag.
 
 The per-pair decision that `denoise()` actually uses comes from `IndependenceChecker.testIndependence`:
 two services are independent when all three hold —
@@ -402,7 +402,7 @@ than 60 000 ms from a window's start opens a new window), then per window:
   alerts go to `coincidentalAlarms`.
 
 `falsePositiveReduction` is `coincidentalAlarms.length / alerts.length` — the share of input alerts
-classified as coincidental, not a comparison against a baseline denoiser.
+classified as coincidental.
 
 `denoise()` takes observed alerts only. It builds the topology from the services the alerts name and
 computes the coupling matrix internally. For finer control use the engine:
@@ -438,8 +438,7 @@ const detailed = await analyzeDetailed(graph, metrics, { scenario: 'full' });
 console.log(detailed.denoiseInputAlerts?.length, detailed.denoiseResult?.falsePositiveReduction);
 ```
 
-Pass `{ alerts }` explicitly whenever you have real alert data — a derived alert set is a fallback,
-not a substitute.
+Pass `{ alerts }` explicitly whenever you have real alert data.
 
 ### What the thresholds imply
 
@@ -449,10 +448,9 @@ not a substitute.
 | N ≥ 20 with S ≥ 0.7 | `true` | Nothing extra: classification still uses the per-pair criteria above |
 | N ≥ 20 with S < 0.7 | `false` | Nothing extra |
 
-The denoiser does not promise a fixed reduction percentage; the observed share is whatever
-`falsePositiveReduction` reports for your alert batch. Because the classification depends on the
-alert intensity histograms, a pair whose coupling entry is missing or ≥ `0.3` will not be called
-independent even when the global sparsity looks high.
+The reduction depends on the input batch; `falsePositiveReduction` reports the observed share.
+Because the classification depends on the alert intensity histograms, a pair whose coupling entry
+is missing or ≥ `0.3` will not be called independent even when the global sparsity looks high.
 
 ---
 
@@ -593,8 +591,7 @@ micro-kinetic benchmark --dataset <id> --data-dir <path> [-o table|json] [-v]
 - `--dataset` is one of `rcaeval-re1`, `rcaeval-re2`, `rcaeval-re3`.
 - `--data-dir` points at the dataset directory containing case subdirectories.
 - An unsupported `--dataset`, an unreadable `--data-dir`, or a directory with no case
-  subdirectories fails with an error naming the input and exit code `1` rather than printing a
-  number.
+  subdirectories fails with an error naming the input and exit code `1`.
 - On any command failure the message is printed as `Error: <message>` on stderr; `--verbose` also
   prints the stack. The process sets `process.exitCode = 1` so buffered output is flushed.
 
@@ -659,10 +656,10 @@ Changing `pruneEpsilon` changes only two things:
   exposed on the fault graph rather than in `RootCauseResult`;
 - the value returned by `getCycleContributionBound(graph)`.
 
-So there is no node-count/perf tuning table to follow: pruning cost is set by the number of cycles
-in the graph, not by `pruneEpsilon`. If you want to skip the non-ranking stages entirely, pass
-`scenario: 'acute'` [to `analyze()`](#3-the-api-at-a-glance) — `full` (the default) still runs
-cutting, denoising, scaling and wave after the ranking stage and discards their effect on the order.
+Pruning cost depends on the number of cycles in the graph, not on `pruneEpsilon`. If you want to
+skip the non-ranking stages entirely, pass `scenario: 'acute'`
+[to `analyze()`](#3-the-api-at-a-glance) — `full` (the default) still runs cutting, denoising,
+scaling and wave after the ranking stage and discards their effect on the order.
 
 ### Reproducibility
 
@@ -734,8 +731,7 @@ external embedding service.
 You passed a plain JSON object to `analyze()`. Convert it with `buildCallGraph(json)` first.
 
 **`AnalysisInputError: graph.edges[0].to names 'x', which is not in graph.nodes`**
-An edge points at a missing node. Fix the topology or add the node — the engine does not invent
-nodes.
+An edge points at a missing node. Fix the topology or add the node.
 
 **`KineticInputError`** (from `buildCallGraph` / `buildMetricMap` / `buildAlerts`)
 The document does not match the expected JSON shape; the message names the path and the expected

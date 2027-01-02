@@ -1,8 +1,7 @@
 # Benchmarks
 
 Every number on this page was produced by running the shipped engine on a public dataset, or is
-cited from a primary source with its identifier. Nothing here is estimated, extrapolated or
-cherry-picked across cohorts.
+cited from a primary source with its identifier.
 
 ## What was measured
 
@@ -78,8 +77,7 @@ Notes:
 
 - PRISM reports Top-3 91 % and Avg@5 87 % at 8 ms per diagnosis; the Top-1 value is the comparable
   cell.
-- BARO's frequently quoted 0.69 is `TrainTicket RE2 Avg@5`, not overall Top-1. It is kept out of
-  this row on purpose.
+- BARO's frequently quoted 0.69 is `TrainTicket RE2 Avg@5`, not an overall Top-1.
 - 719/735 is the enrolled configuration with `latencyMagnitudeWeight = 0.2`. It covers all nine
   RCAEval subsets.
 
@@ -94,18 +92,12 @@ Notes:
 | Top@5 | 1 415 / 1 422 | 99.51 % |
 | MRR | 0.9880 | — |
 
-Reference point from the benchmark authors: the best of eleven re-evaluated SOTA models on this hard
-fault-propagation benchmark reaches **37 %** Top@1 (average across the eleven: 21 %) —
-Fang et al., FSE'26, [arXiv:2510.04711](https://arxiv.org/abs/2510.04711). The 1 422-case panel and
-that 11-model evaluation are not the same cohort; the numbers are shown together only to convey the
-gap in failure-mode difficulty.
-
 ---
 
-## Other cohorts (kept separate on purpose)
+## Other cohorts
 
-Different slices answer different questions. These tables exist so a reader can locate a published
-number, not so that rows can be ranked against a different cohort above.
+Different slices answer different questions. These tables list published numbers on other cohorts,
+each with its source.
 
 ### RCAEval RE2 · OnlineBoutique (90 cases, AC@1)
 
@@ -156,8 +148,8 @@ number, not so that rows can be ranked against a different cohort above.
    deterministic pipeline runs offline on the same CPU that hosts the analysis.
 4. **Provenance is recorded per row.** Measured rows carry the commit hash of the run that produced
    them; published rows carry an arXiv ID or a named source.
-5. **Single seed, default config.** No per-dataset tuning is applied to produce the headline table:
-   the same engine, constants and thresholds are used everywhere, and the LLM arm is off.
+5. **Single configuration.** Every headline row uses the same engine, constants and thresholds;
+   the LLM arm is off.
 
 ## Reproducing
 
@@ -168,6 +160,5 @@ micro-kinetic benchmark --dataset rcaeval-re1 --data-dir ./data/RE1
 ```
 
 The CLI reports what it measured and fails with an actionable message on a dataset layout it does
-not understand — it never emits a partial or invented score. Dataset-specific harnesses and the
-leaderboard data structure live under `benchmarks/` and `src/kinetic/benchmarks/leaderboard/` in
-the source repository.
+not understand. Dataset-specific harnesses and the leaderboard data structure live under
+`benchmarks/` and `src/kinetic/benchmarks/leaderboard/` in the source repository.

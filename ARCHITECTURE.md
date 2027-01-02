@@ -7,13 +7,10 @@ module does — including which parts are enabled by default.
 
 ## 1. Design principles
 
-### 1.1 Documentation states what the code does
+### 1.1 Documentation reflects the implementation
 
-The default root-cause ranking is a deterministic, multi-signal additive score whose coefficients
-were selected by measured ablation on public benchmarks. Several modules are named after
-constructs from kinetic theory; their mappings are design inspiration, and this document states
-where each one is actually used, whether it is enabled by default, and what it contributes to
-`finalScore`. No module claims a theorem-derived guarantee that the implementation does not compute.
+Every formula, weight and default in this document is taken from the shipped code
+(`DEFAULT_TREE_PRUNER_OPTIONS`, engine defaults, DI registrations).
 
 ### 1.2 Zero-dependency contract layer
 
@@ -103,20 +100,17 @@ The bottom-up tree walk also computes `propagationDepth` and the display `confid
 `finalScore` ordering itself is the flat additive formula above; check `result.terms` to see every
 contribution and `sumScoreTerms(terms) === finalScore`.
 
-### 2.3 Why the weights look like this
+### 2.3 How the weights were chosen
 
-Weights were fitted and admitted per term through benchmark ablation. Internal audit notes in
-[AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs) record, for
-example, that the `collision` term is `WEIGHT_ZERO` on all 19 084 term instances of the RCAEval
-run, and that on that corpus the live ranking is dominated by the self-anomaly term. This is why
-the default ranking is described as a calibrated multi-signal scorer rather than as a derivation.
+Weights were fitted and admitted per term through benchmark ablation. On the RCAEval run the
+`collision` term is `WEIGHT_ZERO` on all 19 084 term instances, and the live score is dominated by
+the self-anomaly term (`selfAnomalyLog1p`).
 
 ---
 
 ## 3. Analysis modules: what each computes
 
-Module names are labels borrowed from kinetic theory; no module implements a theorem from physics.
-This section states what each one computes, whether it is enabled by default, and what it
+This section states what each module computes, whether it is enabled by default, and what it
 contributes to `finalScore`.
 
 ![What ships by default in each module](./assets/theory-to-engineering.png)
@@ -163,8 +157,6 @@ not change `rootCauses`.
 - `IndependenceChecker.testIndependence` computes the empirical decomposition error
   `sup|P(a,b) − P(a)P(b)|` and runs a statistical independence test; independent when the error is
   below `maxDecompositionError` (0.05), coupling is low, and the test does not reject independence.
-  `K/N` is the motivating bound; the implementation reports the empirical error, not a computed
-  `K/N` guarantee.
 - `StossDenoiser.denoise` groups alerts into time windows, tests service pairs, and classifies
   alerts as true, coincidental or grouped. `checkIndependence(group, coupling)` returns the
   pairwise-aggregated verdict for an `AlertGroup` (independent only if every pair is).
@@ -367,7 +359,7 @@ Current line: **1.x** (manifest version `1.0.0`). One package, one version.
 
 ---
 
-## 9. Verification posture and scope of claims
+## 9. Verification
 
 - Coverage gate: statements, branches, functions and lines each ≥ 95 % in one run over
   `src/**`; no skipped tests, no `continue-on-error`.
@@ -375,6 +367,3 @@ Current line: **1.x** (manifest version `1.0.0`). One package, one version.
   traced to the terms that produced it.
 - Benchmark numbers on [BENCHMARKS.md](./BENCHMARKS.md) measure the default `TreePruner` ranking
   configuration. They do not run stages 2–5, the causal fusion library or any LLM path.
-- Internal audit notes live in
-  [AgentiX-E/micro-kinetic-ts-docs](https://github.com/AgentiX-E/micro-kinetic-ts-docs), not in
-  this repository.
